@@ -6,7 +6,6 @@ from typing import TYPE_CHECKING, Any, cast
 
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db.models import Count, F, Q, Value
-from django.db.models.functions import TruncDate
 from django.shortcuts import get_object_or_404, redirect
 from django.utils import timezone
 from rest_framework import generics, mixins, status, viewsets
@@ -37,13 +36,13 @@ from papadapi.common.permissions import (
     visible_items,
 )
 from papadapi.common.serializers import CustomPageNumberPagination
+from papadapi.common.stats import daily_counts
 from papadapi.users.models import User
 from papadapi.users.permissions import IsSuperUser
 
 from .models import Group, Membership, Question, Tags
 from .serializers import (
     GroupSerializer,
-    GroupStatsSerializer,
     QuestionsSerializer,
     TagsSerializer,
     UpdateGroupSerializer,
@@ -379,30 +378,15 @@ class GroupManagementViewSet(
         return Response(serializer.data)
 
 
-class InstanceGroupStats(viewsets.GenericViewSet, generics.ListAPIView):
-
-    queryset = Group.objects.all()
-    serializer_class = GroupStatsSerializer
-    pagination_class = CustomPageNumberPagination
+class InstanceGroupStats(viewsets.GenericViewSet):
     permission_classes = [IsSuperUser]
 
-    def get_paginated_response(self, data: list[dict[str, Any]]) -> Response:
-        return Response(data)
-
-    def get_queryset(self) -> QuerySet[Group]:
-        data = (
-            Group.objects.values("id")
-            .annotate(created_date=TruncDate("created_at"))
-            .order_by("created_date")
-            .values("created_date")
-            .annotate(**{"total": Count("created_date")})
-        )
-        return data  # type: ignore[return-value]
+    def list(self, request: Request) -> Response:
+        return Response(daily_counts(Group.objects.all()))
 
 
 class GroupTagGraphView(viewsets.GenericViewSet, generics.RetrieveAPIView):
     queryset = Group.objects.all()
-    serializer_class = GroupStatsSerializer
     pagination_class = CustomPageNumberPagination
     permission_classes = [IsGroupOwnerMemberOrReadOnly]
     lookup_field = "id"

@@ -1,14 +1,20 @@
-from django.db.models import Count, Q, QuerySet
-from django.db.models.functions import TruncDate
-from rest_framework import generics, mixins, viewsets
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
+
+from django.db.models import Q, QuerySet
+from rest_framework import mixins, viewsets
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
-from papadapi.common.serializers import DailyStatsSerializer as UserStatsSerializer
+from papadapi.common.stats import daily_counts
 
 from .models import User
 from .permissions import IsSuperUser
 from .serializers import UserSerializer
+
+if TYPE_CHECKING:
+    from rest_framework.request import Request
 
 
 class SearchUserView(mixins.ListModelMixin, viewsets.GenericViewSet):
@@ -34,21 +40,8 @@ class SearchUserView(mixins.ListModelMixin, viewsets.GenericViewSet):
         ).order_by("username")
 
 
-class InstanceUserStats(viewsets.GenericViewSet, generics.ListAPIView):
-
-    queryset = User.objects.all()
-    serializer_class = UserStatsSerializer
+class InstanceUserStats(viewsets.GenericViewSet):
     permission_classes = [IsSuperUser]
 
-    def get_paginated_response(self, data: list[dict[str, object]]) -> Response:
-        return Response(data)
-
-    def get_queryset(self) -> QuerySet[User]:
-        data = (
-            User.objects.values("id")
-            .annotate(created_date=TruncDate("date_joined"))
-            .order_by("created_date")
-            .values("created_date")
-            .annotate(**{"total": Count("created_date")})
-        )
-        return data  # type: ignore[return-value]
+    def list(self, request: Request) -> Response:
+        return Response(daily_counts(User.objects.all(), "date_joined"))

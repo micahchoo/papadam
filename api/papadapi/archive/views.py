@@ -6,10 +6,9 @@ from typing import TYPE_CHECKING, Any, cast
 
 import structlog
 from django.core.files.storage import default_storage
-from django.db.models import Count, Q
-from django.db.models.functions import TruncDate
+from django.db.models import Q
 from django.shortcuts import get_object_or_404
-from rest_framework import generics, mixins, status, viewsets
+from rest_framework import mixins, status, viewsets
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -37,13 +36,11 @@ from papadapi.common.functions import (
 )
 from papadapi.common.mixins import TagAddMixin, TagRemoveMixin
 from papadapi.common.models import Group
-from papadapi.common.permissions import IsGroupOwnerMemberOrReadOnly
+from papadapi.common.permissions import IsGroupOwnerMemberOrReadOnly, visible_items
 from papadapi.common.serializers import (
     CustomPageNumberPagination,
 )
-from papadapi.common.serializers import (
-    DailyStatsSerializer as MediaStatsSerializer,
-)
+from papadapi.common.stats import daily_counts
 from papadapi.queue import enqueue_after
 from papadapi.users.permissions import IsSuperUser
 
@@ -330,50 +327,23 @@ class MediaStoreCopySet(
         serializer = MediaStoreSerializer(m)
         return Response(serializer.data)
 
-class InstanceMediaStats(viewsets.GenericViewSet, generics.ListAPIView):
-
-    queryset = MediaStore.objects.all()
-    serializer_class = MediaStatsSerializer
+class InstanceMediaStats(viewsets.GenericViewSet):
     permission_classes = [IsSuperUser]
 
-    def get_paginated_response(self, data: list[dict[str, Any]]) -> Response:
-        return Response(data)
+    def list(self, request: Request) -> Response:
+        return Response(daily_counts(MediaStore.objects.filter(is_delete=False)))
 
-    def get_queryset(self) -> QuerySet[MediaStore]:
-        data = (
-            MediaStore.objects.values("id")
-            .annotate(created_date=TruncDate("created_at"))
-            .order_by("created_date")
-            .values("created_date")
-            .annotate(**{"total": Count("created_date")})
-        )
-        return data  # type: ignore[return-value]
 
-class GroupMediaStats(
-    viewsets.GenericViewSet, generics.ListAPIView, generics.RetrieveAPIView
-):
-
-    queryset = MediaStore.objects.all()
-    serializer_class = MediaStatsSerializer
+class GroupMediaStats(viewsets.GenericViewSet):
     permission_classes = [IsGroupOwnerMemberOrReadOnly]
     lookup_field = "id"
-    lookup_url_kwarg = "id"
 
-    def retrieve(self, request: Request, *args: Any, **kwargs: Any) -> Response:
-        group_id = self.kwargs.get("id")
-        if group_id:
-
-            base_data = (
-                MediaStore.objects.filter(group=get_object_or_404(Group, id=group_id))
-                .values("id")
-                .annotate(created_date=TruncDate("created_at"))
-                .order_by("created_date")
-                .values("created_date")
-                .annotate(**{"total": Count("created_date")})
-            )
-            serializer = MediaStatsSerializer(base_data, many=True)
-            return Response(serializer.data)
-        return Response(status=status.HTTP_404_NOT_FOUND)
+    def retrieve(self, request: Request, id: str) -> Response:
+        group = get_object_or_404(Group, id=id)
+        seen = MediaStore.objects.filter(
+            visible_items(request.user), group=group, is_delete=False
+        )
+        return Response(daily_counts(seen))
 
 
 class MediaStoreTranscriptView(APIView):

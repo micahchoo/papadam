@@ -15,6 +15,12 @@ from papadapi.annotate.models import Annotation
 # ── Create endpoint ────────────────────────────────────────────────────────────
 
 
+ONE_PIXEL = (
+    b"GIF89a\x01\x00\x01\x00\x80\x00\x00\x00\x00\x00\xff\xff\xff,"
+    b"\x00\x00\x00\x00\x01\x00\x01\x00\x00\x02\x02D\x01\x00;"
+)
+
+
 @pytest.mark.django_db
 def test_create_defaults_to_text_type(member_client, member_media):
     resp = member_client.post(
@@ -255,7 +261,10 @@ def test_create_with_valid_reply_to_and_media_ref(
 def test_update_changes_annotation_type(member_client, member_annotation):
     resp = member_client.patch(
         f"/api/v1/annotate/{member_annotation.uuid}/",
-        {"annotation_type": "video"},
+        {
+            "annotation_type": "video",
+            "annotation_video": SimpleUploadedFile("v.mp4", b"film"),
+        },
         format="multipart",
     )
     assert resp.status_code == 200
@@ -305,7 +314,10 @@ def test_update_partial_leaves_other_fields(member_client, member_annotation):
 
     resp = member_client.patch(
         f"/api/v1/annotate/{member_annotation.uuid}/",
-        {"annotation_type": "image"},
+        {
+            "annotation_type": "image",
+            "annotation_image": SimpleUploadedFile("p.gif", ONE_PIXEL),
+        },
         format="multipart",
     )
     assert resp.status_code == 200

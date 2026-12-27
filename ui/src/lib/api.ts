@@ -42,6 +42,13 @@ export interface Tag {
 	count: number;
 }
 
+/** How much arrived on one day; days without anything are left out. */
+export interface DailyStat {
+	/** YYYY-MM-DD */
+	created_date: string;
+	total: number;
+}
+
 export type QuestionType = 'text' | 'number';
 
 /** One stored answer; it keeps the text of its question. */
@@ -593,6 +600,16 @@ export const annotations = {
 };
 
 // ── Tags ──────────────────────────────────────────────────────────────────────
+
+export const stats = {
+	groupMedia: (id: number) => http.get<DailyStat[]>(`/api/v1/groupmediastats/${id}/`),
+	groupNotes: (id: number) => http.get<DailyStat[]>(`/api/v1/groupannotationstats/${id}/`),
+	/** The whole site; only for administrators */
+	siteMedia: () => http.get<DailyStat[]>('/api/v1/instancemediastats/'),
+	siteNotes: () => http.get<DailyStat[]>('/api/v1/instanceannotationstats/'),
+	sitePeople: () => http.get<DailyStat[]>('/api/v1/instanceuserstats/'),
+	siteGroups: () => http.get<DailyStat[]>('/api/v1/instancegroupstats/')
+};
 
 export const tags = {
 	list: () => http.get<Tag[]>('/api/v1/tags/')

@@ -4,11 +4,12 @@
 	import { goto } from '$app/navigation';
 	import { base } from '$app/paths';
 	import { page } from '$app/stores';
-	import { auth, groups, archive } from '$lib/api';
+	import { auth, groups, archive, stats } from '$lib/api';
 	import type { Group, MediaStore } from '$lib/api';
 	import { selectedGroup, groupMediaList, dateLocale, canAdd, currentUser } from '$lib/stores';
 
 	import * as m from '$lib/i18n/messages';
+	import ActivityPanel from '$lib/components/ActivityPanel.svelte';
 	import ExportButton from '$lib/components/ExportButton.svelte';
 	import MembersPanel from '$lib/components/MembersPanel.svelte';
 	import UploadMediaModal from '$lib/components/UploadMediaModal.svelte';
@@ -147,6 +148,13 @@
 					{canManage}
 					onchange={(g: Group) => void membersChanged(g)}
 					onleave={() => void goto(`${base}/groups`)}
+				/>
+				<ActivityPanel
+					title={m.activity_title()}
+					sources={[
+						{ label: m.activity_recordings(), load: () => stats.groupMedia(groupId) },
+						{ label: m.activity_notes(), load: () => stats.groupNotes(groupId) }
+					]}
 				/>
 			{/if}
 		</header>

@@ -3,10 +3,10 @@ from __future__ import annotations
 from datetime import timedelta
 from typing import TYPE_CHECKING, Any, cast
 
-from django.db.models import Count, Q
-from django.db.models.functions import TruncDate
+from django.db.models import Q
 from django.shortcuts import get_object_or_404
-from rest_framework import generics, mixins, status, viewsets
+from rest_framework import mixins, status, viewsets
+from rest_framework.exceptions import ValidationError
 from rest_framework.response import Response
 
 if TYPE_CHECKING:
@@ -30,18 +30,35 @@ from papadapi.common.functions import (
 )
 from papadapi.common.mixins import TagAddMixin, TagRemoveMixin
 from papadapi.common.models import Group
-from papadapi.common.permissions import IsGroupOwnerMemberOrReadOnly
-from papadapi.common.serializers import (
-    CustomPageNumberPagination,
-)
-from papadapi.common.serializers import (
-    DailyStatsSerializer as AnnotationStatsSerializer,
-)
+from papadapi.common.permissions import IsGroupOwnerMemberOrReadOnly, visible_items
+from papadapi.common.serializers import CustomPageNumberPagination
+from papadapi.common.stats import daily_counts
 from papadapi.queue import enqueue, enqueue_after
 from papadapi.users.permissions import IsSuperUser
 
 from .models import Annotation
 from .serializers import AnnotationSerializer
+
+_FILE_OF = {
+    "image": "annotation_image",
+    "audio": "annotation_audio",
+    "video": "annotation_video",
+}
+
+
+def _only_the_file_of(note: Annotation, changes: dict[str, Any]) -> dict[str, None]:
+    """When the kind changes, drop files of the old kind; ask for the new one."""
+    kind = changes.get("annotation_type", note.annotation_type)
+    if kind == note.annotation_type:
+        return {}
+    needed = _FILE_OF.get(kind)
+    if needed and not (changes.get(needed) or getattr(note, needed)):
+        raise ValidationError({needed: ["This kind of note needs a file."]})
+    if kind == "media_ref" and not (
+        changes.get("media_ref_uuid") or note.media_ref_uuid
+    ):
+        raise ValidationError({"media_ref_uuid": ["Choose a recording."]})
+    return {field: None for field in _FILE_OF.values() if field != needed}
 
 
 class AnnotationCreateSet(
@@ -157,11 +174,16 @@ class AnnotationRetreiveSet(
 
     def update(self, request: Request, *args: Any, **kwargs: Any) -> Response:
         instance = self.get_object()
+        # A note stays where it is. Otherwise its author could put it on a
+        # recording of a collection that they may not add to.
+        data = request.data.copy()
+        for fixed in ("media_reference_id", "reply_to"):
+            data.pop(fixed, None)
         serializer = AnnotationSerializer(
-            instance, data=request.data, partial=True, context={"request": request}
+            instance, data=data, partial=True, context={"request": request}
         )
         serializer.is_valid(raise_exception=True)
-        m = serializer.save()
+        m = serializer.save(**_only_the_file_of(instance, serializer.validated_data))
 
         # Tags — comma-separated string replaces existing set
         if "tags" in request.data:
@@ -175,15 +197,10 @@ class AnnotationRetreiveSet(
                     if tag_obj:
                         m.tags.add(tag_obj)
 
-        # File fields
-        changed = False
-        for field_name in ("annotation_image", "annotation_audio", "annotation_video"):
-            f = request.FILES.get(field_name)
-            if f:
-                setattr(m, field_name, f)
-                changed = True
-        if changed:
-            m.save()
+        if request.FILES.get("annotation_audio"):
+            enqueue("transcode_annotation_audio", m.id)
+        if request.FILES.get("annotation_video"):
+            enqueue("transcode_annotation_video", m.id)
 
         return Response(AnnotationSerializer(m).data, status=status.HTTP_200_OK)
 
@@ -259,50 +276,20 @@ class AnnotationByMediaRetreiveSet(mixins.RetrieveModelMixin, viewsets.GenericVi
         return Response(data=serializer.data, status=status.HTTP_200_OK)
 
 
-class InstanceAnnotationStats(viewsets.GenericViewSet, generics.ListAPIView):
-
-    queryset = Annotation.objects.all()
-    serializer_class = AnnotationStatsSerializer
+class InstanceAnnotationStats(viewsets.GenericViewSet):
     permission_classes = [IsSuperUser]
-    pagination_class = CustomPageNumberPagination
 
-    def get_paginated_response(self, data: Any) -> Response:
-        return Response(data)
-
-    def get_queryset(self) -> QuerySet[Annotation]:
-        data = (
-            Annotation.objects.values("id")
-            .annotate(created_date=TruncDate("created_at"))
-            .order_by("created_date")
-            .values("created_date")
-            .annotate(**{"total": Count("created_date")})
-        )
-        return data  # type: ignore[return-value]  # TYPE_DEBT: annotated queryset loses model type param
+    def list(self, request: Request) -> Response:
+        return Response(daily_counts(Annotation.objects.filter(is_delete=False)))
 
 
-class GroupAnnotationStats(
-    viewsets.GenericViewSet, generics.ListAPIView, generics.RetrieveAPIView
-):
-
-    queryset = Annotation.objects.all()
-    serializer_class = AnnotationStatsSerializer
-    pagination_class = CustomPageNumberPagination
+class GroupAnnotationStats(viewsets.GenericViewSet):
     permission_classes = [IsGroupOwnerMemberOrReadOnly]
     lookup_field = "id"
-    lookup_url_kwarg = "id"
 
-    def retrieve(self, request: Request, *args: Any, **kwargs: Any) -> Response:
-        group_id = self.kwargs.get("id")
-        if group_id:
-
-            base_annotation_query = (
-                Annotation.objects.filter(group=get_object_or_404(Group, id=group_id))
-                .values("id")
-                .annotate(created_date=TruncDate("created_at"))
-                .order_by("created_date")
-                .values("created_date")
-                .annotate(**{"total": Count("created_date")})
-            )
-            serializer = AnnotationStatsSerializer(base_annotation_query, many=True)
-            return Response(serializer.data)
-        return Response(data=[], status=status.HTTP_200_OK)
+    def retrieve(self, request: Request, id: str) -> Response:
+        group = get_object_or_404(Group, id=id)
+        seen = Annotation.objects.filter(
+            visible_items(request.user), group=group, is_delete=False
+        )
+        return Response(daily_counts(seen))

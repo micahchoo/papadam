@@ -44,6 +44,6 @@ Always pass those ports: Portainer uses 9000.
    The old export left copies of recordings in `api/export/`. Nothing uses that folder now. Nobody has deleted it.
    Request limits (`common/throttling.py`): reads 6000 an hour, visitor writes (password attempts too) 100 an hour. Not fixed: `NUM_PROXIES` is not set, so a caller can escape the limit with a false X-Forwarded-For header. The right number depends on the proxies in front of the server.
 2. eslint 1, mypy 69, import contracts 3, coverage 77% to 80%, dependency alerts on GitHub.
-3. The other approved tickets (`sd list`): statistics, tag graph, replace the file of a note, live editing.
+3. The other approved tickets (`sd list`): tag graph, live editing.
    After those: the ideas the user checks in the decision inbox (`answers/ideas`, https://claude.ai/artifact/Qtvp7uJgPqNQfy2rARzYAk).
 4. Seen in the browser, not fixed: the site name is dark on dark blue; the service worker fails to register in dev; internal links ignore the subfolder base.

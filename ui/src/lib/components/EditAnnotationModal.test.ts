@@ -13,7 +13,7 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/svelte';
 import type { Annotation, User } from '$lib/api';
 
 // ── Hoisted mocks ──────────────────────────────────────────────────────────────
-const { mockTimeRangeInputMode, mockSelectedMediaDuration, mockPlaybackPosition, mockAnnoGet, mockAnnoUpdate } = vi.hoisted(() => {
+const { mockAllowed, mockTimeRangeInputMode, mockSelectedMediaDuration, mockPlaybackPosition, mockAnnoGet, mockAnnoUpdate } = vi.hoisted(() => {
 	function writable<T>(initial: T) {
 		let value = initial;
 		const subs = new Set<(v: T) => void>();
@@ -28,6 +28,7 @@ const { mockTimeRangeInputMode, mockSelectedMediaDuration, mockPlaybackPosition,
 		};
 	}
 	return {
+		mockAllowed: writable(['text', 'audio']),
 		mockTimeRangeInputMode: writable('slider'),
 		mockSelectedMediaDuration: writable<number | null>(100),
 		mockPlaybackPosition: writable(0),
@@ -37,6 +38,7 @@ const { mockTimeRangeInputMode, mockSelectedMediaDuration, mockPlaybackPosition,
 });
 
 vi.mock('$lib/stores', () => ({
+	allowedAnnotationTypes: mockAllowed,
 	timeRangeInputMode: mockTimeRangeInputMode,
 	selectedMediaDuration: mockSelectedMediaDuration,
 	playbackPosition: mockPlaybackPosition
@@ -92,12 +94,11 @@ describe('EditAnnotationModal', () => {
 		});
 
 		await waitFor(() => {
-			expect(screen.getByText('Edit Annotation')).toBeInTheDocument();
+			expect(screen.getByText('Edit note')).toBeInTheDocument();
 		});
 
 		expect(mockAnnoGet).toHaveBeenCalledWith('anno-uuid-1');
-		// Type shown as "Type: text (read-only)"
-		expect(screen.getByText(/Type:.*text.*read-only/)).toBeInTheDocument();
+		expect(screen.getByLabelText('Kind of note')).toHaveValue('text');
 		expect(screen.getByText('fieldwork')).toBeInTheDocument();
 	});
 
@@ -113,7 +114,7 @@ describe('EditAnnotationModal', () => {
 		});
 
 		await waitFor(() => {
-			expect(screen.getByText('Edit Annotation')).toBeInTheDocument();
+			expect(screen.getByText('Edit note')).toBeInTheDocument();
 		});
 
 		const saveBtn = screen.getByText('Save');
@@ -136,17 +137,17 @@ describe('EditAnnotationModal', () => {
 		});
 
 		await waitFor(() => {
-			expect(screen.getByText('Edit Annotation')).toBeInTheDocument();
+			expect(screen.getByText('Edit note')).toBeInTheDocument();
 		});
 
 		const saveBtn = screen.getByText('Save');
 		await fireEvent.click(saveBtn);
 
 		await waitFor(() => {
-			expect(screen.getByText('Failed to update annotation.')).toBeInTheDocument();
+			expect(screen.getByText('The change was not saved. Please try again.')).toBeInTheDocument();
 		});
 
-		expect(screen.getByText('Edit Annotation')).toBeInTheDocument();
+		expect(screen.getByText('Edit note')).toBeInTheDocument();
 	});
 
 	it('closes on successful submit', async () => {
@@ -159,14 +160,14 @@ describe('EditAnnotationModal', () => {
 		});
 
 		await waitFor(() => {
-			expect(screen.getByText('Edit Annotation')).toBeInTheDocument();
+			expect(screen.getByText('Edit note')).toBeInTheDocument();
 		});
 
 		const saveBtn = screen.getByText('Save');
 		await fireEvent.click(saveBtn);
 
 		await waitFor(() => {
-			expect(screen.queryByText('Edit Annotation')).not.toBeInTheDocument();
+			expect(screen.queryByText('Edit note')).not.toBeInTheDocument();
 		});
 	});
 
@@ -181,10 +182,47 @@ describe('EditAnnotationModal', () => {
 		});
 
 		await waitFor(() => {
-			expect(screen.getByText('Edit Annotation')).toBeInTheDocument();
+			expect(screen.getByText('Edit note')).toBeInTheDocument();
 		});
 
-		const textarea = screen.getByLabelText('Annotation text') as HTMLTextAreaElement;
+		const textarea = screen.getByLabelText('Text') as HTMLTextAreaElement;
 		expect(textarea.value).toBe('Fallback text');
+	});
+
+	// ── Kind and file ────────────────────────────────────────────────────────
+
+	async function open(over: Partial<Annotation> = {}) {
+		const note = makeAnnotation(over);
+		mockAnnoGet.mockResolvedValueOnce({ data: note });
+		mockAnnoUpdate.mockResolvedValue({ data: note });
+		render(EditAnnotationModal, { props: { annotation: note, showModal: true } });
+		await screen.findByText('Edit note');
+	}
+	const sent = () => mockAnnoUpdate.mock.calls[0]?.[1] as FormData;
+	const sound = new File(['x'], 'new.mp3', { type: 'audio/mpeg' });
+
+	it('sends a new sound without touching the kind', async () => {
+		await open({ annotation_type: 'audio', annotation_audio: '/old.mp3' });
+		await fireEvent.change(screen.getByLabelText(/^New file/), { target: { files: [sound] } });
+		await fireEvent.click(screen.getByText('Save'));
+		expect((sent().get('annotation_audio') as File).name).toBe('new.mp3');
+		expect(sent().has('annotation_type')).toBe(false);
+	});
+
+	it('asks for a file before a text becomes a sound', async () => {
+		await open();
+		await fireEvent.change(screen.getByLabelText('Kind of note'), { target: { value: 'audio' } });
+		await fireEvent.click(screen.getByText('Save'));
+		expect(screen.getByRole('alert')).toHaveTextContent('Choose a file');
+		expect(mockAnnoUpdate).not.toHaveBeenCalled();
+		await fireEvent.change(screen.getByLabelText('File'), { target: { files: [sound] } });
+		await fireEvent.click(screen.getByText('Save'));
+		expect(sent().get('annotation_type')).toBe('audio');
+	});
+
+	it('offers only the kinds that the collection allows, and the present one', async () => {
+		await open({ annotation_type: 'image', annotation_image: '/p.png' });
+		const names = screen.getAllByRole('option').map((o) => o.textContent);
+		expect(names).toEqual(['Text', 'Picture', 'Sound']);
 	});
 });

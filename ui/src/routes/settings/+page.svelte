@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
-	import { uiconfig, groups } from '$lib/api';
+	import { uiconfig, groups, stats } from '$lib/api';
 	import axios from 'axios';
 	import type {
 		UIConfig,
@@ -13,6 +13,7 @@
 	} from '$lib/api';
 	import { currentUser, dateLocale, isAuthenticated, uiConfig } from '$lib/stores';
 	import * as m from '$lib/i18n/messages';
+	import ActivityPanel from '$lib/components/ActivityPanel.svelte';
 	import FilesPanel from '$lib/components/FilesPanel.svelte';
 	import QuestionsPanel from '$lib/components/QuestionsPanel.svelte';
 
@@ -734,4 +735,17 @@
 	</section>
 
 	<FilesPanel />
+	{#if $currentUser?.is_superuser}
+		<section class="mt-12 border-t-2 border-gray-900 pt-6">
+			<ActivityPanel
+				title={m.activity_site_title()}
+				sources={[
+					{ label: m.activity_recordings(), load: stats.siteMedia },
+					{ label: m.activity_notes(), load: stats.siteNotes },
+					{ label: m.activity_people(), load: stats.sitePeople },
+					{ label: m.activity_collections(), load: stats.siteGroups }
+				]}
+			/>
+		</section>
+	{/if}
 </div>
