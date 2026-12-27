@@ -144,7 +144,14 @@ def describe_recording(media: MediaStore, bundle: BundleWriter) -> dict[str, Any
     notes = Annotation.objects.filter(
         media_reference_id=str(media.uuid), is_delete=False
     ).order_by("id")
+    consent: dict[str, Any] = {}
+    if media.consent:
+        consent = {
+            "consent_file_name": bundle.add_file(media.consent),
+            "consent_at": media.consent_at.isoformat() if media.consent_at else None,
+        }
     return {
+        **consent,
         "name": media.name,
         "description": media.description,
         "tags": ",".join(t.name for t in media.tags.all()),

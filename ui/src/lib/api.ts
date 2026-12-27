@@ -158,6 +158,8 @@ export interface MediaStore {
 	stream_url: string;
 	/** The conversion failed or got stuck, and may be tried again */
 	conversion_failed: boolean;
+	/** When the speaker said yes; null when nobody recorded it */
+	consent_at: string | null;
 	/** Only for a recording in the bin: when it will be erased */
 	delete_at?: string | null;
 	extra_group_response: ExtraGroupAnswer[] | null;
@@ -619,6 +621,19 @@ export const archive = {
 	delete: (uuid: string) => http.delete<void>(`/api/v1/archive/${uuid}/`),
 
 	restore: (uuid: string) => http.post<MediaStore>(`/api/v1/archive/${uuid}/restore/`),
+
+	/** Only for those who may change the recording: it can hold a name */
+	consent: (uuid: string) => http.get<{ url: string }>(`/api/v1/archive/${uuid}/consent/`),
+
+	giveConsent: (uuid: string, voice: File) => {
+		const form = new FormData();
+		form.append('consent', voice);
+		return http.post<MediaStore>(`/api/v1/archive/${uuid}/consent/`, form, {
+			headers: { 'Content-Type': 'multipart/form-data' }
+		});
+	},
+
+	removeConsent: (uuid: string) => http.delete<void>(`/api/v1/archive/${uuid}/consent/`),
 
 	/** Try a failed conversion again */
 	convert: (uuid: string) =>

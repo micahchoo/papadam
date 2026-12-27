@@ -34,6 +34,10 @@ def upload_to(instance: MediaStore, filename: str) -> str:
     return f"archive/{hash_file(instance.upload)}{filename_ext}"
 
 
+def consent_path(instance: MediaStore, filename: str) -> str:
+    return f"consent/{uuid.uuid4().hex}{os.path.splitext(filename)[1][:10]}"
+
+
 class MediaStore(Binnable):
 
     class ProcessingStatus(models.TextChoices):
@@ -120,6 +124,17 @@ class MediaStore(Binnable):
         default="",
         editable=False,
     )
+
+    # The speaker says yes in their own voice. Often with a name, so only those
+    # who may change the recording can hear it.
+    consent = models.FileField(
+        _("The speaker says yes"),
+        max_length=100,
+        upload_to=consent_path,
+        blank=True,
+        default="",
+    )
+    consent_at = models.DateTimeField(blank=True, null=True)
 
     more_file_fields = ("transcript_name", "stream_name")
 

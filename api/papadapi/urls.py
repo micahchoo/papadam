@@ -19,6 +19,7 @@ from papadapi.annotate.views import (
     InstanceAnnotationStats,
 )
 from papadapi.archive.views import (
+    ConsentView,
     GroupMediaStats,
     InstanceMediaStats,
     MediaStoreAddTag,
@@ -145,6 +146,7 @@ urlpatterns = [
     path("api/v1/media-relation/", include("papadapi.media_relation.urls")),
     path("api/v1/files/<str:token>/<path:name>", serve_file, name="file"),
     path("api/v1/uiconfig/", UIConfigView.as_view(), name="uiconfig"),
+    path("api/v1/archive/<uuid:uuid>/consent/", ConsentView.as_view()),
     path(
         "api/v1/archive/<str:uuid>/transcript/",
         MediaStoreTranscriptView.as_view(),

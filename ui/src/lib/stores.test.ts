@@ -78,6 +78,7 @@ const MOCK_MEDIA: MediaStore = {
 	transcript_vtt_url: '',
 	stream_url: '',
 	conversion_failed: false,
+	consent_at: null,
 	extra_group_response: []
 };
 

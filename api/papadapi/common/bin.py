@@ -94,7 +94,8 @@ def _in_use(name: str) -> bool:
     )
 
 
-def _erase_files(names: set[str], now: datetime) -> None:
+def erase_files(names: set[str], now: datetime) -> None:
+    """Delete the files that no recording and no note uses any more."""
     for name in sorted(names):
         if _in_use(name):
             continue
@@ -122,7 +123,7 @@ def erase(items: list[QuerySet[Any]], now: datetime) -> int:
     names = {name for found in items for item in found for name in item.stored()}
     with transaction.atomic():
         count = sum(found.delete()[0] for found in items)
-        transaction.on_commit(lambda: _erase_files(names, now))
+        transaction.on_commit(lambda: erase_files(names, now))
     return count
 
 

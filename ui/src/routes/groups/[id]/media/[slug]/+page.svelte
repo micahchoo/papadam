@@ -13,6 +13,7 @@
 	import type { ImageAnnotation } from '$lib/components/MediaPlayer.svelte';
 	import UploadAnnotationModal from '$lib/components/UploadAnnotationModal.svelte';
 	import ConvertAgain from '$lib/components/ConvertAgain.svelte';
+	import ConsentPanel from '$lib/components/ConsentPanel.svelte';
 	import CopyMediaModal from '$lib/components/CopyMediaModal.svelte';
 	import HoldToAnswer from '$lib/components/HoldToAnswer.svelte';
 	import ImportNoteButton from '$lib/components/ImportNoteButton.svelte';
@@ -303,6 +304,9 @@
 						onadd={async (name: string) => { recording = (await archive.addTag(mediaUuid, name)).data; }}
 						onremove={async (tag: Tag) => { recording = (await archive.removeTag(mediaUuid, tag.id)).data; }}
 					/>
+					{#if $canChange(recording.group.id, recording.created_by?.id)}
+						<ConsentPanel {recording} onchange={(changed: MediaStore) => (recording = changed)} />
+					{/if}
 				</header>
 				<!-- eslint-disable-next-line svelte/no-at-html-tags -->
 				<div class="mt-4 font-body leading-relaxed text-gray-700">

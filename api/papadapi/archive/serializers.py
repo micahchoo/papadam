@@ -53,10 +53,12 @@ class MediaStoreSerializer(serializers.ModelSerializer):
             "extra_group_response",
             "transcript_vtt_url",
             "delete_at",
+            "consent_at",
         )
         read_only_fields = (
             "uuid",
             "created_at",
             "updated_at",
+            "consent_at",
         )
         depth = 1

@@ -1,15 +1,18 @@
 from __future__ import annotations
 
 import uuid
+from datetime import timedelta
 from typing import TYPE_CHECKING, Any, cast
 
 import structlog
 from django.core.files.storage import default_storage
+from django.db import transaction
 from django.db.models import Q
 from django.shortcuts import get_object_or_404
+from django.utils import timezone
 from rest_framework import mixins, status, viewsets
 from rest_framework.decorators import action
-from rest_framework.permissions import AllowAny
+from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
@@ -29,7 +32,7 @@ from papadapi.archive.permissions import (
 from papadapi.archive.signals import media_copied
 from papadapi.common.answers import read_answers
 from papadapi.common.authentication import InternalServiceKeyAuthentication
-from papadapi.common.bin import IN_BIN
+from papadapi.common.bin import IN_BIN, erase_files
 from papadapi.common.functions import (
     build_group_filter,
     build_text_filter,
@@ -38,7 +41,11 @@ from papadapi.common.functions import (
 )
 from papadapi.common.mixins import TagAddMixin, TagRemoveMixin
 from papadapi.common.models import Group
-from papadapi.common.permissions import IsGroupOwnerMemberOrReadOnly, visible_items
+from papadapi.common.permissions import (
+    IsGroupOwnerMemberOrReadOnly,
+    user_can_change,
+    visible_items,
+)
 from papadapi.common.serializers import (
     CustomPageNumberPagination,
 )
@@ -144,6 +151,53 @@ class MediaStoreUpdateSet(
             )
         job_id = start_conversion(media)
         return Response({**MediaStoreSerializer(media).data, "job_id": job_id})
+
+
+class ConsentView(APIView):
+    """The voice of the speaker who says yes to a recording."""
+
+    permission_classes = [IsAuthenticated]
+
+    def _media(self, request: Request, uuid: uuid.UUID) -> MediaStore:
+        media = get_object_or_404(MediaStore, uuid=uuid, is_delete=False)
+        if not user_can_change(request.user, media.group, media.created_by_id):
+            self.permission_denied(request)
+        return media
+
+    def get(self, request: Request, uuid: uuid.UUID) -> Response:
+        media = self._media(request, uuid)
+        if not media.consent:
+            return Response(status=status.HTTP_404_NOT_FOUND)
+        return Response({"url": media.consent.url})
+
+    def post(self, request: Request, uuid: uuid.UUID) -> Response:
+        media = self._media(request, uuid)
+        voice = request.FILES.get("consent")
+        kind = (voice and voice.content_type) or ""
+        if not voice or not voice.size or not kind.startswith(("audio/", "video/")):
+            return Response(
+                {"consent": "Sound or video is needed."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        if media.consent:
+            # It is a proof: a person must take the old one away on purpose
+            return Response(status=status.HTTP_409_CONFLICT)
+        media.consent = voice
+        media.consent_at = timezone.now()
+        media.save(update_fields=["consent", "consent_at"])
+        return Response(MediaStoreSerializer(media).data)
+
+    def delete(self, request: Request, uuid: uuid.UUID) -> Response:
+        media = self._media(request, uuid)
+        name = media.consent.name
+        media.consent = ""
+        media.consent_at = None
+        media.save(update_fields=["consent", "consent_at"])
+        if name:
+            # At once, also a file of today: the speaker may have asked for it
+            soon = timezone.now() + timedelta(days=2)
+            transaction.on_commit(lambda: erase_files({name}, soon))
+        return Response(status=status.HTTP_204_NO_CONTENT)
 
 
 class MediaStoreUploadFileView(

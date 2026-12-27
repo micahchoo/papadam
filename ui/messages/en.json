@@ -361,5 +361,12 @@
 	"upload_share": "{percent}% sent",
 	"upload_waiting_network": "No network. It goes on by itself when the network is back.",
 	"upload_stop": "Stop",
-	"upload_go_on_note": "You can stop now. Choose the same file again within 7 days, and it goes on from here."
+	"upload_go_on_note": "You can stop now. Choose the same file again within 7 days, and it goes on from here.",
+	"consent_missing": "The speaker has not said yes yet",
+	"consent_ask": "Ask the speaker to say, in their own words or these:",
+	"consent_words": "My name is … . You may keep this recording, and other people may hear it.",
+	"consent_given": "The speaker said yes on {date}",
+	"consent_hear": "Hear it",
+	"consent_unsent": "It was not sent yet. Do not close this page.",
+	"consent_remove_confirm": "Erase the yes"
 }

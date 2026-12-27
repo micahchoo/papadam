@@ -5,6 +5,9 @@ from __future__ import annotations
 import mimetypes
 from typing import TYPE_CHECKING, Any, cast
 
+from django.utils import timezone
+from django.utils.dateparse import parse_datetime
+
 from papadapi.annotate.serializers import AnnotationSerializer
 from papadapi.archive.models import MediaStore
 from papadapi.common.functions import create_or_update_tag
@@ -14,6 +17,8 @@ from papadapi.common.serializers import QuestionsSerializer
 from papadapi.importexport.bundle import NOTE_FILES, BadBundleError, BundleReader
 
 if TYPE_CHECKING:
+    from datetime import datetime
+
     from papadapi.annotate.models import Annotation
     from papadapi.users.models import User
 
@@ -116,6 +121,9 @@ class Importer:
         # Set, not .save(): the storage name comes from a hash of the content,
         # and that needs the field to have the file first
         media.upload = content
+        if row.get("consent_file_name"):
+            media.consent = self.bundle.open(str(row["consent_file_name"]))
+            media.consent_at = _moment(row.get("consent_at")) or timezone.now()
         media.save()
         self._tag(media, row)
         self._new_uuid[key] = str(media.uuid)
@@ -179,6 +187,14 @@ class Importer:
             tag = create_or_update_tag(name)
             if tag:
                 item.tags.add(tag)
+
+
+def _moment(value: object) -> datetime | None:
+    try:
+        found = parse_datetime(str(value))
+    except ValueError:  # well formed, but there is no such day
+        return None
+    return found if found and timezone.is_aware(found) else None
 
 
 def _answers(raw: object, questions: dict[Any, Question]) -> list[Row]:
