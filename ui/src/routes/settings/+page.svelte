@@ -15,6 +15,7 @@
 	import * as m from '$lib/i18n/messages';
 	import ActivityPanel from '$lib/components/ActivityPanel.svelte';
 	import FilesPanel from '$lib/components/FilesPanel.svelte';
+	import HealthPanel from '$lib/components/HealthPanel.svelte';
 	import QuestionsPanel from '$lib/components/QuestionsPanel.svelte';
 
 	let saving = $state(false);
@@ -737,6 +738,7 @@
 	<FilesPanel />
 	{#if $currentUser?.is_superuser}
 		<section class="mt-12 border-t-2 border-gray-900 pt-6">
+			<HealthPanel />
 			<ActivityPanel
 				title={m.activity_site_title()}
 				sources={[

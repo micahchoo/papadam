@@ -46,6 +46,7 @@ from papadapi.common.views import (
     RuntimeConfigView,
     TagsViewSet,
 )
+from papadapi.health import HealthReportView
 from papadapi.importexport.views import (
     ExportGroupCreateListSet,
     ImportExportGroupViewSet,
@@ -137,6 +138,7 @@ urlpatterns = [
     path("api/v1/", include(router.urls)),
     path("api/v1/group/<int:group_id>/invite/", GroupInviteView.as_view()),
     path("api/v1/invite/<str:token>/", InviteView.as_view()),
+    path("api/v1/health-report/", HealthReportView.as_view()),
     path("api/v1/uploads/", PartialUploadsView.as_view()),
     path("api/v1/uploads/<uuid:upload_id>/", PartialUploadView.as_view()),
     path("api/v1/uploads/<uuid:upload_id>/<int:number>/", UploadPartView.as_view()),

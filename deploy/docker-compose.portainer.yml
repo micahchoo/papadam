@@ -35,7 +35,7 @@
 # │                            secrets.token_hex(32))"                  │
 # └─────────────────────────────────────────────────────────────────────┘
 #
-# Services: postgres, redis, minio, api, bg-app, crdt, ui, docs, backup
+# Services: postgres, redis, minio, api, bg-app, crdt, ui, docs
 
 # ── Shared environment blocks ────────────────────────────────────────
 
@@ -65,6 +65,10 @@ x-api-base: &api-base
   image: ghcr.io/micahchoo/papadam/api:${IMAGE_TAG:-latest}
   environment:
     <<: [*django-env, *db-env, *minio-env]
+    # A backup every night, proven by a restore; see README.md
+    BACKUP_DIR: /backups
+  volumes:
+    - backups:/backups
   depends_on:
     postgres:
       condition: service_healthy
@@ -208,28 +212,11 @@ services:
       timeout: 5s
       retries: 3
 
-  backup:
-    image: prodrigestivill/postgres-backup-local:16
-    restart: unless-stopped
-    depends_on:
-      postgres:
-        condition: service_healthy
-    environment:
-      POSTGRES_HOST: postgres
-      POSTGRES_DB: papadam
-      POSTGRES_USER: papadam
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
-      SCHEDULE: "@daily"
-      BACKUP_KEEP_DAYS: 7
-      BACKUP_KEEP_WEEKS: 4
-      BACKUP_KEEP_MONTHS: 6
-    volumes:
-      - ./backups:/backups
-
 volumes:
   pg-data:
   redis-data:
   minio-data:
+  backups:
 
 networks:
   default:

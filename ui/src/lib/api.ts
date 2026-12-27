@@ -65,6 +65,15 @@ export interface Invitation {
 	is_member: boolean;
 }
 
+/** One part of the site, and whether it works; see health.py */
+export interface HealthRow {
+	name: 'storage' | 'worker' | 'conversions' | 'disk' | 'backup' | 'email';
+	/** off: nobody has set it up */
+	state: 'good' | 'bad' | 'off';
+	number?: number;
+	at?: string;
+}
+
 export interface Bin {
 	recordings: MediaStore[];
 	notes: Annotation[];
@@ -701,6 +710,9 @@ export const annotations = {
 // ── Tags ──────────────────────────────────────────────────────────────────────
 
 export const stats = {
+	/** Only for administrators */
+	health: () => http.get<HealthRow[]>('/api/v1/health-report/'),
+
 	groupMedia: (id: number) => http.get<DailyStat[]>(`/api/v1/groupmediastats/${id}/`),
 	groupNotes: (id: number) => http.get<DailyStat[]>(`/api/v1/groupannotationstats/${id}/`),
 	/** The whole site; only for administrators */

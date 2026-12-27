@@ -1,0 +1,260 @@
+"""A backup of the database and of every file, that proves itself.
+
+    <folder>/files/<name in the storage>      each file once
+    <folder>/2026-01-31/database.dump         one night
+    <folder>/2026-01-31/files.json            its files: name -> [size, sha256]
+    <folder>/last.json                        how the last try ended
+
+Each night the new dump is restored into a second database, and the files are
+counted from there: what counts is what comes back, not what was written. The
+streams of recordings are left out, because they can be made again.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import os
+import shutil
+import subprocess
+from contextlib import contextmanager
+from datetime import date, datetime, timedelta
+from typing import TYPE_CHECKING, Any
+
+import structlog
+from django.core.files.storage import default_storage
+from django.db import connection, connections
+from django.utils import timezone
+
+from papadapi.common.bin import Binnable
+from papadapi.common.models import Group
+
+if TYPE_CHECKING:
+    from collections.abc import Iterator
+    from pathlib import Path
+
+log = structlog.get_logger(__name__)
+
+KEEP_DAYS = 30
+_CHECK = "backup_check"
+_CHUNK = 1024 * 1024
+
+Files = dict[str, list[Any]]
+
+
+class BackupError(Exception):
+    """The backup would not bring everything back."""
+
+
+# ── Database ──────────────────────────────────────────────────────────────────
+
+
+def _postgres(*command: str, **kwargs: Any) -> None:
+    db = connection.settings_dict
+    env = {
+        **os.environ,
+        "PGHOST": str(db["HOST"]),
+        "PGPORT": str(db["PORT"] or 5432),
+        "PGUSER": str(db["USER"]),
+        "PGPASSWORD": str(db["PASSWORD"]),
+    }
+    done = subprocess.run(command, env=env, stderr=subprocess.PIPE, **kwargs)  # noqa: S603 — fixed programs
+    if done.returncode:
+        said = done.stderr.decode(errors="replace")[-500:]
+        raise BackupError(f"{command[0]}: {said}")
+
+
+def dump(target: Path) -> None:
+    with target.open("wb") as out:
+        name = str(connection.settings_dict["NAME"])
+        _postgres("pg_dump", "--format=custom", f"--dbname={name}", stdout=out)
+
+
+def load(source: Path, database: str, *options: str) -> None:
+    with source.open("rb") as dumped:
+        command = ("pg_restore", "--exit-on-error", "--no-owner", *options)
+        _postgres(*command, f"--dbname={database}", stdin=dumped)
+
+
+@contextmanager
+def restored(source: Path) -> Iterator[str]:
+    """Bring the dump back in a second database, and give its Django alias."""
+    name = f"{connection.settings_dict['NAME']}_{_CHECK}"
+    with connection.cursor() as cursor:
+        cursor.execute(f'DROP DATABASE IF EXISTS "{name}"')
+        cursor.execute(f'CREATE DATABASE "{name}"')
+    connections.databases[_CHECK] = {**connection.settings_dict, "NAME": name}
+    try:
+        load(source, name)
+        yield _CHECK
+    finally:
+        connections[_CHECK].close()
+        del connections[_CHECK]
+        del connections.databases[_CHECK]
+        with connection.cursor() as cursor:
+            cursor.execute(f'DROP DATABASE IF EXISTS "{name}"')
+
+
+def _counts(using: str) -> dict[str, int]:
+    models = [Group, *Binnable.__subclasses__()]
+    return {m.__name__: m._default_manager.using(using).count() for m in models}
+
+
+# ── Files ─────────────────────────────────────────────────────────────────────
+
+
+def _names(using: str) -> set[str]:
+    """Every file of the rows in this database, without the streams of recordings."""
+    names: set[str] = set()
+    for model in Binnable.__subclasses__():
+        for item in model._default_manager.using(using).iterator():
+            names |= {n for n in item.stored() if not n.startswith("stream/")}
+    single = {n for n in names if not n.endswith("/")}
+    for folder in names - single:
+        single |= {folder + part for part in default_storage.listdir(folder)[1]}
+    return single
+
+
+def _path(folder: Path, name: str) -> Path:
+    path = (folder / "files" / name).resolve()
+    if not path.is_relative_to((folder / "files").resolve()):
+        raise BackupError(f"unsafe name: {name}")
+    return path
+
+
+def _sum(path: Path) -> list[Any]:
+    digest = hashlib.sha256()
+    with path.open("rb") as f:
+        while chunk := f.read(_CHUNK):
+            digest.update(chunk)
+    return [path.stat().st_size, digest.hexdigest()]
+
+
+def _fetch(name: str, path: Path) -> list[Any]:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    part = path.with_name(path.name + ".part")
+    with default_storage.open(name) as source, part.open("wb") as target:
+        shutil.copyfileobj(source, target, _CHUNK)
+    if part.stat().st_size != default_storage.size(name):
+        raise BackupError(f"cut short: {name}")
+    part.replace(path)
+    return _sum(path)
+
+
+def _copy_files(folder: Path, names: set[str], known: Files, today: date) -> Files:
+    """Fetch what is new. Read a thirtieth of the old ones again: disks decay."""
+    files: Files = {}
+    missing = []
+    for name in sorted(names):
+        path = _path(folder, name)
+        turn = int(hashlib.sha256(name.encode()).hexdigest(), 16) % KEEP_DAYS
+        good = name in known and path.exists()
+        if good and turn == today.toordinal() % KEEP_DAYS:
+            good = _sum(path) == known[name]
+        if good:
+            files[name] = known[name]
+            continue
+        try:
+            files[name] = _fetch(name, path)
+        except BackupError:
+            raise
+        except Exception as exc:  # noqa: BLE001 — each storage has its own errors; collect them all
+            log.error("backup_file_missing", name=name, error=str(exc))
+            missing.append(name)
+    if missing:
+        raise BackupError(f"{len(missing)} files are not in the storage: {missing[:5]}")
+    return files
+
+
+# ── One night ─────────────────────────────────────────────────────────────────
+
+
+def nights(folder: Path) -> list[Path]:
+    """The finished backups, the oldest first."""
+    found = folder.glob("[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]")
+    return sorted(p for p in found if (p / "files.json").exists())
+
+
+def _forget_old(folder: Path, today: date) -> None:
+    """Delete nights that are too old, and the files that only they had."""
+    kept = []
+    for night in nights(folder):
+        if date.fromisoformat(night.name) < today - timedelta(days=KEEP_DAYS):
+            shutil.rmtree(night)
+        else:
+            kept.append(night)
+    needed: set[str] = set()
+    for night in kept:
+        needed |= json.loads((night / "files.json").read_text()).keys()
+    root = folder / "files"
+    for path in [p for p in root.rglob("*") if p.is_file()]:
+        if str(path.relative_to(root)) not in needed:
+            path.unlink()
+
+
+def _back_up(folder: Path, today: date) -> dict[str, Any]:
+    work = folder / "unfinished"
+    shutil.rmtree(work, ignore_errors=True)
+    work.mkdir(parents=True)
+    before = _counts("default")
+    dump(work / "database.dump")
+    after = _counts("default")
+    earlier = nights(folder)
+    known: Files = (
+        json.loads((earlier[-1] / "files.json").read_text()) if earlier else {}
+    )
+    with restored(work / "database.dump") as copy:
+        counts = _counts(copy)
+        for kind, count in counts.items():
+            # People may add or delete while the dump runs
+            low, high = sorted((before[kind], after[kind]))
+            if not low <= count <= high:
+                raise BackupError(f"{kind}: {count} came back, not {before[kind]}")
+        files = _copy_files(folder, _names(copy), known, today)
+    (work / "files.json").write_text(json.dumps(files))
+    night = folder / today.isoformat()
+    shutil.rmtree(night, ignore_errors=True)
+    work.rename(night)
+    _forget_old(folder, today)
+    size = sum(known[0] for known in files.values())
+    return {"counts": counts, "files": len(files), "bytes": size}
+
+
+def back_up(folder: Path, now: datetime | None = None) -> dict[str, Any]:
+    """Make and prove the backup of today. ``last.json`` tells how it ended."""
+    now = now or timezone.now()
+    folder.mkdir(parents=True, exist_ok=True)
+    last: dict[str, Any] = {"at": now.isoformat(), "ok": False}
+    try:
+        last |= _back_up(folder, now.date()) | {"ok": True}
+        log.info("backup_done", **last)
+    except Exception as exc:
+        last["error"] = str(exc)
+        log.error("backup_failed", error=str(exc))
+        raise
+    finally:
+        (folder / "last.json").write_text(json.dumps(last))
+    return last
+
+
+# ── Bringing it back ──────────────────────────────────────────────────────────
+
+
+def bring_back(folder: Path, night: Path) -> int:
+    """Fill an empty site from a backup. It never touches a site with content."""
+    if any(m._default_manager.exists() for m in Binnable.__subclasses__()):
+        raise BackupError("This site has recordings or notes. Use an empty one.")
+    files: Files = json.loads((night / "files.json").read_text())
+    # Look at all files before the first change
+    for name, known in files.items():
+        path = _path(folder, name)
+        if not path.exists() or _sum(path) != known:
+            raise BackupError(f"missing or damaged in the backup: {name}")
+    name = str(connection.settings_dict["NAME"])
+    connection.close()
+    load(night / "database.dump", name, "--clean", "--if-exists")
+    for stored in files:
+        if not default_storage.exists(stored):
+            with _path(folder, stored).open("rb") as f:
+                default_storage.save(stored, f)
+    return len(files)

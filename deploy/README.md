@@ -71,7 +71,6 @@ Minimum required values:
 | `caddy` | caddy:2-alpine | `webserver` | automatic HTTPS (Let's Encrypt) |
 | `transcribe` | build: ../transcribe | `transcribe` | Whisper STT worker, 2GB RAM limit |
 | `docs` | build: ../docs | `docs` | MkDocs documentation site |
-| `backup` | postgres-backup-local | `backup` | daily pg dumps, 7d + 4w + 6m retention |
 
 ---
 
@@ -150,6 +149,30 @@ All other paths fall through to `papadam-ui:80` (SPA with `try_files` → `index
 
 ---
 
+## Backup
+
+`bg-app` makes a backup every night at 01:00 (UTC): the database and every file. It then
+restores the database in a second place and checks that each recording has its file. The
+administrator sees the result in **Settings → Is everything working?**. Backups stay for 30
+days, so something that was erased also leaves the backup after 30 days.
+
+The backup is on the same computer. A fire or a thief takes both, so copy it away each week:
+
+```bash
+docker compose cp bg-app:/backups ./papadam-backup       # then copy it to another disk
+```
+
+Make one now, and bring one back on a new, empty site:
+
+```bash
+docker compose exec bg-app python manage-prod.py backup
+docker compose cp ./papadam-backup/. bg-app:/backups
+docker compose exec bg-app python manage-prod.py restore_backup
+```
+
+`restore_backup` refuses a site that has recordings. `./try-backup.sh` proves all of this on
+a development computer.
+
 ## Seed production data
 
 ```bash
@@ -189,11 +212,8 @@ curl https://your-domain/config.json
 # With Whisper transcription
 docker compose --profile minio --profile transcribe up -d
 
-# With automated daily backups
-docker compose --profile minio --profile backup up -d
-
 # All optional services
-docker compose --profile minio --profile transcribe --profile backup --profile docs up -d
+docker compose --profile minio --profile transcribe --profile docs up -d
 ```
 
 ---

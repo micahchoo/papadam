@@ -8,6 +8,7 @@ from django.core.management import call_command
 from django.utils import timezone
 from rest_framework.test import APIClient
 
+from papadapi.archive.conversion import failed_conversions
 from papadapi.archive.models import MediaStore
 from papadapi.conftest import GroupFactory, MediaStoreFactory, UserFactory
 
@@ -68,6 +69,7 @@ def test_when_it_may_be_tried_again(
     url = f"/api/v1/archive/{media.uuid}/"
     client = client_for(owner)
     assert client.get(url).data["conversion_failed"] is failed
+    assert failed_conversions().filter(pk=media.pk).exists() is failed
     assert client.post(url + "convert/").status_code == (200 if failed else 409)
     assert queue.called is failed
 

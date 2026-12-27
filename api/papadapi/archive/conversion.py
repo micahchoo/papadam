@@ -5,6 +5,7 @@ from __future__ import annotations
 from datetime import timedelta
 from typing import TYPE_CHECKING
 
+from django.db.models import Q
 from django.utils import timezone
 
 from papadapi.archive.models import MediaStore
@@ -38,6 +39,22 @@ def conversion_failed(media: MediaStore) -> bool:
     return (
         media.media_processing_status != _S.STREAM_COMPLETED
         and media.updated_at < timezone.now() - _STUCK_AFTER
+    )
+
+
+def failed_conversions() -> QuerySet[MediaStore]:
+    """The rule of ``conversion_failed`` for a query."""
+    made = Q(file_extension__startswith="audio/") | Q(
+        file_extension__startswith="video/"
+    )
+    stuck = Q(updated_at__lt=timezone.now() - _STUCK_AFTER) & ~Q(
+        media_processing_status=_S.STREAM_COMPLETED
+    )
+    return MediaStore.objects.filter(
+        made,
+        Q(media_processing_status__in=_FAILED) | stuck,
+        stream_name="",
+        is_delete=False,
     )
 
 

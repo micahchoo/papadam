@@ -2,14 +2,17 @@
 
 from __future__ import annotations
 
+from pathlib import Path
 from typing import TYPE_CHECKING
 
 import structlog
 from asgiref.sync import sync_to_async
+from django.conf import settings
 from django.db import transaction
 from django.db.models import Q
 from django.utils import timezone
 
+from papadapi.common.backup import back_up
 from papadapi.common.bin import Binnable, erase, erase_due
 from papadapi.common.models import Group
 from papadapi.common.uploads import forget_old_uploads
@@ -38,6 +41,12 @@ def erase_closed_collections(now: datetime | None = None) -> int:
             group.delete()
         count += 1
     return count
+
+
+async def back_up_nightly(ctx: dict) -> None:
+    """Before the erasing, so that a mistake of yesterday is still in it."""
+    if settings.BACKUP_DIR:
+        await sync_to_async(back_up)(Path(settings.BACKUP_DIR))
 
 
 async def erase_daily(ctx: dict) -> int:

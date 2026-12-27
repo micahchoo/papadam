@@ -5,7 +5,6 @@
 #   webserver      — caddy (automatic HTTPS + SPA serving)
 #   minio          — MinIO object storage + auto bucket init
 #   docs           — MkDocs documentation site
-#   backup         — automated daily PostgreSQL backups
 #
 # Quickstart:
 #   docker compose --profile webserver --profile minio up -d
@@ -15,6 +14,12 @@ x-api-base: &api-base
     context: ../api
     target: api
   env_file: service_config.env
+  environment:
+    # A backup every night, proven by a restore. For another disk, set BACKUP_PATH
+    # in .env to a folder that user 100 may write.
+    BACKUP_DIR: /backups
+  volumes:
+    - ${BACKUP_PATH:-backups}:/backups
   depends_on:
     postgres:
       condition: service_healthy
@@ -205,29 +210,11 @@ services:
       timeout: 5s
       retries: 3
 
-  backup:
-    image: prodrigestivill/postgres-backup-local:16
-    profiles: [backup]
-    restart: unless-stopped
-    depends_on:
-      postgres:
-        condition: service_healthy
-    environment:
-      POSTGRES_HOST: postgres
-      POSTGRES_DB: papadam
-      POSTGRES_USER: papadam
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
-      SCHEDULE: "@daily"
-      BACKUP_KEEP_DAYS: 7
-      BACKUP_KEEP_WEEKS: 4
-      BACKUP_KEEP_MONTHS: 6
-    volumes:
-      - ./backups:/backups
-
 volumes:
   pg-data:
   redis-data:
   minio-data:
+  backups:
   caddy-data:
   caddy-config:
 

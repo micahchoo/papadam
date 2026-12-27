@@ -278,6 +278,9 @@ class Common(Configuration):
         "staticfiles": {"BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"},
     }
 
+    # Where the nightly backup goes; empty means no backup. See common/backup.py
+    BACKUP_DIR = env.str("BACKUP_DIR", "")
+
     STORAGE_TYPE = env.str("PAPAD_FILE_STORAGE_TYPE")
     # A file link works for one to two times this long. Longer than a recording,
     # or playback stops when the listener jumps to another place.

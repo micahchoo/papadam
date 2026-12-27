@@ -35,7 +35,7 @@ from papadapi.archive.tasks import (  # noqa: E402
     delete_media_post_schedule,
     upload_to_storage,
 )
-from papadapi.common.tasks import erase_daily  # noqa: E402
+from papadapi.common.tasks import back_up_nightly, erase_daily  # noqa: E402
 from papadapi.importexport.tasks import (  # noqa: E402
     export_request_task,
     import_request_task,
@@ -65,10 +65,15 @@ class WorkerSettings:
         export_request_task,
         import_request_task,
     ]
-    cron_jobs = [cron(erase_daily, hour=3, minute=0)]
+    cron_jobs = [
+        # The first backup copies every file, which can take hours
+        cron(back_up_nightly, hour=1, minute=0, timeout=6 * 3600, max_tries=1),
+        cron(erase_daily, hour=3, minute=0),
+    ]
     on_startup = startup
     on_shutdown = shutdown
     max_jobs = 4
+    health_check_interval = 60  # health.py looks for this sign of life
     job_timeout = 3600      # 1 hour max per job (HLS transcoding can be slow)
     keep_result = 3600      # keep job results for 1 hour
     retry_jobs = True

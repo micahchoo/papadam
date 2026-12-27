@@ -1,7 +1,11 @@
-FROM python:3.12-alpine AS base
+# A fixed Alpine: later ones have no tools for Postgres 16, the server that we run
+FROM python:3.12-alpine3.23 AS base
 ENV PYTHONUNBUFFERED 1
 
-RUN apk add --update --no-cache gcc musl-dev libffi-dev libc-dev bash curl git
+# ffmpeg converts the recordings; pg_dump and pg_restore make the backup, and must not
+# be older than the server in docker-compose.yml
+RUN apk add --update --no-cache gcc musl-dev libffi-dev libc-dev bash curl git \
+    ffmpeg postgresql16-client
 
 WORKDIR /app
 COPY requirements/ requirements/
@@ -13,7 +17,7 @@ RUN pip install --no-cache-dir --upgrade pip \
 COPY . .
 
 RUN addgroup -S appgroup && adduser -S appuser -G appgroup \
-    && chown -R appuser:appgroup /app
+    && mkdir /backups && chown -R appuser:appgroup /app /backups
 USER appuser
 
 # ── API target (default) ───────────────────────────────────────────────
