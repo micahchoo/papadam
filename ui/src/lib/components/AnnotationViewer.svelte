@@ -2,9 +2,10 @@
 	import DOMPurify from 'dompurify';
 	import { annotations as annoApi, mediaRelation, MAX_REPLY_DEPTH } from '$lib/api';
 	import type { Annotation, Tag } from '$lib/api';
-	import { canAdd, canChange, defaultQuality, dateLocale } from '$lib/stores';
+	import { isAuthenticated, canAdd, canChange, defaultQuality, dateLocale } from '$lib/stores';
 	import AnnotationMedia from '$lib/components/primitives/AnnotationMedia.svelte';
 	import EditAnnotationModal from '$lib/components/EditAnnotationModal.svelte';
+	import ExportButton from '$lib/components/ExportButton.svelte';
 	import TagEditor from '$lib/components/TagEditor.svelte';
 	import MediaRefCard from '$lib/components/MediaRefCard.svelte';
 
@@ -315,6 +316,9 @@
 						Load replies
 					</button>
 				{/if}
+			{/if}
+			{#if $isAuthenticated}
+				<ExportButton kind="annotation" id={annotation.uuid} class="font-body text-xs text-gray-500 hover:underline" />
 			{/if}
 			{#if $canChange(annotation.group ?? -1, annotation.created_by?.id)}
 				<button

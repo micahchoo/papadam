@@ -12,6 +12,8 @@
 	import type { ImageAnnotation } from '$lib/components/MediaPlayer.svelte';
 	import UploadAnnotationModal from '$lib/components/UploadAnnotationModal.svelte';
 	import CopyMediaModal from '$lib/components/CopyMediaModal.svelte';
+	import ImportNoteButton from '$lib/components/ImportNoteButton.svelte';
+	import ExportButton from '$lib/components/ExportButton.svelte';
 	import TagEditor from '$lib/components/TagEditor.svelte';
 	import EditMediaModal from '$lib/components/EditMediaModal.svelte';
 
@@ -193,6 +195,8 @@
 								showCopyModal = true;
 								showMenu = false;
 							}}>{m.media_menu_copy()}</button>
+						<ExportButton kind="archive" id={recording.uuid} class="block w-full px-4 py-2 text-left font-body text-sm hover:bg-gray-50" />
+						{#if $canAdd(recording.group.id)}<ImportNoteButton recordingUuid={recording.uuid} />{/if}
 						{#if mayChange}
 						<button
 							class="block w-full px-4 py-2 text-left font-body text-sm hover:bg-gray-50"

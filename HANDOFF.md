@@ -39,8 +39,11 @@ Always pass those ports: Portainer uses 9000.
    Accounts made before 2026-12-28 have no email address, because registration dropped it. Their owners must add it on the account page.
    The user approved commits and pushes to `main` (2026-12-28). Keep GitHub load low: push in batches. Pages runs by hand only.
    Also built: a recording can be for members only (its notes follow it), tags on recordings and notes, copy to another collection, close or delete a collection. Delete closes it at once and the worker erases it after at least 7 days (`common/tasks.py`, daily at 03:00).
+   Also built: custom questions (`common/answers.py`), a search page (`/search`), export and import (`importexport/bundle.py`, `importing.py`).
+   The old import let any logged-in person copy a file of the server, such as its settings, into a recording. If the public site runs the old code: update it, then change the passwords and keys in its `service_config.env`.
+   The old export left copies of recordings in `api/export/`. Nothing uses that folder now. Nobody has deleted it.
    Request limits (`common/throttling.py`): reads 6000 an hour, visitor writes (password attempts too) 100 an hour. Not fixed: `NUM_PROXIES` is not set, so a caller can escape the limit with a false X-Forwarded-For header. The right number depends on the proxies in front of the server.
 2. eslint 1, mypy 69, import contracts 3, coverage 77% to 80%, dependency alerts on GitHub.
-3. The other approved tickets (`sd list`): custom questions next, then search, tag graph, export, import, statistics, live editing.
+3. The other approved tickets (`sd list`): statistics, tag graph, replace the file of a note, live editing.
    After those: the ideas the user checks in the decision inbox (`answers/ideas`, https://claude.ai/artifact/Qtvp7uJgPqNQfy2rARzYAk).
 4. Seen in the browser, not fixed: the site name is dark on dark blue; the service worker fails to register in dev; internal links ignore the subfolder base.

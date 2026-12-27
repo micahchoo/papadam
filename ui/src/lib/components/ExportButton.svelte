@@ -1,0 +1,34 @@
+<script lang="ts">
+	import { base } from '$app/paths';
+	import { importexport } from '$lib/api';
+	import type { ExportKind } from '$lib/api';
+	import * as m from '$lib/i18n/messages';
+
+	interface Props {
+		kind: ExportKind;
+		id: string | number;
+		class?: string;
+	}
+	const { kind, id, class: look = '' }: Props = $props();
+
+	let status = $state<'idle' | 'asking' | 'asked' | 'failed'>('idle');
+
+	async function ask(): Promise<void> {
+		status = 'asking';
+		try {
+			await importexport.requestExport(kind, id);
+			status = 'asked';
+		} catch {
+			status = 'failed';
+		}
+	}
+</script>
+
+{#if status === 'asked'}
+	<p role="status" class="font-body text-sm">
+		{m.export_asked()} <a href="{base}/settings#files" class="underline">{m.export_where()}</a>
+	</p>
+{:else}
+	<button class={look} disabled={status === 'asking'} onclick={() => void ask()}>{m.export_button()}</button>
+	{#if status === 'failed'}<p role="alert" class="font-body text-sm text-red-700">{m.export_failed()}</p>{/if}
+{/if}

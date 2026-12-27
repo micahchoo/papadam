@@ -216,10 +216,18 @@ export interface UIConfig {
  */
 export type MediaCreateResponse = MediaStore & { job_id: string | null };
 
+export type ExportKind = 'group' | 'archive' | 'annotation';
+
+export type ImportScope =
+	| { type: 'group'; name?: string; description?: string; is_public?: boolean }
+	| { type: 'archive'; import_into_group: number }
+	| { type: 'annotation'; import_for_media: string };
+
 export interface IERequest {
 	request_id: string;
 	requested_at: string;
 	request_type: 'import' | 'export';
+	/** With is_complete: whether it worked. If not, detail holds the reason. */
 	is_authorized: boolean;
 	is_complete: boolean;
 	ie_metadata: Record<string, unknown>;
@@ -679,13 +687,17 @@ export const uiconfig = {
 // ── Import / Export ───────────────────────────────────────────────────────────
 
 export const importexport = {
-	requestExport: (groupId: number) =>
-		http.post<IERequest>('/api/v1/export/', { group: groupId }),
+	requestExport: (type: ExportKind, id: string | number) =>
+		http.post<IERequest>('/api/v1/export/', { type, id }),
 
-	requestImport: (formData: FormData) =>
-		http.post<IERequest>('/api/v1/import/', formData, {
+	requestImport: (file: File, scope: ImportScope) => {
+		const form = new FormData();
+		form.append('upload', file);
+		form.append('ie_metadata', JSON.stringify(scope));
+		return http.post<IERequest>('/api/v1/import/', form, {
 			headers: { 'Content-Type': 'multipart/form-data' }
-		}),
+		});
+	},
 
 	listRequests: () => http.get<PaginatedResponse<IERequest>>('/api/v1/myierequests/')
 };

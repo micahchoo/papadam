@@ -4,28 +4,12 @@
 	import { goto } from '$app/navigation';
 	import { base } from '$app/paths';
 	import { page } from '$app/stores';
-	import { auth, groups, archive, importexport } from '$lib/api';
+	import { auth, groups, archive } from '$lib/api';
 	import type { Group, MediaStore } from '$lib/api';
 	import { selectedGroup, groupMediaList, dateLocale, canAdd, currentUser } from '$lib/stores';
 
-	let exportMsg = $state<string | null>(null);
-	let exportError = $state<string | null>(null);
-	let exporting = $state(false);
-
-	async function requestExport(): Promise<void> {
-		exporting = true;
-		exportMsg = null;
-		exportError = null;
-		try {
-			await importexport.requestExport(groupId);
-			exportMsg = 'Export requested — check Settings for status.';
-		} catch {
-			exportError = 'Failed to request export.';
-		} finally {
-			exporting = false;
-		}
-	}
 	import * as m from '$lib/i18n/messages';
+	import ExportButton from '$lib/components/ExportButton.svelte';
 	import MembersPanel from '$lib/components/MembersPanel.svelte';
 	import UploadMediaModal from '$lib/components/UploadMediaModal.svelte';
 	import SearchSort from '$lib/components/SearchSort.svelte';
@@ -153,20 +137,8 @@
 					{:else}
 						<p class="font-body">{m.collection_listener_note()}</p>
 					{/if}
-					<button
-						class="border border-gray-300 px-4 py-2 font-body text-xs tracking-wide hover:bg-gray-100"
-						disabled={exporting}
-						onclick={() => void requestExport()}
-					>
-						{exporting ? 'Exporting...' : 'Export'}
-					</button>
+					<ExportButton kind="group" id={groupId} class="border border-gray-300 px-4 py-2 font-body text-xs tracking-wide hover:bg-gray-100" />
 				</div>
-				{#if exportMsg}
-					<p class="mt-2 font-body text-sm text-green-700">{exportMsg}</p>
-				{/if}
-				{#if exportError}
-					<p class="mt-2 font-body text-sm text-red-700">{exportError}</p>
-				{/if}
 			{/if}
 			{#if $currentUser && (isMember || canManage)}
 				<MembersPanel

@@ -516,20 +516,19 @@ describe('importexport', () => {
 		expect(mockHttp.get).toHaveBeenCalledWith('/api/v1/myierequests/');
 	});
 
-	it('requestExport posts group id to /api/v1/export/', () => {
-		importexport.requestExport(5);
-		expect(mockHttp.post).toHaveBeenCalledWith('/api/v1/export/', { group: 5 });
+	it('requestExport names the kind and the id, which the server needs', () => {
+		importexport.requestExport('archive', 'uuid-1');
+		expect(mockHttp.post).toHaveBeenCalledWith('/api/v1/export/', { type: 'archive', id: 'uuid-1' });
 	});
 
-	it('requestImport posts FormData to /api/v1/import/ with multipart/form-data header', () => {
-		const fd = new FormData();
-		importexport.requestImport(fd);
-		expect(mockHttp.post).toHaveBeenCalledWith('/api/v1/import/', fd, {
-			headers: { 'Content-Type': 'multipart/form-data' }
-		});
+	it('requestImport sends the file as upload, with the place as JSON', () => {
+		const file = new File(['x'], 'a.tar');
+		importexport.requestImport(file, { type: 'archive', import_into_group: 3 });
+		const [url, form] = mockHttp.post.mock.calls.at(-1) as [string, FormData];
+		expect(url).toBe('/api/v1/import/');
+		expect(form.get('upload')).toBeInstanceOf(File);
+		expect(JSON.parse(form.get('ie_metadata') as string)).toEqual({ type: 'archive', import_into_group: 3 });
 	});
-
-	// ── Response handling ────────────────────────────────────────────────────
 
 	it('listRequests returns paginated shape', async () => {
 		mockHttp.get.mockResolvedValueOnce({
@@ -544,7 +543,7 @@ describe('importexport', () => {
 
 	it('requestExport rejects when mock rejects', async () => {
 		mockHttp.post.mockRejectedValueOnce(new Error('Server Error'));
-		await expect(importexport.requestExport(999)).rejects.toThrow('Server Error');
+		await expect(importexport.requestExport('group', 999)).rejects.toThrow('Server Error');
 	});
 });
 

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
+import json
+from typing import TYPE_CHECKING, Any
 
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.shortcuts import get_object_or_404
@@ -17,11 +18,16 @@ if TYPE_CHECKING:
 from papadapi.annotate.models import Annotation
 from papadapi.archive.models import MediaStore
 from papadapi.common.models import Group
-from papadapi.common.permissions import role_in, user_can_read
+from papadapi.common.permissions import (
+    role_in,
+    user_can_access_group,
+    user_can_read,
+)
 from papadapi.common.serializers import CustomPageNumberPagination
 from papadapi.importexport.models import IERequest
 from papadapi.importexport.serializers import (
     ExportGroupDataSerializer,
+    ImportScopeSerializer,
 )
 from papadapi.queue import enqueue_after
 
@@ -31,7 +37,7 @@ class OwnRequestsViewSet(viewsets.GenericViewSet):
 
     def get_queryset(self) -> QuerySet[IERequest]:
         user: User = self.request.user  # type: ignore[assignment]
-        return IERequest.objects.filter(requested_by=user)
+        return IERequest.objects.filter(requested_by=user).order_by("-id")
 
 
 def _export_source(kind: str | None, source_id: object) -> Group | MediaStore:
@@ -49,6 +55,26 @@ def _export_source(kind: str | None, source_id: object) -> Group | MediaStore:
     except (ValueError, DjangoValidationError):
         raise ValidationError({"id": "Not a valid id."}) from None
     raise ValidationError({"type": "Must be group, archive or annotation."})
+
+
+def _parse_scope(raw: object) -> object:
+    """Read the scope; a form with a file in it can send only text."""
+    try:
+        return json.loads(raw) if isinstance(raw, str) else raw or {}
+    except ValueError:
+        raise ValidationError({"ie_metadata": "Not valid JSON."}) from None
+
+
+def _import_target(scope: dict[str, Any]) -> Group | None:
+    """The collection that will receive the import; None for a new one."""
+    if scope["type"] == "archive":
+        return get_object_or_404(Group, id=scope["import_into_group"])
+    if scope["type"] == "annotation":
+        media = get_object_or_404(
+            MediaStore, uuid=scope["import_for_media"], is_delete=False
+        )
+        return media.group
+    return None
 
 
 class ExportGroupCreateListSet(
@@ -91,15 +117,22 @@ class ImportGroupCreateSet(viewsets.GenericViewSet, mixins.CreateModelMixin):
     pagination_class = CustomPageNumberPagination
 
     def create(self, request: Request, *args: object, **kwargs: object) -> Response:
-        data = request.data
         files = request.FILES.get("upload", None)
         if not files:
             return Response(
                 {"detail": "Media missing"}, status=status.HTTP_400_BAD_REQUEST
             )
+        form = ImportScopeSerializer(data=_parse_scope(request.data.get("ie_metadata")))
+        form.is_valid(raise_exception=True)
+        target = _import_target(form.validated_data)
+        if target and not user_can_access_group(
+            request.user, target, is_safe_method=False
+        ):
+            raise PermissionDenied("You cannot add to this collection.")
         requested_by: User = self.request.user  # type: ignore[assignment]
         request_type = "import"
-        ie_metadata = data["ie_metadata"]
+        # As JSON, because a uuid object does not fit in the column
+        ie_metadata = form.data
         ie = IERequest.objects.create(
             requested_by=requested_by,
             request_type=request_type,

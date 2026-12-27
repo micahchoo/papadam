@@ -1,7 +1,7 @@
 <script lang="ts">
-	import { onMount, onDestroy } from 'svelte';
+	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
-	import { uiconfig, groups, importexport } from '$lib/api';
+	import { uiconfig, groups } from '$lib/api';
 	import axios from 'axios';
 	import type {
 		UIConfig,
@@ -9,11 +9,11 @@
 		UIConfigColorScheme,
 		MediaQuality,
 		TimeRangeInput,
-		Group,
-		IERequest
+		Group
 	} from '$lib/api';
 	import { currentUser, dateLocale, isAuthenticated, uiConfig } from '$lib/stores';
 	import * as m from '$lib/i18n/messages';
+	import FilesPanel from '$lib/components/FilesPanel.svelte';
 	import QuestionsPanel from '$lib/components/QuestionsPanel.svelte';
 
 	let saving = $state(false);
@@ -80,16 +80,6 @@
 	let deleteGroupLoading = $state(false);
 	let deleteGroupError = $state<string | null>(null);
 
-	// ── Import / Export ──────────────────────────────────────────────────────
-	let ieRequests = $state<IERequest[]>([]);
-	let ieLoading = $state(true);
-	let ieError = $state<string | null>(null);
-	let importFile = $state<File | null>(null);
-	let importingFile = $state(false);
-	let importError = $state<string | null>(null);
-	let importSuccess = $state<string | null>(null);
-	let pollTimer: ReturnType<typeof setInterval> | null = null;
-
 	function loadFromStore(cfg: UIConfig): void {
 		brandName = cfg.brand_name;
 		brandLogoUrl = cfg.brand_logo_url;
@@ -128,39 +118,6 @@
 		}
 	}
 
-	async function loadIERequests(): Promise<void> {
-		ieError = null;
-		try {
-			const { data } = await importexport.listRequests();
-			ieRequests = data.results;
-		} catch {
-			ieError = 'Failed to load import/export requests.';
-		} finally {
-			ieLoading = false;
-		}
-	}
-
-	function startPolling(): void {
-		stopPolling();
-		pollTimer = setInterval(() => {
-			const hasPending = ieRequests.some(
-				(r) => !r.is_complete && r.detail !== 'failed'
-			);
-			if (hasPending) {
-				void loadIERequests();
-			} else {
-				stopPolling();
-			}
-		}, 30_000);
-	}
-
-	function stopPolling(): void {
-		if (pollTimer !== null) {
-			clearInterval(pollTimer);
-			pollTimer = null;
-		}
-	}
-
 	onMount(async () => {
 		if (!$isAuthenticated) {
 			void goto('/auth/login');
@@ -182,13 +139,7 @@
 			}
 		}
 
-		// Load collections and IE requests in parallel
-		await Promise.all([loadCollections(), loadIERequests()]);
-		startPolling();
-	});
-
-	onDestroy(() => {
-		stopPolling();
+		await loadCollections();
 	});
 
 	async function save(): Promise<void> {
@@ -356,43 +307,6 @@
 		}
 	}
 
-	// ── Import ───────────────────────────────────────────────────────────────
-
-	function handleFileSelect(e: Event): void {
-		const target = e.target as HTMLInputElement;
-		importFile = target.files?.[0] ?? null;
-	}
-
-	async function submitImport(): Promise<void> {
-		if (!importFile) {
-			importError = 'Select a file first.';
-			return;
-		}
-		importingFile = true;
-		importError = null;
-		importSuccess = null;
-		try {
-			const fd = new FormData();
-			fd.append('requested_file', importFile);
-			await importexport.requestImport(fd);
-			importSuccess = 'Import requested. Status will appear below.';
-			importFile = null;
-			// Reset file input
-			const input = document.getElementById('ie-file-input') as HTMLInputElement | null;
-			if (input) input.value = '';
-			await loadIERequests();
-			startPolling();
-		} catch (err: unknown) {
-			if (axios.isAxiosError(err) && err.response?.data) {
-				const d = err.response.data as Record<string, string[] | string>;
-				importError = typeof d['detail'] === 'string' ? d['detail'] : 'Failed to submit import.';
-			} else {
-				importError = 'Failed to submit import.';
-			}
-		} finally {
-			importingFile = false;
-		}
-	}
 </script>
 
 <svelte:head>
@@ -819,85 +733,5 @@
 		{/if}
 	</section>
 
-	<!-- ── Import / Export ────────────────────────────────────────────────── -->
-	<section class="mt-12 border-t-2 border-gray-900 pt-6">
-		<h2 class="mb-4 font-heading text-2xl font-black tracking-tight">Import / Export</h2>
-
-		<!-- Import form -->
-		<div class="mb-6 border border-gray-200 p-4">
-			<h3 class="mb-3 font-heading text-lg font-bold">Import data</h3>
-			{#if importError}
-				<p class="mb-3 border border-red-300 bg-red-50 px-3 py-2 font-body text-sm text-red-700">{importError}</p>
-			{/if}
-			{#if importSuccess}
-				<p class="mb-3 border border-green-300 bg-green-50 px-3 py-2 font-body text-sm text-green-700">{importSuccess}</p>
-			{/if}
-			<div class="flex items-end gap-3">
-				<label class="flex-1">
-					<span class="font-body text-sm text-gray-700">File</span>
-					<input id="ie-file-input" type="file" onchange={handleFileSelect}
-						class="mt-1 block w-full font-body text-sm text-gray-600" />
-				</label>
-				<button
-					onclick={() => void submitImport()}
-					disabled={importingFile || !importFile}
-					class="bg-brand-primary px-4 py-2 font-body text-sm text-white hover:opacity-90 disabled:opacity-50"
-				>
-					{importingFile ? 'Uploading...' : 'Import'}
-				</button>
-			</div>
-		</div>
-
-		<!-- Request history -->
-		{#if ieError}
-			<p class="font-body text-sm text-red-700">{ieError}</p>
-		{:else if ieLoading}
-			<p class="font-body text-sm text-gray-500">Loading requests...</p>
-		{:else if ieRequests.length === 0}
-			<p class="py-6 font-body text-sm text-gray-400">No import or export requests yet.</p>
-		{:else}
-			<div class="overflow-x-auto">
-				<table class="w-full font-body text-sm">
-					<thead>
-						<tr class="border-b-2 border-gray-900 text-left">
-							<th class="pb-2 pr-4 font-semibold">Type</th>
-							<th class="pb-2 pr-4 font-semibold">Status</th>
-							<th class="pb-2 pr-4 font-semibold">Requested</th>
-							<th class="pb-2 font-semibold"></th>
-						</tr>
-					</thead>
-					<tbody class="divide-y divide-gray-200">
-						{#each ieRequests as req}
-							<tr>
-								<td class="py-2 pr-4">
-									<span class="font-body text-xs uppercase tracking-wider">
-										{req.request_type}
-									</span>
-								</td>
-								<td class="py-2 pr-4">
-									{#if req.is_complete}
-										<span class="text-green-700">Complete</span>
-									{:else if req.detail === 'failed'}
-										<span class="text-red-600">Failed</span>
-									{:else}
-										<span class="text-amber-600">Pending</span>
-									{/if}
-								</td>
-								<td class="py-2 pr-4 text-gray-500">
-									{new Date(req.requested_at).toLocaleString()}
-								</td>
-								<td class="py-2">
-									{#if req.is_complete && req.request_type === 'export' && req.requested_file}
-										<a href={req.requested_file} class="font-body text-xs text-blue-700 underline" download>
-											Download
-										</a>
-									{/if}
-								</td>
-							</tr>
-						{/each}
-					</tbody>
-				</table>
-			</div>
-		{/if}
-	</section>
+	<FilesPanel />
 </div>

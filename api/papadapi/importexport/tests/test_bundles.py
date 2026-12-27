@@ -1,0 +1,350 @@
+"""Take a collection, a recording or a note out in a file, and bring it back."""
+
+import io
+import json
+import shutil
+import subprocess
+import tarfile
+from unittest.mock import patch
+
+import pytest
+from django.core.files.base import ContentFile
+from django.core.files.storage import default_storage
+from django.core.files.uploadedfile import SimpleUploadedFile
+from rest_framework.test import APIClient
+
+from papadapi.annotate.models import Annotation
+from papadapi.archive.models import MediaStore
+from papadapi.common.models import Group, Question, Tags
+from papadapi.conftest import (
+    AnnotationFactory,
+    GroupFactory,
+    MediaStoreFactory,
+    UserFactory,
+)
+from papadapi.importexport.models import IERequest
+from papadapi.importexport.tasks import _export_sync, _import_sync
+
+pytestmark = pytest.mark.django_db
+
+SOUND = b"the sound of rain"
+
+
+@pytest.fixture
+def keeper():
+    return UserFactory()
+
+
+@pytest.fixture
+def client(keeper):
+    client = APIClient()
+    client.force_authenticate(keeper)
+    return client
+
+
+@pytest.fixture
+def songs(keeper):
+    group = GroupFactory(name="Songs", description="Old ones", is_public=True)
+    group.users.add(keeper, through_defaults={"role": "keeper"})
+    return group
+
+
+@pytest.fixture
+def rain(songs):
+    """A recording with an answer, a tag, a picture note and a reply to it."""
+    village = Question.objects.create(question="Village", question_type="text")
+    songs.extra_group_questions.add(village)
+    media = MediaStoreFactory(
+        group=songs,
+        name="Rain",
+        is_public=False,
+        upload=ContentFile(SOUND, "rain.mp3"),
+        extra_group_response=[
+            {
+                "question_id": village.id,
+                "question": "Village",
+                "question_type": "text",
+                "question_mandatory": False,
+                "response": "Hampi",
+            }
+        ],
+    )
+    media.tags.add(Tags.objects.create(name="monsoon"))
+    note = AnnotationFactory(
+        media_reference_id=str(media.uuid),
+        group=songs,
+        annotation_text="Listen here",
+        annotation_type="image",
+        media_target="t=1,2",
+    )
+    note.annotation_image = ContentFile(b"picture", "p.png")
+    note.save()
+    AnnotationFactory(
+        media_reference_id=str(media.uuid),
+        group=songs,
+        annotation_text="I hear it",
+        reply_to=note,
+    )
+    return media
+
+
+def run_export(client, kind, target):
+    with patch("papadapi.importexport.views.enqueue_after") as enqueue:
+        r = client.post("/api/v1/export/", {"type": kind, "id": str(target)})
+    assert r.status_code == 200, r.data
+    _export_sync(enqueue.call_args.args[1])
+    request = IERequest.objects.get(request_id=r.data["request_id"])
+    assert (request.is_complete, request.is_authorized) == (True, True), request.detail
+    with request.requested_file.open("rb") as f:
+        return f.read()
+
+
+def run_import(client, bundle, expect=200, **scope):
+    with patch("papadapi.importexport.views.enqueue_after") as enqueue:
+        r = client.post(
+            "/api/v1/import/",
+            {
+                "upload": SimpleUploadedFile("b.tar", bundle),
+                "ie_metadata": json.dumps(scope),
+            },
+            format="multipart",
+        )
+    assert r.status_code == expect, r.data
+    if expect != 200:
+        enqueue.assert_not_called()
+        return None
+    with patch("papadapi.importexport.tasks.enqueue_after"):
+        _import_sync(enqueue.call_args.args[1])
+    return IERequest.objects.get(request_id=r.data["request_id"])
+
+
+def make_bundle(data, **files):
+    out = io.BytesIO()
+    with tarfile.open(fileobj=out, mode="w") as tar:
+        for name, content in {"data.json": json.dumps(data).encode(), **files}.items():
+            info = tarfile.TarInfo(name)
+            info.size = len(content)
+            tar.addfile(info, io.BytesIO(content))
+    return out.getvalue()
+
+
+def recording(**changes):
+    return {
+        "name": "n",
+        "description": "",
+        "tags": "",
+        "media_file_name": "a.mp3",
+        **changes,
+    }
+
+
+class TestRoundTrip:
+    def test_a_collection_comes_back_whole(self, client, keeper, songs, rain):
+        bundle = run_export(client, "group", songs.id)
+        done = run_import(client, bundle, type="group", name="Songs again")
+        assert (done.is_complete, done.is_authorized) == (True, True), done.detail
+
+        group = Group.objects.get(name="Songs again")
+        assert (group.description, group.is_public) == ("Old ones", True)
+        copy = MediaStore.objects.get(group=group)
+        assert (copy.name, copy.is_public, copy.created_by) == ("Rain", False, keeper)
+        assert [t.name for t in copy.tags.all()] == ["monsoon"]
+        with copy.upload.open("rb") as f:
+            assert f.read() == SOUND
+        assert copy.file_extension == "audio/mpeg"
+
+        question = group.extra_group_questions.get()
+        assert question not in songs.extra_group_questions.all()
+        assert copy.extra_group_response[0]["question_id"] == question.id
+        assert copy.extra_group_response[0]["response"] == "Hampi"
+
+        notes = Annotation.objects.filter(media_reference_id=str(copy.uuid))
+        note, reply = notes.order_by("id")
+        assert (note.annotation_type, note.media_target) == ("image", "t=1,2")
+        with note.annotation_image.open("rb") as f:
+            assert f.read() == b"picture"
+        assert reply.reply_to == note
+        assert note.uuid not in {a.uuid for a in Annotation.objects.exclude(pk=note.pk)}
+
+    def test_a_recording_goes_into_another_collection(self, client, keeper, rain):
+        target = GroupFactory()
+        target.users.add(keeper)
+        bundle = run_export(client, "archive", rain.uuid)
+        done = run_import(client, bundle, type="archive", import_into_group=target.id)
+        assert done.is_authorized, done.detail
+        copy = MediaStore.objects.get(group=target)
+        # The target does not ask this question, so the answer keeps no real id
+        assert copy.extra_group_response[0]["response"] == "Hampi"
+        assert copy.extra_group_response[0]["question_id"] < 0
+
+    def test_a_note_goes_onto_another_recording(self, client, songs, rain):
+        other = MediaStoreFactory(group=songs)
+        note = Annotation.objects.get(annotation_text="Listen here")
+        bundle = run_export(client, "annotation", note.uuid)
+        done = run_import(
+            client, bundle, type="annotation", import_for_media=str(other.uuid)
+        )
+        assert done.is_authorized, done.detail
+        copy = Annotation.objects.get(media_reference_id=str(other.uuid))
+        assert copy.annotation_text == "Listen here"
+
+    def test_a_deleted_recording_stays_out(self, client, songs, rain):
+        MediaStoreFactory(group=songs, name="Gone", is_delete=True)
+        bundle = run_export(client, "group", songs.id)
+        run_import(client, bundle, type="group", name="Again")
+        assert [m.name for m in MediaStore.objects.filter(group__name="Again")] == [
+            "Rain"
+        ]
+
+    @pytest.mark.skipif(not shutil.which("ffmpeg"), reason="needs ffmpeg")
+    def test_a_spoken_note_leaves_as_one_playable_file(
+        self, client, songs, rain, tmp_path
+    ):
+        make = "ffmpeg -v error -f lavfi -i sine=duration=3 -c:a aac -hls_time 1"
+        subprocess.run(
+            [*make.split(), "-f", "hls", "stream.m3u8"],
+            cwd=tmp_path,
+            check=True,
+        )
+        note = AnnotationFactory(
+            media_reference_id=str(rain.uuid), group=songs, annotation_type="audio"
+        )
+        for part in tmp_path.iterdir():
+            default_storage.save(
+                f"annotate/audio/{note.pk}/{part.name}", ContentFile(part.read_bytes())
+            )
+        note.annotation_audio.name = f"annotate/audio/{note.pk}/stream.m3u8"
+        note.save()
+        bundle = run_export(client, "annotation", note.uuid)
+        with tarfile.open(fileobj=io.BytesIO(bundle)) as tar:
+            (name,) = (n for n in tar.getnames() if n.endswith(".m4a"))
+            assert tar.getmember(name).size > 1000
+
+
+class TestAttacks:
+    @pytest.mark.parametrize("path", ["/etc/passwd", "../../../../etc/passwd"])
+    def test_a_bundle_cannot_name_a_file_of_the_server(self, client, songs, path):
+        data = {"archive": {"x": recording(media_file_name=path)}}
+        done = run_import(
+            client, make_bundle(data), type="archive", import_into_group=songs.id
+        )
+        assert (done.is_complete, done.is_authorized) == (True, False)
+        assert not MediaStore.objects.exists()
+
+    def test_a_link_inside_the_bundle_is_not_followed(self, client, songs):
+        out = io.BytesIO(make_bundle({"archive": {"x": recording()}}))
+        with tarfile.open(fileobj=out, mode="a") as tar:
+            link = tarfile.TarInfo("a.mp3")
+            link.type, link.linkname = tarfile.SYMTYPE, "/etc/passwd"
+            tar.addfile(link)
+        done = run_import(
+            client, out.getvalue(), type="archive", import_into_group=songs.id
+        )
+        assert not done.is_authorized
+        assert not MediaStore.objects.exists()
+
+    def test_a_reply_cannot_attach_to_a_note_outside_the_bundle(self, client, songs):
+        secret = AnnotationFactory(group=GroupFactory(is_public=False))
+        notes = {"n": {"annotation_text": "hi", "reply_to": secret.pk}}
+        data = {"archive": {"x": recording(annotations=notes)}}
+        run_import(
+            client,
+            make_bundle(data, **{"a.mp3": SOUND}),
+            type="archive",
+            import_into_group=songs.id,
+        )
+        assert Annotation.objects.get(annotation_text="hi").reply_to is None
+
+    @pytest.mark.parametrize("role", [None, "listener"])
+    def test_who_cannot_add_cannot_import(self, client, keeper, rain, role):
+        target = GroupFactory(is_public=True)
+        if role:
+            target.users.add(keeper, through_defaults={"role": role})
+        bundle = make_bundle({"archive": {}})
+        run_import(client, bundle, 403, type="archive", import_into_group=target.id)
+        media = MediaStoreFactory(group=target)
+        run_import(
+            client, bundle, 403, type="annotation", import_for_media=str(media.uuid)
+        )
+
+
+class TestBadBundles:
+    @pytest.mark.parametrize(
+        "bundle",
+        [
+            b"",
+            b"not a tar",
+            make_bundle([]),
+            make_bundle({"archive": 3}),
+            make_bundle({"archive": {"x": {}}}),
+            make_bundle({"archive": {"annotation": {"n": {"annotation_text": "a"}}}}),
+        ],
+    )
+    def test_it_ends_with_a_reason_and_leaves_nothing(self, client, songs, bundle):
+        done = run_import(client, bundle, type="archive", import_into_group=songs.id)
+        assert (done.is_complete, done.is_authorized) == (True, False)
+        assert done.detail == "bad_file"
+        assert not MediaStore.objects.exists()
+
+    def test_a_half_good_bundle_leaves_nothing(self, client, songs):
+        data = {
+            "group": {
+                "group_name": "Half",
+                "group_visibility": True,
+                "group_description": "",
+            },
+            "archive": {"x": recording(), "y": recording(media_file_name="b.mp3")},
+        }
+        done = run_import(client, make_bundle(data, **{"a.mp3": SOUND}), type="group")
+        assert done.detail == "bad_file"
+        assert not Group.objects.filter(name="Half").exists()
+
+    def test_a_bundle_from_the_old_version_still_opens(self, client, songs):
+        notes = {"n": {"annotation_text": "a", "media_target": "t=0,1", "tags": "x,"}}
+        data = {"archive": {"x": recording(tags="old,", annotations=notes)}}
+        done = run_import(
+            client,
+            make_bundle(data, **{"a.mp3": SOUND}),
+            type="archive",
+            import_into_group=songs.id,
+        )
+        assert done.is_authorized, done.detail
+        note = Annotation.objects.get()
+        assert (note.annotation_type, note.tags.get().name) == ("text", "x")
+
+    def test_a_note_of_an_unknown_kind_is_refused(self, client, songs):
+        notes = {"n": {"annotation_text": "a", "annotation_type": "BOGUS"}}
+        data = {"archive": {"x": recording(annotations=notes)}}
+        done = run_import(
+            client,
+            make_bundle(data, **{"a.mp3": SOUND}),
+            type="archive",
+            import_into_group=songs.id,
+        )
+        assert done.detail == "bad_file"
+        assert not Annotation.objects.exists()
+
+
+@pytest.mark.parametrize(
+    ("scope", "status"),
+    [
+        ({}, 400),
+        ({"type": "everything"}, 400),
+        ({"type": "archive"}, 400),
+        ({"type": "archive", "import_into_group": "abc"}, 400),
+        ({"type": "archive", "import_into_group": 999999}, 404),
+        ({"type": "annotation", "import_for_media": "abc"}, 400),
+    ],
+)
+def test_a_senseless_scope_is_refused_at_once(client, scope, status):
+    run_import(client, make_bundle({"archive": {}}), status, **scope)
+
+
+def test_the_newest_request_comes_first(client, songs):
+    first = run_import(client, make_bundle([]), type="group")
+    second = run_import(client, make_bundle([]), type="group")
+    listed = client.get("/api/v1/myierequests/").data["results"]
+    assert [r["request_id"] for r in listed] == [
+        str(second.request_id),
+        str(first.request_id),
+    ]
