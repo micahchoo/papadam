@@ -125,21 +125,13 @@ class TestAnnotationDelete:
 class TestAdversarial:
     """Edge cases and malformed requests."""
 
-    def test_create_missing_media_reference_id_raises(
-        self, member_client, member_media,
-    ):
-        """Permission class reads data['media_reference_id'] directly --
-        a missing key raises MultiValueDictKeyError (uncaught 500)."""
-        from django.utils.datastructures import MultiValueDictKeyError
-
-        with pytest.raises(MultiValueDictKeyError):
-            member_client.post(
-                "/api/v1/annotate/",
-                {
-                    "annotation_text": "no ref",
-                    "media_target": "t=0,5",
-                },
-            )
+    def test_create_without_a_media_is_refused(self, member_client, member_media):
+        resp = member_client.post(
+            "/api/v1/annotate/",
+            {"annotation_text": "no ref", "media_target": "t=0,5"},
+        )
+        assert resp.status_code == 403
+        assert "media_reference_id" in resp.json()["detail"]
 
     def test_create_with_nonexistent_media_uuid_returns_error(
         self, member_client,

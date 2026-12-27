@@ -5,7 +5,10 @@ Does NOT inherit from Common — no external services required (no Postgres,
 no Redis, no S3/MinIO).  SQLite in-memory + dummy cache + in-memory storage.
 """
 
+import os
 from datetime import timedelta
+
+import dj_database_url
 
 # ── Core ──────────────────────────────────────────────────────────────────────
 
@@ -29,6 +32,11 @@ DATABASES = {
         "TEST": {"NAME": ":memory:"},
     }
 }
+
+# SQLite compares text with a UUID; Postgres refuses to. Set this to run the
+# suite on the engine that production uses, for example the one in deploy/dev.yml.
+if os.environ.get("TEST_DATABASE_URL"):
+    DATABASES = {"default": dj_database_url.parse(os.environ["TEST_DATABASE_URL"])}
 
 # ── Caches ────────────────────────────────────────────────────────────────────
 

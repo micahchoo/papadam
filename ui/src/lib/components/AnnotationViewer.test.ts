@@ -42,6 +42,7 @@ vi.mock('dompurify', () => ({
 
 // ── Mock api ───────────────────────────────────────────────────────────────────
 vi.mock('$lib/api', () => ({
+	archive: { get: vi.fn() },
 	annotations: {
 		delete: vi.fn().mockResolvedValue({}),
 		get: vi.fn().mockResolvedValue({ data: {} }),
@@ -76,6 +77,7 @@ vi.mock('$lib/components/EditAnnotationModal.svelte', () => ({
 	default: vi.fn()
 }));
 
+import { archive } from '$lib/api';
 import AnnotationViewer from './AnnotationViewer.svelte';
 
 const MOCK_USER: User = { id: '1', username: 'alice', first_name: 'Alice', last_name: 'A' };
@@ -170,14 +172,28 @@ describe('AnnotationViewer', () => {
 
 	// ── Media ref annotation ─────────────────────────────────────────────────
 
-	it('renders linked media UUID for media_ref type', () => {
+	it('links to the referenced media by its title', async () => {
+		vi.mocked(archive.get).mockResolvedValueOnce({
+			data: { uuid: 'ref-uuid-42', name: 'Harvest song', group: { id: 7, name: 'Village' } }
+		} as Awaited<ReturnType<typeof archive.get>>);
 		const anno = makeAnnotation({
 			annotation_type: 'media_ref',
 			media_ref_uuid: 'ref-uuid-42'
 		});
 		render(AnnotationViewer, { props: { annotations: [anno] } });
-		expect(screen.getByText('ref-uuid-42')).toBeInTheDocument();
-		expect(screen.getByText('Linked media:')).toBeInTheDocument();
+		const link = await screen.findByRole('link', { name: /Harvest song/ });
+		expect(link).toHaveAttribute('href', '/groups/7/media/ref-uuid-42');
+	});
+
+	it('says so when the referenced media cannot be opened', async () => {
+		vi.mocked(archive.get).mockRejectedValueOnce(new Error('403'));
+		const anno = makeAnnotation({
+			annotation_type: 'media_ref',
+			media_ref_uuid: 'ref-uuid-42'
+		});
+		render(AnnotationViewer, { props: { annotations: [anno] } });
+		expect(await screen.findByText(/Linked media unavailable/)).toBeInTheDocument();
+		expect(screen.queryByRole('link')).not.toBeInTheDocument();
 	});
 
 	// ── Fallback text ────────────────────────────────────────────────────────

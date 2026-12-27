@@ -280,7 +280,7 @@ class TestMediaStoreUploadFileView:
 
 @pytest.mark.django_db
 class TestMediaStoreCreateSet:
-    @patch("papadapi.archive.views.enqueue_after")
+    @patch("papadapi.archive.views.enqueue_after", return_value="job-1")
     def test_create_media_with_audio_file(self, mock_enqueue):
         """POST with valid audio file creates media and enqueues HLS job."""
         group = GroupFactory()
@@ -309,7 +309,7 @@ class TestMediaStoreCreateSet:
         mock_enqueue.assert_called_once()
         assert mock_enqueue.call_args[0][0] == "convert_to_hls_audio"
 
-    @patch("papadapi.archive.views.enqueue_after")
+    @patch("papadapi.archive.views.enqueue_after", return_value="job-1")
     def test_create_media_with_video_file(self, mock_enqueue):
         """POST with video file enqueues convert_to_hls job."""
         group = GroupFactory()
@@ -402,27 +402,22 @@ class TestMediaStoreCreateSet:
         assert resp.status_code == 400
         assert "Name not found" in resp.data["detail"]
 
-    def test_create_media_missing_group_raises_at_permission(self):
-        """POST without group key raises KeyError in permission (legacy bug)."""
-        from django.utils.datastructures import MultiValueDictKeyError
-
-        user = UserFactory()
-        client = _auth_client_for(user)
-
+    def test_create_media_without_a_collection_is_refused(self):
+        client = _auth_client_for(UserFactory())
         upload = SimpleUploadedFile("test.mp3", b"data", content_type="audio/mpeg")
-        # IsArchiveCreateOrReadOnly does data["group"] (not .get), so missing
-        # group key raises MultiValueDictKeyError at the permission layer.
-        with pytest.raises(MultiValueDictKeyError):
-            client.post(
-                reverse("MediaStoreCreateRoute-list"),
-                data={
-                    "name": "test",
-                    "description": "test",
-                    "tags": "test",
-                    "upload": upload,
-                },
-                format="multipart",
-            )
+        resp = client.post(
+            reverse("MediaStoreCreateRoute-list"),
+            data={
+                "name": "test",
+                "description": "test",
+                "tags": "test",
+                "upload": upload,
+            },
+            format="multipart",
+        )
+        assert resp.status_code == 403
+        assert "group" in resp.json()["detail"]
+        assert not MediaStore.objects.exists()
 
     def test_create_media_denied_for_non_member(self):
         """POST from non-member returns 403."""
@@ -462,7 +457,7 @@ class TestMediaStoreCreateSet:
         )
         assert resp.status_code == 401
 
-    @patch("papadapi.archive.views.enqueue_after")
+    @patch("papadapi.archive.views.enqueue_after", return_value="job-1")
     def test_create_media_with_extra_group_response(self, mock_enqueue):
         """POST with extra_group_response JSON creates media with responses."""
         import json
@@ -703,7 +698,7 @@ class TestArchiveViewsAdversarial:
         # create_or_update_tag returns None for empty string, so no tag added
         assert media.tags.count() == initial_count
 
-    @patch("papadapi.archive.views.enqueue_after")
+    @patch("papadapi.archive.views.enqueue_after", return_value="job-1")
     def test_create_media_creates_tags_from_csv(self, mock_enqueue):
         """Tags field is CSV-split; each value becomes a tag."""
         group = GroupFactory()

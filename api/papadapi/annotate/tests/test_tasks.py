@@ -59,13 +59,7 @@ async def test_transcode_audio_updates_field_to_hls_manifest(annotation):
     with (
         patch("papadapi.annotate.tasks.asyncio.create_subprocess_exec",
               return_value=fake_proc),
-        patch("papadapi.annotate.tasks.minio_client", return_value=MagicMock()),
-        patch("papadapi.annotate.tasks.extract_minio_domain",
-              return_value="minio:9000"),
-        patch("papadapi.annotate.tasks.os.makedirs"),
-        patch("papadapi.annotate.tasks.os.walk",
-              return_value=[("/tmp/x", [], ["stream.m3u8", "stream0.ts"])]),
-        patch("papadapi.annotate.tasks.os.remove"),
+        patch("papadapi.common.storage.minio_client"),
     ):
         await transcode_annotation_audio({}, annotation.id)
 
@@ -100,7 +94,6 @@ async def test_transcode_audio_leaves_field_unchanged_on_ffmpeg_error(annotation
     with (
         patch("papadapi.annotate.tasks.asyncio.create_subprocess_exec",
               side_effect=[fake_probe, fake_ffmpeg]),
-        patch("papadapi.annotate.tasks.os.makedirs"),
         pytest.raises(subprocess.CalledProcessError),
     ):
         await transcode_annotation_audio({}, annotation.id)
@@ -126,13 +119,7 @@ async def test_transcode_video_updates_field_to_hls_manifest(annotation):
     with (
         patch("papadapi.annotate.tasks.asyncio.create_subprocess_exec",
               side_effect=[fake_probe, fake_ffmpeg]),
-        patch("papadapi.annotate.tasks.minio_client", return_value=MagicMock()),
-        patch("papadapi.annotate.tasks.extract_minio_domain",
-              return_value="minio:9000"),
-        patch("papadapi.annotate.tasks.os.makedirs"),
-        patch("papadapi.annotate.tasks.os.walk",
-              return_value=[("/tmp/x", [], ["stream.m3u8", "stream0.ts"])]),
-        patch("papadapi.annotate.tasks.os.remove"),
+        patch("papadapi.common.storage.minio_client"),
     ):
         await transcode_annotation_video({}, annotation.id)
 
@@ -167,16 +154,7 @@ async def test_transcode_audio_deletes_raw_file_after_hls(annotation):
     with (
         patch("papadapi.annotate.tasks.asyncio.create_subprocess_exec",
               return_value=fake_proc),
-        patch("papadapi.annotate.tasks.minio_client", return_value=mock_minio),
-        patch("papadapi.annotate.tasks.extract_minio_domain",
-              return_value="minio:9000"),
         patch("papadapi.common.storage.minio_client", return_value=mock_minio),
-        patch("papadapi.common.storage.extract_minio_domain",
-              return_value="minio:9000"),
-        patch("papadapi.annotate.tasks.os.makedirs"),
-        patch("papadapi.annotate.tasks.os.walk",
-              return_value=[("/tmp/x", [], ["stream.m3u8", "stream0.ts"])]),
-        patch("papadapi.annotate.tasks.os.remove"),
     ):
         await transcode_annotation_audio({}, annotation.id)
 
@@ -201,16 +179,7 @@ async def test_transcode_video_deletes_raw_file_after_hls(annotation):
     with (
         patch("papadapi.annotate.tasks.asyncio.create_subprocess_exec",
               side_effect=[fake_probe, fake_ffmpeg]),
-        patch("papadapi.annotate.tasks.minio_client", return_value=mock_minio),
-        patch("papadapi.annotate.tasks.extract_minio_domain",
-              return_value="minio:9000"),
         patch("papadapi.common.storage.minio_client", return_value=mock_minio),
-        patch("papadapi.common.storage.extract_minio_domain",
-              return_value="minio:9000"),
-        patch("papadapi.annotate.tasks.os.makedirs"),
-        patch("papadapi.annotate.tasks.os.walk",
-              return_value=[("/tmp/x", [], ["stream.m3u8", "stream0.ts"])]),
-        patch("papadapi.annotate.tasks.os.remove"),
     ):
         await transcode_annotation_video({}, annotation.id)
 

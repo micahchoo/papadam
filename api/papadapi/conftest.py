@@ -6,6 +6,9 @@ Factories are in factories.py (same directory); this file wires them to fixtures
 """
 
 # ── Factories (inline — move to factories.py when they grow large) ────────────
+from types import SimpleNamespace
+from unittest.mock import AsyncMock, patch
+
 import factory
 import pytest
 from factory.django import DjangoModelFactory
@@ -76,6 +79,15 @@ class AnnotationFactory(DjangoModelFactory):
 
 
 # ── Fixtures ──────────────────────────────────────────────────────────────────
+
+@pytest.fixture(autouse=True)
+def _no_redis():
+    """Give every enqueue a pool that accepts jobs, so no test needs Redis."""
+    pool = AsyncMock()
+    pool.enqueue_job.return_value = SimpleNamespace(job_id="test-job")
+    with patch("papadapi.queue.create_pool", AsyncMock(return_value=pool)):
+        yield
+
 
 @pytest.fixture
 def user(db):
