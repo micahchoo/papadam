@@ -1,0 +1,126 @@
+"""Conversion of real files with the real ffmpeg."""
+
+import subprocess
+from pathlib import Path
+from unittest.mock import AsyncMock, patch
+
+import pytest
+
+from papadapi.archive.tasks import convert_to_hls, convert_to_hls_audio
+from papadapi.common import ffmpeg
+from papadapi.conftest import MediaStoreFactory
+from papadapi.events import views as events
+
+TONE = "-f lavfi -i sine=duration=2"
+
+
+def make(folder, name, options):
+    path = folder / name
+    subprocess.run(
+        ["ffmpeg", "-v", "error", *options.split(), str(path)], check=True, timeout=30
+    )
+    return str(path)
+
+
+def picture(options):
+    return f"-f lavfi -i testsrc=duration=1:rate=5:{options} -pix_fmt yuv420p"
+
+
+def size_of(playlist):
+    out = subprocess.run(
+        ["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries",
+         "stream=width,height", "-of", "csv=s=x:p=0", str(playlist)],
+        check=True, capture_output=True, text=True, timeout=30,
+    ).stdout.split()[0].strip("x")  # fmt: skip
+    return tuple(map(int, out.split("x")))
+
+
+@pytest.mark.parametrize(
+    ("name", "options", "expected"),
+    [
+        ("browser.webm", f"{TONE} -c:a libopus -f webm", {"64k", "128k"}),
+        ("old-phone.mp3", f"{TONE} -b:a 24k -ar 16000", {"64k"}),
+        ("studio.mp3", f"{TONE} -b:a 320k", {"64k", "128k", "256k"}),
+    ],
+)
+async def test_every_sound_gets_streams(tmp_path, name, options, expected):
+    source = make(tmp_path, name, options)
+    out = tmp_path / "out"
+    out.mkdir()
+    await ffmpeg.audio_streams(source, str(out))
+    assert {p.stem.removeprefix("stream_") for p in out.glob("*.m3u8")} == expected
+
+
+@pytest.mark.parametrize(
+    ("size", "largest"),
+    [
+        ("1920x1080", (1280, 720)),
+        ("480x640", (480, 640)),  # a phone that was held upright
+        ("640x480", (640, 480)),  # an old camera
+        ("176x144", (176, 144)),  # smaller than the smallest size
+    ],
+)
+async def test_a_video_keeps_its_shape(tmp_path, size, largest):
+    source = make(tmp_path, "v.mp4", picture(f"size={size}"))
+    out = tmp_path / "out"
+    out.mkdir()
+    await ffmpeg.video_streams(source, str(out))
+    sizes = {size_of(p) for p in out.glob("*.m3u8")}
+    assert max(sizes) == largest
+    shape = largest[0] / largest[1]
+    assert all(abs(w / h - shape) < 0.02 for w, h in sizes)
+
+
+async def test_an_upright_video_answer_keeps_its_shape(tmp_path):
+    source = make(tmp_path, "v.mp4", picture("size=1080x1920"))
+    await ffmpeg.one_video_stream(source, str(tmp_path / "stream.m3u8"))
+    assert size_of(tmp_path / "stream.m3u8") == (720, 1280)
+
+
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.parametrize("task", [convert_to_hls, convert_to_hls_audio])
+async def test_a_broken_file_ends_as_an_error_and_not_as_started(tmp_path, task):
+    from asgiref.sync import sync_to_async
+
+    broken = tmp_path / "broken.mp3"
+    broken.write_bytes(b"this is no sound")
+    media = await sync_to_async(MediaStoreFactory)()
+    with (
+        patch("papadapi.archive.tasks.internal_url", return_value=str(broken)),
+        pytest.raises(ffmpeg.ConversionError),
+    ):
+        await task({}, media.id, str(tmp_path))
+    await media.arefresh_from_db()
+    assert media.media_processing_status == "Processing error"
+
+
+@pytest.mark.django_db(transaction=True)
+async def test_a_good_file_goes_on_to_storage(tmp_path):
+    from asgiref.sync import sync_to_async
+
+    source = make(tmp_path, "a.mp3", TONE)
+    media = await sync_to_async(MediaStoreFactory)()
+    with (
+        patch("papadapi.archive.tasks.internal_url", return_value=source),
+        patch("papadapi.queue.enqueue_after") as enqueue,
+    ):
+        await convert_to_hls_audio({}, media.id, str(tmp_path / "out"))
+    await media.arefresh_from_db()
+    assert media.media_processing_status == "Processing completed"
+    task, media_id, folder = enqueue.call_args.args
+    assert (task, media_id) == ("upload_to_storage", media.id)
+    assert list(Path(folder).glob("*.m3u8"))
+
+
+@pytest.mark.parametrize(
+    ("success", "answer"), [(True, "complete"), (False, "failed")]
+)
+async def test_a_job_that_crashed_is_not_called_complete(success, answer):
+    job = AsyncMock()
+    job.status.return_value = events.JobStatus.complete
+    job.result_info.return_value.success = success
+    with (
+        patch("papadapi.events.views._get_redis_pool"),
+        patch("papadapi.events.views.Job", return_value=job),
+    ):
+        assert await events._fetch_job_status("x") == answer

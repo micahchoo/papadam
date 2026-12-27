@@ -6,17 +6,18 @@ from __future__ import annotations
 
 import asyncio
 import os
-import subprocess
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 
 import structlog
 
 if TYPE_CHECKING:
-    from collections.abc import Callable
+    from collections.abc import Awaitable, Callable
+
 from django.conf import settings
 from minio.error import S3Error
 
 from papadapi.archive.models import MediaStore
+from papadapi.common.ffmpeg import audio_streams, video_streams
 from papadapi.common.storage import (
     extract_minio_domain,
     internal_url,
@@ -37,37 +38,31 @@ async def _set_status(media: MediaStore, status: str) -> None:
     await media.asave(update_fields=["media_processing_status"])
 
 
-async def _run_ffprobe(
-    probe: asyncio.subprocess.Process,
+async def _convert(
     media_id: int,
-    media: MediaStore,
-) -> str:
-    """Await ffprobe, validate output, and return the decoded stdout string.
+    output_folder: str,
+    make_streams: Callable[[str, str], Awaitable[None]],
+) -> None:
+    """Make the streams in a local folder, then queue their upload.
 
-    Sets the media status to PROCESSING_ERROR and raises on failure.
+    Any failure ends as PROCESSING_ERROR. Without that, a recording shows
+    "started" for ever and nobody learns that something went wrong.
     """
-    stdout, stderr = await probe.communicate()
-    output = stdout.decode().strip()
-    if probe.returncode != 0 or not output:
-        await _set_status(media, _S.PROCESSING_ERROR)
-        log.error("ffprobe_failed", media_id=media_id, stderr=stderr.decode().strip())
-        raise RuntimeError(f"ffprobe failed for media {media_id}")
-    return output
-
-
-async def _parse_probe_output(
-    output: str,
-    parse_fn: Callable[[str], Any],
-    media_id: int,
-    media: MediaStore,
-) -> Any:
-    """Parse ffprobe *output* via *parse_fn*, setting error status on failure."""
+    m = await MediaStore.objects.aget(id=media_id)
+    await _set_status(m, _S.PROCESSING_STARTED)
+    folder = os.path.join(output_folder, str(m.uuid))
     try:
-        return parse_fn(output)
-    except ValueError:
-        await _set_status(media, _S.PROCESSING_ERROR)
-        log.error("ffprobe_parse_failed", media_id=media_id, output=output)
+        await asyncio.to_thread(os.makedirs, folder, exist_ok=True)
+        await make_streams(internal_url(m.upload), folder)
+    except Exception as exc:
+        await _set_status(m, _S.PROCESSING_ERROR)
+        log.error("conversion_failed", media_id=media_id, error=str(exc))
         raise
+    await _set_status(m, _S.PROCESSING_COMPLETED)
+
+    from papadapi.queue import enqueue_after  # local import to avoid circular
+
+    enqueue_after("upload_to_storage", media_id, folder, delay=10)
 
 
 # ── tasks ─────────────────────────────────────────────────────────────────────
@@ -84,101 +79,12 @@ async def delete_media_post_schedule(ctx: dict, media_id: int) -> None:
 
 async def convert_to_hls(ctx: dict, media_id: int, output_folder: str) -> None:
     """ARQ task: transcode a video upload to adaptive HLS streams."""
-    m = await MediaStore.objects.aget(id=media_id)
-    await _set_status(m, _S.PROCESSING_STARTED)
-    input_video = internal_url(m.upload)
-
-    # Probe video resolution
-    probe = await asyncio.create_subprocess_exec(
-        "ffprobe",
-        "-v", "error",
-        "-select_streams", "v",
-        "-show_entries", "stream=width,height",
-        "-of", "csv=s=x:p=0",
-        "-i", input_video,
-        stdout=asyncio.subprocess.PIPE,
-        stderr=asyncio.subprocess.PIPE,
-    )
-    output = await _run_ffprobe(probe, media_id, m)
-    width, height = await _parse_probe_output(
-        output, lambda s: tuple(map(int, s.split("x"))), media_id, m
-    )
-
-    resolutions = [(640, 360), (842, 480), (1280, 720)]
-    bitrates = ["800k", "1400k", "2800k"]
-
-    folder = os.path.join(output_folder + "/" + str(m.uuid))
-    await asyncio.to_thread(os.makedirs, folder, exist_ok=True)
-
-    commands = ["ffmpeg", "-i", input_video]
-    for (res_w, res_h), bitrate in zip(resolutions, bitrates, strict=False):
-        if res_w <= width and res_h <= height:
-            commands.extend([
-                "-s", f"{res_w}x{res_h}", "-c:v", "libx264", "-b:v", bitrate,
-                "-hls_time", "10", "-hls_list_size", "0",
-                "-f", "hls", f"{folder}/stream_{bitrate}.m3u8",
-            ])
-
-    proc = await asyncio.create_subprocess_exec(*commands)
-    returncode = await proc.wait()
-    if returncode != 0:
-        await _set_status(m, _S.PROCESSING_ERROR)
-        raise subprocess.CalledProcessError(returncode, "ffmpeg")
-
-    await _set_status(m, _S.PROCESSING_COMPLETED)
-
-    from papadapi.queue import enqueue_after  # local import to avoid circular
-    enqueue_after("upload_to_storage", media_id, folder, delay=10)
+    await _convert(media_id, output_folder, video_streams)
 
 
 async def convert_to_hls_audio(ctx: dict, media_id: int, output_folder: str) -> None:
     """ARQ task: transcode an audio upload to adaptive HLS streams."""
-    m = await MediaStore.objects.aget(id=media_id)
-    await _set_status(m, _S.PROCESSING_STARTED)
-    input_audio = internal_url(m.upload)
-
-    # Probe original bitrate
-    probe = await asyncio.create_subprocess_exec(
-        "ffprobe",
-        "-v", "error",
-        "-select_streams", "a",
-        "-show_entries", "stream=bit_rate",
-        "-of", "default=noprint_wrappers=1:nokey=1",
-        "-i", input_audio,
-        stdout=asyncio.subprocess.PIPE,
-        stderr=asyncio.subprocess.PIPE,
-    )
-    output = await _run_ffprobe(probe, media_id, m)
-    original_bitrate = await _parse_probe_output(output, int, media_id, m)
-
-    potential_bitrates = [64000, 128000, 256000]
-    bitrates = [
-        f"{b // 1000}k"
-        for b in potential_bitrates
-        if b <= original_bitrate
-    ]
-    if not bitrates:
-        raise ValueError("No suitable bitrate found for audio conversion.")
-
-    folder = os.path.join(output_folder + "/" + str(m.uuid))
-    await asyncio.to_thread(os.makedirs, folder, exist_ok=True)
-
-    for bitrate in bitrates:
-        proc = await asyncio.create_subprocess_exec(
-            "ffmpeg", "-i", input_audio,
-            "-vn", "-c:a", "aac", "-b:a", bitrate,
-            "-hls_time", "10", "-hls_list_size", "0",
-            "-f", "hls", f"{folder}/stream_{bitrate}.m3u8",
-        )
-        returncode = await proc.wait()
-        if returncode != 0:
-            await _set_status(m, _S.PROCESSING_ERROR)
-            raise subprocess.CalledProcessError(returncode, "ffmpeg")
-
-    await _set_status(m, _S.PROCESSING_COMPLETED)
-
-    from papadapi.queue import enqueue_after  # local import to avoid circular
-    enqueue_after("upload_to_storage", media_id, folder, delay=10)
+    await _convert(media_id, output_folder, audio_streams)
 
 
 async def upload_to_storage(ctx: dict, media_id: int, folder_path: str) -> None:

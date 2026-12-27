@@ -1,0 +1,137 @@
+"""Turns any sound or video that ffmpeg can read into HLS streams."""
+
+from __future__ import annotations
+
+import asyncio
+import json
+import os
+import subprocess
+from dataclasses import dataclass
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from collections.abc import Sequence
+
+_AUDIO_RATES = (64_000, 128_000, 256_000)
+# Short side of the picture, and the bit rate for it
+_VIDEO_SIZES = ((360, "800k"), (480, "1400k"), (720, "2800k"))
+
+
+class ConversionError(Exception):
+    """The file cannot be read or converted."""
+
+
+@dataclass(frozen=True)
+class Source:
+    has_video: bool
+    has_audio: bool
+    short_side: int
+    # None when the file does not say: a browser that records does not know it
+    audio_rate: int | None
+
+
+async def probe(url: str) -> Source:
+    process = await asyncio.create_subprocess_exec(
+        "ffprobe", "-v", "error",
+        "-show_entries", "stream=codec_type,width,height,bit_rate",
+        "-of", "json", url,
+        stdout=asyncio.subprocess.PIPE,
+        stderr=asyncio.subprocess.PIPE,
+    )
+    stdout, stderr = await process.communicate()
+    if process.returncode != 0:
+        raise ConversionError(stderr.decode(errors="replace").strip()[-500:])
+    streams = json.loads(stdout).get("streams", [])
+    video = next((s for s in streams if s.get("codec_type") == "video"), None)
+    audio = next((s for s in streams if s.get("codec_type") == "audio"), None)
+    rate = str((audio or {}).get("bit_rate", ""))
+    return Source(
+        has_video=video is not None,
+        has_audio=audio is not None,
+        short_side=min(video["width"], video["height"]) if video else 0,
+        audio_rate=int(rate) if rate.isdigit() else None,
+    )
+
+
+def _audio_rates(source: Source) -> list[int]:
+    """Never more than the original has, but always one: speech from an old
+    phone has far less than the lowest rate."""
+    if source.audio_rate is None:
+        return list(_AUDIO_RATES[:2])
+    fitting = [rate for rate in _AUDIO_RATES if rate <= source.audio_rate]
+    return fitting or [_AUDIO_RATES[0]]
+
+
+def _scale(short_side: int) -> str:
+    """Keep the shape of the picture, also of a phone that was held upright.
+    -2 is "the matching even number", which the codec needs."""
+    return f"scale=w='if(gt(iw,ih),-2,{short_side})':h='if(gt(iw,ih),{short_side},-2)'"
+
+
+async def _run(url: str, outputs: Sequence[str]) -> None:
+    process = await asyncio.create_subprocess_exec(
+        "ffmpeg", "-nostdin", "-v", "error", "-y", "-i", url, *outputs,
+        stderr=asyncio.subprocess.PIPE,
+    )
+    _, stderr = await process.communicate()
+    if process.returncode != 0:
+        raise subprocess.CalledProcessError(
+            process.returncode or 1, "ffmpeg", stderr=stderr[-500:]
+        )
+
+
+def _hls(playlist: str) -> list[str]:
+    return ["-hls_time", "10", "-hls_list_size", "0", "-f", "hls", playlist]
+
+
+def _audio_output(rate: int) -> list[str]:
+    return ["-vn", "-c:a", "aac", "-b:a", f"{rate // 1000}k"]
+
+
+def _video_output(short_side: int, rate: str) -> list[str]:
+    return [
+        "-vf", _scale(short_side - short_side % 2),
+        # Old phones cannot show the 10-bit colours of new ones
+        "-c:v", "libx264", "-pix_fmt", "yuv420p", "-b:v", rate,
+        "-c:a", "aac", "-b:a", "128k",
+    ]  # fmt: skip
+
+
+async def audio_streams(url: str, folder: str) -> None:
+    """Write stream_<rate>.m3u8 into *folder* for each rate that makes sense."""
+    source = await probe(url)
+    if not source.has_audio:
+        raise ConversionError("no sound in this file")
+    outputs: list[str] = []
+    for rate in _audio_rates(source):
+        playlist = os.path.join(folder, f"stream_{rate // 1000}k.m3u8")
+        outputs += [*_audio_output(rate), *_hls(playlist)]
+    await _run(url, outputs)
+
+
+async def video_streams(url: str, folder: str) -> None:
+    """Write stream_<rate>.m3u8 into *folder* for each size up to the original."""
+    source = await probe(url)
+    if not source.has_video:
+        raise ConversionError("no picture in this file")
+    sizes = [size for size in _VIDEO_SIZES if size[0] <= source.short_side]
+    outputs: list[str] = []
+    for short_side, rate in sizes or [(source.short_side, _VIDEO_SIZES[0][1])]:
+        playlist = os.path.join(folder, f"stream_{rate}.m3u8")
+        outputs += [*_video_output(short_side, rate), *_hls(playlist)]
+    await _run(url, outputs)
+
+
+async def one_audio_stream(url: str, playlist: str) -> None:
+    source = await probe(url)
+    if not source.has_audio:
+        raise ConversionError("no sound in this file")
+    await _run(url, [*_audio_output(_audio_rates(source)[-1]), *_hls(playlist)])
+
+
+async def one_video_stream(url: str, playlist: str) -> None:
+    source = await probe(url)
+    if not source.has_video:
+        raise ConversionError("no picture in this file")
+    size = min(source.short_side, 720)
+    await _run(url, [*_video_output(size, "1400k"), *_hls(playlist)])

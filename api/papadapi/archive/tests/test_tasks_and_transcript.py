@@ -1,6 +1,5 @@
 """Tests for archive async ARQ task functions."""
 
-import subprocess
 import uuid as _uuid
 from unittest.mock import AsyncMock, patch
 
@@ -9,8 +8,6 @@ from django.urls import reverse
 
 from papadapi.archive.models import MediaStore
 from papadapi.archive.tasks import (
-    convert_to_hls,
-    convert_to_hls_audio,
     delete_media_post_schedule,
     upload_to_storage,
 )
@@ -45,107 +42,6 @@ async def test_delete_media_leaves_siblings_intact(media, group):
     )
     await delete_media_post_schedule({}, media.id)
     assert await MediaStore.objects.filter(id=other.id).aexists()
-
-
-# ── convert_to_hls ────────────────────────────────────────────────────────────
-
-
-@pytest.mark.django_db(transaction=True)
-async def test_convert_to_hls_sets_completed_status(media):
-    """HLS video conversion task updates status to 'Processing completed'."""
-    mock_media = AsyncMock()
-    mock_media.id = media.id
-    mock_media.uuid = media.uuid
-    mock_media.upload.storage.internal_url = lambda _name: "http://example.com/video.mp4"
-
-    probe_proc = AsyncMock(returncode=0)
-    probe_proc.communicate = AsyncMock(return_value=(b"1280x720", b""))
-
-    ffmpeg_proc = AsyncMock()
-    ffmpeg_proc.wait = AsyncMock(return_value=0)
-
-    with (
-        patch(
-            "papadapi.archive.tasks.MediaStore.objects.aget",
-            new=AsyncMock(return_value=mock_media),
-        ),
-        patch(
-            "asyncio.create_subprocess_exec",
-            new=AsyncMock(side_effect=[probe_proc, ffmpeg_proc]),
-        ),
-        patch("asyncio.to_thread", new=AsyncMock(return_value=None)),
-        patch("papadapi.queue.enqueue_after"),
-    ):
-        await convert_to_hls({}, media.id, "/tmp/test")
-
-    assert mock_media.media_processing_status == "Processing completed"
-
-
-@pytest.mark.django_db(transaction=True)
-async def test_convert_to_hls_sets_error_on_ffmpeg_failure(media):
-    """HLS task sets 'Processing error' and raises when ffmpeg exits non-zero."""
-    mock_media = AsyncMock()
-    mock_media.id = media.id
-    mock_media.uuid = media.uuid
-    mock_media.upload.storage.internal_url = lambda _name: "http://example.com/video.mp4"
-
-    probe_proc = AsyncMock(returncode=0)
-    probe_proc.communicate = AsyncMock(return_value=(b"1280x720", b""))
-
-    failing_proc = AsyncMock()
-    failing_proc.wait = AsyncMock(return_value=1)
-
-    with (
-        patch(
-            "papadapi.archive.tasks.MediaStore.objects.aget",
-            new=AsyncMock(return_value=mock_media),
-        ),
-        patch(
-            "asyncio.create_subprocess_exec",
-            new=AsyncMock(side_effect=[probe_proc, failing_proc]),
-        ),
-        patch("asyncio.to_thread", new=AsyncMock(return_value=None)),
-        pytest.raises(subprocess.CalledProcessError),
-    ):
-        await convert_to_hls({}, media.id, "/tmp/test")
-
-    assert mock_media.media_processing_status == "Processing error"
-
-
-# ── convert_to_hls_audio ──────────────────────────────────────────────────────
-
-
-@pytest.mark.django_db(transaction=True)
-async def test_convert_to_hls_audio_sets_completed_status(media):
-    """HLS audio conversion task updates status to 'Processing completed'."""
-    mock_media = AsyncMock()
-    mock_media.id = media.id
-    mock_media.uuid = media.uuid
-    mock_media.upload.storage.internal_url = lambda _name: "http://example.com/audio.mp3"
-
-    probe_proc = AsyncMock(returncode=0)
-    probe_proc.communicate = AsyncMock(return_value=(b"256000", b""))
-
-    ffmpeg_proc = AsyncMock()
-    ffmpeg_proc.wait = AsyncMock(return_value=0)
-
-    with (
-        patch(
-            "papadapi.archive.tasks.MediaStore.objects.aget",
-            new=AsyncMock(return_value=mock_media),
-        ),
-        patch(
-            "asyncio.create_subprocess_exec",
-            new=AsyncMock(
-                side_effect=[probe_proc, ffmpeg_proc, ffmpeg_proc, ffmpeg_proc]
-            ),
-        ),
-        patch("asyncio.to_thread", new=AsyncMock(return_value=None)),
-        patch("papadapi.queue.enqueue_after"),
-    ):
-        await convert_to_hls_audio({}, media.id, "/tmp/test")
-
-    assert mock_media.media_processing_status == "Processing completed"
 
 
 # ── upload_to_storage ─────────────────────────────────────────────────────────

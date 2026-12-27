@@ -20,7 +20,7 @@ log = structlog.get_logger(__name__)
 # ARQ is an optional runtime dependency — tests mock it out.
 try:
     import redis.asyncio as aioredis
-    from arq.jobs import Job
+    from arq.jobs import Job, JobStatus
 
     ARQ_AVAILABLE = True
 except ImportError:  # pragma: no cover
@@ -44,6 +44,11 @@ async def _fetch_job_status(job_id: str) -> str:
     pool = _get_redis_pool()
     job = Job(job_id, pool)
     js = await job.status()
+    if js is JobStatus.complete:
+        # arq also calls a job complete when it ended with an error
+        info = await job.result_info()
+        if info and not info.success:
+            return "failed"
     return js.value  # e.g. "queued", "in_progress", "complete", "not_found"
 
 

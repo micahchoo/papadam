@@ -1,7 +1,7 @@
 """Tests for annotate async ARQ task functions."""
 
 import subprocess
-from unittest.mock import AsyncMock, MagicMock, patch
+from unittest.mock import patch
 
 import pytest
 
@@ -11,6 +11,7 @@ from papadapi.annotate.tasks import (
     transcode_annotation_audio,
     transcode_annotation_video,
 )
+from papadapi.common.ffmpeg import ConversionError
 
 
 @pytest.mark.django_db(transaction=True)
@@ -43,146 +44,109 @@ async def test_delete_annotate_leaves_other_annotations_intact(annotation, group
     assert await Annotation.objects.filter(id=other.id).aexists()
 
 
-# ── transcode_annotation_audio ────────────────────────────────────────────────
+# ── conversion of the sound or video of a note ────────────────────────────────
 
 
-@pytest.mark.django_db(transaction=True)
-async def test_transcode_audio_updates_field_to_hls_manifest(annotation):
-    """After successful transcode, annotation_audio.name points to the HLS manifest."""
-    annotation.annotation_audio.name = "annotate/audio/raw.mp3"
-    await annotation.asave(update_fields=["annotation_audio"])
+@pytest.fixture(params=["audio", "video"])
+def kind(request):
+    return request.param
 
-    fake_proc = AsyncMock()
-    fake_proc.communicate = AsyncMock(return_value=(b"128000\n", b""))
-    fake_proc.wait = AsyncMock(return_value=0)
 
-    with (
-        patch("papadapi.annotate.tasks.asyncio.create_subprocess_exec",
-              return_value=fake_proc),
-        patch("papadapi.common.storage.minio_client"),
-    ):
-        await transcode_annotation_audio({}, annotation.id)
+@pytest.fixture
+def task(kind):
+    return {
+        "audio": transcode_annotation_audio,
+        "video": transcode_annotation_video,
+    }[kind]
 
+
+@pytest.fixture
+def raw(tmp_path, kind):
+    """A real file with a picture and a sound"""
+    path = tmp_path / "raw.mp4"
+    subprocess.run(
+        "ffmpeg -v error -f lavfi -i testsrc=duration=1:rate=5:size=320x240"
+        f" -f lavfi -i sine=duration=1 -pix_fmt yuv420p {path}".split(),
+        check=True,
+        timeout=30,
+    )
+    return path
+
+
+@pytest.fixture
+def storage():
+    with patch("papadapi.common.storage.minio_client") as client:
+        yield client.return_value
+
+
+async def convert(annotation, task, source):
+    with patch("papadapi.annotate.tasks.internal_url", return_value=str(source)):
+        await task({}, annotation.id)
     await annotation.arefresh_from_db()
-    assert annotation.annotation_audio.name.endswith(".m3u8")
-    assert f"annotate/audio/{annotation.id}/" in annotation.annotation_audio.name
+
+
+async def give_file(annotation, kind, name):
+    setattr(annotation, f"annotation_{kind}", name)
+    await annotation.asave()
+
+
+def stored(annotation, kind):
+    return getattr(annotation, f"annotation_{kind}").name
 
 
 @pytest.mark.django_db(transaction=True)
-async def test_transcode_audio_noop_when_no_file(annotation):
-    """Task exits cleanly when annotation has no audio file."""
-    annotation.annotation_audio = None
-    await annotation.asave(update_fields=["annotation_audio"])
-
-    with patch("papadapi.annotate.tasks.asyncio.create_subprocess_exec") as mock_exec:
-        await transcode_annotation_audio({}, annotation.id)
-        mock_exec.assert_not_called()
+async def test_the_stream_replaces_the_raw_file(annotation, kind, task, raw, storage):
+    await give_file(annotation, kind, f"annotate/{kind}/raw.mp4")
+    await convert(annotation, task, raw)
+    name = stored(annotation, kind)
+    assert name.startswith(f"annotate/{kind}/{annotation.id}/")
+    uploaded = {call.args[1] for call in storage.fput_object.call_args_list}
+    assert name in uploaded
+    assert len(uploaded) > 1  # the playlist and its parts
+    assert storage.remove_object.call_args.args[1] == f"annotate/{kind}/raw.mp4"
 
 
 @pytest.mark.django_db(transaction=True)
-async def test_transcode_audio_leaves_field_unchanged_on_ffmpeg_error(annotation):
-    """If ffmpeg fails, annotation_audio field is NOT updated — raw file is kept."""
-    annotation.annotation_audio.name = "annotate/audio/raw.mp3"
-    await annotation.asave(update_fields=["annotation_audio"])
-    original_name = annotation.annotation_audio.name
+async def test_a_second_file_gets_a_new_address(annotation, kind, task, raw, storage):
+    names = []
+    for _ in range(2):
+        await give_file(annotation, kind, f"annotate/{kind}/raw.mp4")
+        await convert(annotation, task, raw)
+        names.append(stored(annotation, kind))
+    assert names[0] != names[1]
 
-    fake_probe = AsyncMock()
-    fake_probe.communicate = AsyncMock(return_value=(b"128000\n", b""))
-    fake_ffmpeg = AsyncMock()
-    fake_ffmpeg.wait = AsyncMock(return_value=1)  # non-zero = ffmpeg failure
 
-    with (
-        patch("papadapi.annotate.tasks.asyncio.create_subprocess_exec",
-              side_effect=[fake_probe, fake_ffmpeg]),
-        pytest.raises(subprocess.CalledProcessError),
-    ):
-        await transcode_annotation_audio({}, annotation.id)
+@pytest.mark.django_db(transaction=True)
+async def test_a_file_that_came_during_the_conversion_stays(
+    annotation, kind, task, raw, storage
+):
+    await give_file(annotation, kind, f"annotate/{kind}/raw.mp4")
+    field = f"annotation_{kind}"
 
+    def replaced_meanwhile(*_):
+        type(annotation).objects.filter(id=annotation.id).update(**{field: "new.mp4"})
+
+    storage.fput_object.side_effect = replaced_meanwhile
+    with patch.dict("os.environ", {"DJANGO_ALLOW_ASYNC_UNSAFE": "true"}):
+        await convert(annotation, task, raw)
+    assert stored(annotation, kind) == "new.mp4"
+    storage.remove_object.assert_not_called()
+
+
+@pytest.mark.django_db(transaction=True)
+async def test_a_broken_file_stays_as_it_is(annotation, kind, task, tmp_path, storage):
+    broken = tmp_path / "raw.mp4"
+    broken.write_bytes(b"no film")
+    await give_file(annotation, kind, f"annotate/{kind}/raw.mp4")
+    with pytest.raises(ConversionError):
+        await convert(annotation, task, broken)
     await annotation.arefresh_from_db()
-    assert annotation.annotation_audio.name == original_name
-
-
-# ── transcode_annotation_video ────────────────────────────────────────────────
-
-
-@pytest.mark.django_db(transaction=True)
-async def test_transcode_video_updates_field_to_hls_manifest(annotation):
-    """After successful transcode, annotation_video.name points to the HLS manifest."""
-    annotation.annotation_video.name = "annotate/video/raw.mp4"
-    await annotation.asave(update_fields=["annotation_video"])
-
-    fake_probe = AsyncMock()
-    fake_probe.communicate = AsyncMock(return_value=(b"1280x720\n", b""))
-    fake_ffmpeg = AsyncMock()
-    fake_ffmpeg.wait = AsyncMock(return_value=0)
-
-    with (
-        patch("papadapi.annotate.tasks.asyncio.create_subprocess_exec",
-              side_effect=[fake_probe, fake_ffmpeg]),
-        patch("papadapi.common.storage.minio_client"),
-    ):
-        await transcode_annotation_video({}, annotation.id)
-
-    await annotation.arefresh_from_db()
-    assert annotation.annotation_video.name.endswith(".m3u8")
-    assert f"annotate/video/{annotation.id}/" in annotation.annotation_video.name
+    assert stored(annotation, kind) == f"annotate/{kind}/raw.mp4"
+    storage.remove_object.assert_not_called()
 
 
 @pytest.mark.django_db(transaction=True)
-async def test_transcode_video_noop_when_no_file(annotation):
-    """Task exits cleanly when annotation has no video file."""
-    annotation.annotation_video = None
-    await annotation.asave(update_fields=["annotation_video"])
-
-    with patch("papadapi.annotate.tasks.asyncio.create_subprocess_exec") as mock_exec:
-        await transcode_annotation_video({}, annotation.id)
-        mock_exec.assert_not_called()
-
-
-@pytest.mark.django_db(transaction=True)
-async def test_transcode_audio_deletes_raw_file_after_hls(annotation):
-    """After successful audio transcode, the original raw file is deleted from MinIO."""
-    annotation.annotation_audio.name = "annotate/audio/raw.mp3"
-    await annotation.asave(update_fields=["annotation_audio"])
-
-    fake_proc = AsyncMock()
-    fake_proc.communicate = AsyncMock(return_value=(b"128000\n", b""))
-    fake_proc.wait = AsyncMock(return_value=0)
-
-    mock_minio = MagicMock()
-
-    with (
-        patch("papadapi.annotate.tasks.asyncio.create_subprocess_exec",
-              return_value=fake_proc),
-        patch("papadapi.common.storage.minio_client", return_value=mock_minio),
-    ):
-        await transcode_annotation_audio({}, annotation.id)
-
-    mock_minio.remove_object.assert_called_once()
-    call_args = mock_minio.remove_object.call_args
-    assert call_args[0][1] == "annotate/audio/raw.mp3"  # key matches original
-
-
-@pytest.mark.django_db(transaction=True)
-async def test_transcode_video_deletes_raw_file_after_hls(annotation):
-    """After successful video transcode, the original raw file is deleted from MinIO."""
-    annotation.annotation_video.name = "annotate/video/raw.mp4"
-    await annotation.asave(update_fields=["annotation_video"])
-
-    fake_probe = AsyncMock()
-    fake_probe.communicate = AsyncMock(return_value=(b"1280x720\n", b""))
-    fake_ffmpeg = AsyncMock()
-    fake_ffmpeg.wait = AsyncMock(return_value=0)
-
-    mock_minio = MagicMock()
-
-    with (
-        patch("papadapi.annotate.tasks.asyncio.create_subprocess_exec",
-              side_effect=[fake_probe, fake_ffmpeg]),
-        patch("papadapi.common.storage.minio_client", return_value=mock_minio),
-    ):
-        await transcode_annotation_video({}, annotation.id)
-
-    mock_minio.remove_object.assert_called_once()
-    call_args = mock_minio.remove_object.call_args
-    assert call_args[0][1] == "annotate/video/raw.mp4"
+async def test_a_note_without_a_file_is_left_alone(annotation, kind, task, storage):
+    await give_file(annotation, kind, None)
+    await task({}, annotation.id)
+    storage.fput_object.assert_not_called()
