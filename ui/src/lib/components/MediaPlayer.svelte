@@ -1,5 +1,7 @@
 <script lang="ts">
 	import { onDestroy } from 'svelte';
+	import * as m from '$lib/i18n/messages';
+	import { placeIn, rememberPlace } from '$lib/resume';
 	import { attachHls } from '$lib/hls';
 	import type { HlsHandle } from '$lib/hls';
 	import {
@@ -24,6 +26,8 @@
 		imageAnnotations?: ImageAnnotation[];
 		/** WebVTT caption URL from the transcript worker. Empty string = no captions. */
 		transcriptUrl?: string;
+		/** With the uuid of a recording, the player continues where the person stopped. */
+		resumeId?: string;
 	}
 
 	const {
@@ -31,7 +35,8 @@
 		autoplay = false,
 		controls = true,
 		imageAnnotations = [],
-		transcriptUrl = ''
+		transcriptUrl = '',
+		resumeId = ''
 	}: Props = $props();
 
 	let videoEl = $state<HTMLVideoElement | null>(null);
@@ -100,25 +105,51 @@
 		};
 	});
 
+	let resumedAt = $state<number | null>(null);
+	let savedAt = 0;
+	/** A clip of a note is not the place where the person stopped */
+	let inSnippet = false;
+
+	function fromTheStart(): void {
+		const el = isAudio ? audioEl : videoEl;
+		if (el) el.currentTime = 0;
+		if (resumeId) rememberPlace(resumeId, 0, Infinity);
+		resumedAt = null;
+	}
+
+	const clock = (s: number): string => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+
 	function onLoadedMetadata(e: Event) {
 		const el = e.target as HTMLMediaElement;
 		selectedMediaDuration.set(el.duration);
+		// A snippet that was asked for already goes first
+		const place = resumeId && el.currentTime === 0 ? placeIn(resumeId, el.duration) : null;
+		if (place !== null) {
+			el.currentTime = place;
+			resumedAt = place;
+		}
 	}
 
 	function onTimeUpdate(e: Event) {
 		const el = e.target as HTMLMediaElement;
 		playbackPosition.set(el.currentTime);
+		if (resumeId && !el.paused && !inSnippet && Math.abs(el.currentTime - savedAt) >= 5) {
+			savedAt = el.currentTime;
+			rememberPlace(resumeId, el.currentTime, el.duration);
+		}
 	}
 
 	/** Play a specific time range. Called by parent route component. */
 	export function playSnippet(start: number, end: number): void {
 		const el = isAudio ? audioEl : videoEl;
 		if (!el) return;
+		inSnippet = true;
 		el.currentTime = start;
 		void el.play();
 		const stop = () => {
 			if (el.currentTime >= end) {
 				el.pause();
+				inSnippet = false;
 				el.removeEventListener('timeupdate', stop);
 			}
 		};
@@ -193,6 +224,12 @@
 					</div>
 				{/if}
 			</div>
+			{#if resumedAt !== null}
+				<p class="mt-2 font-body text-sm">
+					{m.resume_note({ time: clock(resumedAt) })}
+					<button class="px-2 py-1 underline" onclick={fromTheStart}>{m.resume_start()}</button>
+				</p>
+			{/if}
 			<!-- Phase 5: waveform renderer — gated by showWaveform store -->
 			<div class="mt-2 flex items-center justify-center gap-4">
 				<button

@@ -3,7 +3,7 @@
  */
 
 import { vi, describe, it, expect, beforeEach } from 'vitest';
-import { render, screen } from '@testing-library/svelte';
+import { cleanup, fireEvent, render, screen } from '@testing-library/svelte';
 
 vi.mock('$lib/hls', () => ({
 	attachHls: vi.fn(() => ({ hls: null, destroy: vi.fn() }))
@@ -88,5 +88,50 @@ describe('MediaPlayer', () => {
 		expect(
 			screen.getByText(/browser does not support the video element/i)
 		).toBeInTheDocument();
+	});
+
+	// ── Continue where the person stopped ────────────────────────────────────
+
+	function play(resumeId: string) {
+		const { container, component } = render(MediaPlayer, { props: { src: 'https://example.com/t.mp3', resumeId } });
+		const el = container.querySelector('audio') as HTMLAudioElement;
+		// jsdom has no real player
+		let time = 0;
+		Object.defineProperties(el, {
+			duration: { value: 600 },
+			paused: { value: false },
+			currentTime: { get: () => time, set: (t: number) => (time = t) }
+		});
+		el.play = () => Promise.resolve();
+		el.pause = () => undefined;
+		const at = (seconds: number) => {
+			time = seconds;
+			return fireEvent(el, new Event('timeupdate'));
+		};
+		return { el, at, component, ready: () => fireEvent(el, new Event('loadedmetadata')) };
+	}
+
+	it('continues where the person stopped, and offers the start', async () => {
+		localStorage.clear();
+		await play('rec').at(125);
+		cleanup();
+		const second = play('rec');
+		await second.ready();
+		expect(second.el.currentTime).toBe(125);
+		expect(screen.getByText(/2:05/)).toBeInTheDocument();
+		await fireEvent.click(screen.getByText('From the start'));
+		expect(second.el.currentTime).toBe(0);
+	});
+
+	it('a clip of a note does not change the place', async () => {
+		localStorage.clear();
+		const first = play('rec');
+		await first.at(300);
+		first.component.playSnippet(20, 40);
+		await first.at(30);
+		cleanup();
+		const second = play('rec');
+		await second.ready();
+		expect(second.el.currentTime).toBe(300);
 	});
 });
