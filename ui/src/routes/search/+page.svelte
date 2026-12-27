@@ -1,0 +1,162 @@
+<script lang="ts">
+	import { goto } from '$app/navigation';
+	import { base } from '$app/paths';
+	import { page } from '$app/stores';
+	import { archive, groups } from '$lib/api';
+	import type { MediaStore } from '$lib/api';
+	import { currentUser, dateLocale } from '$lib/stores';
+	import * as m from '$lib/i18n/messages';
+
+	type Kind = 'audio' | 'video' | 'image';
+	const KINDS: Kind[] = ['audio', 'video', 'image'];
+
+	// The address holds the search, so Back, reload and a shared link all work
+	const q = $derived($page.url.searchParams.get('q') ?? '');
+	const place = $derived($page.url.searchParams.get('in') ?? 'all');
+	const kind = $derived(KINDS.find((k) => k === $page.url.searchParams.get('kind')));
+
+	let text = $state('');
+	let results = $state<MediaStore[]>([]);
+	let count = $state(0);
+	let pages = $state(1);
+	let hasMore = $state(false);
+	let status = $state<'idle' | 'loading' | 'done' | 'failed'>('idle');
+	/** Name of a chosen collection that the person is not in */
+	let otherName = $state('');
+	let latest = 0;
+
+	const mine = $derived($currentUser?.groups ?? []);
+	const isOther = $derived(/^\d+$/.test(place) && !mine.some((g) => String(g.id) === place));
+
+	$effect(() => {
+		text = q;
+		void run(q, place, kind, 1);
+	});
+
+	$effect(() => {
+		if (!isOther) return;
+		otherName = '';
+		groups.get(Number(place)).then(
+			({ data }) => (otherName = data.name),
+			() => (otherName = place)
+		);
+	});
+
+	async function run(word: string, where: string, type: Kind | undefined, number: number): Promise<void> {
+		latest += 1;
+		const mark = latest;
+		if (!word) {
+			status = 'idle';
+			results = [];
+			return;
+		}
+		status = 'loading';
+		if (number === 1) results = [];
+		try {
+			const { data } = await archive.list({
+				search: word,
+				page: number,
+				...(type ? { mediaType: type } : {}),
+				...(where === 'mine' ? { searchFrom: 'my_collections' } : {}),
+				...(where === 'public' ? { searchFrom: 'public' } : {}),
+				...(/^\d+$/.test(where)
+					? { searchFrom: 'selected_collections', searchCollections: where }
+					: {})
+			});
+			// A slow answer to an earlier search must not replace a newer one
+			if (mark !== latest) return;
+			results = [...results, ...data.results];
+			count = data.count;
+			pages = number;
+			hasMore = data.next !== null;
+			status = 'done';
+		} catch {
+			if (mark === latest) status = 'failed';
+		}
+	}
+
+	function search(change: { q?: string; in?: string; kind?: string }): void {
+		const next = { q: text.trim(), in: place, kind: kind ?? '', ...change };
+		const params = new URLSearchParams();
+		if (next.q) params.set('q', next.q);
+		if (next.in !== 'all') params.set('in', next.in);
+		if (next.kind) params.set('kind', next.kind);
+		void goto(`${base}/search?${params.toString()}`, { keepFocus: true, noScroll: true });
+	}
+</script>
+
+<svelte:head><title>{m.search_title()}</title></svelte:head>
+
+<div class="mx-auto max-w-3xl px-4 py-6 font-body">
+	<h1 class="mb-4 font-heading text-3xl font-black tracking-tight">{m.search_title()}</h1>
+
+	<form
+		role="search"
+		onsubmit={(e: SubmitEvent) => {
+			e.preventDefault();
+			search({});
+		}}
+	>
+		<label for="search-text" class="mb-1 block">{m.search_label()}</label>
+		<div class="flex">
+			<input
+				id="search-text"
+				type="search"
+				bind:value={text}
+				placeholder={m.search_example()}
+				class="min-w-0 flex-1 border border-gray-500 bg-white px-3 py-2.5"
+			/>
+			<button type="submit" class="bg-brand-primary px-5 py-2.5 text-white">{m.search_go()}</button>
+		</div>
+		<div class="mt-3 flex flex-wrap gap-4">
+			<label class="min-w-0">
+				{m.search_where()}
+				<select value={place} onchange={(e: Event) => search({ in: (e.currentTarget as HTMLSelectElement).value })} class="ml-1 max-w-56 border border-gray-400 bg-white px-2 py-2">
+					<option value="all">{m.search_everywhere()}</option>
+					<option value="public">{m.search_public()}</option>
+					{#if $currentUser}<option value="mine">{m.search_mine()}</option>{/if}
+					{#if isOther}<option value={place}>{otherName}</option>{/if}
+					{#each mine as g (g.id)}<option value={String(g.id)}>{g.name}</option>{/each}
+				</select>
+			</label>
+			<label>
+				{m.search_kind()}
+				<select value={kind ?? ''} onchange={(e: Event) => search({ kind: (e.currentTarget as HTMLSelectElement).value })} class="ml-1 border border-gray-400 bg-white px-2 py-2">
+					<option value="">{m.search_kind_all()}</option>
+					<option value="audio">{m.search_kind_audio()}</option>
+					<option value="video">{m.search_kind_video()}</option>
+					<option value="image">{m.search_kind_image()}</option>
+				</select>
+			</label>
+		</div>
+	</form>
+
+	<div class="mt-6" aria-live="polite">
+		{#if status === 'failed'}
+			<p role="alert" class="text-red-700">{m.search_failed()}</p>
+		{:else if status === 'loading' && results.length === 0}
+			<p>{m.search_loading()}</p>
+		{:else if status === 'done' && count === 0}
+			<p>{m.search_none()}</p>
+		{:else if results.length > 0}
+			<p class="text-gray-700">{count === 1 ? m.search_one() : m.search_many({ count: String(count) })}</p>
+		{/if}
+	</div>
+
+	<ul class="mt-2 divide-y divide-gray-300">
+		{#each results as r (r.uuid)}
+			<li class="py-4">
+				<a href="{base}/groups/{r.group.id}/media/{r.uuid}" class="font-heading text-lg font-bold hover:underline">{r.name}</a>
+				<p class="text-sm text-gray-600">
+					{r.group.name} &middot; {new Date(r.created_at).toLocaleDateString($dateLocale, { dateStyle: 'medium' })}
+				</p>
+				{#if r.tags.length > 0}
+					<p class="mt-1 text-sm text-gray-600">{r.tags.map((t) => t.name).join(', ')}</p>
+				{/if}
+			</li>
+		{/each}
+	</ul>
+	{#if hasMore && results.length > 0}
+		<button class="mt-4 w-full border border-gray-900 px-4 py-2.5 hover:bg-gray-100" disabled={status === 'loading'} onclick={() => void run(q, place, kind, pages + 1)}>{m.search_more()}</button>
+	{/if}
+</div>

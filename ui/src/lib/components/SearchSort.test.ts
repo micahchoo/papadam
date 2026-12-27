@@ -3,13 +3,15 @@
  */
 
 import { vi, describe, it, expect } from 'vitest';
-import { render, screen } from '@testing-library/svelte';
+import { fireEvent, render, screen } from '@testing-library/svelte';
+import type { Writable } from 'svelte/store';
 
 vi.mock('$lib/stores', async () => {
 	const { writable } = await import('svelte/store');
-	return { selectedGroupMedia: writable([]) };
+	return { selectedGroupMedia: writable([]), dateLocale: writable('en') };
 });
 
+import { selectedGroupMedia } from '$lib/stores';
 import SearchSort from './SearchSort.svelte';
 
 describe('SearchSort', () => {
@@ -51,5 +53,38 @@ describe('SearchSort', () => {
 	it('renders without error when store contains zero media items', () => {
 		render(SearchSort);
 		expect(screen.getByPlaceholderText('Search...')).toBeInTheDocument();
+	});
+
+	it('keeps the sound recordings when a person chooses Audio', async () => {
+		const item = (name: string, file_extension: string) => ({
+			name,
+			file_extension,
+			created_at: '2026-01-01T00:00:00Z',
+			tags: []
+		});
+		(selectedGroupMedia as unknown as Writable<object[]>).set([
+			item('song', 'audio/mpeg'),
+			item('film', 'video/mp4')
+		]);
+		const shown: { filteredRecordings: { name: string }[] } = { filteredRecordings: [] };
+		render(SearchSort, {
+			props: {
+				get filteredRecordings() {
+					return shown.filteredRecordings as never;
+				},
+				set filteredRecordings(value) {
+					shown.filteredRecordings = value ?? [];
+				}
+			}
+		});
+		await fireEvent.change(screen.getByLabelText('Type:'), { target: { value: 'audio' } });
+		expect(shown.filteredRecordings.map((r) => r.name)).toEqual(['song']);
+	});
+
+	it('offers a search of the whole collection once there is a word', async () => {
+		render(SearchSort, { props: { groupId: 4 } });
+		expect(screen.queryByRole('link')).toBeNull();
+		await fireEvent.input(screen.getByPlaceholderText('Search...'), { target: { value: 'a&b' } });
+		expect(screen.getByRole('link')).toHaveAttribute('href', '/search?q=a%26b&in=4');
 	});
 });

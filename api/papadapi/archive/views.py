@@ -31,6 +31,7 @@ from papadapi.common.answers import read_answers
 from papadapi.common.authentication import InternalServiceKeyAuthentication
 from papadapi.common.functions import (
     build_group_filter,
+    build_text_filter,
     create_or_update_tag,
     is_truthy,
 )
@@ -178,19 +179,16 @@ class MediaStoreCreateSet(
         search_from = self.request.GET.get("searchFrom",None)
         search_collections = self.request.GET.get("searchCollections",None)
 
-        # By default search in name and description unless overridden
-        if search_query and not search_where:
-            query = (
-                Q(name__icontains=search_query)
-                | Q(description__icontains=search_query)
+        if search_query:
+            query = build_text_filter(
+                search_query,
+                {
+                    "name": "name",
+                    "description": "description",
+                    "tags": "tags__name",
+                },
+                search_where,
             )
-        if search_where and search_query:
-            if search_where == "name":
-                query = Q(name__icontains=search_query)
-            elif search_where == "description":
-                query = Q(description__icontains=search_query)
-            elif search_where == "tags":
-                query = Q(tags__name__icontains=search_query)
 
         group_query = build_group_filter(
             self.request.user, search_from, search_collections,

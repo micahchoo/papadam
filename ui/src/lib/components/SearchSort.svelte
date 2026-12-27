@@ -1,22 +1,12 @@
 <script lang="ts">
 	import { annotations as annoApi } from '$lib/api';
 	import type { MediaStore, Annotation } from '$lib/api';
+	import { base } from '$app/paths';
+	import * as m from '$lib/i18n/messages';
 	import { selectedGroupMedia, dateLocale } from '$lib/stores';
 
 	type MediaTypeFilter = 'all' | 'audio' | 'video' | 'image';
 	type SearchTarget = 'media' | 'annotations';
-
-	const AUDIO_EXTS = new Set(['mp3', 'ogg', 'wav', 'flac', 'aac', 'm4a', 'wma', 'opus']);
-	const VIDEO_EXTS = new Set(['mp4', 'webm', 'mkv', 'avi', 'mov', 'wmv', 'flv', 'm4v']);
-	const IMAGE_EXTS = new Set(['jpg', 'jpeg', 'png', 'gif', 'webp', 'svg', 'bmp', 'tiff']);
-
-	function mediaTypeOf(ext: string): 'audio' | 'video' | 'image' | 'other' {
-		const e = ext.toLowerCase();
-		if (AUDIO_EXTS.has(e)) return 'audio';
-		if (VIDEO_EXTS.has(e)) return 'video';
-		if (IMAGE_EXTS.has(e)) return 'image';
-		return 'other';
-	}
 
 	interface Props {
 		sortedRecordings?: MediaStore[];
@@ -50,7 +40,8 @@
 
 	const filtered = $derived(
 		sorted.filter((r) => {
-			if (mediaTypeFilter !== 'all' && mediaTypeOf(r.file_extension) !== mediaTypeFilter) {
+			// file_extension holds a MIME type, for example audio/mpeg
+			if (mediaTypeFilter !== 'all' && !r.file_extension.startsWith(`${mediaTypeFilter}/`)) {
 				return false;
 			}
 			if (searchBy === 'name') return r.name.toLowerCase().includes(searchQuery.toLowerCase());
@@ -182,6 +173,12 @@
 			</div>
 		{/if}
 	</div>
+
+	{#if searchTarget === 'media' && searchQuery.trim() && groupId !== undefined}
+		<p class="mb-4 font-body text-sm">
+			<a class="underline" href="{base}/search?q={encodeURIComponent(searchQuery.trim())}&in={groupId}">{m.search_whole_collection()}</a>
+		</p>
+	{/if}
 
 	<!-- Annotation search results (shown when Annotations tab active) -->
 	{#if searchTarget === 'annotations'}

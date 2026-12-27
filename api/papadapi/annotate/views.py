@@ -24,6 +24,7 @@ from papadapi.annotate.permissions import (
 from papadapi.archive.models import MediaStore
 from papadapi.common.functions import (
     build_group_filter,
+    build_text_filter,
     create_or_update_tag,
     recalculate_tag_count,
 )
@@ -61,12 +62,12 @@ class AnnotationCreateSet(
         search_from = self.request.GET.get("searchFrom", None)
         search_collections = self.request.GET.get("searchCollections", None)
 
-        # By default search in name and description unless overridden
         if search_query:
-            if search_where == "name":
-                query = Q(annotation_text__icontains=search_query)
-            elif search_where == "tags":
-                query = Q(tags__name__icontains=search_query)
+            query = build_text_filter(
+                search_query,
+                {"name": "annotation_text", "tags": "tags__name"},
+                search_where,
+            )
 
         annotation_type = self.request.GET.get("annotation_type")
         if annotation_type:

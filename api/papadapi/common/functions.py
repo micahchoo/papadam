@@ -46,6 +46,15 @@ def build_group_filter(
     return Q(group__in=groups) & visible_items(user)
 
 
+def build_text_filter(text: str, fields: dict[str, str], where: str | None) -> Q:
+    """Find *text* in the field that *where* names, or in any of *fields*."""
+    chosen = [fields[where]] if where in fields else fields.values()
+    query = Q()
+    for field in chosen:
+        query |= Q(**{f"{field}__icontains": text})
+    return query
+
+
 def is_truthy(val: Any) -> bool:
     """Parse a form-data boolean (string "True"/"true"/"1" or actual bool)."""
     if isinstance(val, bool):

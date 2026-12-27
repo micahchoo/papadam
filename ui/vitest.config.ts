@@ -33,7 +33,8 @@ export default defineConfig({
 		alias: {
 			$lib: '/src/lib',
 			'$app/stores': '/tests/mocks/app/stores.ts',
-				'$app/paths': '/tests/mocks/app/paths.ts',
+			'$app/navigation': '/tests/mocks/app/navigation.ts',
+			'$app/paths': '/tests/mocks/app/paths.ts',
 			$app: '/.svelte-kit/runtime/app'
 		}
 	}

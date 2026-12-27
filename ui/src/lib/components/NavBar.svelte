@@ -3,6 +3,13 @@
 	import * as m from '$lib/i18n/messages';
 	import { isAuthenticated, uiConfig, exhibitEnabled } from '$lib/stores';
 
+	let open = $state(false);
+	// A chosen page closes the menu
+	$effect(() => {
+		void $page.url.pathname;
+		open = false;
+	});
+
 	function navClass(path: string, exact = false): string {
 		const active = exact
 			? $page.url.pathname === path
@@ -15,7 +22,7 @@
 	class="sticky top-0 z-50 border-b-2 border-gray-900"
 	style="background-color: var(--brand-primary, #1e3a5f);"
 >
-	<div class="mx-auto flex max-w-6xl items-center justify-between px-4 py-3">
+	<div class="mx-auto flex max-w-6xl flex-wrap items-center justify-between px-4 py-3">
 		<!-- Brand / Masthead -->
 		<a href="/" class="flex items-center gap-2 text-white">
 			{#if $uiConfig?.brand_logo_url}
@@ -27,9 +34,19 @@
 		</a>
 
 		<!-- Navigation links -->
-		<div class="flex flex-wrap items-center gap-4 text-white">
+		<button
+			class="border border-white px-3 py-2 font-body text-sm text-white md:hidden"
+			aria-expanded={open}
+			aria-controls="nav-links"
+			onclick={() => (open = !open)}>{m.nav_menu()}</button
+		>
+		<div
+			id="nav-links"
+			class="{open ? 'flex' : 'hidden'} w-full flex-col items-start gap-4 pb-2 pt-4 text-white md:flex md:w-auto md:flex-row md:items-center md:p-0"
+		>
 			<a href="/" class={navClass('/', true)}>{m.nav_home()}</a>
 			<a href="/groups" class={navClass('/groups')}>{m.nav_collections()}</a>
+			<a href="/search" class={navClass('/search')}>{m.nav_search()}</a>
 			{#if $isAuthenticated}
 				<a href="/annotations" class={navClass('/annotations')}>{m.nav_annotations()}</a>
 			{/if}

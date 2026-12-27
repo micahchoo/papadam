@@ -83,7 +83,7 @@
 		{/if}
 	</main>
 
-	<footer class="w-screen bg-gray-900 p-10 text-gray-400">
+	<footer class="w-full bg-gray-900 p-10 text-gray-400">
 		<div
 			class="mx-auto flex max-w-6xl flex-col items-center justify-between gap-6 text-sm lg:flex-row lg:items-start"
 		>

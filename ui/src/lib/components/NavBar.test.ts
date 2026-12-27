@@ -16,6 +16,8 @@ vi.mock('$app/stores', async () => {
 
 vi.mock('$lib/i18n/messages', () => ({
 	nav_home: () => 'Home',
+	nav_search: () => 'Search',
+	nav_menu: () => 'Menu',
 	nav_collections: () => 'Collections',
 	nav_annotations: () => 'Annotations',
 	nav_exhibits: () => 'Exhibits',
