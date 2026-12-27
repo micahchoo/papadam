@@ -27,9 +27,9 @@ from papadapi.archive.permissions import (
     IsArchiveUpdateOrReadOnly,
 )
 from papadapi.archive.signals import media_copied
+from papadapi.common.answers import read_answers
 from papadapi.common.authentication import InternalServiceKeyAuthentication
 from papadapi.common.functions import (
-    build_extra_group_response,
     build_group_filter,
     create_or_update_tag,
     is_truthy,
@@ -104,9 +104,10 @@ class MediaStoreUpdateSet(
 
         m.name = data.get("name", m.name)
         m.description = data.get("description", m.description)
-        m.extra_group_response = data.get(
-            "extra_group_response", m.extra_group_response
-        )
+        if "extra_group_response" in data:
+            m.extra_group_response = read_answers(
+                m.group, data["extra_group_response"], old=m.extra_group_response
+            )
         if "is_public" in data:
             m.is_public = is_truthy(data["is_public"])
         m.save()
@@ -231,12 +232,12 @@ class MediaStoreCreateSet(
                     {"detail": "Name not found"}, status=status.HTTP_400_BAD_REQUEST
                 )
             name = data["name"]
-            description = data["description"]
-            group_extra_response = build_extra_group_response(
-                data.get("extra_group_response", "[]")
+            description = data.get("description", "")
+            group_instance = Group.objects.get(id=group)
+            group_extra_response = read_answers(
+                group_instance, data.get("extra_group_response")
             )
 
-            group_instance = Group.objects.get(id=group)
             try:
                 m = MediaStore.objects.create(
                     name=name,
@@ -251,7 +252,7 @@ class MediaStoreCreateSet(
                 m.file_extension = m.upload.file.content_type
                 m.save()
 
-                for tag in data["tags"].split(","):
+                for tag in data.get("tags", "").split(","):
                     tag_obj = create_or_update_tag(tag)
                     if tag_obj:
                         m.tags.add(tag_obj)
@@ -306,16 +307,14 @@ class MediaStoreCopySet(
         data = request.data
         obj_uuid = self.kwargs["uuid"]
         group_to = Group.objects.get(id=data["to_group"])
-        group_extra_response = build_extra_group_response(
-            data.get("extra_group_response", "{}")
-        )
-
         old_media = MediaStore.objects.get(uuid=obj_uuid)
         m = MediaStore.objects.get(uuid=obj_uuid)  # clone source — pk nulled below
         m.pk = None
         m._state.adding = True
         m.group = group_to
-        m.extra_group_response = group_extra_response
+        m.extra_group_response = read_answers(
+            group_to, data.get("extra_group_response"), old=m.extra_group_response
+        )
         m.uuid = uuid.uuid4()
         m.created_by = cast("User", request.user)
         m.save()

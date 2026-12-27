@@ -1,6 +1,9 @@
 <script lang="ts">
 	import { archive } from '$lib/api';
-	import type { MediaStore } from '$lib/api';
+	import type { ExtraGroupAnswer, MediaStore, Question } from '$lib/api';
+	import CustomQuestionsFields from '$lib/components/CustomQuestionsFields.svelte';
+	import { findProblems, startAnswers, toFormField } from '$lib/custom-questions';
+	import type { Answers, Problem } from '$lib/custom-questions';
 	import * as m from '$lib/i18n/messages';
 
 	interface Props {
@@ -9,6 +12,8 @@
 		mediaDescription: string;
 		isPublic?: boolean;
 		collectionIsPublic?: boolean;
+		questions?: Question[];
+		givenAnswers?: ExtraGroupAnswer[];
 		recordingUuid: string;
 		onSaved?: (saved: MediaStore) => void;
 	}
@@ -18,30 +23,39 @@
 		mediaDescription = $bindable(),
 		isPublic = $bindable(true),
 		collectionIsPublic = true,
+		questions = [],
+		givenAnswers = [],
 		recordingUuid,
 		onSaved
 	}: Props = $props();
 
 	let error = $state('');
 	let saving = $state(false);
+	// The window opens fresh each time, so the first values are the right ones
+	// svelte-ignore state_referenced_locally
+	let answers = $state<Answers>(startAnswers(questions, givenAnswers));
+	let problems = $state<Record<number, Problem>>({});
 
 	async function submitEdit() {
-		if (!mediaName || !mediaDescription) {
-			error = 'Please fill in all fields.';
+		if (!mediaName.trim()) {
+			error = m.edit_missing_name();
 			return;
 		}
+		problems = findProblems(questions, answers);
+		if (Object.keys(problems).length > 0) return;
 		saving = true;
 		error = '';
 		const formData = new FormData();
 		formData.append('name', mediaName);
 		formData.append('description', mediaDescription);
 		formData.append('is_public', String(isPublic));
+		if (questions.length > 0) formData.append('extra_group_response', toFormField(answers));
 		try {
 			const { data } = await archive.update(recordingUuid, formData);
 			onSaved?.(data);
 			showEditModal = false;
 		} catch {
-			error = 'Failed to update media.';
+			error = m.edit_failed();
 		} finally {
 			saving = false;
 		}
@@ -49,24 +63,25 @@
 </script>
 
 <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-	<div class="w-full max-w-md rounded bg-white p-6 shadow-md">
-		<h2 class="text-lg font-bold">Edit Media</h2>
+	<div class="max-h-full w-full max-w-md overflow-y-auto rounded bg-white p-6 shadow-md">
+		<h2 class="text-lg font-bold">{m.edit_title()}</h2>
 		{#if error}
-			<p class="mb-3 rounded bg-red-100 px-3 py-2 text-sm text-red-700">{error}</p>
+			<p role="alert" class="mb-3 rounded bg-red-100 px-3 py-2 text-sm text-red-700">{error}</p>
 		{/if}
-		<label class="mt-4 block text-sm font-medium" for="edit-name">Name</label>
+		<label class="mt-4 block text-sm font-medium" for="edit-name">{m.upload_name()}</label>
 		<input
 			id="edit-name"
 			type="text"
 			bind:value={mediaName}
 			class="mb-4 w-full rounded border p-2"
 		/>
-		<label class="block text-sm font-medium" for="edit-description">Description</label>
+		<label class="block text-sm font-medium" for="edit-description">{m.upload_description()}</label>
 		<textarea
 			id="edit-description"
 			bind:value={mediaDescription}
 			class="mb-4 w-full rounded border p-2"
 		></textarea>
+		<CustomQuestionsFields {questions} bind:answers {problems} />
 		{#if collectionIsPublic}
 			<label class="mb-1 flex items-center gap-3">
 				<input type="checkbox" bind:checked={isPublic} class="h-5 w-5" />
@@ -80,10 +95,10 @@
 			onclick={() => void submitEdit()}
 			disabled={saving}
 			class="rounded bg-brand-primary px-4 py-2 text-white hover:opacity-90 disabled:opacity-50"
-			>{saving ? 'Saving...' : 'Save Changes'}</button
+			>{saving ? m.edit_saving() : m.edit_save()}</button
 		>
 		<button onclick={() => (showEditModal = false)} class="ml-2 rounded bg-gray-300 px-4 py-2"
-			>Cancel</button
+			>{m.members_cancel()}</button
 		>
 	</div>
 </div>

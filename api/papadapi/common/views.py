@@ -21,13 +21,14 @@ from rest_framework.renderers import TemplateHTMLRenderer
 from rest_framework.response import Response
 
 if TYPE_CHECKING:
-    from collections.abc import Mapping
+    from collections.abc import Callable, Mapping
 
     from django.db.models import QuerySet
     from rest_framework.request import Request
 
 from papadapi.annotate.models import Annotation
 from papadapi.archive.models import MediaStore
+from papadapi.common.answers import Answers, answer_to
 from papadapi.common.functions import get_final_tags_count, get_related_tags, is_truthy
 from papadapi.common.permissions import (
     IsGroupOwnerMemberOrReadOnly,
@@ -43,6 +44,7 @@ from .models import Group, Membership, Question, Tags
 from .serializers import (
     GroupSerializer,
     GroupStatsSerializer,
+    QuestionsSerializer,
     TagsSerializer,
     UpdateGroupSerializer,
 )
@@ -54,6 +56,16 @@ def _user_from(data: Mapping[str, Any]) -> User:
         return User.objects.get(id=str(data.get("user")))
     except (User.DoesNotExist, DjangoValidationError) as e:
         raise ValidationError({"user": "Unknown user."}) from e
+
+
+def _change_answers(group: Group, change: Callable[[Answers], Answers]) -> None:
+    """Apply *change* to the answers of every recording in *group*."""
+    recordings = list(MediaStore.objects.filter(group=group))
+    for media in recordings:
+        media.extra_group_response = change(media.extra_group_response or [])
+    MediaStore.objects.bulk_update(
+        recordings, ["extra_group_response"], batch_size=500
+    )
 
 
 # A keeper who closed the wrong collection has at least this long to notice
@@ -303,21 +315,14 @@ class GroupManagementViewSet(
         data = request.data
         g = self.get_object()
 
-        question_id = data["question_id"]
+        question_id = data.get("question_id")
         question = get_object_or_404(g.extra_group_questions, id=question_id)
         g.extra_group_questions.remove(question)
         if is_truthy(data.get("remove_existing_data", False)):
-            media_list = MediaStore.objects.filter(group=g)
-            modified_media: list[MediaStore] = []
-            for media in media_list:
-                egr: list[dict[str, Any]] = media.extra_group_response or []
-                for resp in egr:
-                    if question.id == int(resp["question_id"]):
-                        egr.remove(resp)
-                media.extra_group_response = egr
-                modified_media.append(media)
-            if modified_media:
-                MediaStore.objects.bulk_update(modified_media, ["extra_group_response"])
+            _change_answers(
+                g,
+                lambda old: [a for a in old if int(a["question_id"]) != question.id],
+            )
         serializer = UpdateGroupSerializer(g)
         return Response(serializer.data)
 
@@ -331,31 +336,19 @@ class GroupManagementViewSet(
         data = request.data
         g = self.get_object()
 
-        question = Question.objects.create(
-            question=data["question"],
-            question_mandatory=data["mandatory"],
-            question_type=data["type"],
+        form = QuestionsSerializer(
+            data={
+                "question": data.get("question"),
+                "question_type": data.get("type"),
+                "question_mandatory": is_truthy(data.get("mandatory", False)),
+            }
         )
-        question.save()
+        form.is_valid(raise_exception=True)
+        question = form.save()
         g.extra_group_questions.add(question)
         if is_truthy(data.get("add_default_value", False)):
-            media_list = MediaStore.objects.filter(group=g)
-            modified_media: list[MediaStore] = []
-            for media in media_list:
-                egr: list[dict[str, Any]] = media.extra_group_response or []
-                egr.append(
-                    {
-                        "question_id": question.id,
-                        "question": question.question,
-                        "question_type": question.question_type,
-                        "question_mandatory": question.question_mandatory,
-                        "response": data.get("default_value", ""),
-                    }
-                )
-                media.extra_group_response = egr
-                modified_media.append(media)
-            if modified_media:
-                MediaStore.objects.bulk_update(modified_media, ["extra_group_response"])
+            default = answer_to(question, str(data.get("default_value", "")))
+            _change_answers(g, lambda old: [*old, default])
 
         serializer = UpdateGroupSerializer(g)
         return Response(serializer.data)
@@ -370,22 +363,18 @@ class GroupManagementViewSet(
         data = request.data
         g = self.get_object()
 
-        question_id = data["question_id"]
-        question = data["question"]
+        question_id = data.get("question_id")
+        question = data.get("question")
         q = get_object_or_404(g.extra_group_questions, id=question_id)
         q.question = question if question else q.question
         q.save()
-        media_list = MediaStore.objects.filter(group=g)
-        modified_media: list[MediaStore] = []
-        for media in media_list:
-            egr: list[dict[str, Any]] = media.extra_group_response or []
-            for resp in egr:
-                if q.id == int(resp["question_id"]):
-                    resp["question"] = q.question
-            media.extra_group_response = egr
-            modified_media.append(media)
-        if modified_media:
-            MediaStore.objects.bulk_update(modified_media, ["extra_group_response"])
+        _change_answers(
+            g,
+            lambda old: [
+                {**a, "question": q.question} if int(a["question_id"]) == q.id else a
+                for a in old
+            ],
+        )
         serializer = UpdateGroupSerializer(g)
         return Response(serializer.data)
 

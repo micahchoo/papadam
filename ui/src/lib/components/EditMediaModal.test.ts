@@ -24,27 +24,27 @@ describe('EditMediaModal', () => {
 		recordingUuid: 'uuid-123'
 	};
 
-	it('renders the Edit Media heading', () => {
+	it('renders the heading', () => {
 		render(EditMediaModal, { props: defaultProps });
-		expect(screen.getByText('Edit Media')).toBeInTheDocument();
+		expect(screen.getByText('Edit recording')).toBeInTheDocument();
 	});
 
 	it('renders Name and Description labels', () => {
 		render(EditMediaModal, { props: defaultProps });
 		expect(screen.getByLabelText('Name')).toBeInTheDocument();
-		expect(screen.getByLabelText('Description')).toBeInTheDocument();
+		expect(screen.getByLabelText(/^Description/)).toBeInTheDocument();
 	});
 
-	it('renders Save Changes and Cancel buttons', () => {
+	it('renders Save and Cancel buttons', () => {
 		render(EditMediaModal, { props: defaultProps });
-		expect(screen.getByText('Save Changes')).toBeInTheDocument();
+		expect(screen.getByText('Save')).toBeInTheDocument();
 		expect(screen.getByText('Cancel')).toBeInTheDocument();
 	});
 
 	it('pre-fills form fields with provided props', () => {
 		render(EditMediaModal, { props: defaultProps });
 		const nameInput = screen.getByLabelText('Name') as HTMLInputElement;
-		const descTextarea = screen.getByLabelText('Description') as HTMLTextAreaElement;
+		const descTextarea = screen.getByLabelText(/^Description/) as HTMLTextAreaElement;
 		expect(nameInput.value).toBe('Test Media');
 		expect(descTextarea.value).toBe('A description');
 	});
@@ -53,31 +53,49 @@ describe('EditMediaModal', () => {
 		render(EditMediaModal, {
 			props: { ...defaultProps, mediaName: '', mediaDescription: 'desc' }
 		});
-		await fireEvent.click(screen.getByText('Save Changes'));
-		expect(screen.getByText('Please fill in all fields.')).toBeInTheDocument();
+		await fireEvent.click(screen.getByText('Save'));
+		expect(screen.getByText('Give a name.')).toBeInTheDocument();
 	});
 
-	it('shows validation error when description is empty on submit', async () => {
+	it('saves a recording without a description', async () => {
+		render(EditMediaModal, { props: { ...defaultProps, mediaDescription: '' } });
+		await fireEvent.click(screen.getByText('Save'));
+		expect(archive.update).toHaveBeenCalled();
+	});
+
+	it('shows the answers a recording has and sends the changed one', async () => {
+		const question = { question: 'Village', question_type: 'text', question_mandatory: true } as const;
 		render(EditMediaModal, {
-			props: { ...defaultProps, mediaName: 'Name', mediaDescription: '' }
+			props: {
+				...defaultProps,
+				questions: [{ id: 7, ...question }],
+				givenAnswers: [{ question_id: 7, ...question, response: 'Hampi' }]
+			}
 		});
-		await fireEvent.click(screen.getByText('Save Changes'));
-		expect(screen.getByText('Please fill in all fields.')).toBeInTheDocument();
+		const field = screen.getByLabelText<HTMLInputElement>(/^Village/);
+		expect(field.value).toBe('Hampi');
+		await fireEvent.input(field, { target: { value: '' } });
+		await fireEvent.click(screen.getByText('Save'));
+		expect(archive.update).not.toHaveBeenCalled();
+		await fireEvent.input(field, { target: { value: 'Bijapur' } });
+		await fireEvent.click(screen.getByText('Save'));
+		const sent = vi.mocked(archive.update).mock.calls[0]?.[1];
+		expect(sent?.get('extra_group_response')).toContain('Bijapur');
 	});
 
 	it('shows API error message when update fails', async () => {
 		vi.mocked(archive.update).mockRejectedValueOnce(new Error('Server Error'));
 		render(EditMediaModal, { props: defaultProps });
-		await fireEvent.click(screen.getByText('Save Changes'));
+		await fireEvent.click(screen.getByText('Save'));
 		await waitFor(() => {
-			expect(screen.getByText('Failed to update media.')).toBeInTheDocument();
+			expect(screen.getByText(/was not saved/)).toBeInTheDocument();
 		});
 	});
 
 	it('sends the choice to hide the recording', async () => {
 		render(EditMediaModal, { props: defaultProps });
 		await fireEvent.click(screen.getByLabelText('Everyone can hear this'));
-		await fireEvent.click(screen.getByText('Save Changes'));
+		await fireEvent.click(screen.getByText('Save'));
 		const sent = vi.mocked(archive.update).mock.calls[0]?.[1];
 		expect(sent?.get('is_public')).toBe('false');
 	});

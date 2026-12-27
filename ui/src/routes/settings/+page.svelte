@@ -14,6 +14,7 @@
 	} from '$lib/api';
 	import { currentUser, dateLocale, isAuthenticated, uiConfig } from '$lib/stores';
 	import * as m from '$lib/i18n/messages';
+	import QuestionsPanel from '$lib/components/QuestionsPanel.svelte';
 
 	let saving = $state(false);
 	let saved = $state(false);
@@ -747,6 +748,11 @@
 									class="border border-gray-300 px-3 py-1 font-body text-sm hover:bg-gray-100"
 								>Cancel</button>
 							</div>
+							<QuestionsPanel
+								group={g}
+								onchange={(updated: Group) =>
+									(collectionList = collectionList.map((c) => (c.id === updated.id ? updated : c)))}
+							/>
 						</div>
 					{:else if deletingGroupId === g.id}
 						<!-- Delete confirmation -->

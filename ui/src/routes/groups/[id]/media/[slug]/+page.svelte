@@ -30,6 +30,7 @@
 	let mediaName = $state('');
 	let mediaDescription = $state('');
 	let mediaIsPublic = $state(true);
+	const answered = $derived(recording?.extra_group_response?.filter((a) => a.response) ?? []);
 	let showCopyModal = $state(false);
 
 	let mediaPlayerRef = $state<{ playSnippet: (start: number, end: number) => void } | null>(null);
@@ -274,6 +275,17 @@
 				<div class="mt-4 font-body leading-relaxed text-gray-700">
 					{@html DOMPurify.sanitize(recording.description)}
 				</div>
+				{#if answered.length > 0}
+					<h2 class="mt-6 font-heading text-lg font-bold">{m.media_details()}</h2>
+					<dl class="mt-2 font-body">
+						{#each answered as a (a.question_id)}
+							<div class="border-t border-gray-200 py-2">
+								<dt class="text-sm text-gray-600">{a.question}</dt>
+								<dd class="break-words">{a.response}</dd>
+							</div>
+						{/each}
+					</dl>
+				{/if}
 			</div>
 
 			<!-- Right column: annotations as editorial marginalia -->
@@ -348,6 +360,8 @@
 			bind:mediaDescription
 			bind:isPublic={mediaIsPublic}
 			collectionIsPublic={recording.group.is_public}
+			questions={recording.group.extra_group_questions}
+			givenAnswers={recording.extra_group_response ?? []}
 			recordingUuid={recording.uuid}
 			onSaved={(saved: MediaStore) => (recording = saved)}
 		/>

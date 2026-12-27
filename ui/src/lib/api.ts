@@ -42,11 +42,22 @@ export interface Tag {
 	count: number;
 }
 
+export type QuestionType = 'text' | 'number';
+
+/** One stored answer; it keeps the text of its question. */
+export interface ExtraGroupAnswer {
+	question_id: number;
+	question: string;
+	question_type: QuestionType;
+	question_mandatory: boolean;
+	response: string;
+}
+
 /** QuestionsSerializer — common.models.Question */
 export interface Question {
 	id: number;
 	question: string;
-	question_type: string;
+	question_type: QuestionType;
 	question_mandatory: boolean;
 }
 
@@ -102,6 +113,7 @@ export interface MediaStore {
 	created_by: User | null;
 	/** WebVTT caption URL — set by transcribe worker after Whisper finishes, empty string if not yet transcribed. */
 	transcript_vtt_url: string;
+	extra_group_response: ExtraGroupAnswer[] | null;
 }
 
 export type AnnotationType = 'text' | 'image' | 'audio' | 'video' | 'media_ref';
@@ -462,7 +474,27 @@ export const groups = {
 
 	/** Also how a person leaves: pass their own id. */
 	removeUser: (id: number, user: string) =>
-		http.put<Group>(`/api/v1/group/remove_user/${id}/`, { user })
+		http.put<Group>(`/api/v1/group/remove_user/${id}/`, { user }),
+
+	addQuestion: (
+		id: number,
+		payload: {
+			question: string;
+			type: QuestionType;
+			mandatory: boolean;
+			add_default_value?: boolean;
+			default_value?: string;
+		}
+	) => http.put<Group>(`/api/v1/group/add_question/${id}/`, payload),
+
+	updateQuestion: (id: number, questionId: number, question: string) =>
+		http.put<Group>(`/api/v1/group/update_question/${id}/`, { question_id: questionId, question }),
+
+	removeQuestion: (id: number, questionId: number, removeAnswers: boolean) =>
+		http.put<Group>(`/api/v1/group/remove_question/${id}/`, {
+			question_id: questionId,
+			remove_existing_data: removeAnswers
+		})
 };
 
 // ── Archive (media) ───────────────────────────────────────────────────────────

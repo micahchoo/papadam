@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import json
 from typing import TYPE_CHECKING, Any
 
 from django.contrib.auth.models import AnonymousUser  # noqa: TCH002
@@ -8,39 +7,11 @@ from django.db.models import Q
 
 from papadapi.annotate.models import Annotation
 from papadapi.archive.models import MediaStore
-from papadapi.common.models import Group, Question, Tags
+from papadapi.common.models import Group, Tags
 from papadapi.common.permissions import visible_groups, visible_items
 
 if TYPE_CHECKING:
     from papadapi.users.models import User
-
-
-def build_extra_group_response(raw_data: str | list | dict) -> list[dict[str, Any]]:
-    """Parse extra_group_response JSON and expand Question details for each answer."""
-    parsed = json.loads(raw_data) if isinstance(raw_data, str) else raw_data
-
-    if not parsed:
-        return []
-
-    answers = parsed.get("answers", []) if isinstance(parsed, dict) else []
-    if not answers:
-        return []
-
-    result: list[dict[str, Any]] = []
-    for answer in answers:
-        q = answer["question_id"]
-        question = Question.objects.get(id=q)
-        if question:
-            result.append(
-                {
-                    "question_id": q,
-                    "question": question.question,
-                    "question_type": question.question_type,
-                    "question_mandatory": question.question_mandatory,
-                    "response": answer["response"],
-                }
-            )
-    return result
 
 
 def _parse_ids(raw: str) -> list[int]:
