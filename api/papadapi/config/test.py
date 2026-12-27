@@ -51,6 +51,7 @@ STORAGES = {
     },
 }
 FILE_LINK_SECONDS = 3600
+REDIS_URL = "redis://localhost:1/0"  # nothing listens: a test must not reach a real queue
 MEDIA_URL = "/media/"
 MEDIA_ROOT = "/tmp/papadam-test/"
 

@@ -39,6 +39,12 @@ _TYPES = {
 }
 
 
+def hls_folder(name: str) -> str | None:
+    """The folder of a playlist that the transcoder wrote, with a / at the end."""
+    hls = _HLS_FILE.fullmatch(name) if name.endswith(".m3u8") else None
+    return f"{hls['folder']}/" if hls else None
+
+
 def _signature(scope: str, expires: int) -> str:
     value = f"{expires}:{scope}"
     return salted_hmac("papadam.files", value, algorithm="sha256").hexdigest()
@@ -52,8 +58,8 @@ def file_link(name: str) -> str:
     """
     lifetime = settings.FILE_LINK_SECONDS
     expires = (int(time.time()) // lifetime + 2) * lifetime
-    hls = _HLS_FILE.fullmatch(name) if name.endswith(".m3u8") else None
-    scope = f"folder:{hls['folder']}" if hls else f"file:{name}"
+    folder = hls_folder(name)
+    scope = f"folder:{folder.rstrip('/')}" if folder else f"file:{name}"
     base = getattr(settings, "PUBLIC_API_URL", "").rstrip("/")
     token = f"{expires}-{_signature(scope, expires)}"
     return f"{base}/api/v1/files/{token}/{quote(name)}"

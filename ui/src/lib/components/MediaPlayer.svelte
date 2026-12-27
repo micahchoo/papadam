@@ -20,6 +20,10 @@
 
 	interface Props {
 		src?: string;
+		/** The converted streams of src. When they do not play, the player uses src. */
+		streamUrl?: string;
+		/** Set it when the name of the file does not tell sound from video, as with .webm */
+		sound?: boolean;
 		autoplay?: boolean;
 		controls?: boolean;
 		/** Image annotations to overlay during playback (type='image', annotation_image set). */
@@ -32,6 +36,8 @@
 
 	const {
 		src = '',
+		streamUrl = '',
+		sound = false,
 		autoplay = false,
 		controls = true,
 		imageAnnotations = [],
@@ -45,7 +51,7 @@
 	let hlsError = $state('');
 
 	const isAudio = $derived(
-		src.startsWith('data:audio') || /\.(mp3|ogg|wav|flac|aac|m4a)(\?|$)/i.test(src)
+		sound || src.startsWith('data:audio') || /\.(mp3|ogg|wav|flac|aac|m4a)(\?|$)/i.test(src)
 	);
 
 	const isImage = $derived(
@@ -90,13 +96,26 @@
 		return -1;
 	}
 
+	/** The stream that did not play here */
+	let brokenStream = $state('');
+	const playing = $derived(streamUrl && streamUrl !== brokenStream ? streamUrl : src);
+	let continueAt = 0;
+
+	/** The stream did not play: go on with the original file from the same place. */
+	function useOriginal(): boolean {
+		if (playing === src) return false;
+		continueAt = (isAudio ? audioEl : videoEl)?.currentTime ?? 0;
+		brokenStream = streamUrl;
+		return true;
+	}
+
 	$effect(() => {
 		const el = isAudio ? audioEl : videoEl;
 		if (el && src) {
 			hlsHandle?.destroy();
 			hlsError = '';
-			hlsHandle = attachHls(el, src, qualityToStartLevel($defaultQuality), (msg) => {
-				hlsError = msg;
+			hlsHandle = attachHls(el, playing, qualityToStartLevel($defaultQuality), (msg) => {
+				if (!useOriginal()) hlsError = msg;
 			});
 		}
 		return () => {
@@ -122,6 +141,11 @@
 	function onLoadedMetadata(e: Event) {
 		const el = e.target as HTMLMediaElement;
 		selectedMediaDuration.set(el.duration);
+		if (continueAt > 0) {
+			el.currentTime = continueAt;
+			continueAt = 0;
+			return;
+		}
 		// A snippet that was asked for already goes first
 		const place = resumeId && el.currentTime === 0 ? placeIn(resumeId, el.duration) : null;
 		if (place !== null) {
@@ -195,6 +219,7 @@
 						{autoplay}
 						class="w-full"
 						onloadedmetadata={onLoadedMetadata}
+						onerror={useOriginal}
 						ontimeupdate={onTimeUpdate}
 					>
 						Your browser does not support the audio element.
@@ -206,6 +231,7 @@
 						{autoplay}
 						class="h-full w-full bg-black"
 						onloadedmetadata={onLoadedMetadata}
+						onerror={useOriginal}
 						ontimeupdate={onTimeUpdate}
 					>
 						<track kind="captions" src={transcriptUrl} label="Captions" default={!!transcriptUrl} />

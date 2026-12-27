@@ -17,6 +17,9 @@ _AUDIO_RATES = (64_000, 128_000, 256_000)
 _VIDEO_SIZES = ((360, "800k"), (480, "1400k"), (720, "2800k"))
 
 
+MAIN_PLAYLIST = "main.m3u8"
+
+
 class ConversionError(Exception):
     """The file cannot be read or converted."""
 
@@ -84,6 +87,19 @@ def _hls(playlist: str) -> list[str]:
     return ["-hls_time", "10", "-hls_list_size", "0", "-f", "hls", playlist]
 
 
+def _write_main(folder: str, streams: list[tuple[str, int, str]]) -> None:
+    """List all streams in one playlist: the player takes what the network allows.
+
+    Each stream is its playlist, its bits per second, and more about it."""
+    lines = ["#EXTM3U", "#EXT-X-VERSION:3"]
+    for playlist, bandwidth, more in streams:
+        # The packets around the sound and the picture need about a tenth more
+        lines.append(f"#EXT-X-STREAM-INF:BANDWIDTH={bandwidth * 11 // 10}{more}")
+        lines.append(playlist)
+    with open(os.path.join(folder, MAIN_PLAYLIST), "w") as main:
+        main.write("\n".join(lines) + "\n")
+
+
 def _audio_output(rate: int) -> list[str]:
     return ["-vn", "-c:a", "aac", "-b:a", f"{rate // 1000}k"]
 
@@ -93,6 +109,8 @@ def _video_output(short_side: int, rate: str) -> list[str]:
         "-vf", _scale(short_side - short_side % 2),
         # Old phones cannot show the 10-bit colours of new ones
         "-c:v", "libx264", "-pix_fmt", "yuv420p", "-b:v", rate,
+        # The same cuts in every size, so that the player can change between them
+        "-sc_threshold", "0", "-force_key_frames", "expr:gte(t,n_forced*2)",
         "-c:a", "aac", "-b:a", "128k",
     ]  # fmt: skip
 
@@ -103,10 +121,13 @@ async def audio_streams(url: str, folder: str) -> None:
     if not source.has_audio:
         raise ConversionError("no sound in this file")
     outputs: list[str] = []
+    streams: list[tuple[str, int, str]] = []
     for rate in _audio_rates(source):
-        playlist = os.path.join(folder, f"stream_{rate // 1000}k.m3u8")
-        outputs += [*_audio_output(rate), *_hls(playlist)]
+        playlist = f"stream_{rate // 1000}k.m3u8"
+        outputs += [*_audio_output(rate), *_hls(os.path.join(folder, playlist))]
+        streams.append((playlist, rate, ',CODECS="mp4a.40.2"'))
     await _run(url, outputs)
+    _write_main(folder, streams)
 
 
 async def video_streams(url: str, folder: str) -> None:
@@ -116,10 +137,16 @@ async def video_streams(url: str, folder: str) -> None:
         raise ConversionError("no picture in this file")
     sizes = [size for size in _VIDEO_SIZES if size[0] <= source.short_side]
     outputs: list[str] = []
+    streams: list[tuple[str, int, str]] = []
     for short_side, rate in sizes or [(source.short_side, _VIDEO_SIZES[0][1])]:
-        playlist = os.path.join(folder, f"stream_{rate}.m3u8")
-        outputs += [*_video_output(short_side, rate), *_hls(playlist)]
+        playlist = f"stream_{rate}.m3u8"
+        outputs += [
+            *_video_output(short_side, rate),
+            *_hls(os.path.join(folder, playlist)),
+        ]
+        streams.append((playlist, int(rate.rstrip("k")) * 1000 + 128_000, ""))
     await _run(url, outputs)
+    _write_main(folder, streams)
 
 
 async def one_audio_stream(url: str, playlist: str) -> None:

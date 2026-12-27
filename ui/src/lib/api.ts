@@ -131,6 +131,10 @@ export interface MediaStore {
 	created_by: User | null;
 	/** WebVTT caption URL — set by transcribe worker after Whisper finishes, empty string if not yet transcribed. */
 	transcript_vtt_url: string;
+	/** The converted streams, for every phone and network. Empty: play the upload. */
+	stream_url: string;
+	/** The conversion failed or got stuck, and may be tried again */
+	conversion_failed: boolean;
 	/** Only for a recording in the bin: when it will be erased */
 	delete_at?: string | null;
 	extra_group_response: ExtraGroupAnswer[] | null;
@@ -562,6 +566,10 @@ export const archive = {
 	delete: (uuid: string) => http.delete<void>(`/api/v1/archive/${uuid}/`),
 
 	restore: (uuid: string) => http.post<MediaStore>(`/api/v1/archive/${uuid}/restore/`),
+
+	/** Try a failed conversion again */
+	convert: (uuid: string) =>
+		http.post<MediaStore & { job_id: string | null }>(`/api/v1/archive/${uuid}/convert/`),
 
 	addTag: (uuid: string, tagName: string) =>
 		http.put<MediaStore>(`/api/v1/archive/add_tag/${uuid}/`, { tags: [tagName] }),

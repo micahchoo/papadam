@@ -112,6 +112,17 @@ class MediaStore(Binnable):
         default="",
     )
 
+    # Empty until the conversion is finished. A copy has the name of the original.
+    stream_name = models.CharField(
+        _("Main playlist of the converted streams"),
+        max_length=200,
+        blank=True,
+        default="",
+        editable=False,
+    )
+
+    more_file_fields = ("transcript_name", "stream_name")
+
     class Meta:
         verbose_name = _("MediaStore")
         verbose_name_plural = _("MediaStores")

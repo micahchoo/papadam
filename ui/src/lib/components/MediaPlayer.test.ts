@@ -3,7 +3,7 @@
  */
 
 import { vi, describe, it, expect, beforeEach } from 'vitest';
-import { cleanup, fireEvent, render, screen } from '@testing-library/svelte';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/svelte';
 
 vi.mock('$lib/hls', () => ({
 	attachHls: vi.fn(() => ({ hls: null, destroy: vi.fn() }))
@@ -19,6 +19,7 @@ vi.mock('$lib/stores', async () => {
 	};
 });
 
+import { attachHls } from '$lib/hls';
 import MediaPlayer from './MediaPlayer.svelte';
 import { playerSkipSeconds } from '$lib/stores';
 
@@ -88,6 +89,22 @@ describe('MediaPlayer', () => {
 		expect(
 			screen.getByText(/browser does not support the video element/i)
 		).toBeInTheDocument();
+	});
+
+	it('plays the stream, and the original from the same place when the stream fails', async () => {
+		localStorage.clear();
+		const { container } = render(MediaPlayer, {
+			props: { src: 'https://example.com/t.webm', streamUrl: 'https://example.com/main.m3u8', sound: true }
+		});
+		const el = container.querySelector('audio') as HTMLAudioElement;
+		expect(vi.mocked(attachHls).mock.lastCall?.[1]).toBe('https://example.com/main.m3u8');
+		el.currentTime = 42;
+		vi.mocked(attachHls).mock.lastCall?.[3]?.('broken');
+		await waitFor(() => expect(vi.mocked(attachHls).mock.lastCall?.[1]).toBe('https://example.com/t.webm'));
+		el.currentTime = 0;
+		await fireEvent(el, new Event('loadedmetadata'));
+		expect(el.currentTime).toBe(42);
+		expect(screen.queryByRole('alert')).toBeNull();
 	});
 
 	// ── Continue where the person stopped ────────────────────────────────────

@@ -1,6 +1,6 @@
 """Tests for the events/jobs status endpoint."""
 
-from unittest.mock import patch
+from unittest.mock import AsyncMock, patch
 
 import pytest
 
@@ -20,15 +20,37 @@ def test_job_status_not_found_when_arq_unavailable(auth_client):
 
 
 @pytest.mark.django_db
-def test_job_status_returns_not_found_for_unknown_job(auth_client):
-    """Redis connection error maps to 404."""
+def test_an_unreachable_queue_is_not_a_lost_job(auth_client):
+    """The screen stops asking at "not found", but asks again after a 503."""
     with patch(
         "papadapi.events.views._fetch_job_status",
         side_effect=RuntimeError("no redis"),
     ):
         resp = auth_client.get("/api/v1/events/jobs/unknown-job/")
-    assert resp.status_code == 404
-    assert resp.data["status"] == "not_found"
+    assert resp.status_code == 503
+    assert "status" not in resp.data
+
+
+@pytest.mark.django_db
+def test_each_question_has_its_own_connection(auth_client):
+    """Every request has its own event loop; a shared connection breaks there."""
+    made = []
+
+    def connect(_url):
+        made.append(AsyncMock())
+        return made[-1]
+
+    job = AsyncMock()
+    job.status.return_value.value = "queued"
+    with (
+        patch("papadapi.events.views.aioredis.from_url", connect),
+        patch("papadapi.events.views.Job", return_value=job),
+    ):
+        for _ in range(2):
+            resp = auth_client.get("/api/v1/events/jobs/some-job/")
+            assert resp.status_code == 200
+    assert len(made) == 2
+    assert all(redis.__aexit__.await_count == 1 for redis in made)
 
 
 @pytest.mark.django_db

@@ -244,7 +244,7 @@ class TestMediaStoreUploadFileView:
 
 @pytest.mark.django_db
 class TestMediaStoreCreateSet:
-    @patch("papadapi.archive.views.enqueue_after", return_value="job-1")
+    @patch("papadapi.archive.conversion.enqueue_after", return_value="job-1")
     def test_create_media_with_audio_file(self, mock_enqueue):
         """POST with valid audio file creates media and enqueues HLS job."""
         group = GroupFactory()
@@ -273,7 +273,7 @@ class TestMediaStoreCreateSet:
         mock_enqueue.assert_called_once()
         assert mock_enqueue.call_args[0][0] == "convert_to_hls_audio"
 
-    @patch("papadapi.archive.views.enqueue_after", return_value="job-1")
+    @patch("papadapi.archive.conversion.enqueue_after", return_value="job-1")
     def test_create_media_with_video_file(self, mock_enqueue):
         """POST with video file enqueues convert_to_hls job."""
         group = GroupFactory()
@@ -421,7 +421,7 @@ class TestMediaStoreCreateSet:
         )
         assert resp.status_code == 401
 
-    @patch("papadapi.archive.views.enqueue_after", return_value="job-1")
+    @patch("papadapi.archive.conversion.enqueue_after", return_value="job-1")
     def test_create_media_with_extra_group_response(self, mock_enqueue):
         """POST with extra_group_response JSON creates media with responses."""
         import json
@@ -662,7 +662,7 @@ class TestArchiveViewsAdversarial:
         # create_or_update_tag returns None for empty string, so no tag added
         assert media.tags.count() == initial_count
 
-    @patch("papadapi.archive.views.enqueue_after", return_value="job-1")
+    @patch("papadapi.archive.conversion.enqueue_after", return_value="job-1")
     def test_create_media_creates_tags_from_csv(self, mock_enqueue):
         """Tags field is CSV-split; each value becomes a tag."""
         group = GroupFactory()

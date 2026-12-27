@@ -61,6 +61,8 @@ const MOCK_RECORDING: MediaStore = {
 	updated_at: '2024-01-01T00:00:00Z',
 	created_by: null,
 	transcript_vtt_url: '',
+	stream_url: '',
+	conversion_failed: false,
 	extra_group_response: []
 };
 

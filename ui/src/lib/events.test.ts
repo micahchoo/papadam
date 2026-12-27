@@ -16,6 +16,8 @@ vi.mock('$lib/api', () => ({
 	events: { jobStatus: mockJobStatus }
 }));
 
+import { AxiosError } from 'axios';
+import type { AxiosResponse } from 'axios';
 import { pollJob } from '$lib/events';
 import type { JobStatus } from '$lib/events';
 
@@ -114,5 +116,14 @@ describe('pollJob', () => {
 		expect(onStatus).toHaveBeenCalledTimes(1);
 		expect(onStatus).toHaveBeenCalledWith('complete');
 		expect(mockJobStatus).toHaveBeenCalledTimes(2);
+	});
+
+	it('stops when the server does not know the job', async () => {
+		mockJobStatus.mockRejectedValue(new AxiosError('404', undefined, undefined, undefined, { status: 404 } as AxiosResponse));
+		const onStatus = vi.fn();
+		pollJob('j1', onStatus, 1_000);
+		await vi.runAllTimersAsync();
+		expect(onStatus).toHaveBeenCalledTimes(1);
+		expect(onStatus).toHaveBeenCalledWith('not_found');
 	});
 });

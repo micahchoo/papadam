@@ -311,5 +311,8 @@
 	"delete_failed": "It was not deleted. Please try again.",
 	"note_delete_failed": "Not deleted. Please try again.",
 	"resume_note": "Continues at {time}.",
-	"resume_start": "From the start"
+	"resume_start": "From the start",
+	"convert_failed": "This recording is not ready for every phone.",
+	"convert_failed_again": "That did not work.",
+	"convert_again": "Try again"
 }

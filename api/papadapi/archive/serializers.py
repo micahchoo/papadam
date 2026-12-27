@@ -3,6 +3,7 @@ from __future__ import annotations
 from django.core.files.storage import default_storage
 from rest_framework import serializers
 
+from papadapi.archive.conversion import conversion_failed
 from papadapi.archive.models import MediaStore
 from papadapi.common.serializers import GroupSerializer, TagsSerializer
 from papadapi.users.serializers import UserSerializer
@@ -18,6 +19,17 @@ class MediaStoreSerializer(serializers.ModelSerializer):
         name = obj.transcript_name
         return default_storage.url(name) if name else ""
 
+    # Empty until the conversion is finished: then play the upload
+    stream_url = serializers.SerializerMethodField()
+
+    conversion_failed = serializers.SerializerMethodField()
+
+    def get_conversion_failed(self, obj: MediaStore) -> bool:
+        return conversion_failed(obj)
+
+    def get_stream_url(self, obj: MediaStore) -> str:
+        return default_storage.url(obj.stream_name) if obj.stream_name else ""
+
     class Meta:
         model = MediaStore
         fields = (
@@ -25,6 +37,8 @@ class MediaStoreSerializer(serializers.ModelSerializer):
             "name",
             "description",
             "upload",
+            "stream_url",
+            "conversion_failed",
             "tags",
             "uuid",
             "created_at",

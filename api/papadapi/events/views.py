@@ -26,29 +26,19 @@ try:
 except ImportError:  # pragma: no cover
     ARQ_AVAILABLE = False
 
-# Module-level lazy Redis connection pool — shared across requests.
-_redis_pool: "aioredis.Redis | None" = None
-
-
-def _get_redis_pool() -> "aioredis.Redis":
-    """Return a shared Redis connection pool, creating it on first call."""
-    global _redis_pool
-    if _redis_pool is None:
-        redis_url = getattr(settings, "REDIS_URL", "redis://localhost:6379/0")
-        _redis_pool = aioredis.from_url(redis_url)
-    return _redis_pool
-
 
 async def _fetch_job_status(job_id: str) -> str:
     """Return the ARQ job status string or 'not_found'."""
-    pool = _get_redis_pool()
-    job = Job(job_id, pool)
-    js = await job.status()
-    if js is JobStatus.complete:
-        # arq also calls a job complete when it ended with an error
-        info = await job.result_info()
-        if info and not info.success:
-            return "failed"
+    # One connection for each question: every request has its own event loop, and
+    # a shared connection belongs to a loop that is already closed.
+    async with aioredis.from_url(settings.REDIS_URL) as redis:
+        job = Job(job_id, redis)
+        js = await job.status()
+        if js is JobStatus.complete:
+            # arq also calls a job complete when it ended with an error
+            info = await job.result_info()
+            if info and not info.success:
+                return "failed"
     return js.value  # e.g. "queued", "in_progress", "complete", "not_found"
 
 
@@ -72,11 +62,11 @@ class JobStatusView(APIView):
 
         try:
             job_status = async_to_sync(_fetch_job_status)(job_id)
-        except Exception as exc:  # noqa: BLE001 — external Redis call; any failure → graceful 404
+        except Exception as exc:  # noqa: BLE001 — external Redis call; nobody knows the state now
             log.error("job_status_fetch_failed", job_id=job_id, error=str(exc))
             return Response(
-                {"job_id": job_id, "status": "not_found"},
-                status=status.HTTP_404_NOT_FOUND,
+                {"detail": "The state of the job is not known now. Ask again."},
+                status=status.HTTP_503_SERVICE_UNAVAILABLE,
             )
 
         http_status = (

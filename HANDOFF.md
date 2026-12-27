@@ -43,9 +43,10 @@ Always pass those ports: Portainer uses 9000.
    The old import let any logged-in person copy a file of the server, such as its settings, into a recording. If the public site runs the old code: update it, then change the passwords and keys in its `service_config.env`.
    The old export left copies of recordings in `api/export/`. Nothing uses that folder now. Nobody has deleted it.
    Also built: activity charts (`common/stats.py`), tags panel (`common/tag_graph.py`), change the file or kind of a note, record in the app (`ui/src/lib/recorder.ts`), hold to answer, undo and bin (`common/bin.py`, migrations `archive/0026` and `annotate/0018`), continue where I stopped (`ui/src/lib/resume.ts`).
-   All ffmpeg work is in `common/ffmpeg.py`. Recordings that failed before 2026-12-28 stay failed: nobody converts them again by itself.
+   All ffmpeg work is in `common/ffmpeg.py`. The player uses the converted streams (`stream_url`, main playlist `main.m3u8`).
+   After the update run `manage.py convert_missing` once: it queues every recording without a main playlist, also those that failed before.
+   Erasing for ever also deletes the stored files that nothing else uses (`common/bin.py`, approved by the owner).
    The worker must restart after an update: its daily job has a new name (`erase_daily`).
-   Next, priority 1: play the converted stream (`papadam-6a0e`); erase the stored files too (needs a decision of the owner).
    Request limits (`common/throttling.py`): reads 6000 an hour, visitor writes (password attempts too) 100 an hour. Not fixed: `NUM_PROXIES` is not set, so a caller can escape the limit with a false X-Forwarded-For header. The right number depends on the proxies in front of the server.
 2. eslint 1, mypy 69, import contracts 3, coverage 77% to 80%, dependency alerts on GitHub.
 3. The other approved tickets (`sd list`): the design of live editing, then the ideas with label `idea`, priority 2 first.

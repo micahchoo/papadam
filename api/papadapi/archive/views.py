@@ -42,9 +42,9 @@ from papadapi.common.serializers import (
     CustomPageNumberPagination,
 )
 from papadapi.common.stats import daily_counts
-from papadapi.queue import enqueue_after
 from papadapi.users.permissions import IsSuperUser
 
+from .conversion import conversion_failed, start_conversion
 from .models import MediaStore
 from .serializers import MediaStoreSerializer
 
@@ -130,6 +130,18 @@ class MediaStoreUpdateSet(
         self.check_object_permissions(request, item)
         item.take_from_bin()
         return Response(MediaStoreSerializer(item).data)
+
+
+    @action(detail=True, methods=["post"])
+    def convert(self, request: Request, uuid: str) -> Response:
+        """Try a failed conversion again."""
+        media = self.get_object()
+        if not conversion_failed(media):
+            return Response(
+                {"detail": "Nothing to try again."}, status=status.HTTP_409_CONFLICT
+            )
+        job_id = start_conversion(media)
+        return Response({**MediaStoreSerializer(media).data, "job_id": job_id})
 
 
 class MediaStoreUploadFileView(
@@ -255,22 +267,7 @@ class MediaStoreCreateSet(
                     if tag_obj:
                         m.tags.add(tag_obj)
 
-                job_id: str | None = None
-                media_type = m.file_extension.split("/")[0]
-                if media_type == "video":
-                    job_id = enqueue_after(
-                        "convert_to_hls", m.id, "/tmp/upload/", delay=10
-                    )
-                elif media_type == "audio":
-                    job_id = enqueue_after(
-                        "convert_to_hls_audio", m.id, "/tmp/upload/", delay=10
-                    )
-                else:
-                    m.media_processing_status = (
-                        MediaStore.ProcessingStatus.MEDIA_UNKNOWN
-                    )
-                    m.save()
-
+                job_id = start_conversion(m)
                 serializer = MediaStoreSerializer(m)
                 return Response({**serializer.data, "job_id": job_id})
 

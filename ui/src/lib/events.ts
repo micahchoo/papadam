@@ -7,6 +7,7 @@
  * Architecture boundary: may import from $lib/api only.
  */
 
+import axios from 'axios';
 import { events as eventsApi } from '$lib/api';
 import type { JobStatus } from '$lib/api';
 
@@ -39,7 +40,12 @@ export function pollJob(
 				const { data } = await eventsApi.jobStatus(jobId);
 				onStatus(data.status);
 				if (TERMINAL.has(data.status)) break;
-			} catch {
+			} catch (err) {
+				// The server answers 404 for a job that it does not know (any more)
+				if (axios.isAxiosError(err) && err.response?.status === 404) {
+					onStatus('not_found');
+					break;
+				}
 				// Transient network error — keep polling
 			}
 			// eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- TypeScript narrows `active` to true inside while(active), but stop() can mutate it across an await boundary

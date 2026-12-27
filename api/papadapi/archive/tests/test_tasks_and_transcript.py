@@ -49,55 +49,12 @@ async def test_delete_media_leaves_siblings_intact(media, group):
 
 
 @pytest.mark.django_db(transaction=True)
-async def test_upload_to_storage_sets_completed_on_success(media):
-    """Upload task sets 'Stream completed' when the upload loop reports no errors."""
-    mock_media = AsyncMock()
-    mock_media.id = media.id
-    mock_media.uuid = media.uuid
-
-    with (
-        patch(
-            "papadapi.archive.tasks.MediaStore.objects.aget",
-            new=AsyncMock(return_value=mock_media),
-        ),
-        patch("asyncio.to_thread", new=AsyncMock(return_value=False)),
-        patch("papadapi.archive.tasks.minio_client"),
-        patch("papadapi.archive.tasks.extract_minio_domain", return_value="minio:9000"),
-        patch("django.conf.settings") as mock_settings,
-    ):
-        mock_settings.AWS_S3_ENDPOINT_URL = "http://minio:9000"
-        mock_settings.AWS_ACCESS_KEY_ID = "key"
-        mock_settings.AWS_SECRET_ACCESS_KEY = "secret"
-        mock_settings.AWS_STORAGE_BUCKET_NAME = "bucket"
+async def test_a_queued_upload_from_before_the_update_still_works(media):
+    with patch("papadapi.archive.tasks.upload_hls_folder", new=AsyncMock()):
         await upload_to_storage({}, media.id, "/tmp/stream/")
-
-    assert mock_media.media_processing_status == "Stream completed"
-
-
-@pytest.mark.django_db(transaction=True)
-async def test_upload_to_storage_sets_error_on_failure(media):
-    """Upload task sets 'Stream upload error' when the upload loop reports errors."""
-    mock_media = AsyncMock()
-    mock_media.id = media.id
-    mock_media.uuid = media.uuid
-
-    with (
-        patch(
-            "papadapi.archive.tasks.MediaStore.objects.aget",
-            new=AsyncMock(return_value=mock_media),
-        ),
-        patch("asyncio.to_thread", new=AsyncMock(return_value=True)),  # True = errors
-        patch("papadapi.archive.tasks.minio_client"),
-        patch("papadapi.archive.tasks.extract_minio_domain", return_value="minio:9000"),
-        patch("django.conf.settings") as mock_settings,
-    ):
-        mock_settings.AWS_S3_ENDPOINT_URL = "http://minio:9000"
-        mock_settings.AWS_ACCESS_KEY_ID = "key"
-        mock_settings.AWS_SECRET_ACCESS_KEY = "secret"
-        mock_settings.AWS_STORAGE_BUCKET_NAME = "bucket"
-        await upload_to_storage({}, media.id, "/tmp/stream/")
-
-    assert mock_media.media_processing_status == "Stream upload error"
+    await media.arefresh_from_db()
+    assert media.media_processing_status == "Stream completed"
+    assert media.stream_name
 
 
 # ── MediaStoreTranscriptView ──────────────────────────────────────────────────

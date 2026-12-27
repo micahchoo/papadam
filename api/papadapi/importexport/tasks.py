@@ -15,6 +15,7 @@ from django.core.files import File
 from django.db import transaction
 
 from papadapi.annotate.models import Annotation
+from papadapi.archive.conversion import start_conversion
 from papadapi.archive.models import MediaStore
 from papadapi.common.models import Group
 from papadapi.common.permissions import role_in, user_can_access_group, user_can_read
@@ -147,10 +148,7 @@ def _convert(importer: Importer) -> None:
     """Prepare what arrived for playback, as an upload does."""
     jobs: list[tuple[str, tuple[object, ...]]] = []
     for media in importer.recordings:
-        if media.file_extension.startswith("video/"):
-            jobs.append(("convert_to_hls", (media.pk, "/tmp/upload/")))  # noqa: S108
-        elif media.file_extension.startswith("audio/"):
-            jobs.append(("convert_to_hls_audio", (media.pk, "/tmp/upload/")))  # noqa: S108
+        start_conversion(media)
     for note in importer.notes:
         if note.annotation_audio:
             jobs.append(("transcode_annotation_audio", (note.pk,)))

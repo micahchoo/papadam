@@ -12,6 +12,7 @@
 	import MediaPlayer from '$lib/components/MediaPlayer.svelte';
 	import type { ImageAnnotation } from '$lib/components/MediaPlayer.svelte';
 	import UploadAnnotationModal from '$lib/components/UploadAnnotationModal.svelte';
+	import ConvertAgain from '$lib/components/ConvertAgain.svelte';
 	import CopyMediaModal from '$lib/components/CopyMediaModal.svelte';
 	import HoldToAnswer from '$lib/components/HoldToAnswer.svelte';
 	import ImportNoteButton from '$lib/components/ImportNoteButton.svelte';
@@ -232,10 +233,15 @@
 		<div class="grid grid-cols-1 gap-8 lg:grid-cols-12">
 			<!-- Left column: player + metadata -->
 			<div class="lg:col-span-7">
+				{#if recording.conversion_failed && $canChange(recording.group.id, recording.created_by?.id)}
+					<ConvertAgain uuid={recording.uuid} ondone={(ready: MediaStore) => (recording = ready)} />
+				{/if}
 				{#if recording.upload}
 					<MediaPlayer
 						bind:this={mediaPlayerRef}
 						src={recording.upload}
+						streamUrl={recording.stream_url}
+						sound={recording.file_extension.startsWith('audio/')}
 						controls={true}
 						{imageAnnotations}
 						transcriptUrl={recording.transcript_vtt_url}
