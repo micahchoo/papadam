@@ -3,9 +3,10 @@ from __future__ import annotations
 import json
 from typing import TYPE_CHECKING, Any
 
+from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db.models import Count, F, Q, Value
 from django.db.models.functions import TruncDate
-from django.shortcuts import redirect
+from django.shortcuts import get_object_or_404, redirect
 from rest_framework import generics, mixins, status, viewsets
 from rest_framework.decorators import action
 from rest_framework.permissions import (
@@ -97,13 +98,24 @@ class GroupViewSet(
     permission_classes = [IsAuthenticatedOrReadOnly]
 
     def get_queryset(self) -> QuerySet[Group]:
-        if self.request.user.is_anonymous:
+        """Collections for the browse page.
+
+        ``?membership=joined``    → collections the user belongs to.
+        ``?membership=available`` → public collections they can still join
+                                     (default; preserves the original behaviour).
+        Anonymous users always get the public list.
+        """
+        user = self.request.user
+        if user.is_anonymous:
             return Group.objects.filter(is_public=True, is_active=True)
-        else:
-            user = self.request.user
-            return Group.objects.filter(is_public=True, is_active=True).exclude(
-                users__in=[user]
-            )
+
+        membership = self.request.query_params.get("membership", "available")
+        if membership == "joined":
+            # Includes private collections the user is a member of.
+            return Group.objects.filter(is_active=True, users=user)
+        return Group.objects.filter(is_public=True, is_active=True).exclude(
+            users=user
+        )
 
     def create(self, request: Request, *args: Any, **kwargs: Any) -> Response:
         data = request.data
@@ -169,12 +181,16 @@ class GroupManagementViewSet(
         g.delete_wait_for = data.get("delete_wait_for", g.delete_wait_for)
         g.is_public = data.get("is_public", g.is_public)
         g.save()
-        if data["users"]:
-            users = data["users"].split(",")
-            if len(data["users"]) > 0:
-                for user in users:
-                    u = User.objects.get(id=user)
-                    g.users.add(u)
+        if data.get("users"):
+            for user_id in data["users"].split(","):
+                try:
+                    u = User.objects.get(id=user_id)
+                except (User.DoesNotExist, DjangoValidationError):
+                    return Response(
+                        {"users": f"Unknown user id: {user_id}"},
+                        status=status.HTTP_400_BAD_REQUEST,
+                    )
+                g.users.add(u)
         serializer = UpdateGroupSerializer(g)
         return Response(serializer.data)
 
@@ -357,6 +373,9 @@ class GroupTagGraphView(viewsets.GenericViewSet, generics.RetrieveAPIView):
     def retrieve(self, request: Request, *args: Any, **kwargs: Any) -> Response:
         group_id = self.kwargs.get("id")
         if group_id:
+            # 404 for an unknown group rather than silently returning an
+            # empty graph with 200.
+            get_object_or_404(Group, id=group_id)
             media_tags_count = (
                 MediaStore.objects.filter(group=group_id)
                 .values("tags")

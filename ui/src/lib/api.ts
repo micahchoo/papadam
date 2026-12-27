@@ -355,7 +355,9 @@ export const auth = {
 // ── Groups ────────────────────────────────────────────────────────────────────
 
 export const groups = {
-	list: (params?: { page?: number }) =>
+	/** membership: 'joined' → collections the user belongs to;
+	 *  'available' (default) → public collections they can still join. */
+	list: (params?: { page?: number; membership?: 'joined' | 'available' }) =>
 		http.get<PaginatedResponse<Group>>('/api/v1/group/', { params }),
 
 	get: (id: number) => http.get<Group>(`/api/v1/group/${id}/`),

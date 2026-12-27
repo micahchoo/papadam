@@ -71,8 +71,10 @@ class TestTagsViewSet:
         client = APIClient()
         resp = client.get("/api/v1/tags/")
         assert resp.status_code == 200
-        # Response has "results" key with tag count data
-        assert "results" in resp.data
+        # TagsViewSet overrides get_paginated_response to return a bare list
+        # (the UI consumes `Tag[]`, not a paginated envelope).
+        assert isinstance(resp.data, list)
+        assert any(t["name"] == "counted" and t["count"] == 1 for t in resp.data)
 
 
 # ── GroupViewSet ─────────────────────────────────────────────────────────────
@@ -101,6 +103,29 @@ class TestGroupViewSet:
         names = [g["name"] for g in resp.data["results"]]
         assert my_group.name not in names
         assert other_group.name in names
+
+    def test_list_membership_joined_returns_only_user_groups(self):
+        """?membership=joined inverts the filter: only the user's collections."""
+        user = UserFactory()
+        my_group = GroupFactory(is_public=True, is_active=True)
+        my_group.users.add(user)
+        other_group = GroupFactory(is_public=True, is_active=True)
+        client = _auth_client_for(user)
+        resp = client.get("/api/v1/group/?membership=joined")
+        assert resp.status_code == 200
+        names = [g["name"] for g in resp.data["results"]]
+        assert my_group.name in names
+        assert other_group.name not in names
+
+    def test_list_membership_joined_includes_private_member_group(self):
+        """A private collection the user belongs to appears under ?membership=joined."""
+        user = UserFactory()
+        private_group = GroupFactory(is_public=False, is_active=True)
+        private_group.users.add(user)
+        client = _auth_client_for(user)
+        resp = client.get("/api/v1/group/?membership=joined")
+        names = [g["name"] for g in resp.data["results"]]
+        assert private_group.name in names
 
     def test_create_group_requires_auth(self):
         """POST from anon returns 401."""
@@ -624,8 +649,13 @@ class TestRuntimeConfigView:
 
 @pytest.mark.django_db
 class TestCommonViewsAdversarial:
-    def test_update_group_with_nonexistent_user_id_raises(self):
-        """PUT /group/<id>/ with non-existent user in CSV causes error."""
+    def test_update_group_with_nonexistent_user_id_returns_400(self):
+        """PUT /group/<id>/ with an invalid user id in the CSV returns 400.
+
+        The User PK is a UUID, so a non-UUID value raises Django's
+        ValidationError; the view must translate that into a client error
+        rather than crashing with a 500.
+        """
         group = GroupFactory()
         user = UserFactory()
         group.users.add(user)
@@ -639,8 +669,8 @@ class TestCommonViewsAdversarial:
             },
             format="multipart",
         )
-        # User.objects.get(id=999999) raises DoesNotExist -> 500
-        assert resp.status_code == 500
+        assert resp.status_code == 400
+        assert "users" in resp.data
 
     def test_remove_user_anon_returns_401(self):
         """Anon PUT to remove_user returns 401."""
