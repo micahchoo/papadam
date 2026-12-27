@@ -1,8 +1,8 @@
 name: Deploy to GitHub Pages
 
+# Manual only. Pages is not enabled for this repository, so a run on every push
+# would spend build minutes and then fail.
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
 
 permissions:
