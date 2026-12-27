@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import secrets
 from typing import Any
 
 from django.db import models
@@ -114,6 +115,30 @@ class Membership(models.Model):
 
     def __str__(self) -> str:
         return f"{self.user} in {self.group}: {self.role}"
+
+
+def new_token() -> str:
+    return secrets.token_urlsafe(16)
+
+
+class Invite(models.Model):
+    """The link that lets a person join a collection. See common/invites.py."""
+
+    group = models.OneToOneField(
+        Group, on_delete=models.CASCADE, related_name="invite", primary_key=True
+    )
+    token = models.CharField(max_length=40, unique=True, default=new_token)
+    # Never a keeper: a link travels further than the person who sent it wants
+    role = models.CharField(
+        max_length=12,
+        choices=[
+            c for c in Membership.Role.choices if c[0] != Membership.Role.KEEPER.value
+        ],
+    )
+    expires_at = models.DateTimeField(_("Works until"))
+
+    def __str__(self) -> str:
+        return f"Invitation to {self.group}"
 
 
 # ── UIConfig defaults ─────────────────────────────────────────────────────────

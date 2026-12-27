@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { groups, users } from '$lib/api';
 	import type { Group, Role, User } from '$lib/api';
+	import InviteLink from './InviteLink.svelte';
 	import * as m from '$lib/i18n/messages';
 
 	interface Props {
@@ -14,6 +15,7 @@
 	const { group, meId, canManage, onchange, onleave }: Props = $props();
 
 	let adding = $state(false);
+	let inviting = $state(false);
 	let text = $state('');
 	let found = $state<User[] | null>(null);
 	let confirming = $state<string | null>(null);
@@ -148,9 +150,14 @@
 			{/if}
 		{/if}
 
+		{#if inviting}<InviteLink groupId={group.id} name={group.name} />{/if}
+
 		<div class="mt-4 flex flex-wrap gap-3">
 			{#if canManage && !adding}
 				<button onclick={() => (adding = true)} class="border border-gray-900 px-5 py-2.5 hover:bg-gray-900 hover:text-white disabled:opacity-50">{m.members_add()}</button>
+			{/if}
+			{#if canManage && !inviting}
+				<button onclick={() => (inviting = true)} class="border border-gray-900 px-5 py-2.5 hover:bg-gray-900 hover:text-white">{m.invite_button()}</button>
 			{/if}
 			{#if !isMember}
 				<!-- An administrator from outside has nothing to leave -->

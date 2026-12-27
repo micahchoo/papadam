@@ -29,6 +29,7 @@ from papadapi.archive.views import (
     MediaStoreUpdateSet,
 )
 from papadapi.common.files import serve_file
+from papadapi.common.invites import GroupInviteView, InviteView
 from papadapi.common.uiconfig_views import UIConfigView
 from papadapi.common.views import (
     GroupManagementViewSet,
@@ -128,6 +129,8 @@ router.register(
 urlpatterns = [
     # ── API v1 ────────────────────────────────────────────────────────────────
     path("api/v1/", include(router.urls)),
+    path("api/v1/group/<int:group_id>/invite/", GroupInviteView.as_view()),
+    path("api/v1/invite/<str:token>/", InviteView.as_view()),
     path("api/v1/crdt/", include("papadapi.crdt.urls")),
     path("api/v1/events/", include("papadapi.events.urls")),
     path("api/v1/exhibit/", include("papadapi.exhibit.urls")),

@@ -42,6 +42,22 @@ export interface Tag {
 	count: number;
 }
 
+export type InviteRole = Exclude<Role, 'keeper'>;
+
+export interface Invite {
+	token: string;
+	role: InviteRole;
+	expires_at: string;
+}
+
+/** What a person sees who opens the link */
+export interface Invitation {
+	group: number;
+	name: string;
+	role: InviteRole;
+	is_member: boolean;
+}
+
 export interface Bin {
 	recordings: MediaStore[];
 	notes: Annotation[];
@@ -482,6 +498,12 @@ export function fieldError(err: unknown, field: string): string | null {
 
 // ── Groups ────────────────────────────────────────────────────────────────────
 
+export const invites = {
+	get: (token: string) => http.get<Invitation>(`/api/v1/invite/${encodeURIComponent(token)}/`),
+
+	join: (token: string) => http.post<{ group: number }>(`/api/v1/invite/${encodeURIComponent(token)}/`)
+};
+
 export const groups = {
 	tagGraph: (id: number) => http.get<TagGraph>(`/api/v1/group/taggraph/${id}/`),
 
@@ -501,6 +523,15 @@ export const groups = {
 	delete: (id: number) => http.delete<Group>(`/api/v1/group/${id}/`),
 
 	join: (id: number) => http.post<Group>(`/api/v1/group/${id}/join/`),
+
+	/** The link that lets people join; only for keepers */
+	invite: (id: number) => http.get<{ invite: Invite | null }>(`/api/v1/group/${id}/invite/`),
+
+	/** A new link; the old one stops */
+	makeInvite: (id: number, role: InviteRole) =>
+		http.post<{ invite: Invite | null }>(`/api/v1/group/${id}/invite/`, { role }),
+
+	stopInvite: (id: number) => http.delete<{ invite: Invite | null }>(`/api/v1/group/${id}/invite/`),
 
 	addUser: (id: number, user: string) =>
 		http.put<Group>(`/api/v1/group/add_user/${id}/`, { user }),

@@ -1,6 +1,11 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
-	import { auth, isAxiosError } from '$lib/api';
+	import { base } from '$app/paths';
+	import { page } from '$app/stores';
+	import { auth, isAxiosError, startSession } from '$lib/api';
+	import * as m from '$lib/i18n/messages';
+	import { nextPage, withNext } from '$lib/next';
+	import { currentUser } from '$lib/stores';
 
 	let username = $state('');
 	let email = $state('');
@@ -12,7 +17,7 @@
 
 	async function handleRegister() {
 		if (!username || !email || !password) {
-			error = 'Username, email and password are required.';
+			error = m.register_required();
 			return;
 		}
 		loading = true;
@@ -25,20 +30,27 @@
 				first_name: firstName,
 				last_name: lastName
 			});
-			await goto('/auth/login');
+			const next = nextPage($page.url);
+			try {
+				currentUser.set(await startSession(username, password));
+				await goto(next);
+			} catch {
+				// The account exists: a second try here would say that the name is taken
+				await goto(withNext(`${base}/auth/login`, next));
+			}
 		} catch (err: unknown) {
 			if (isAxiosError(err)) {
 				if (!err.response) {
-					error = 'Unable to reach the server.';
+					error = m.login_offline();
 				} else {
 					const data = err.response.data as Record<string, string[] | string>;
 					const messages = Object.entries(data)
 						.map(([k, v]) => `${k}: ${Array.isArray(v) ? v.join(', ') : v}`)
 						.join('\n');
-					error = messages || 'Registration failed.';
+					error = messages || m.register_failed();
 				}
 			} else {
-				error = 'Registration failed.';
+				error = m.register_failed();
 			}
 		} finally {
 			loading = false;
@@ -48,36 +60,36 @@
 
 <div class="flex min-h-[70vh] items-center justify-center">
 	<div class="w-full max-w-sm rounded-lg bg-white p-8 shadow-md">
-		<h1 class="mb-6 text-center text-2xl font-bold text-gray-700">Create Account</h1>
+		<h1 class="mb-6 text-center text-2xl font-bold text-gray-700">{m.register_title()}</h1>
 
 		{#if error}
-			<p class="mb-4 rounded bg-red-100 px-3 py-2 text-sm text-red-700">{error}</p>
+			<p role="alert" class="mb-4 whitespace-pre-line rounded bg-red-100 px-3 py-2 text-sm text-red-700">{error}</p>
 		{/if}
 
 		<form onsubmit={(e) => { e.preventDefault(); void handleRegister(); }}>
-			<label class="mb-1 block text-sm font-medium text-gray-600" for="username">Username</label>
+			<label class="mb-1 block text-sm font-medium text-gray-600" for="username">{m.login_username()}</label>
 			<input
 				id="username"
 				type="text"
 				bind:value={username}
-				placeholder="choose a username"
+				autocomplete="username"
+				autocapitalize="none"
 				class="mb-4 w-full rounded border border-gray-300 px-4 py-2 text-sm focus:outline-none focus:ring focus:ring-blue-200"
 			/>
 
-			<label class="mb-1 block text-sm font-medium text-gray-600" for="email">Email</label>
+			<label class="mb-1 block text-sm font-medium text-gray-600" for="email">{m.register_email()}</label>
 			<input
 				id="email"
 				type="email"
 				bind:value={email}
-				placeholder="you@example.com"
+				autocomplete="email"
 				class="mb-4 w-full rounded border border-gray-300 px-4 py-2 text-sm focus:outline-none focus:ring focus:ring-blue-200"
 			/>
 
 			<div class="mb-4 grid grid-cols-2 gap-2">
 				<div>
 					<label class="mb-1 block text-sm font-medium text-gray-600" for="firstName"
-						>First name (optional)</label
-					>
+						>{m.register_first()}</label>
 					<input
 						id="firstName"
 						type="text"
@@ -86,7 +98,7 @@
 					/>
 				</div>
 				<div>
-					<label class="mb-1 block text-sm font-medium text-gray-600" for="lastName">Last name (optional)</label>
+					<label class="mb-1 block text-sm font-medium text-gray-600" for="lastName">{m.register_last()}</label>
 					<input
 						id="lastName"
 						type="text"
@@ -96,12 +108,12 @@
 				</div>
 			</div>
 
-			<label class="mb-1 block text-sm font-medium text-gray-600" for="password">Password</label>
+			<label class="mb-1 block text-sm font-medium text-gray-600" for="password">{m.login_password()}</label>
 			<input
 				id="password"
 				type="password"
 				bind:value={password}
-				placeholder="••••••••"
+				autocomplete="new-password"
 				class="mb-6 w-full rounded border border-gray-300 px-4 py-2 text-sm focus:outline-none focus:ring focus:ring-blue-200"
 			/>
 
@@ -110,12 +122,12 @@
 				disabled={loading}
 				class="w-full rounded bg-brand-primary px-4 py-2 text-white hover:opacity-90 disabled:opacity-50"
 			>
-				{loading ? 'Creating account…' : 'Create Account'}
+				{loading ? m.register_busy() : m.register_title()}
 			</button>
 		</form>
 
 		<p class="mt-4 text-center text-sm text-gray-500">
-			Already registered? <a href="/auth/login" class="text-blue-600 hover:underline">Sign in</a>
+			{m.register_known()} <a href={withNext(`${base}/auth/login`, nextPage($page.url))} class="text-blue-600 hover:underline">{m.login_title()}</a>
 		</p>
 	</div>
 </div>
