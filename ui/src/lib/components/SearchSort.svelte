@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { kindName } from '$lib/note-kinds';
 	import { annotations as annoApi } from '$lib/api';
 	import type { MediaStore, Annotation } from '$lib/api';
 	import { base } from '$app/paths';
@@ -92,7 +93,7 @@
 			const { data } = await annoApi.list(params);
 			annoResults = data.results;
 		} catch {
-			annoError = 'Failed to search annotations.';
+			annoError = m.search_failed();
 		} finally {
 			annoLoading = false;
 		}
@@ -116,11 +117,11 @@
 		<button
 			class="px-4 py-2 font-body text-sm tracking-wide {searchTarget === 'media' ? 'border-b-2 border-gray-900 font-semibold' : 'text-gray-500 hover:text-gray-700'}"
 			onclick={() => handleTargetSwitch('media')}
-		>Media</button>
+		>{m.list_recordings()}</button>
 		<button
 			class="px-4 py-2 font-body text-sm tracking-wide {searchTarget === 'annotations' ? 'border-b-2 border-gray-900 font-semibold' : 'text-gray-500 hover:text-gray-700'}"
 			onclick={() => handleTargetSwitch('annotations')}
-		>Annotations</button>
+		>{m.list_notes()}</button>
 	</div>
 
 	<div class="my-4 flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
@@ -128,46 +129,46 @@
 			{#if searchTarget === 'media'}
 				<select
 					bind:value={searchBy}
-					class="w-1/5 border border-gray-300 px-2 py-1 font-body text-sm focus:outline-none focus:ring focus:ring-gray-200"
+					class="shrink-0 border border-gray-300 px-2 py-1 font-body text-sm focus:outline-none focus:ring focus:ring-gray-200"
 				>
-					<option value="name">Name</option>
-					<option value="tags">Tags</option>
+					<option value="name">{m.upload_name()}</option>
+					<option value="tags">{m.tags_title()}</option>
 				</select>
 			{/if}
 			<input
 				type="text"
-				placeholder={searchTarget === 'media' ? 'Search...' : 'Search annotations...'}
+				placeholder={searchTarget === 'media' ? m.list_search() : m.list_search_notes()}
 				bind:value={searchQuery}
 				oninput={handleAnnoSearchInput}
-				class="{searchTarget === 'media' ? 'w-4/5' : 'w-full'} border border-gray-300 px-4 py-2 font-body text-sm focus:outline-none focus:ring focus:ring-gray-200"
+				class="{searchTarget === 'media' ? 'min-w-0 flex-1' : 'w-full'} border border-gray-300 px-4 py-2 font-body text-sm focus:outline-none focus:ring focus:ring-gray-200"
 			/>
 		</div>
 		{#if searchTarget === 'media'}
-			<div class="flex items-center gap-3">
+			<div class="flex flex-wrap items-center gap-3">
 				<div class="flex items-center">
-					<label for="mediaType" class="mr-2 font-body text-xs font-medium text-gray-600">Type:</label>
+					<label for="mediaType" class="mr-2 font-body text-xs font-medium text-gray-600">{m.list_kind()}</label>
 					<select
 						id="mediaType"
 						bind:value={mediaTypeFilter}
 						class="border border-gray-300 px-2 py-1 font-body text-sm focus:outline-none focus:ring focus:ring-gray-200"
 					>
-						<option value="all">All</option>
-						<option value="audio">Audio</option>
-						<option value="video">Video</option>
-						<option value="image">Image</option>
+						<option value="all">{m.search_kind_all()}</option>
+						<option value="audio">{m.search_kind_audio()}</option>
+						<option value="video">{m.search_kind_video()}</option>
+						<option value="image">{m.search_kind_image()}</option>
 					</select>
 				</div>
 				<div class="flex items-center">
-					<label for="sortOrder" class="mr-2 font-body text-xs font-medium text-gray-600">Sort:</label>
+					<label for="sortOrder" class="mr-2 font-body text-xs font-medium text-gray-600">{m.list_order()}</label>
 					<select
 						id="sortOrder"
 						bind:value={sortOrder}
 						class="border border-gray-300 px-2 py-1 font-body text-sm focus:outline-none focus:ring focus:ring-gray-200"
 					>
-						<option value="newest">Newest to Oldest</option>
-						<option value="oldest">Oldest to Newest</option>
-						<option value="ascending">Name Ascending</option>
-						<option value="descending">Name Descending</option>
+						<option value="newest">{m.list_newest()}</option>
+						<option value="oldest">{m.list_oldest()}</option>
+						<option value="ascending">{m.list_name_up()}</option>
+						<option value="descending">{m.list_name_down()}</option>
 					</select>
 				</div>
 			</div>
@@ -183,7 +184,7 @@
 	<!-- Annotation search results (shown when Annotations tab active) -->
 	{#if searchTarget === 'annotations'}
 		{#if annoLoading}
-			<p class="py-4 text-center font-body text-sm text-gray-500">Searching...</p>
+			<p class="py-4 text-center font-body text-sm text-gray-500">{m.search_loading()}</p>
 		{:else if annoError}
 			<p class="py-4 text-center font-body text-sm text-red-700">{annoError}</p>
 		{:else if annoResults.length > 0}
@@ -192,7 +193,7 @@
 					<div class="py-3">
 						<div class="flex items-start gap-2">
 							<span class="shrink-0 px-1.5 py-0.5 font-body text-xs uppercase tracking-wider {typeBadgeClass(anno.annotation_type)}">
-								{anno.annotation_type}
+								{kindName(anno.annotation_type)}
 							</span>
 							<p class="line-clamp-2 font-body text-sm text-gray-800">
 								{anno.annotation_text || '(no text)'}
@@ -202,7 +203,7 @@
 							<a
 								href="/groups/{anno.group}/media/{anno.media_reference_id}"
 								class="font-body text-xs text-gray-600 underline-offset-2 hover:underline"
-							>View media</a>
+							>{m.list_open_recording()}</a>
 							<span class="font-body text-xs text-gray-400">
 								{new Date(anno.created_at).toLocaleDateString($dateLocale, {
 									day: 'numeric',
@@ -215,7 +216,7 @@
 				{/each}
 			</div>
 		{:else if searchQuery.trim()}
-			<p class="py-4 text-center font-body text-sm text-gray-400">No annotations match your search.</p>
+			<p class="py-4 text-center font-body text-sm text-gray-400">{m.list_no_notes()}</p>
 		{/if}
 	{/if}
 </div>

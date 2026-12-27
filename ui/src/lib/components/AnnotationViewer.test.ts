@@ -6,6 +6,7 @@
  * edit button visibility, and sanitized HTML output.
  */
 
+import * as m from '$lib/i18n/messages';
 import { vi, describe, it, expect, beforeEach } from 'vitest';
 import { render, screen } from '@testing-library/svelte';
 import type { Annotation, Me, User } from '$lib/api';
@@ -136,10 +137,11 @@ describe('AnnotationViewer', () => {
 		expect(screen.getByText('Hello world')).toBeInTheDocument();
 	});
 
-	it('displays annotation type badge', () => {
+	it('names the kind of a note in the language of the screens', () => {
 		const anno = makeAnnotation({ annotation_type: 'text' });
 		render(AnnotationViewer, { props: { annotations: [anno] } });
-		expect(screen.getByText('text')).toBeInTheDocument();
+		expect(screen.getByText(m.note_kind_text())).toBeInTheDocument();
+		expect(screen.queryByText('text')).toBeNull();
 	});
 
 	it('displays creator username', () => {
@@ -166,7 +168,7 @@ describe('AnnotationViewer', () => {
 	it('shows Invalid timestamp for malformed media_target', () => {
 		const anno = makeAnnotation({ media_target: 'garbage' });
 		render(AnnotationViewer, { props: { annotations: [anno] } });
-		expect(screen.getByText('Invalid timestamp')).toBeInTheDocument();
+		expect(screen.getByText(m.note_bad_time())).toBeInTheDocument();
 	});
 
 	// ── Image annotation ─────────────────────────────────────────────────────
@@ -177,7 +179,7 @@ describe('AnnotationViewer', () => {
 			annotation_image: 'https://example.com/img.png'
 		});
 		render(AnnotationViewer, { props: { annotations: [anno] } });
-		expect(screen.getByAltText('Annotation')).toBeInTheDocument();
+		expect(screen.getByAltText(m.note_kind_image())).toBeInTheDocument();
 	});
 
 	// ── Media ref annotation ─────────────────────────────────────────────────

@@ -1,7 +1,7 @@
 {
 	"$schema": "https://inlang.com/schema/project-settings",
 	"sourceLanguageTag": "en",
-	"languageTags": ["en"],
+	"languageTags": ["en", "hi", "kn", "ta"],
 	"modules": ["https://cdn.jsdelivr.net/npm/@inlang/plugin-message-format@2/dist/index.js"],
 	"plugin.inlang.messageFormat": {
 		"pathPattern": "./messages/{languageTag}.json"

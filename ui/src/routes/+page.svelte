@@ -1,4 +1,5 @@
 <script lang="ts">
+	import * as m from '$lib/i18n/messages';
 	import { uiConfig } from '$lib/stores';
 </script>
 
@@ -19,14 +20,13 @@
 				{$uiConfig?.brand_name ?? 'Papad.alt'}
 			</h1>
 			<p class="mt-1 max-w-md text-sm text-gray-100 md:text-lg">
-				Papad.alt is a front end written for the PAPAD API, developed by Janastu. Sankalana is a
-				hypermedia media fragment annotator.
+				{m.home_about()}
 			</p>
 			<a
 				href="/groups"
 				class="mt-5 block w-full rounded bg-white px-4 py-2 text-center text-brand-primary hover:bg-brand-primary hover:text-white"
 			>
-				View Collections
+				{m.home_collections()}
 			</a>
 		</div>
 	</div>

@@ -2,9 +2,9 @@
 	import '../app.css';
 	import { onMount } from 'svelte';
 	import type { Snippet } from 'svelte';
-	import { ParaglideJS } from '@inlang/paraglide-sveltekit';
-	import { createI18n } from '@inlang/paraglide-sveltekit';
-	import * as runtime from '$lib/i18n/runtime';
+	import * as m from '$lib/i18n/messages';
+	import { language, siteLanguage } from '$lib/language';
+	import LanguageChoice from '$lib/components/LanguageChoice.svelte';
 	import NavBar from '$lib/components/NavBar.svelte';
 	import OutboxBar from '$lib/components/OutboxBar.svelte';
 	import UndoBar from '$lib/components/UndoBar.svelte';
@@ -14,7 +14,6 @@
 	import { auth } from '$lib/api';
 	import { saveTokens } from '$lib/outbox';
 
-	const i18n = createI18n(runtime);
 	const { children }: { children: Snippet } = $props();
 	let layoutReady = $state(false);
 
@@ -35,6 +34,7 @@
 		]);
 		if (cfg) {
 			uiConfig.set(cfg);
+			siteLanguage(cfg.language);
 			const root = document.documentElement;
 			root.style.setProperty('--brand-primary', cfg.primary_color);
 			root.style.setProperty('--brand-accent', cfg.accent_color);
@@ -53,7 +53,8 @@
 	onMount(watchInstall);
 </script>
 
-<ParaglideJS {i18n}>
+<!-- Another language draws everything again -->
+{#key $language}
 	<NavBar />
 	<UndoBar />
 	{#if $currentUser}<OutboxBar />{/if}
@@ -64,12 +65,13 @@
 			{@render children()}
 		{:else}
 			<div class="flex min-h-[60vh] items-center justify-center">
-				<p class="text-sm text-gray-400">Loading…</p>
+				<p class="text-sm text-gray-400">{m.activity_loading()}</p>
 			</div>
 		{/if}
 	</main>
 
 	<footer class="w-full bg-gray-900 p-10 text-gray-400">
+		<LanguageChoice />
 		<div
 			class="mx-auto flex max-w-6xl flex-col items-center justify-between gap-6 text-sm lg:flex-row lg:items-start"
 		>
@@ -118,4 +120,4 @@
 			&copy; {new Date().getFullYear()} Aruvu Collaboratory LLP
 		</div>
 	</footer>
-</ParaglideJS>
+{/key}

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import * as m from '$lib/i18n/messages';
 	import { onDestroy } from 'svelte';
 	import { keptFile } from '$lib/keep';
 	import { attachHls } from '$lib/hls';
@@ -45,11 +46,11 @@
 
 {#if mediaType === 'audio'}
 	<audio bind:this={mediaEl} onerror={() => void useKept()} controls class="mt-2 w-full">
-		Your browser does not support audio playback.
+		{m.player_cannot()}
 	</audio>
 {:else}
 	<video bind:this={mediaEl} onerror={() => void useKept()} controls class="mt-2 w-full bg-black">
 		<track kind="captions" />
-		Your browser does not support video playback.
+		{m.player_cannot()}
 	</video>
 {/if}

@@ -2,6 +2,7 @@
  * Unit tests for UploadAnnotationModal.svelte
  */
 
+import * as m from '$lib/i18n/messages';
 import { vi, describe, it, expect, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/svelte';
 import type { Annotation, MediaStore, Group } from '$lib/api';
@@ -82,36 +83,36 @@ describe('UploadAnnotationModal', () => {
 
 	it('renders the Create New Annotation heading', () => {
 		render(UploadAnnotationModal, { props: defaultProps });
-		expect(screen.getByText('Create New Annotation')).toBeInTheDocument();
+		expect(screen.getByText(m.note_new())).toBeInTheDocument();
 	});
 
 	it('renders Annotation Type selector with all allowed types', () => {
 		render(UploadAnnotationModal, { props: defaultProps });
-		expect(screen.getByLabelText('Annotation Type')).toBeInTheDocument();
-		expect(screen.getByRole('option', { name: 'Text' })).toBeInTheDocument();
-		expect(screen.getByRole('option', { name: 'Image' })).toBeInTheDocument();
-		expect(screen.getByRole('option', { name: 'Audio' })).toBeInTheDocument();
-		expect(screen.getByRole('option', { name: 'Video' })).toBeInTheDocument();
-		expect(screen.getByRole('option', { name: 'Media Reference' })).toBeInTheDocument();
+		expect(screen.getByLabelText(m.note_edit_kind())).toBeInTheDocument();
+		expect(screen.getByRole('option', { name: m.note_kind_text() })).toBeInTheDocument();
+		expect(screen.getByRole('option', { name: m.note_kind_image() })).toBeInTheDocument();
+		expect(screen.getByRole('option', { name: m.note_kind_audio() })).toBeInTheDocument();
+		expect(screen.getByRole('option', { name: m.note_kind_video() })).toBeInTheDocument();
+		expect(screen.getByRole('option', { name: m.note_kind_media_ref() })).toBeInTheDocument();
 	});
 
 	it('renders only allowed annotation types from store', () => {
 		set(allowedAnnotationTypes, ['text', 'image']);
 		render(UploadAnnotationModal, { props: defaultProps });
-		expect(screen.getByRole('option', { name: 'Text' })).toBeInTheDocument();
-		expect(screen.getByRole('option', { name: 'Image' })).toBeInTheDocument();
-		expect(screen.queryByRole('option', { name: 'Audio' })).not.toBeInTheDocument();
-		expect(screen.queryByRole('option', { name: 'Video' })).not.toBeInTheDocument();
+		expect(screen.getByRole('option', { name: m.note_kind_text() })).toBeInTheDocument();
+		expect(screen.getByRole('option', { name: m.note_kind_image() })).toBeInTheDocument();
+		expect(screen.queryByRole('option', { name: m.note_kind_audio() })).not.toBeInTheDocument();
+		expect(screen.queryByRole('option', { name: m.note_kind_video() })).not.toBeInTheDocument();
 	});
 
 	it('renders description textarea', () => {
 		render(UploadAnnotationModal, { props: defaultProps });
-		expect(screen.getByLabelText('Description')).toBeInTheDocument();
+		expect(screen.getByLabelText(m.note_edit_text())).toBeInTheDocument();
 	});
 
 	it('renders tags input', () => {
 		render(UploadAnnotationModal, { props: defaultProps });
-		expect(screen.getByLabelText('Tags (comma-separated)')).toBeInTheDocument();
+		expect(screen.getByLabelText(m.upload_tags())).toBeInTheDocument();
 	});
 
 	it('renders Create Annotation and Cancel buttons', () => {
@@ -123,20 +124,20 @@ describe('UploadAnnotationModal', () => {
 	it('renders slider inputs in slider mode', () => {
 		set(timeRangeInputMode, 'slider');
 		render(UploadAnnotationModal, { props: defaultProps });
-		expect(screen.getByLabelText('Start Time')).toBeInTheDocument();
-		expect(screen.getByLabelText('End Time')).toBeInTheDocument();
+		expect(screen.getByLabelText(m.note_edit_start())).toBeInTheDocument();
+		expect(screen.getByLabelText(m.note_edit_end())).toBeInTheDocument();
 	});
 
 	it('renders timestamp text inputs in timestamp mode', () => {
 		set(timeRangeInputMode, 'timestamp');
 		render(UploadAnnotationModal, { props: defaultProps });
-		expect(screen.getByText('Time Range (MM:SS)')).toBeInTheDocument();
+		expect(screen.getByText(m.note_time_clock())).toBeInTheDocument();
 	});
 
 	it('renders tap buttons in tap mode', () => {
 		set(timeRangeInputMode, 'tap');
 		render(UploadAnnotationModal, { props: defaultProps });
-		expect(screen.getByText('Time Range')).toBeInTheDocument();
+		expect(screen.getByText(m.note_edit_time())).toBeInTheDocument();
 		expect(screen.getByText(/Set start/)).toBeInTheDocument();
 		expect(screen.getByText(/Set end/)).toBeInTheDocument();
 	});
@@ -146,7 +147,7 @@ describe('UploadAnnotationModal', () => {
 		await fireEvent.click(screen.getByText('Create Annotation'));
 		await waitFor(() => {
 			expect(
-				screen.getByText('Set a time range for the annotation.')
+				screen.getByText(m.note_need_time())
 			).toBeInTheDocument();
 		});
 	});
@@ -154,6 +155,6 @@ describe('UploadAnnotationModal', () => {
 	it('renders without error when duration is null', () => {
 		set(selectedMediaDuration, null);
 		render(UploadAnnotationModal, { props: defaultProps });
-		expect(screen.getByText('Create New Annotation')).toBeInTheDocument();
+		expect(screen.getByText(m.note_new())).toBeInTheDocument();
 	});
 });

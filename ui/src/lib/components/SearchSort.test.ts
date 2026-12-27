@@ -2,6 +2,7 @@
  * Unit tests for SearchSort.svelte
  */
 
+import * as m from '$lib/i18n/messages';
 import { vi, describe, it, expect } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/svelte';
 import type { Writable } from 'svelte/store';
@@ -17,7 +18,7 @@ import SearchSort from './SearchSort.svelte';
 describe('SearchSort', () => {
 	it('renders a search input with placeholder', () => {
 		render(SearchSort);
-		expect(screen.getByPlaceholderText('Search...')).toBeInTheDocument();
+		expect(screen.getByPlaceholderText(m.list_search())).toBeInTheDocument();
 	});
 
 	it('renders search-by dropdown with Name and Tags options', () => {
@@ -28,10 +29,10 @@ describe('SearchSort', () => {
 
 	it('renders sort order dropdown with all options', () => {
 		render(SearchSort);
-		expect(screen.getByRole('option', { name: 'Newest to Oldest' })).toBeInTheDocument();
-		expect(screen.getByRole('option', { name: 'Oldest to Newest' })).toBeInTheDocument();
-		expect(screen.getByRole('option', { name: 'Name Ascending' })).toBeInTheDocument();
-		expect(screen.getByRole('option', { name: 'Name Descending' })).toBeInTheDocument();
+		expect(screen.getByRole('option', { name: m.list_newest() })).toBeInTheDocument();
+		expect(screen.getByRole('option', { name: m.list_oldest() })).toBeInTheDocument();
+		expect(screen.getByRole('option', { name: m.list_name_up() })).toBeInTheDocument();
+		expect(screen.getByRole('option', { name: m.list_name_down() })).toBeInTheDocument();
 	});
 
 	it('renders media type filter dropdown with All/Audio/Video/Image', () => {
@@ -39,20 +40,20 @@ describe('SearchSort', () => {
 		const options = screen.getAllByRole('option');
 		const labels = options.map((o) => o.textContent);
 		expect(labels).toContain('All');
-		expect(labels).toContain('Audio');
-		expect(labels).toContain('Video');
-		expect(labels).toContain('Image');
+		expect(labels).toContain(m.search_kind_audio());
+		expect(labels).toContain(m.search_kind_video());
+		expect(labels).toContain(m.search_kind_image());
 	});
 
 	it('renders sort label text', () => {
 		render(SearchSort);
-		expect(screen.getByText('Sort:')).toBeInTheDocument();
-		expect(screen.getByText('Type:')).toBeInTheDocument();
+		expect(screen.getByText(m.list_order())).toBeInTheDocument();
+		expect(screen.getByText(m.list_kind())).toBeInTheDocument();
 	});
 
 	it('renders without error when store contains zero media items', () => {
 		render(SearchSort);
-		expect(screen.getByPlaceholderText('Search...')).toBeInTheDocument();
+		expect(screen.getByPlaceholderText(m.list_search())).toBeInTheDocument();
 	});
 
 	it('keeps the sound recordings when a person chooses Audio', async () => {
@@ -77,14 +78,14 @@ describe('SearchSort', () => {
 				}
 			}
 		});
-		await fireEvent.change(screen.getByLabelText('Type:'), { target: { value: 'audio' } });
+		await fireEvent.change(screen.getByLabelText(m.list_kind()), { target: { value: 'audio' } });
 		expect(shown.filteredRecordings.map((r) => r.name)).toEqual(['song']);
 	});
 
 	it('offers a search of the whole collection once there is a word', async () => {
 		render(SearchSort, { props: { groupId: 4 } });
 		expect(screen.queryByRole('link')).toBeNull();
-		await fireEvent.input(screen.getByPlaceholderText('Search...'), { target: { value: 'a&b' } });
+		await fireEvent.input(screen.getByPlaceholderText(m.list_search()), { target: { value: 'a&b' } });
 		expect(screen.getByRole('link')).toHaveAttribute('href', '/search?q=a%26b&in=4');
 	});
 });

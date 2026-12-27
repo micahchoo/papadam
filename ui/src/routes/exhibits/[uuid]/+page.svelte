@@ -1,4 +1,5 @@
 <script lang="ts">
+	import * as m from '$lib/i18n/messages';
 	import { onMount } from 'svelte';
 	import { page } from '$app/stores';
 	import { goto } from '$app/navigation';
@@ -71,7 +72,7 @@
 			mediaData = media;
 			annoData = anno;
 		} catch {
-			error = 'Exhibit not found or unavailable.';
+			error = m.exhibit_gone();
 		} finally {
 			loading = false;
 		}
@@ -80,7 +81,7 @@
 
 {#if loading}
 	<div class="flex min-h-[60vh] items-center justify-center">
-		<p class="text-gray-500">Loading exhibit…</p>
+		<p class="text-gray-500">{m.activity_loading()}</p>
 	</div>
 {:else if error}
 	<div class="flex min-h-[60vh] items-center justify-center">
@@ -96,7 +97,7 @@
 				{/if}
 				{#if !isPublic}
 					<span class="mt-2 inline-block rounded bg-gray-200 px-2 py-0.5 text-xs text-gray-600"
-						>Private</span
+						>{m.exhibit_private()}</span
 					>
 				{/if}
 			</div>
@@ -105,13 +106,13 @@
 					href="/exhibits/{exhibitUuid}/edit"
 					class="ml-4 shrink-0 rounded border border-gray-300 px-3 py-1.5 text-sm text-gray-600 hover:bg-gray-100"
 				>
-					Edit
+					{m.exhibits_edit()}
 				</a>
 			{/if}
 		</div>
 
 		{#if blocks.length === 0}
-			<p class="text-gray-500">This exhibit has no blocks yet.</p>
+			<p class="text-gray-500">{m.exhibit_no_blocks()}</p>
 		{:else}
 			<ol class="space-y-6">
 				{#each blocks as block}

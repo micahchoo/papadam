@@ -1,4 +1,5 @@
 <script lang="ts">
+	import * as m from '$lib/i18n/messages';
 	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { exhibits } from '$lib/api';
@@ -31,7 +32,7 @@
 			exhibitList = data.results;
 			hasMore = data.next !== null;
 		} catch {
-			error = 'Failed to load exhibits.';
+			error = m.exhibits_failed();
 		} finally {
 			loading = false;
 		}
@@ -47,7 +48,7 @@
 			hasMore = data.next !== null;
 		} catch {
 			currentPage -= 1;
-			loadMoreError = 'Failed to load more — tap to retry';
+			loadMoreError = m.collections_load_more_error();
 		} finally {
 			loadingMore = false;
 		}
@@ -60,11 +61,11 @@
 
 	async function handleCreate() {
 		if (!newTitle.trim()) {
-			createError = 'Title is required.';
+			createError = m.edit_missing_name();
 			return;
 		}
 		if (!$selectedGroup) {
-			createError = 'Select a collection first (visit Collections).';
+			createError = m.exhibits_need_collection();
 			return;
 		}
 		creating = true;
@@ -85,9 +86,9 @@
 			if (axios.isAxiosError(err) && err.response?.data) {
 				const data = err.response.data as Record<string, string[] | string>;
 				const detail = typeof data['detail'] === 'string' ? data['detail'] : null;
-				createError = detail ?? 'Failed to create exhibit.';
+				createError = detail ?? m.exhibits_not_made();
 			} else {
-				createError = 'Failed to create exhibit.';
+				createError = m.exhibits_not_made();
 			}
 		} finally {
 			creating = false;
@@ -99,13 +100,13 @@
 	<!-- Masthead -->
 	<header class="mb-8 border-b-2 border-gray-900 pb-4">
 		<div class="flex items-baseline justify-between">
-			<h1 class="font-heading text-4xl font-black tracking-tight">Exhibits</h1>
+			<h1 class="font-heading text-4xl font-black tracking-tight">{m.exhibits_title()}</h1>
 			{#if $isAuthenticated}
 				<button
 					onclick={() => { showCreate = !showCreate; }}
 					class="border border-gray-900 px-5 py-2 font-body text-sm font-medium tracking-wide hover:bg-gray-900 hover:text-white"
 				>
-					{showCreate ? 'Cancel' : 'New Exhibit'}
+					{showCreate ? m.exhibits_cancel() : m.exhibits_new()}
 				</button>
 			{/if}
 		</div>
@@ -113,12 +114,12 @@
 
 	{#if showCreate}
 		<div class="mb-8 border border-gray-200 p-6">
-			<h2 class="mb-4 font-heading text-xl font-bold">Create Exhibit</h2>
+			<h2 class="mb-4 font-heading text-xl font-bold">{m.exhibits_new()}</h2>
 			{#if createError}
 				<p class="mb-3 border border-red-300 bg-red-50 px-3 py-2 font-body text-sm text-red-700">{createError}</p>
 			{/if}
 
-			<label class="mb-1 block font-body text-sm font-medium text-gray-600" for="ex-title">Title</label>
+			<label class="mb-1 block font-body text-sm font-medium text-gray-600" for="ex-title">{m.upload_name()}</label>
 			<input
 				id="ex-title"
 				type="text"
@@ -126,7 +127,7 @@
 				class="mb-4 w-full border border-gray-300 px-3 py-2 font-body text-sm focus:outline-none focus:ring focus:ring-gray-200"
 			/>
 
-			<label class="mb-1 block font-body text-sm font-medium text-gray-600" for="ex-desc">Description</label>
+			<label class="mb-1 block font-body text-sm font-medium text-gray-600" for="ex-desc">{m.upload_description()}</label>
 			<textarea
 				id="ex-desc"
 				bind:value={newDescription}
@@ -136,7 +137,7 @@
 
 			<label class="mb-4 flex items-center gap-2 font-body text-sm text-gray-600">
 				<input type="checkbox" bind:checked={newIsPublic} />
-				Public exhibit
+				{m.exhibits_everyone()}
 			</label>
 
 			<button
@@ -144,7 +145,7 @@
 				disabled={creating}
 				class="bg-brand-primary px-5 py-2 font-body text-sm text-white hover:opacity-90 disabled:opacity-50"
 			>
-				{creating ? 'Creating...' : 'Create'}
+				{creating ? m.edit_saving() : m.exhibits_create()}
 			</button>
 		</div>
 	{/if}
@@ -152,9 +153,9 @@
 	{#if error}
 		<p class="font-body text-red-700">{error}</p>
 	{:else if loading}
-		<p class="py-12 text-center font-body text-sm text-gray-500">Loading exhibits...</p>
+		<p class="py-12 text-center font-body text-sm text-gray-500">{m.exhibits_loading()}</p>
 	{:else if exhibitList.length === 0}
-		<p class="py-12 text-center font-body text-sm text-gray-400">No exhibits yet.</p>
+		<p class="py-12 text-center font-body text-sm text-gray-400">{m.exhibits_empty()}</p>
 	{:else}
 		<!-- Magazine-style feature spread -->
 		<div class="grid grid-cols-1 gap-x-8 gap-y-10 md:grid-cols-2">
@@ -185,9 +186,9 @@
 								</p>
 							{/if}
 							<p class="mt-2 font-body text-xs text-gray-400">
-								{exhibit.blocks.length} block{exhibit.blocks.length !== 1 ? 's' : ''}
+								{m.exhibits_parts({ count: String(exhibit.blocks.length) })}
 								<span class="mx-1">&middot;</span>
-								{exhibit.is_public ? 'Public' : 'Private'}
+								{exhibit.is_public ? m.exhibit_public() : m.exhibit_private()}
 								<span class="mx-1">&middot;</span>
 								{new Date(exhibit.created_at).toLocaleDateString($dateLocale, {
 									day: 'numeric',
@@ -197,9 +198,9 @@
 							</p>
 						</div>
 						<div class="ml-4 flex shrink-0 gap-3">
-							<a href="/exhibits/{exhibit.uuid}" class="font-body text-sm text-gray-600 underline-offset-2 hover:underline">View</a>
+							<a href="/exhibits/{exhibit.uuid}" class="font-body text-sm text-gray-600 underline-offset-2 hover:underline">{m.exhibits_view()}</a>
 							{#if $canChange(exhibit.group ?? -1, exhibit.created_by)}
-								<a href="/exhibits/{exhibit.uuid}/edit" class="font-body text-sm text-gray-500 underline-offset-2 hover:underline">Edit</a>
+								<a href="/exhibits/{exhibit.uuid}/edit" class="font-body text-sm text-gray-500 underline-offset-2 hover:underline">{m.exhibits_edit()}</a>
 							{/if}
 						</div>
 					</div>
@@ -221,7 +222,7 @@
 					disabled={loadingMore}
 					class="border border-gray-900 px-6 py-2 font-body text-sm tracking-wide hover:bg-gray-900 hover:text-white disabled:opacity-50"
 				>
-					{loadingMore ? 'Loading...' : 'Load More'}
+					{loadingMore ? m.activity_loading() : m.search_more()}
 				</button>
 			</div>
 		{/if}

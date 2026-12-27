@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { kindName } from '$lib/note-kinds';
 	import * as m from '$lib/i18n/messages';
 	import { WaitsInOutbox } from '$lib/outbox';
 	import { annotations as annoApi } from '$lib/api';
@@ -9,14 +10,6 @@
 		timeRangeInputMode,
 		playbackPosition
 	} from '$lib/stores';
-
-	const TYPE_LABELS: Record<AnnotationType, string> = {
-		text: 'Text',
-		image: 'Image',
-		audio: 'Audio',
-		video: 'Video',
-		media_ref: 'Media Reference'
-	};
 
 	interface Props {
 		showAnnotationModal: boolean;
@@ -54,12 +47,12 @@
 
 		// Validate file required for non-text types
 		if (annotationType === 'image' && !imageFile) {
-			submitError = 'An image file is required for image annotations.';
+			submitError = m.note_edit_file_needed();
 			submitting = false;
 			return;
 		}
 		if (annotationType === 'audio' && !audioFile) {
-			submitError = 'An audio file is required for audio annotations.';
+			submitError = m.note_edit_file_needed();
 			submitting = false;
 			return;
 		}
@@ -74,7 +67,7 @@
 			return;
 		}
 		if (newAnnotation.start === 0 && newAnnotation.end === 0) {
-			submitError = 'Set a time range for the annotation.';
+			submitError = m.note_need_time();
 			submitting = false;
 			return;
 		}
@@ -173,33 +166,33 @@
 	class="fixed inset-0 top-0 z-10 flex h-full items-center justify-center bg-black bg-opacity-50"
 >
 	<div class="w-[500px] rounded-lg bg-white p-6">
-		<h2 class="mb-4 text-xl font-bold">Create New Annotation</h2>
+		<h2 class="mb-4 text-xl font-bold">{m.note_new()}</h2>
 
 		<!-- Time range — slider or tap mode -->
 		{#if $timeRangeInputMode === 'tap'}
 			<div class="mb-4">
-				<p class="mb-2 text-sm font-medium">Time Range</p>
+				<p class="mb-2 text-sm font-medium">{m.note_edit_time()}</p>
 				<div class="flex items-center gap-3">
 					<button
 						onclick={tapSetStart}
 						class="rounded bg-green-100 px-3 py-1 text-sm text-green-800 hover:bg-green-200"
 					>
-						Set start ({formatTime(newAnnotation.start)})
+						{m.note_edit_set_start({ time: formatTime(newAnnotation.start) })}
 					</button>
 					<button
 						onclick={tapSetEnd}
 						class="rounded bg-red-100 px-3 py-1 text-sm text-red-800 hover:bg-red-200"
 					>
-						Set end ({formatTime(newAnnotation.end)})
+						{m.note_edit_set_end({ time: formatTime(newAnnotation.end) })}
 					</button>
-					<span class="text-xs text-gray-500">Now: {formatTime($playbackPosition)}</span>
+					<span class="text-xs text-gray-500">{m.note_now({ time: formatTime($playbackPosition) })}</span>
 				</div>
 			</div>
 		{:else if $timeRangeInputMode === 'timestamp'}
 			<div class="mb-4">
-				<p class="mb-2 text-sm font-medium">Time Range (MM:SS)</p>
+				<p class="mb-2 text-sm font-medium">{m.note_time_clock()}</p>
 				<div class="flex items-center gap-3">
-					<label class="text-sm" for="ts-start">Start</label>
+					<label class="text-sm" for="ts-start">{m.note_edit_start()}</label>
 					<input
 						id="ts-start"
 						type="text"
@@ -208,7 +201,7 @@
 						oninput={handleTimestampStart}
 						class="w-24 rounded border p-1 font-mono text-sm"
 					/>
-					<label class="text-sm" for="ts-end">End</label>
+					<label class="text-sm" for="ts-end">{m.note_edit_end()}</label>
 					<input
 						id="ts-end"
 						type="text"
@@ -221,7 +214,7 @@
 			</div>
 		{:else}
 			<div class="mb-4">
-				<label class="mb-2 block text-sm font-medium" for="anno-start">Start Time</label>
+				<label class="mb-2 block text-sm font-medium" for="anno-start">{m.note_edit_start()}</label>
 				<div class="flex items-center space-x-2">
 					<input
 						id="anno-start"
@@ -238,7 +231,7 @@
 				</div>
 			</div>
 			<div class="mb-4">
-				<label class="mb-2 block text-sm font-medium" for="anno-end">End Time</label>
+				<label class="mb-2 block text-sm font-medium" for="anno-end">{m.note_edit_end()}</label>
 				<div class="flex items-center space-x-2">
 					<input
 						id="anno-end"
@@ -257,10 +250,10 @@
 		{/if}
 
 		<div class="mb-4">
-			<label class="mb-2 block text-sm font-medium" for="anno-type">Annotation Type</label>
+			<label class="mb-2 block text-sm font-medium" for="anno-type">{m.note_edit_kind()}</label>
 			<select id="anno-type" bind:value={annotationType} class="w-full rounded border p-2">
 				{#each $allowedAnnotationTypes as type}
-					<option value={type}>{TYPE_LABELS[type]}</option>
+					<option value={type}>{kindName(type)}</option>
 				{/each}
 			</select>
 		</div>
@@ -268,7 +261,7 @@
 		<!-- Type-specific body fields -->
 		{#if annotationType === 'image'}
 			<div class="mb-4">
-				<label class="mb-2 block text-sm font-medium" for="anno-image">Image file</label>
+				<label class="mb-2 block text-sm font-medium" for="anno-image">{m.note_kind_image()}</label>
 				<input
 					id="anno-image"
 					type="file"
@@ -279,7 +272,7 @@
 			</div>
 		{:else if annotationType === 'audio'}
 			<div class="mb-4">
-				<label class="mb-2 block text-sm font-medium" for="anno-audio">Audio file</label>
+				<label class="mb-2 block text-sm font-medium" for="anno-audio">{m.note_kind_audio()}</label>
 				<input
 					id="anno-audio"
 					type="file"
@@ -290,7 +283,7 @@
 			</div>
 		{:else if annotationType === 'video'}
 			<div class="mb-4">
-				<label class="mb-2 block text-sm font-medium" for="anno-video">Video file</label>
+				<label class="mb-2 block text-sm font-medium" for="anno-video">{m.note_kind_video()}</label>
 				<input
 					id="anno-video"
 					type="file"
@@ -302,7 +295,7 @@
 		{:else if annotationType === 'media_ref'}
 			<div class="mb-4">
 				<label class="mb-2 block text-sm font-medium" for="anno-media-ref"
-					>Referenced media UUID</label
+					>{m.note_ref_id()}</label
 				>
 				<input
 					id="anno-media-ref"
@@ -315,21 +308,21 @@
 		{/if}
 
 		<div class="mb-4">
-			<label class="mb-2 block text-sm font-medium" for="anno-desc">Description</label>
+			<label class="mb-2 block text-sm font-medium" for="anno-desc">{m.note_edit_text()}</label>
 			<textarea
 				id="anno-desc"
 				bind:value={newAnnotation.description}
-				placeholder="Enter annotation description"
+				placeholder={m.note_write()}
 				class="w-full rounded border p-2"
 			></textarea>
 		</div>
 		<div class="mb-4">
-			<label class="mb-2 block text-sm font-medium" for="anno-tags">Tags (comma-separated)</label>
+			<label class="mb-2 block text-sm font-medium" for="anno-tags">{m.upload_tags()}</label>
 			<input
 				id="anno-tags"
 				type="text"
 				bind:value={newAnnotation.tags}
-				placeholder="e.g., important, review"
+				placeholder={m.upload_tags_example()}
 				class="w-full rounded border p-2"
 			/>
 		</div>

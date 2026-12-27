@@ -4,10 +4,11 @@
  * Single source of truth for reactive UI state.
  * Used by components via the $store shorthand and by lib/crdt.ts.
  *
- * Architecture boundary: may import from $lib/config and $lib/crdt.
+ * Architecture boundary: may import from $lib/config, $lib/crdt and $lib/language.
  * Components should never import axios or api.ts directly for state.
  */
 
+import { language } from '$lib/language';
 import { writable, derived } from 'svelte/store';
 import type {
 	UIConfig,
@@ -137,8 +138,7 @@ export const defaultQuality = derived(
 	($c): MediaQuality => $c?.player_controls.default_quality ?? 'auto'
 );
 
-/** BCP-47 locale for date formatting from UIConfig.language; default 'en-GB'. */
-export const dateLocale = derived(
-	uiConfig,
-	($c): string => $c?.language || 'en-GB'
+/** BCP-47 locale for dates and numbers: the language of the screens; default 'en-GB'. */
+export const dateLocale = derived([uiConfig, language], ([$c, $language]): string =>
+	$language === 'en' ? $c?.language || 'en-GB' : `${$language}-IN`
 );

@@ -8,7 +8,7 @@ _Ephemeral metrics snapshot. Updated after every session. For accumulated knowle
 |-------|--------|
 | `svelte-check` | **0 errors, 0 warnings** |
 | `eslint` | **1 error, 7 warnings** — service-worker.ts is not in the tsconfig |
-| `vitest run` | **386/386 tests** |
+| `vitest run` | **392/392 tests** |
 | `pytest` | **698/698 on Postgres** (`api/test-postgres.sh`), about 26 s, no Redis needed. Coverage last measured 77%, below the 80% gate |
 | `ruff` | **clean** |
 | `mypy` | **73 errors, almost all in old permission tests** |
@@ -28,4 +28,4 @@ _Ephemeral metrics snapshot. Updated after every session. For accumulated knowle
 
 _Overwrite this section each session with: what changed, what was completed, any new gaps._
 
-2026-12-27: see `HANDOFF.md`. Built: spoken consent, backup with proof, health page, one install script, and work without a network (open, keep, outbox, home screen).
+2026-12-27: see `HANDOFF.md`. Built: everyday screens in Hindi, Kannada and Tamil, spoken consent, backup with proof, health page, one install script, and work without a network (open, keep, outbox, home screen).

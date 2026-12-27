@@ -2,6 +2,7 @@
  * Unit tests for MediaPlayer.svelte
  */
 
+import * as m from '$lib/i18n/messages';
 import { vi, describe, it, expect, beforeEach } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/svelte';
 
@@ -34,43 +35,43 @@ describe('MediaPlayer', () => {
 	it('renders a video element when src is a video URL', () => {
 		render(MediaPlayer, { props: { src: 'https://example.com/video.mp4' } });
 		expect(
-			screen.getByText(/browser does not support the video element/i)
+			screen.getByText(m.player_cannot())
 		).toBeInTheDocument();
 	});
 
 	it('renders an audio element when src is an audio URL', () => {
 		render(MediaPlayer, { props: { src: 'https://example.com/track.mp3' } });
 		expect(
-			screen.getByText(/browser does not support the audio element/i)
+			screen.getByText(m.player_cannot())
 		).toBeInTheDocument();
 	});
 
 	it('renders an img element when src is an image URL', () => {
 		render(MediaPlayer, { props: { src: 'https://example.com/photo.jpg' } });
-		expect(screen.getByAltText('Media')).toBeInTheDocument();
+		expect(screen.getByAltText(m.upload_file())).toBeInTheDocument();
 	});
 
 	it('renders fallback video element when src is empty', () => {
 		render(MediaPlayer, { props: { src: '' } });
-		expect(screen.queryByText(/Skip/i)).not.toBeInTheDocument();
+		expect(screen.queryByLabelText(m.player_back({ seconds: '10' }))).not.toBeInTheDocument();
 	});
 
 	it('renders skip buttons with correct seconds from store', () => {
 		set(playerSkipSeconds, [5, 15]);
 		render(MediaPlayer, { props: { src: 'https://example.com/video.mp4' } });
-		expect(screen.getByLabelText('Skip back 5 seconds')).toBeInTheDocument();
-		expect(screen.getByLabelText('Skip forward 15 seconds')).toBeInTheDocument();
+		expect(screen.getByLabelText(m.player_back({ seconds: '5' }))).toBeInTheDocument();
+		expect(screen.getByLabelText(m.player_forward({ seconds: '15' }))).toBeInTheDocument();
 	});
 
 	it('skip buttons reflect default skip seconds when store unchanged', () => {
 		render(MediaPlayer, { props: { src: 'https://example.com/video.mp4' } });
-		expect(screen.getByLabelText('Skip back 10 seconds')).toBeInTheDocument();
-		expect(screen.getByLabelText('Skip forward 30 seconds')).toBeInTheDocument();
+		expect(screen.getByLabelText(m.player_back({ seconds: '10' }))).toBeInTheDocument();
+		expect(screen.getByLabelText(m.player_forward({ seconds: '30' }))).toBeInTheDocument();
 	});
 
 	it('does not render skip buttons for image media', () => {
 		render(MediaPlayer, { props: { src: 'https://example.com/photo.png' } });
-		expect(screen.queryByLabelText(/Skip/)).not.toBeInTheDocument();
+		expect(screen.queryByLabelText(m.player_back({ seconds: '10' }))).not.toBeInTheDocument();
 	});
 
 	it('handles src with query parameters for type detection', () => {
@@ -78,7 +79,7 @@ describe('MediaPlayer', () => {
 			props: { src: 'https://cdn.example.com/track.mp3?token=abc' }
 		});
 		expect(
-			screen.getByText(/browser does not support the audio element/i)
+			screen.getByText(m.player_cannot())
 		).toBeInTheDocument();
 	});
 
@@ -87,7 +88,7 @@ describe('MediaPlayer', () => {
 			props: { src: 'https://cdn.example.com/stream.m3u8' }
 		});
 		expect(
-			screen.getByText(/browser does not support the video element/i)
+			screen.getByText(m.player_cannot())
 		).toBeInTheDocument();
 	});
 

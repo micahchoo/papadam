@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { kindName } from '$lib/note-kinds';
+	import * as m from '$lib/i18n/messages';
 	import { onMount } from 'svelte';
 	import { page } from '$app/stores';
 	import { annotations as annoApi, groups } from '$lib/api';
@@ -35,7 +37,7 @@
 			hasMore = annoResp.data.next !== null;
 			groupList = groupResp.data.results;
 		} catch {
-			error = 'Failed to load annotations.';
+			error = m.notes_failed();
 		} finally {
 			loading = false;
 		}
@@ -62,7 +64,7 @@
 			}
 			hasMore = resp.data.next !== null;
 		} catch {
-			error = 'Failed to load annotations.';
+			error = m.notes_failed();
 		} finally {
 			loading = false;
 			loadingMore = false;
@@ -103,52 +105,52 @@
 </script>
 
 <svelte:head>
-	<title>Annotations</title>
+	<title>{m.list_notes()}</title>
 </svelte:head>
 
 <div class="mx-auto max-w-5xl px-4 py-6">
 	<header class="mb-6 border-b-2 border-gray-900 pb-4">
-		<h1 class="font-heading text-4xl font-black tracking-tight">Annotations</h1>
+		<h1 class="font-heading text-4xl font-black tracking-tight">{m.list_notes()}</h1>
 	</header>
 
 	<!-- Filters -->
 	<div class="mb-6 flex flex-col gap-3 md:flex-row md:items-end">
 		<label class="flex-1">
-			<span class="font-body text-xs text-gray-600">Search</span>
+			<span class="font-body text-xs text-gray-600">{m.nav_search()}</span>
 			<input
 				type="text"
 				bind:value={filterSearch}
 				oninput={handleSearchInput}
-				placeholder="Search annotations..."
+				placeholder={m.list_search_notes()}
 				class="mt-1 block w-full border border-gray-300 px-3 py-2 font-body text-sm focus:outline-none focus:ring-2 focus:ring-brand-accent"
 			/>
 		</label>
 		<label>
-			<span class="font-body text-xs text-gray-600">Collection</span>
+			<span class="font-body text-xs text-gray-600">{m.copy_to()}</span>
 			<select
 				bind:value={filterGroup}
 				onchange={handleFilterChange}
 				class="mt-1 block w-full border border-gray-300 px-3 py-2 font-body text-sm"
 			>
-				<option value={0}>All collections</option>
+				<option value={0}>{m.list_all_collections()}</option>
 				{#each groupList as g}
 					<option value={g.id}>{g.name}</option>
 				{/each}
 			</select>
 		</label>
 		<label>
-			<span class="font-body text-xs text-gray-600">Type</span>
+			<span class="font-body text-xs text-gray-600">{m.search_kind()}</span>
 			<select
 				bind:value={filterType}
 				onchange={handleFilterChange}
 				class="mt-1 block w-full border border-gray-300 px-3 py-2 font-body text-sm"
 			>
-				<option value="">All types</option>
-				<option value="text">Text</option>
-				<option value="image">Image</option>
-				<option value="audio">Audio</option>
-				<option value="video">Video</option>
-				<option value="media_ref">Media Ref</option>
+				<option value="">{m.search_kind_all()}</option>
+				<option value="text">{m.note_kind_text()}</option>
+				<option value="image">{m.note_kind_image()}</option>
+				<option value="audio">{m.note_kind_audio()}</option>
+				<option value="video">{m.note_kind_video()}</option>
+				<option value="media_ref">{m.note_kind_media_ref()}</option>
 			</select>
 		</label>
 	</div>
@@ -160,12 +162,12 @@
 			<button
 				class="border border-gray-900 px-4 py-2 font-body text-sm hover:bg-gray-900 hover:text-white"
 				onclick={retryLoad}
-			>Retry</button>
+			>{m.activity_again()}</button>
 		</div>
 	{:else if loading}
-		<p class="py-12 text-center font-body text-sm text-gray-500">Loading annotations...</p>
+		<p class="py-12 text-center font-body text-sm text-gray-500">{m.activity_loading()}</p>
 	{:else if annotationList.length === 0}
-		<p class="py-12 text-center font-body text-sm text-gray-400">No annotations found.</p>
+		<p class="py-12 text-center font-body text-sm text-gray-400">{m.list_no_notes()}</p>
 	{:else}
 		<div class="divide-y divide-gray-200">
 			{#each annotationList as anno}
@@ -177,7 +179,7 @@
 							</p>
 							<div class="mt-2 flex flex-wrap items-center gap-2">
 								<span class="px-2 py-0.5 font-body text-xs uppercase tracking-wider {typeBadgeClass(anno.annotation_type)}">
-									{anno.annotation_type}
+									{kindName(anno.annotation_type)}
 								</span>
 								{#each anno.tags.slice(0, 4) as tag}
 									<span class="border border-gray-200 px-1.5 py-0.5 font-body text-xs text-gray-500">
@@ -188,7 +190,7 @@
 						</div>
 						<div class="shrink-0 text-right">
 							<p class="font-body text-xs text-gray-500">
-								{anno.created_by?.username ?? 'Unknown'}
+								{anno.created_by?.username ?? m.person_unknown()}
 							</p>
 							<p class="font-body text-xs text-gray-400">
 								{new Date(anno.created_at).toLocaleDateString($dateLocale, {
@@ -200,7 +202,7 @@
 							<a
 								href="/groups/{anno.group}/media/{anno.media_reference_id}"
 								class="mt-1 inline-block font-body text-xs text-gray-600 underline-offset-2 hover:underline"
-							>View media</a>
+							>{m.list_open_recording()}</a>
 						</div>
 					</div>
 				</article>
@@ -214,7 +216,7 @@
 					disabled={loadingMore}
 					class="border border-gray-900 px-6 py-2 font-body text-sm tracking-wide hover:bg-gray-900 hover:text-white disabled:opacity-50"
 				>
-					{loadingMore ? 'Loading...' : 'Load More'}
+					{loadingMore ? m.activity_loading() : m.search_more()}
 				</button>
 			</div>
 		{/if}

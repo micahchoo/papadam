@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { kindName } from '$lib/note-kinds';
 	import { onMount } from 'svelte';
 	import { page } from '$app/stores';
 	import { goto } from '$app/navigation';
@@ -55,7 +56,7 @@
 			const annoResp = await annoApi.byMedia(mediaUuid);
 			annotations = annoResp.data;
 		} catch {
-			annotationError = 'Annotations unavailable';
+			annotationError = m.notes_failed();
 		}
 	}
 
@@ -84,7 +85,7 @@
 			const mediaResp = await archive.get(mediaUuid);
 			recording = mediaResp.data;
 		} catch {
-			error = 'Failed to load media.';
+			error = m.recording_failed();
 		} finally {
 			loading = false;
 		}
@@ -181,7 +182,7 @@
 
 {#if loading}
 	<div class="flex h-screen items-center justify-center">
-		<p class="font-body text-gray-500">Loading...</p>
+		<p class="font-body text-gray-500">{m.activity_loading()}</p>
 	</div>
 {:else if error}
 	<div class="mx-4 mt-4 border border-red-300 bg-red-50 px-4 py-3 font-body text-sm text-red-700" role="alert">
@@ -194,14 +195,14 @@
 			<button
 				class="font-body text-sm text-gray-500 hover:underline"
 				onclick={() => window.history.back()}
-			>&larr; Back</button>
+			>&larr; {m.back_button()}</button>
 			{#if $currentUser}
 			{@const mayChange = $canChange(recording.group.id, recording.created_by?.id)}
 			<div class="relative">
 				<button
 					class="px-3 py-1 font-body text-sm text-gray-500 hover:bg-gray-100"
 					onclick={() => (showMenu = !showMenu)}
-					aria-label="Options"
+					aria-label={m.recording_options()}
 				>&hellip;</button>
 				{#if showMenu}
 					<div class="absolute right-0 top-8 z-10 border border-gray-200 bg-white shadow-sm">
@@ -258,7 +259,7 @@
 					{/if}
 				{:else}
 					<div class="flex h-48 items-center justify-center bg-gray-100 font-body text-sm text-gray-500">
-						Media is being processed. Refresh the page to check progress.
+						{m.recording_preparing()}
 					</div>
 				{/if}
 
@@ -271,17 +272,17 @@
 									if (recording?.transcript_vtt_url) void loadTranscript(recording.transcript_vtt_url);
 								}}
 							>
-								Show transcript
+								{m.transcript_show()}
 							</button>
 						{:else if loadingTranscript}
-							<p class="font-body text-sm text-gray-400">Loading transcript…</p>
+							<p class="font-body text-sm text-gray-400">{m.activity_loading()}</p>
 						{:else if transcriptText}
 							<details open>
-								<summary class="cursor-pointer font-body text-sm font-medium text-gray-700">Transcript</summary>
+								<summary class="cursor-pointer font-body text-sm font-medium text-gray-700">{m.transcript_title()}</summary>
 								<p class="mt-2 font-body text-sm leading-relaxed text-gray-600">{transcriptText}</p>
 							</details>
 						{:else}
-							<p class="font-body text-sm text-gray-400">Transcript unavailable.</p>
+							<p class="font-body text-sm text-gray-400">{m.transcript_failed()}</p>
 						{/if}
 					</div>
 				{/if}
@@ -329,13 +330,13 @@
 			<aside class="border-l border-gray-200 pl-6 lg:col-span-5">
 				<div class="sticky top-20">
 					<div class="mb-4 flex items-baseline justify-between border-b border-gray-900 pb-2">
-						<h3 class="font-heading text-lg font-bold">Annotations</h3>
+						<h3 class="font-heading text-lg font-bold">{m.list_notes()}</h3>
 						{#if $canAdd(recording.group.id)}
 							<button
 								class="border border-gray-900 px-3 py-1 font-body text-xs tracking-wide hover:bg-gray-900 hover:text-white"
 								onclick={() => (showAnnotationModal = true)}
 							>
-								+ New
+								+ {m.note_new()}
 							</button>
 						{:else}
 							<a href="/groups/{recording.group.id}" class="font-body text-sm underline">{m.media_join_to_add()}</a>
@@ -348,7 +349,7 @@
 								class="font-body text-sm text-gray-600 underline-offset-2 hover:underline"
 								disabled={annotationRetrying}
 								onclick={retryAnnotations}
-							>{annotationRetrying ? 'Retrying...' : 'Retry'}</button>
+							>{annotationRetrying ? m.activity_loading() : m.activity_again()}</button>
 						</div>
 					{:else}
 						<AnnotationViewer
@@ -366,7 +367,7 @@
 		<!-- Cross-media references ("See also" marginalia) — below on mobile, sidebar on desktop -->
 		{#if mediaRefs.length > 0}
 			<section class="mt-10 border-t border-gray-200 pt-6 lg:mt-8">
-				<h3 class="mb-3 font-heading text-lg font-bold">Referenced in</h3>
+				<h3 class="mb-3 font-heading text-lg font-bold">{m.recording_linked_from()}</h3>
 				<div class="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
 					{#each mediaRefs as ref}
 						<a
@@ -377,7 +378,7 @@
 								{ref.annotation_text || 'Media reference'}
 							</p>
 							<span class="font-body text-xs text-gray-400">
-								{ref.annotation_type} · {new Date(ref.created_at).toLocaleDateString()}
+								{kindName(ref.annotation_type)} · {new Date(ref.created_at).toLocaleDateString()}
 							</span>
 						</a>
 					{/each}

@@ -74,7 +74,7 @@
 			const [groupResp] = await Promise.all([groups.get(groupId), loadMedia()]);
 			selectedGroup.set(groupResp.data);
 		} catch {
-			error = 'Failed to load collection.';
+			error = m.collection_failed();
 		} finally {
 			loading = false;
 		}
@@ -90,7 +90,7 @@
 			hasMore = data.next !== null;
 		} catch {
 			currentPage -= 1;
-			loadMoreError = 'Failed to load more — tap to retry';
+			loadMoreError = m.collections_load_more_error();
 		} finally {
 			loadingMore = false;
 		}
@@ -106,7 +106,7 @@
 	{#if error}
 		<p class="text-red-700">{error}</p>
 	{:else if loading}
-		<p class="text-gray-500">Loading...</p>
+		<p class="text-gray-500">{m.activity_loading()}</p>
 	{:else if $selectedGroup}
 		<!-- Masthead-style collection header -->
 		<header class="mb-6 border-b-2 border-gray-900 pb-4">
@@ -168,9 +168,9 @@
 		<SearchSort bind:sortedRecordings bind:filteredRecordings {groupId} />
 
 		{#if $groupMediaList.length === 0}
-			<p class="py-12 text-center font-body text-sm text-gray-400">No media uploaded yet.</p>
+			<p class="py-12 text-center font-body text-sm text-gray-400">{m.collection_empty()}</p>
 		{:else if filteredRecordings.length === 0}
-			<p class="py-12 text-center font-body text-sm text-gray-400">No results match your search.</p>
+			<p class="py-12 text-center font-body text-sm text-gray-400">{m.collection_none()}</p>
 		{:else}
 			<!-- Newspaper column grid -->
 			<div class="mt-6 grid grid-cols-1 gap-x-8 gap-y-10 md:grid-cols-2 lg:grid-cols-3">
@@ -190,7 +190,7 @@
 							</h2>
 						</a>
 						<p class="mt-1 font-body text-xs text-gray-500">
-							{recording.created_by?.username ?? 'Unknown'}
+							{recording.created_by?.username ?? m.person_unknown()}
 							<span class="mx-1">&middot;</span>
 							{new Date(recording.created_at).toLocaleDateString($dateLocale, {
 								day: 'numeric',
@@ -235,7 +235,7 @@
 						disabled={loadingMore}
 						class="border border-gray-900 px-6 py-2 font-body text-sm tracking-wide hover:bg-gray-900 hover:text-white disabled:opacity-50"
 					>
-						{loadingMore ? 'Loading...' : 'Load More'}
+						{loadingMore ? m.activity_loading() : m.search_more()}
 					</button>
 				</div>
 			{/if}

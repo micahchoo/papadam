@@ -5,6 +5,7 @@
  * (audio vs video) and fallback text content.
  */
 
+import * as m from '$lib/i18n/messages';
 import { vi, describe, it, expect } from 'vitest';
 import { render, screen } from '@testing-library/svelte';
 
@@ -25,7 +26,7 @@ describe('AnnotationMedia', () => {
 		render(AnnotationMedia, {
 			props: { src: 'https://example.com/clip.mp3', mediaType: 'audio' }
 		});
-		expect(screen.getByText(/does not support audio playback/i)).toBeInTheDocument();
+		expect(screen.getByText(m.player_cannot())).toBeInTheDocument();
 	});
 
 	// ── Video rendering ──────────────────────────────────────────────────────
@@ -34,7 +35,7 @@ describe('AnnotationMedia', () => {
 		render(AnnotationMedia, {
 			props: { src: 'https://example.com/clip.mp4', mediaType: 'video' }
 		});
-		expect(screen.getByText(/does not support video playback/i)).toBeInTheDocument();
+		expect(screen.getByText(m.player_cannot())).toBeInTheDocument();
 	});
 
 	// ── HLS start level ──────────────────────────────────────────────────────
@@ -47,7 +48,7 @@ describe('AnnotationMedia', () => {
 				hlsStartLevel: 0
 			}
 		});
-		expect(screen.getByText(/does not support video playback/i)).toBeInTheDocument();
+		expect(screen.getByText(m.player_cannot())).toBeInTheDocument();
 	});
 
 	// ── Adversarial ──────────────────────────────────────────────────────────
@@ -57,6 +58,6 @@ describe('AnnotationMedia', () => {
 			props: { src: '', mediaType: 'audio' }
 		});
 		// Empty src still renders the element with fallback text
-		expect(screen.getByText(/does not support audio playback/i)).toBeInTheDocument();
+		expect(screen.getByText(m.player_cannot())).toBeInTheDocument();
 	});
 });

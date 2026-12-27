@@ -13,6 +13,8 @@
 	} from '$lib/api';
 	import { currentUser, dateLocale, isAuthenticated, uiConfig } from '$lib/stores';
 	import * as m from '$lib/i18n/messages';
+	import { isAvailableLanguageTag } from '$lib/i18n/runtime';
+	import { LANGUAGES, languages } from '$lib/language';
 	import ActivityPanel from '$lib/components/ActivityPanel.svelte';
 	import FilesPanel from '$lib/components/FilesPanel.svelte';
 	import HealthPanel from '$lib/components/HealthPanel.svelte';
@@ -416,14 +418,18 @@
 			</label>
 
 			<label class="mb-3 block">
-				<span class="font-body text-sm text-gray-700">Language (BCP 47)</span>
-				<input
-					type="text"
+				<span class="font-body text-sm text-gray-700">{m.settings_language()}</span>
+				<select
 					bind:value={language}
-					maxlength="10"
-					placeholder="en"
 					class="mt-1 block w-full border border-gray-300 px-3 py-2 font-body text-sm"
-				/>
+				>
+					{#each languages as tag}
+						<option value={tag}>{LANGUAGES[tag]}</option>
+					{/each}
+					{#if !isAvailableLanguageTag(language)}
+						<option value={language}>{language}</option>
+					{/if}
+				</select>
 			</label>
 
 			<label class="mb-3 block">

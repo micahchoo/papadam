@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { kindName } from '$lib/note-kinds';
 	import DOMPurify from 'dompurify';
 	import { annotations as annoApi, mediaRelation, MAX_REPLY_DEPTH } from '$lib/api';
 	import type { Annotation, Tag } from '$lib/api';
@@ -163,7 +164,7 @@
 			replyText = '';
 			expandedReplyFor = null;
 		} catch {
-			replyError = 'Failed to post reply.';
+			replyError = m.reply_failed();
 		} finally {
 			submittingReply = false;
 		}
@@ -220,7 +221,7 @@
 			{/each}
 		</ul>
 	{:else}
-		<p class="py-6 font-body text-sm text-gray-400">No annotations available.</p>
+		<p class="py-6 font-body text-sm text-gray-400">{m.media_no_annotations()}</p>
 	{/if}
 </div>
 
@@ -236,7 +237,7 @@
 		<!-- Type badge + meta -->
 		<div class="flex items-baseline gap-2">
 			<span class="font-body text-xs font-medium uppercase tracking-wider text-gray-500">
-				{annotation.annotation_type}
+				{kindName(annotation.annotation_type)}
 			</span>
 			{#if depth > 0}
 				<span class="font-body text-xs text-gray-400">
@@ -264,14 +265,14 @@
 				</span>
 			</p>
 		{:else}
-			<p class="mt-1 font-body text-xs text-gray-400">Invalid timestamp</p>
+			<p class="mt-1 font-body text-xs text-gray-400">{m.note_bad_time()}</p>
 		{/if}
 
 		<!-- Media-type body -->
 		{#if annotation.annotation_type === 'image' && annotation.annotation_image}
 			<img
 				src={annotation.annotation_image}
-				alt="Annotation"
+				alt={m.note_kind_image()}
 				class="mt-2 max-w-full border border-gray-200"
 			/>
 		{:else if annotation.annotation_type === 'audio' && annotation.annotation_audio}
@@ -297,26 +298,26 @@
 		/>
 
 		<p class="mt-1 font-body text-xs text-gray-400">
-			{annotation.created_by?.username ?? 'Unknown'}
+			{annotation.created_by?.username ?? m.person_unknown()}
 			{#if depth > 0}
 				&middot; {formatDate(annotation.created_at)}
 			{/if}
 		</p>
 
-		<div class="mt-2 flex gap-3">
+		<div class="mt-2 flex flex-wrap gap-x-4 gap-y-2">
 			{#if depth < MAX_REPLY_DEPTH}
 				<button
 					class="font-body text-xs text-gray-500 hover:underline"
 					onclick={() => toggleReplyForm(annotation.id)}
 				>
-					{expandedReplyFor === annotation.id ? 'Cancel' : 'Reply'}
+					{expandedReplyFor === annotation.id ? m.members_cancel() : m.reply_button()}
 				</button>
 				{#if allRepliesFor(annotation.id).length === 0 && !expandedThreads.has(annotation.id)}
 					<button
 						class="font-body text-xs text-gray-500 hover:underline"
 						onclick={() => void loadReplies(annotation.id, annotation.uuid)}
 					>
-						Load replies
+						{m.reply_show()}
 					</button>
 				{/if}
 			{/if}
@@ -327,15 +328,15 @@
 				<button
 					class="font-body text-xs text-gray-500 hover:underline"
 					onclick={() => void openEditModal(annotation)}
-					aria-label="Edit annotation"
+					aria-label={m.note_edit_title()}
 				>
-					Edit
+					{m.media_menu_edit()}
 				</button>
 				<button
 					class="font-body text-xs text-red-500 hover:underline"
 					onclick={() => void deleteAnno(annotation)}
 				>
-					Delete
+					{m.media_menu_delete()}
 				</button>
 			{/if}
 		</div>
@@ -345,7 +346,7 @@
 
 		<!-- Loading / error for lazy replies -->
 		{#if fetchingReplies[annotation.id]}
-			<p class="mt-2 font-body text-xs text-gray-400">Loading replies…</p>
+			<p class="mt-2 font-body text-xs text-gray-400">{m.activity_loading()}</p>
 		{/if}
 		{#if fetchReplyError[annotation.id]}
 			<p class="mt-2 font-body text-xs text-red-500">
@@ -353,7 +354,7 @@
 				<button
 					class="ml-2 underline"
 					onclick={() => void retryReplies(annotation.id, annotation.uuid)}
-				>Retry</button>
+				>{m.activity_again()}</button>
 			</p>
 		{/if}
 
@@ -366,7 +367,7 @@
 				<textarea
 					bind:value={replyText}
 					rows="2"
-					placeholder="Write a reply…"
+					placeholder={m.reply_write()}
 					class="w-full border border-gray-300 px-3 py-2 font-body text-sm focus:outline-none focus:ring-1 focus:ring-gray-400"
 				></textarea>
 				<button
@@ -374,7 +375,7 @@
 					disabled={submittingReply}
 					class="mt-1 border border-gray-900 px-3 py-1 font-body text-sm hover:bg-gray-900 hover:text-white disabled:opacity-50"
 				>
-					{submittingReply ? 'Posting…' : 'Post Reply'}
+					{submittingReply ? m.upload_sending() : m.reply_send()}
 				</button>
 			</div>
 		{/if}

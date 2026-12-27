@@ -229,7 +229,7 @@
 <div class="media-player-container pb-5">
 	{#if src}
 		{#if isImage}
-			<img src={kept || src} alt="Media" class="w-full rounded" />
+			<img src={kept || src} alt={m.upload_file()} class="w-full rounded" />
 		{:else}
 			<div class="relative">
 				{#if isAudio}
@@ -242,7 +242,7 @@
 						onerror={useOriginal}
 						ontimeupdate={onTimeUpdate}
 					>
-						Your browser does not support the audio element.
+						{m.player_cannot()}
 					</audio>
 				{:else}
 					<video
@@ -255,7 +255,7 @@
 						ontimeupdate={onTimeUpdate}
 					>
 						<track kind="captions" src={transcriptUrl} label="Captions" default={!!transcriptUrl} />
-						Your browser does not support the video element.
+						{m.player_cannot()}
 					</video>
 				{/if}
 				{#if activeOverlayImage}
@@ -264,7 +264,7 @@
 					>
 						<img
 							src={activeOverlayImage}
-							alt="Pinned annotation"
+							alt={m.note_kind_image()}
 							class="max-h-full max-w-full object-contain"
 						/>
 					</div>
@@ -281,14 +281,14 @@
 				<button
 					onclick={() => skip(-$playerSkipSeconds[0])}
 					class="rounded bg-gray-200 px-3 py-1 text-sm text-gray-700 hover:bg-gray-300"
-					aria-label="Skip back {$playerSkipSeconds[0]} seconds"
+					aria-label={m.player_back({ seconds: String($playerSkipSeconds[0]) })}
 				>
 					← {$playerSkipSeconds[0]}s
 				</button>
 				<button
 					onclick={() => skip($playerSkipSeconds[1])}
 					class="rounded bg-gray-200 px-3 py-1 text-sm text-gray-700 hover:bg-gray-300"
-					aria-label="Skip forward {$playerSkipSeconds[1]} seconds"
+					aria-label={m.player_forward({ seconds: String($playerSkipSeconds[1]) })}
 				>
 					{$playerSkipSeconds[1]}s →
 				</button>
