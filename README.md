@@ -67,28 +67,10 @@ Hard fork of [PLASMA/papad](https://gitlab.com/servelots/papad) by [Janastu/Serv
 ## Quickstart
 
 ```bash
-# 1. Build the SPA
-cd ui && npm install && npm run build && cd ..
-
-# 2. Create env file
-cp deploy/service_config.env.sample deploy/service_config.env
-# edit — minimum required: DJANGO_SECRET_KEY, POSTGRES_PASSWORD, MINIO_ROOT_USER,
-#         MINIO_ROOT_PASSWORD, CRDT_SERVER_TOKEN, PUBLIC_API_URL, PUBLIC_CRDT_URL, ADMIN_PASSWORD
-
-cd deploy
-
-# With Nginx Proxy Manager (existing nginx on nginx_network):
-docker compose --profile minio up -d
-
-# Standalone HTTPS via Caddy (no existing nginx — also set DOMAIN in env file):
-docker compose --profile webserver --profile minio up -d
+./scripts/deploy-setup.sh
 ```
 
-With Whisper transcription and daily backups:
-
-```bash
-docker compose --profile minio --profile transcribe --profile backup up -d
-```
+It needs only Docker, and asks a few questions. See [SETUP.md](./SETUP.md).
 
 ---
 

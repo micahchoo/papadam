@@ -1,4 +1,5 @@
-FROM node:22-slim AS build
+# The same Node as in development: an older npm does not accept the lock file
+FROM node:24-slim AS build
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci --quiet

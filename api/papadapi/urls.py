@@ -1,6 +1,7 @@
 from django.conf import settings
 from django.contrib import admin
 from django.urls import include, path, re_path
+from django.views.static import serve as serve_static
 from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
 from rest_framework.routers import DefaultRouter
 from rest_framework_simplejwt.views import (
@@ -186,4 +187,14 @@ urlpatterns = [
 
 if settings.DEBUG:
     from django.contrib.staticfiles.urls import staticfiles_urlpatterns
+
     urlpatterns += staticfiles_urlpatterns()
+else:
+    # Only the pages for administrators need these few files
+    urlpatterns += [
+        re_path(
+            r"^static/(?P<path>.*)$",
+            serve_static,
+            {"document_root": settings.STATIC_ROOT},
+        )
+    ]

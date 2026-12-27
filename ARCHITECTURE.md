@@ -470,49 +470,20 @@ Run all checks: `npm run lint && npm run check && npm run test:all`
 | `postgres` | postgres:16-alpine | always | healthcheck: pg_isready |
 | `redis` | redis:7-alpine | always | AOF persistence enabled |
 | `minio` | quay.io/minio/minio | `minio` | healthcheck: /minio/health/live |
-| `minio-init` | quay.io/minio/mc | `minio` | creates bucket + sets public policy, exits |
+| `minio-init` | quay.io/minio/mc | `minio` | creates the private bucket, exits |
 | `api` | build: ../api | always | Django; healthcheck: /healthcheck/; container: papadam-api |
-| `bg-app` | build: ../api | always | ARQ worker |
+| `bg-app` | build: ../api | always | ARQ worker; also the nightly backup (`common/backup.py`) |
 | `crdt` | build: ../crdt | always | y-websocket; healthcheck: /health; container: papadam-crdt |
-| `ui` | nginx:stable-alpine | always | serves ui/build/ SPA; container: papadam-ui |
-| `caddy` | caddy:2-alpine | `webserver` | standalone HTTPS via Let's Encrypt; healthcheck; security headers |
-| `transcribe` | build: ../transcribe | `transcribe` | 2GB memory limit; healthcheck; non-root |
+| `ui` | build: ../ui | always | nginx with the SPA; container: papadam-ui |
+| `web` | caddy:2-alpine | always | the only door; HTTPS via Let's Encrypt; security headers |
 | `docs` | build: ../docs | `docs` | MkDocs; healthcheck |
-| `backup` | postgres-backup-local | `backup` | daily, 7-day + 4-week + 6-month retention |
 
-### Reverse proxy
+### The door
 
-Two supported options:
-
-**Nginx Proxy Manager (recommended for servers with existing nginx):**
-`papadam-api`, `papadam-crdt`, and `papadam-ui` join `nginx_network` (external).
-NPM routes `/api/`, `/auth/`, `/nimda/`, `/config.json`, `/healthcheck/` → `papadam-api:8000`;
-`/ws/` → `papadam-crdt:1234/` (WebSocket, strips prefix); all else → `papadam-ui:80` (SPA fallback).
-
-**Caddy (`--profile webserver`):**
-```
-{$DOMAIN} {
-    reverse_proxy /api/*     api:8000
-    reverse_proxy /auth/*    api:8000
-    reverse_proxy /nimda/*   api:8000
-    reverse_proxy /config.json  api:8000
-    reverse_proxy /ws/*      crdt:1234
-    root * /srv/ui
-    file_server
-    try_files {path} /index.html
-    encode gzip
-    header {
-        X-Content-Type-Options nosniff
-        X-Frame-Options DENY
-        Referrer-Policy strict-origin-when-cross-origin
-        Strict-Transport-Security "max-age=31536000; includeSubDomains; preload"
-        Content-Security-Policy "default-src 'self' http: https: ws: wss: data: blob: 'unsafe-inline'"
-        Permissions-Policy "interest-cohort=()"
-    }
-}
-```
-`DOMAIN` is the only required variable. Let's Encrypt cert provisioning is automatic.
-Security headers match upstream nginx `security.conf` (CSP, HSTS, Permissions-Policy).
+Everything comes in through `web` (`deploy/Caddyfile`): the API paths go to `api`, `/ws/…` to
+`crdt` without the prefix, the rest to `ui`. With an address in `DOMAIN` it gets its own
+certificate. Behind another proxy `DOMAIN` is `:80`, and that proxy sends everything to
+`papadam-web:80`, so the routes exist in one place only.
 
 ### Runtime config injection
 
@@ -542,7 +513,7 @@ ffmpeg HLS pipeline, MinIO/S3 layer, and group permission system exactly — the
 | Test coverage gate | no gate | 80% pytest + 80% Vitest, enforced in CI |
 | Frontend framework | Vue 2 | SvelteKit 2 + Svelte 5, adapter-static PWA |
 | Media player | video.js | HLS.js adaptive bitrate |
-| Infrastructure | single compose | multi-profile (transcribe, backup, webserver, docs, minio) |
+| Infrastructure | single compose | one stack, profiles minio and docs |
 
 The REST API is backwards-compatible where endpoints overlap.
 The tooling replacements (Huey→ARQ, Djoser→simplejwt, black/isort/flake8→ruff, etc.)

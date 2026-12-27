@@ -1,215 +1,174 @@
 #!/usr/bin/env bash
-# deploy-setup.sh — guided production deployment setup
+# Installs papadam on this computer, or updates it. Needs only Docker.
 #
-# Run once on your server after cloning.
-# Generates secrets, writes service_config.env, builds the UI, starts the stack.
+#   ./scripts/deploy-setup.sh
 #
-# Also works for local Docker testing: enter "localhost" as the domain.
+# The first time it asks a few questions; press Enter for the answer in [ ].
+# Later it keeps your answers and your data, and only updates the programs.
+# It never deletes data.
+#
+# Without questions, for a script: set WHERE (internet, home or proxy), DOMAIN,
+# SITE_NAME, ADMIN_PASSWORD and, if port 80 is in use, HTTP_PORT.
 
 set -euo pipefail
 
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
-DEPLOY="$ROOT/deploy"
+cd "$(dirname "${BASH_SOURCE[0]}")/../deploy"
+CONFIG=service_config.env
 
-# ── colours ───────────────────────────────────────────────────────────────────
-bold=$'\033[1m'
-green=$'\033[32m'
-yellow=$'\033[33m'
-red=$'\033[31m'
-reset=$'\033[0m'
+bold=$'\033[1m'; red=$'\033[31m'; reset=$'\033[0m'
+step() { printf '\n%s%s%s\n' "$bold" "$*" "$reset"; }
+die() { printf '%s%s%s\n' "$red" "$*" "$reset" >&2; exit 1; }
+# ask VARIABLE "Question" "default": keeps an answer that is set already
+ask() {
+  [ -z "${!1:-}" ] || return 0
+  printf '  %s%s ' "$2" "${3:+ [$3]}"
+  read -r "$1" || die "No answer."
+  [ -n "${!1}" ] || printf -v "$1" '%s' "$3"
+}
+secret() { od -An -N32 -tx1 /dev/urandom | tr -d ' \n'; }
+ask_password() {
+  if [ -z "${ADMIN_PASSWORD:-}" ]; then
+    printf '  A password for the person "admin", at least 10 letters: '
+    read -rs ADMIN_PASSWORD || die "No answer."; echo
+  fi
+  [ ${#ADMIN_PASSWORD} -ge 10 ] || die "That password is too short."
+}
+in_use() { (exec 3<>"/dev/tcp/127.0.0.1/$1") 2>/dev/null; }
 
-step()  { echo ""; echo "${bold}==> $*${reset}"; }
-ok()    { echo "    ${green}ok${reset}  $*"; }
-warn()  { echo "    ${yellow}warn${reset} $*"; }
-die()   { echo "${red}ERROR: $*${reset}" >&2; exit 1; }
-ask()   { printf "    %s " "$1"; read -r "$2"; }
+command -v docker > /dev/null || die "Docker is missing. Get it from https://docs.docker.com/engine/install/"
+docker compose version > /dev/null 2>&1 || die "Docker Compose is missing. Install the package docker-compose-plugin."
+docker info > /dev/null 2>&1 || die "Docker does not run, or you may not use it. Start it, or run this with sudo."
 
-# ── prerequisite check ────────────────────────────────────────────────────────
-step "Checking prerequisites"
-command -v docker   >/dev/null || die "docker not found — curl -fsSL https://get.docker.com | sh"
-command -v python3  >/dev/null || die "python3 not found (needed to generate secrets)"
-command -v node     >/dev/null || die "node not found — https://nodejs.org"
-command -v npm      >/dev/null || die "npm not found — install with node"
-ok "docker, python3, node, npm all present"
-
-# ── existing config guard ─────────────────────────────────────────────────────
-CONFIG="$DEPLOY/service_config.env"
-FRESH_INSTALL=true
 if [ -f "$CONFIG" ]; then
-    echo ""
-    warn "service_config.env already exists."
-    printf "    Overwrite it? [y/N] "
-    read -r OVERWRITE
-    [[ "$OVERWRITE" =~ ^[Yy]$ ]] || { echo "Aborted. Edit $CONFIG manually."; exit 0; }
-    FRESH_INSTALL=false
-fi
-
-# ── collect config ────────────────────────────────────────────────────────────
-step "Configuration"
-echo "    Enter your domain name."
-echo "    Production: papad.example.org (no https://)"
-echo "    Local Docker test: localhost"
-ask "  Domain:" DOMAIN
-
-# Detect local dev mode (localhost or 127.x.x.x)
-LOCAL_DEV=false
-[[ "$DOMAIN" == "localhost" || "$DOMAIN" =~ ^127\. ]] && LOCAL_DEV=true
-
-echo ""
-echo "    MinIO admin username (for the file storage console):"
-ask "  MinIO user [admin]:" MINIO_USER
-MINIO_USER="${MINIO_USER:-admin}"
-
-echo ""
-echo "    Optional: Sentry DSN for error tracking (leave blank to skip):"
-ask "  Sentry DSN:" SENTRY_KEY
-
-# ── generate secrets ──────────────────────────────────────────────────────────
-step "Generating secrets"
-DJANGO_SECRET_KEY=$(python3 -c "import secrets; print(secrets.token_hex(50))")
-POSTGRES_PASSWORD=$(python3 -c "import secrets; print(secrets.token_hex(24))")
-MINIO_PASSWORD=$(python3 -c "import secrets; print(secrets.token_hex(24))")
-CRDT_TOKEN=$(python3 -c "import secrets; print(secrets.token_hex(32))")
-ok "DJANGO_SECRET_KEY, POSTGRES_PASSWORD, MINIO_ROOT_PASSWORD, CRDT_SERVER_TOKEN generated"
-
-# ── write service_config.env ──────────────────────────────────────────────────
-step "Writing $CONFIG"
-
-if $LOCAL_DEV; then
-    PUBLIC_PROTO="http"
-    CRDT_PROTO="ws"
+  step "papadam is here already. Your settings and your data stay; the programs are updated."
+  if ! grep -q '^HTTP_PORT=' "$CONFIG"; then
+    # Settings from before "web" was the only door. The last line of a name counts.
+    PUBLIC=$(sed -n 's/^PUBLIC_API_URL=//p' "$CONFIG" | tail -1)
+    {
+      echo
+      echo "# Added by scripts/deploy-setup.sh"
+      if grep -q '^PAPAD_FILE_STORAGE_TYPE=minio' "$CONFIG"; then echo "COMPOSE_PROFILES=minio"; fi
+      if in_use 80 || [[ $PUBLIC == http://* ]]; then
+        echo "DOMAIN=:80"; echo "HTTP_PORT=${HTTP_PORT:-8090}"; echo "HTTPS_PORT=127.0.0.1:0"
+      else
+        echo "DOMAIN=${PUBLIC#https://}"; echo "HTTP_PORT=80"; echo "HTTPS_PORT=443"
+      fi
+      if [[ $PUBLIC == http://* ]]; then echo "DJANGO_APP_HTTPS=False"; fi
+    } >> "$CONFIG"
+  fi
+  [ -e .env ] || ln -s "$CONFIG" .env
 else
-    PUBLIC_PROTO="https"
-    CRDT_PROTO="wss"
-fi
+  PROJECT=${COMPOSE_PROJECT_NAME:-$(basename "$PWD")}
+  if docker volume inspect "${PROJECT}_pg-data" > /dev/null 2>&1; then
+    die "There is data of an earlier papadam (${PROJECT}_pg-data), but the settings are gone:
+deploy/$CONFIG. Put that file back and run this again. Without its passwords the data
+cannot be opened. Nothing was changed."
+  fi
 
-cat > "$CONFIG" <<EOF
-# Generated by scripts/deploy-setup.sh — keep this file secret, never commit it.
+  step "Where will people open it?"
+  echo "  internet  at an address such as songs.example.org, which points to this computer"
+  echo "  proxy     the same, but another web server here has the ports 80 and 443"
+  echo "  home      only on this computer, or in this building"
+  if in_use 80; then echo "  (Port 80 is in use here, so \"internet\" cannot work.)"; ask WHERE "Your choice:" proxy
+  else ask WHERE "Your choice:" internet; fi
 
-# Django
-DJANGO_SECRET_KEY=${DJANGO_SECRET_KEY}
+  case $WHERE in
+    internet)
+      if in_use 80; then die "Port 80 is in use. Stop that program, or choose \"proxy\"."; fi
+      ask DOMAIN "The address, without https://" ""
+      SITE=$DOMAIN HTTP_PORT=80 HTTPS_PORT=443 PUBLIC=https://$DOMAIN SECURE=True ;;
+    proxy)
+      ask DOMAIN "The address, without https://" ""
+      ask HTTP_PORT "A free port for papadam" 8090
+      SITE=:80 HTTPS_PORT=127.0.0.1:0 PUBLIC=https://$DOMAIN SECURE=True ;;
+    home)
+      ask DOMAIN "The name or number of this computer" localhost
+      if in_use 80; then ask HTTP_PORT "Port 80 is in use. A free port" 8090; else HTTP_PORT=${HTTP_PORT:-80}; fi
+      SITE=:80 HTTPS_PORT=127.0.0.1:0 SECURE=False
+      PUBLIC=http://$DOMAIN; [ "$HTTP_PORT" = 80 ] || PUBLIC=$PUBLIC:$HTTP_PORT ;;
+    *) die "Write internet, proxy or home." ;;
+  esac
+  [[ $DOMAIN =~ ^[A-Za-z0-9.-]+$ ]] || die "This is not an address: $DOMAIN"
+  if in_use "$HTTP_PORT"; then die "Port $HTTP_PORT is in use."; fi
+
+  ask SITE_NAME "The name of your archive" "Community Archive"
+  # Compose reads this name from the settings: these signs would change it
+  case $SITE_NAME in *[\'\"\\\$\`]*) die "Please use no quotes, \\, \$ or \` in the name." ;; esac
+  ask_password
+
+  DATABASE_PASSWORD=$(secret)
+  umask 077
+  cat > "$CONFIG.new" <<SETTINGS
+# Written by scripts/deploy-setup.sh. Secret: never share it, and keep a copy in a
+# safe place. Without it your data cannot be opened. Other settings: see
+# service_config.env.sample
+DJANGO_SECRET_KEY=$(secret)
 DJANGO_APP_ENV=production
+DJANGO_APP_HTTPS=$SECURE
+PORT=8000
 
-# Database
-POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
-DB_URL=postgres://papadam:${POSTGRES_PASSWORD}@postgres:5432/papadam
-
-# Redis
+POSTGRES_PASSWORD=$DATABASE_PASSWORD
+DB_URL=postgres://papadam:$DATABASE_PASSWORD@postgres:5432/papadam
 REDIS_URL=redis://redis:6379/0
 
-# MinIO
-MINIO_ROOT_USER=${MINIO_USER}
-MINIO_ROOT_PASSWORD=${MINIO_PASSWORD}
-MINIO_S3_ENDPOINT_URL=http://minio:9000
+COMPOSE_PROFILES=minio
 PAPAD_FILE_STORAGE_TYPE=minio
 PAPAD_STORAGE_BUCKET_NAME=papadam
-DJANGO_AWS_STORAGE_BUCKET_NAME=papadam
+MINIO_ROOT_USER=papadam
+MINIO_ROOT_PASSWORD=$(secret)
+MINIO_S3_ENDPOINT_URL=http://minio:9000
 
-# CRDT server shared secret
-CRDT_SERVER_TOKEN=${CRDT_TOKEN}
+INTERNAL_SERVICE_KEY=$(secret)
+CRDT_SERVER_TOKEN=$(secret)
 CRDT_API_URL=http://api:8000
 
-# Public URLs (used by the browser and the SPA)
-PUBLIC_API_URL=${PUBLIC_PROTO}://${DOMAIN}
-PUBLIC_CRDT_URL=${CRDT_PROTO}://${DOMAIN}/ws
+DOMAIN=$SITE
+HTTP_PORT=$HTTP_PORT
+HTTPS_PORT=$HTTPS_PORT
+PUBLIC_API_URL=$PUBLIC
+PUBLIC_CRDT_URL=ws${PUBLIC#http}/ws
 
-# Domain (used by Caddy --profile webserver only)
-DOMAIN=${DOMAIN}
-
-# Error tracking
-SENTRY_KEY=${SENTRY_KEY:-}
-EOF
-ok "wrote $CONFIG"
-chmod 600 "$CONFIG"
-ok "permissions set to 600 (owner read/write only)"
-
-# Docker Compose reads .env automatically for variable substitution (${VAR} in
-# docker-compose.yml). Symlink service_config.env so users never need --env-file.
-ln -sf service_config.env "$DEPLOY/.env"
-ok "linked deploy/.env → service_config.env (for docker compose variable substitution)"
-
-# ── wipe stale volumes on fresh install ───────────────────────────────────────
-# If a previous (failed) run created Docker volumes with different or blank
-# credentials, MinIO will refuse to start ("Unknown xl meta version" or auth
-# mismatch). Wipe volumes so this run starts clean.
-cd "$DEPLOY"
-if docker volume ls --format '{{.Name}}' 2>/dev/null | grep -qE "deploy_(pg|minio)-data|papadam.*minio|papadam.*pg"; then
-    if $FRESH_INSTALL; then
-        step "Removing stale Docker volumes from previous run"
-        docker compose --profile minio down -v 2>/dev/null || true
-        ok "stale volumes removed — starting clean"
-    else
-        warn "existing data volumes found — keeping data (update mode)"
-        warn "if the stack fails to start, wipe volumes with: docker compose --profile minio down -v"
-    fi
+SITE_NAME='$SITE_NAME'
+SEED_GROUP_NAME='$SITE_NAME'
+SEED_BRAND_NAME='$SITE_NAME'
+SETTINGS
+  mv "$CONFIG.new" "$CONFIG"
+  [ -e .env ] || ln -s "$CONFIG" .env
 fi
 
-# ── build UI ──────────────────────────────────────────────────────────────────
-step "Building SvelteKit UI"
-cd "$ROOT/ui"
-npm install --silent
-npm run build
-ok "ui/build/ ready"
+# Compose would take these from the environment before it looks in the settings
+export -n WHERE DOMAIN HTTP_PORT HTTPS_PORT SITE_NAME
 
-# ── docker network ────────────────────────────────────────────────────────────
-step "Ensuring nginx_network exists"
-if $LOCAL_DEV; then
-    # For local Docker testing: create a bridge network if it doesn't exist
-    docker network create nginx_network 2>/dev/null && ok "created nginx_network" \
-        || ok "nginx_network already exists"
-else
-    # Production: Nginx Proxy Manager creates this; ensure it exists
-    docker network create nginx_network 2>/dev/null && ok "created nginx_network" \
-        || ok "nginx_network already exists"
+setting() { sed -n "s/^$1=//p" "$CONFIG" | tail -1 | tr -d "'"; }
+
+step "Building and starting. The first time this takes some minutes."
+docker network inspect nginx_network > /dev/null 2>&1 || docker network create nginx_network > /dev/null
+docker compose build --quiet
+docker compose up -d --wait --wait-timeout 300 api ui crdt web bg-app || {
+  docker compose ps
+  die "It did not start. Look at: cd deploy && docker compose logs"
+}
+
+# Ask the site itself: an earlier run can have stopped before this
+ADMINS=$(docker compose exec -T api python manage-prod.py shell --no-imports -c \
+  "from django.contrib.auth import get_user_model as u; print('admins', u().objects.filter(is_superuser=True).count())" |
+  sed -n 's/^admins //p')
+if [ "$ADMINS" = 0 ]; then
+  ask_password
+  # Through the environment, so that the password is not in the list of processes
+  export ADMIN_PASSWORD
+  docker compose exec -T -e ADMIN_PASSWORD api python manage-prod.py seed_prod > /dev/null
 fi
 
-# ── start stack ───────────────────────────────────────────────────────────────
-step "Starting the stack"
-cd "$DEPLOY"
-docker compose --profile minio up -d
-
-echo ""
-docker compose ps
-
-# ── seed production data ───────────────────────────────────────────────────────
-step "Seeding production data"
-# Prompt for admin password if not already set in environment
-if [ -z "${ADMIN_PASSWORD:-}" ]; then
-    printf "    Admin password for '%s': " "${ADMIN_USERNAME:-admin}"
-    read -rs ADMIN_PASSWORD
-    echo ""
-    export ADMIN_PASSWORD
+PUBLIC=$(setting PUBLIC_API_URL)
+step "It works."
+echo "  Open $PUBLIC"
+[ "$ADMINS" != 0 ] || echo "  Log in as \"admin\" with your password. Settings then tells what works and what is missing."
+if [ "$(setting DOMAIN)" = ":80" ] && [[ $PUBLIC == https://* ]]; then
+  echo "  First let your web server send $PUBLIC to port $(setting HTTP_PORT) of this computer"
+  echo "  (in Nginx Proxy Manager: host papadam-web, port 80, with WebSockets)."
 fi
-ADMIN_USERNAME="${ADMIN_USERNAME:-admin}" \
-ADMIN_PASSWORD="$ADMIN_PASSWORD" \
-  docker exec -e ADMIN_USERNAME="${ADMIN_USERNAME:-admin}" \
-              -e ADMIN_PASSWORD="$ADMIN_PASSWORD" \
-              papadam-api python manage.py seed_prod
-ok "production data seeded"
-
-# ── done ──────────────────────────────────────────────────────────────────────
-echo ""
-echo "${bold}Stack is running.${reset}"
-echo ""
-
-if $LOCAL_DEV; then
-    echo "${bold}Local Docker setup — access points:${reset}"
-    echo "  App:           http://localhost  (needs nginx proxy on :80 → papadam-ui:80)"
-    echo "  API:           http://localhost:8000  (if you expose port 8000)"
-    echo "  MinIO console: http://localhost:9001"
-    echo "                 Login: ${MINIO_USER} / <see service_config.env MINIO_ROOT_PASSWORD>"
-    echo ""
-    echo "  To expose ports locally, add to docker-compose.yml api service:"
-    echo "    ports: ['8000:8000']"
-    echo ""
-    echo "  Or use the dev workflow (native processes, easier for development):"
-    echo "    make setup  # sets up native dev environment"
-    echo "    make dev    # starts API + UI + CRDT with hot-reload"
-else
-    echo "Configure your reverse proxy (see SETUP.md Step 7)."
-    echo ""
-    echo "Verify the deployment:"
-    echo "  curl ${PUBLIC_PROTO}://${DOMAIN}/healthcheck/"
-    echo "  curl ${PUBLIC_PROTO}://${DOMAIN}/config.json"
+if [[ $PUBLIC == http://* && $PUBLIC != http://localhost* ]]; then
+  echo "  Browsers allow a microphone only at an https address, or at localhost."
 fi
+echo "  Keep a copy of deploy/$CONFIG in a safe place."

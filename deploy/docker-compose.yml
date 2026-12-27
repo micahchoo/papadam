@@ -1,13 +1,11 @@
 # papadam — Docker Compose stack
 #
-# Profiles:
-#   (none)         — postgres, redis, api, bg-app, crdt
-#   webserver      — caddy (automatic HTTPS + SPA serving)
-#   minio          — MinIO object storage + auto bucket init
-#   docs           — MkDocs documentation site
+# ../scripts/deploy-setup.sh writes the settings and starts all of this.
 #
-# Quickstart:
-#   docker compose --profile webserver --profile minio up -d
+# Profiles:
+#   (none)         — postgres, redis, api, bg-app, crdt, ui, web
+#   minio          — MinIO object storage + its private bucket
+#   docs           — MkDocs documentation site
 
 x-api-base: &api-base
   build:
@@ -25,6 +23,9 @@ x-api-base: &api-base
       condition: service_healthy
     redis:
       condition: service_healthy
+    minio-init:
+      condition: service_completed_successfully
+      required: false  # with another S3 store there is no MinIO
 
 services:
 
@@ -96,9 +97,6 @@ services:
     container_name: papadam-api
     restart: unless-stopped
     command: bash startup.sh
-    networks:
-      - default
-      - nginx_network
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:8000/healthcheck/"]
       interval: 30s
@@ -124,14 +122,13 @@ services:
     container_name: papadam-crdt
     restart: unless-stopped
     env_file: service_config.env
+    environment:
+      PORT: 1234  # the settings file has the port of the API
     depends_on:
       api:
         condition: service_healthy
       redis:
         condition: service_healthy
-    networks:
-      - default
-      - nginx_network
     healthcheck:
       test: ["CMD", "wget", "-qO-", "http://localhost:1234/health"]
       interval: 30s
@@ -139,49 +136,39 @@ services:
       retries: 3
 
   ui:
-    image: nginx:stable-alpine
+    build: ../ui
     container_name: papadam-ui
     restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:80/"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+  # The only door: everything comes in here, also behind another proxy
+  web:
+    image: caddy:2-alpine
+    container_name: papadam-web
+    restart: unless-stopped
+    environment:
+      DOMAIN: ${DOMAIN}
+    ports:
+      - "${HTTP_PORT:-80}:80"
+      - "${HTTPS_PORT:-443}:443"
     volumes:
-      - ../ui/build:/usr/share/nginx/html:ro
-      - ./nginx-spa.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
     networks:
+      - default
       - nginx_network
     depends_on:
       api:
         condition: service_healthy
-    healthcheck:
-      test: ["CMD", "wget", "-qO-", "http://localhost:80/"]
-      interval: 30s
-      timeout: 5s
-      retries: 3
+      ui:
+        condition: service_healthy
 
   # ── Optional profiles ────────────────────────────────────────────────────
-
-  caddy:
-    image: caddy:2-alpine
-    profiles: [webserver]
-    restart: unless-stopped
-    env_file: service_config.env
-    ports:
-      - "80:80"
-      - "443:443"
-      - "443:443/udp"
-    volumes:
-      - ./Caddyfile:/etc/caddy/Caddyfile:ro
-      - ../ui/build:/srv/ui:ro
-      - caddy-data:/data
-      - caddy-config:/config
-    depends_on:
-      api:
-        condition: service_healthy
-      crdt:
-        condition: service_healthy
-    healthcheck:
-      test: ["CMD", "wget", "-qO-", "http://localhost:80/"]
-      interval: 30s
-      timeout: 5s
-      retries: 3
 
   # transcribe is dormant — openai-whisper has broken builds.
   # Uncomment when a working whisper package is available.

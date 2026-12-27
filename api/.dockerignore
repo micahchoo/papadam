@@ -9,3 +9,5 @@ docker-compose.yml
 Dockerfile
 .git/
 db.sqlite3
+export/
+coverage.xml

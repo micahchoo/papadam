@@ -5,7 +5,7 @@ import sys
 
 
 def main() -> None:
-    os.environ.setdefault("DJANGO_SETTINGS_MODULE", "papadapi.config")
+    os.environ.setdefault("DJANGO_SETTINGS_MODULE", "papadapi.config.production")
     os.environ.setdefault("DJANGO_CONFIGURATION", "Production")
 
     try:

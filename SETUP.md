@@ -1,152 +1,62 @@
-# Production Deployment
+# Put papadam on a server
 
-## Prerequisites
-
-- A server with Docker and Docker Compose v2
-- A domain pointed at the server (for automatic HTTPS via Caddy)
-- OR an existing reverse proxy (Nginx Proxy Manager) on the server
-
----
-
-## 1. Clone and configure
+You need a computer with [Docker](https://docs.docker.com/engine/install/), and nothing else.
 
 ```bash
 git clone <your-repo-url> papadam && cd papadam
+./scripts/deploy-setup.sh
 ```
 
-Build the SPA:
+It asks a few questions. Press Enter for the answer in `[ ]`.
 
-```bash
-cd ui && npm install && npm run build && cd ..
-```
-
-Create the environment file:
-
-```bash
-cd deploy
-cp service_config.env.sample service_config.env
-```
-
-Edit `service_config.env` — fill in all values marked `REQUIRED`:
-
-| Variable | How to generate |
+| Question | Answer |
 |---|---|
-| `DJANGO_SECRET_KEY` | `python3 -c "import secrets; print(secrets.token_hex(50))"` |
-| `POSTGRES_PASSWORD` | Choose a strong password (also used in `DB_URL`) |
-| `MINIO_ROOT_USER` | MinIO admin username |
-| `MINIO_ROOT_PASSWORD` | MinIO admin password (min 8 chars) |
-| `CRDT_SERVER_TOKEN` | `python3 -c "import secrets; print(secrets.token_hex(32))"` |
-| `PUBLIC_API_URL` | Public HTTPS URL, e.g. `https://papad.example.org` |
-| `PUBLIC_CRDT_URL` | WebSocket URL, e.g. `wss://papad.example.org/ws` |
-| `ADMIN_PASSWORD` | Password for the admin user |
-| `DOMAIN` | Your domain (Caddy profile only) |
+| Where will people open it? | `internet`: an address that points to this computer; the certificate for https comes by itself. `proxy`: another web server here has the ports 80 and 443. `home`: only on this computer or in this building. |
+| The address | For example `songs.example.org`. |
+| The name of your archive | Your first collection gets this name. You can change it in the settings. |
+| A password for "admin" | At least 10 letters. |
 
-### Community branding (optional)
+At the end it prints the address. Log in as `admin` and open **Settings → Is everything
+working?** to see what is missing. On a new site that is the email, and the first backup.
 
-Set these to customise the initial group created by `seed_prod`:
+**Keep a copy of `deploy/service_config.env` in a safe place.** It holds the passwords that
+the script made. Without it your data cannot be opened.
 
-| Variable | Default | Description |
-|---|---|---|
-| `SEED_GROUP_NAME` | `Community` | Group name |
-| `SEED_GROUP_LANGUAGE` | `en` | BCP 47 language tag (e.g. `kn`, `hi`, `ta`) |
-| `SEED_BRAND_NAME` | same as group name | Shown in the navigation masthead |
-| `SEED_BRAND_PRIMARY` | `#1e3a5f` | Primary brand colour |
-| `SEED_BRAND_ACCENT` | `#d97706` | Accent colour |
+## Behind another web server
 
----
+Choose `proxy`, then send all of the address to the port that the script shows. In Nginx
+Proxy Manager: host `papadam-web`, port `80`, "Websockets Support" on, no special locations.
 
-## 2. Start the stack
+## Email
 
-**With standalone Caddy HTTPS (no existing reverse proxy):**
+People who forget their password need it. Add the `EMAIL_…` lines from
+`deploy/service_config.env.sample` to `deploy/service_config.env`, run the script again, and
+test:
 
 ```bash
-docker compose --profile webserver --profile minio --profile backup up -d
+cd deploy && docker compose exec api python manage-prod.py sendtestemail you@example.org
 ```
 
-**With existing Nginx Proxy Manager:**
+## Update
 
 ```bash
-docker compose --profile minio --profile backup up -d
+git pull && ./scripts/deploy-setup.sh
 ```
 
-Then configure NPM — see [deploy/README.md](./deploy/README.md) for the nginx location blocks.
+Your settings and data stay. After an update from a version before December 2026:
 
----
+1. Everybody logs in once more.
+2. Prepare the old recordings once: `docker compose exec bg-app python manage-prod.py convert_missing`
+3. If you use another web server, point it at `papadam-web`, as above. The separate
+   locations for the API are not needed now.
 
-## 3. Wait for healthchecks
+## When it does not work
 
-```bash
-docker compose ps
-```
+| You see | Do this |
+|---|---|
+| "It did not start" | `cd deploy && docker compose logs api` |
+| No https on `internet` | The address must point to this computer, and ports 80 and 443 must be open. See `docker compose logs web`. |
+| The microphone does not work | Browsers allow it only at an https address or at `localhost`. |
+| Another problem | **Settings → Is everything working?** |
 
-All services should show `healthy`. This typically takes 30–60 seconds on first start.
-
----
-
-## 4. Seed production data
-
-```bash
-docker compose exec api python manage.py seed_prod
-```
-
-This creates the admin user and initial group with UIConfig. Re-running is safe (idempotent).
-
----
-
-## 5. Verify
-
-```bash
-# HTTPS working
-curl -I https://YOUR_DOMAIN/healthcheck/
-# Expected: HTTP/2 200
-
-# Config endpoint
-curl https://YOUR_DOMAIN/config.json
-# Expected: {"API_URL": "https://...", "CRDT_URL": "wss://..."}
-```
-
----
-
-## 6. Smoke test
-
-1. Log in as admin
-2. Upload media → wait for HLS transcode → play back
-3. Create an annotation → reply to it → verify 3-level threading
-4. Open a second tab → verify CRDT sync between tabs
-5. Kill the API container (`docker kill papadam-api`) → verify it restarts within 30s
-
----
-
-## 7. Backup test
-
-```bash
-docker compose exec backup /backup.sh
-```
-
-Verify a backup file was created in the backup volume.
-
----
-
-## Optional profiles
-
-```bash
-# With Whisper transcription (auto-generates VTT captions)
-docker compose --profile minio --profile transcribe up -d
-
-# With daily automated backups
-docker compose --profile minio --profile backup up -d
-
-# All optional services
-docker compose --profile minio --profile transcribe --profile backup --profile docs up -d
-```
-
----
-
-## Upgrades
-
-```bash
-git pull
-cd ui && npm install && npm run build && cd ../deploy
-docker compose --profile minio up -d --build
-docker compose exec api python manage.py migrate
-```
+Backups, and how to bring one back: [deploy/README.md](./deploy/README.md).

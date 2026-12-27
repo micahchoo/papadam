@@ -33,7 +33,8 @@ class Production(Common):
 
     if APP_ENV == "production":
         DEBUG = False
-        ALLOWED_HOSTS = [APP_URL]
+        # The health check of the container, and the CRDT server, use these names
+        ALLOWED_HOSTS = [APP_URL, "localhost", "api"]
 
         # Restrict CORS to the configured public origin only
         CORS_ORIGIN_ALLOW_ALL = False
@@ -43,7 +44,7 @@ class Production(Common):
         APP_HTTPS = env.bool("DJANGO_APP_HTTPS", True)
         if APP_HTTPS:
             SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
-            CSRF_TRUSTED_ORIGINS = ["https://" + APP_URL]
+            CSRF_TRUSTED_ORIGINS = [_public_api_url]
 
             # ── HTTPS security hardening ───────────────────────────────
             SECURE_HSTS_SECONDS = 31536000  # 1 year
@@ -55,7 +56,7 @@ class Production(Common):
             SECURE_CONTENT_TYPE_NOSNIFF = True
         else:
             SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "http")
-            CSRF_TRUSTED_ORIGINS = ["http://" + APP_URL]
+            CSRF_TRUSTED_ORIGINS = [_public_api_url]
 
         if SENTRY_KEY:
             import sentry_sdk
