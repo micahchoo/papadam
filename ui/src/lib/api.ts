@@ -417,7 +417,9 @@ http.interceptors.response.use(
 			return Promise.reject(rawErr instanceof Error ? rawErr : new Error(String(rawErr)));
 		}
 		const original = rawErr.config as RetryableConfig | undefined;
-		if (rawErr.response?.status === 401 && original && !original._retry) {
+		// A wrong password or an old refresh token: a new token cannot help
+		const aboutTokens = original?.url?.startsWith('/auth/jwt/') ?? false;
+		if (rawErr.response?.status === 401 && original && !original._retry && !aboutTokens) {
 			original._retry = true;
 			const refresh = localStorage.getItem('refresh_token');
 			if (refresh) {
@@ -430,8 +432,9 @@ http.interceptors.response.use(
 					void syncTokensToIdb(data.access);
 					original.headers['Authorization'] = `Bearer ${data.access}`;
 					return await http(original);
-				} catch {
-					// refresh also failed — fall through to logout
+				} catch (err) {
+					// Only a refusal ends the session, not a bad network or a busy server
+					if (!axios.isAxiosError(err) || err.response?.status !== 401) return Promise.reject(rawErr);
 				}
 			}
 			await clearSession();

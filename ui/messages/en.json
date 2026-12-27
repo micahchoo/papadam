@@ -392,5 +392,10 @@
 	"health_backup_off": "Nobody has set it up. If this computer breaks, everything is lost.",
 	"health_email": "Email",
 	"health_email_good": "A mail server is set.",
-	"health_email_off": "Nobody has set it up. People who forget their password cannot get back in."
+	"health_email_off": "Nobody has set it up. People who forget their password cannot get back in.",
+	"install_title": "Put this on your home screen",
+	"install_why": "It then opens like an app, also without a network.",
+	"install_iphone": "It then opens like an app, also without a network. Tap the Share button of Safari, then “Add to Home Screen”.",
+	"install_yes": "Install",
+	"install_no": "No, thank you"
 }

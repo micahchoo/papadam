@@ -9,6 +9,7 @@
 	import NavBar from '$lib/components/NavBar.svelte';
 	import UndoBar from '$lib/components/UndoBar.svelte';
 	import { loadConfig, loadUIConfig } from '$lib/config';
+	import { watchInstall } from '$lib/install';
 	import { currentUser, uiConfig } from '$lib/stores';
 	import { auth, clearTokensFromIdb } from '$lib/api';
 
@@ -25,8 +26,7 @@
 				? auth.me().then(({ data }) => {
 						currentUser.set(data);
 					}).catch(() => {
-						localStorage.removeItem('access_token');
-						localStorage.removeItem('refresh_token');
+						// No network: keep the login. A refused one is already forgotten in api.ts
 					})
 				: Promise.resolve(),
 			loadUIConfig()
@@ -60,6 +60,7 @@
 	}
 
 	onMount(() => {
+		watchInstall();
 		navigator.serviceWorker?.addEventListener('message', handleSwMessage);
 	});
 

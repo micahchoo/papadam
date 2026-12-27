@@ -1,6 +1,7 @@
 <script lang="ts">
 	import DOMPurify from 'dompurify';
 	import { onMount } from 'svelte';
+	import InstallInvitation from '$lib/components/InstallInvitation.svelte';
 	import { goto } from '$app/navigation';
 	import { auth, groups } from '$lib/api';
 	import type { Group } from '$lib/api';
@@ -189,6 +190,7 @@
 			</div>
 		{/if}
 	{/if}
+	{#if $isAuthenticated}<InstallInvitation />{/if}
 </div>
 
 <style>
