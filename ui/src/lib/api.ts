@@ -288,6 +288,18 @@ export async function clearTokensFromIdb(): Promise<void> {
 	}
 }
 
+/**
+ * Forget everything about the signed-in person on this device: tokens, and the
+ * recordings and lists that the service worker saved. Phones are shared.
+ */
+export async function clearSession(): Promise<void> {
+	localStorage.removeItem('access_token');
+	localStorage.removeItem('refresh_token');
+	await clearTokensFromIdb();
+	if (typeof caches === 'undefined') return;
+	await Promise.all(['api-cache', 'media-cache'].map((name) => caches.delete(name)));
+}
+
 // Attach access token and resolve base URL on every request
 http.interceptors.request.use(async (config) => {
 	await ensureBaseUrl();
@@ -325,9 +337,7 @@ http.interceptors.response.use(
 					// refresh also failed — fall through to logout
 				}
 			}
-			localStorage.removeItem('access_token');
-			localStorage.removeItem('refresh_token');
-			void clearTokensFromIdb();
+			await clearSession();
 			window.location.href = `${base}/auth/login`;
 		}
 		return Promise.reject(rawErr);

@@ -730,6 +730,22 @@ describe('syncTokensToIdb / clearTokensFromIdb', () => {
 		expect(kvStore.has('refresh_token')).toBe(false);
 	});
 
+	it('leaves nothing of the person on the device after logout', async () => {
+		const kvStore = createMockAuthIDB();
+		kvStore.set('refresh_token', 'old');
+		localStorage.setItem('access_token', 'a');
+		localStorage.setItem('refresh_token', 'r');
+		const saved = new Set(['api-cache', 'media-cache', 'app-shell']);
+		vi.stubGlobal('caches', { delete: (name: string) => Promise.resolve(saved.delete(name)) });
+		const { clearSession } = await import('./api');
+
+		await clearSession();
+		expect(localStorage.getItem('access_token')).toBeNull();
+		expect(localStorage.getItem('refresh_token')).toBeNull();
+		expect(kvStore.has('refresh_token')).toBe(false);
+		expect([...saved]).toEqual(['app-shell']);
+	});
+
 	it('does not throw when IDB is unavailable', async () => {
 		vi.stubGlobal('indexedDB', {
 			open: () => {

@@ -1,11 +1,11 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
+	import { clearSession } from '$lib/api';
 	import { currentUser } from '$lib/stores';
 
 	onMount(async () => {
-		localStorage.removeItem('access_token');
-		localStorage.removeItem('refresh_token');
+		await clearSession();
 		currentUser.set(null);
 		await goto('/');
 	});
