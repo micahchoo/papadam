@@ -5,7 +5,7 @@ from datetime import timedelta
 from typing import TYPE_CHECKING, Any, cast
 
 from django.core.exceptions import ValidationError as DjangoValidationError
-from django.db.models import Count, F, Q, Value
+from django.db.models import Q
 from django.shortcuts import get_object_or_404, redirect
 from django.utils import timezone
 from rest_framework import generics, mixins, status, viewsets
@@ -28,7 +28,7 @@ if TYPE_CHECKING:
 from papadapi.annotate.models import Annotation
 from papadapi.archive.models import MediaStore
 from papadapi.common.answers import Answers, answer_to
-from papadapi.common.functions import get_final_tags_count, get_related_tags, is_truthy
+from papadapi.common.functions import is_truthy
 from papadapi.common.permissions import (
     IsGroupOwnerMemberOrReadOnly,
     other_keepers,
@@ -37,6 +37,7 @@ from papadapi.common.permissions import (
 )
 from papadapi.common.serializers import CustomPageNumberPagination
 from papadapi.common.stats import daily_counts
+from papadapi.common.tag_graph import tag_graph
 from papadapi.users.models import User
 from papadapi.users.permissions import IsSuperUser
 
@@ -385,66 +386,16 @@ class InstanceGroupStats(viewsets.GenericViewSet):
         return Response(daily_counts(Group.objects.all()))
 
 
-class GroupTagGraphView(viewsets.GenericViewSet, generics.RetrieveAPIView):
-    queryset = Group.objects.all()
-    pagination_class = CustomPageNumberPagination
+class GroupTagGraphView(viewsets.GenericViewSet):
     permission_classes = [IsGroupOwnerMemberOrReadOnly]
     lookup_field = "id"
-    lookup_url_kwarg = "id"
 
-    def get_paginated_response(self, data: list[dict[str, Any]]) -> Response:
-        return Response(data)
-
-    def retrieve(self, request: Request, *args: Any, **kwargs: Any) -> Response:
-        group_id = self.kwargs.get("id")
-        if group_id:
-            # 404 for an unknown group rather than silently returning an
-            # empty graph with 200.
-            get_object_or_404(Group, id=group_id)
-            visible = visible_items(request.user)
-            media_tags_count = (
-                MediaStore.objects.filter(visible, group=group_id)
-                .values("tags")
-                .annotate(symbolSize=Count("tags"))
-                .annotate(name=F('tags__name'))
-                .annotate(id=F("tags__id"))
-                .annotate(tag_in=Value("media"))
-                .annotate(category=Value(0))
-                .values("id", "name", "symbolSize", "tag_in", "category")
-            )
-            annotation_tags_count = (
-                Annotation.objects.filter(visible, group=group_id)
-                .values("tags")
-                .annotate(symbolSize=Count("tags"))
-                .annotate(name=F('tags__name'))
-                .annotate(id=F("tags__id"))
-                .annotate(tag_in=Value("annotation"))
-                .annotate(value=Value(1))
-                .annotate(category=Value(1))
-                .values("id", "name", "symbolSize", "tag_in", "category")
-            )
-
-            tags_count = get_final_tags_count(
-                list(media_tags_count), list(annotation_tags_count)
-            )
-
-            ## Now generate the links
-            links: list[dict[str, int]] = []
-            for tc in tags_count:
-                tcid = tc["id"]
-                links += get_related_tags(group_id, tcid, links)
-            shown = {tc["id"] for tc in tags_count}
-            links = [link for link in links if link["target"] in shown]
-            return Response({
-                "nodes": tags_count,
-                "links": links,
-                "categories": [
-                    {"name": "Media"},
-                    {"name": "Annotation"},
-                    {"name": "Media+Annotation"},
-                ],
-            })
-        return Response(status=status.HTTP_404_NOT_FOUND)
+    def retrieve(self, request: Request, id: str) -> Response:
+        group = get_object_or_404(Group, id=id)
+        seen = Q(visible_items(request.user), group=group, is_delete=False)
+        return Response(
+            tag_graph(MediaStore.objects.filter(seen), Annotation.objects.filter(seen))
+        )
 
 
 class RedirectToUIView(generics.GenericAPIView):

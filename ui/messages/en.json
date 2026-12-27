@@ -274,5 +274,10 @@
 	"note_kind_image": "Picture",
 	"note_kind_audio": "Sound",
 	"note_kind_video": "Video",
-	"note_kind_media_ref": "Link to a recording"
+	"note_kind_media_ref": "Link to a recording",
+	"tags_title": "Tags",
+	"tags_none": "No tags yet.",
+	"tags_failed": "The tags did not load.",
+	"tags_show": "Show everything with “{tag}”",
+	"tags_together": "Used together with"
 }

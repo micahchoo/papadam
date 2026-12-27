@@ -49,6 +49,12 @@ export interface DailyStat {
 	total: number;
 }
 
+/** value: number of recordings and notes with the tag, or with both tags */
+export interface TagGraph {
+	nodes: { id: number; name: string; value: number }[];
+	links: { source: number; target: number; value: number }[];
+}
+
 export type QuestionType = 'text' | 'number';
 
 /** One stored answer; it keeps the text of its question. */
@@ -464,6 +470,8 @@ export function fieldError(err: unknown, field: string): string | null {
 // ── Groups ────────────────────────────────────────────────────────────────────
 
 export const groups = {
+	tagGraph: (id: number) => http.get<TagGraph>(`/api/v1/group/taggraph/${id}/`),
+
 	/** membership: 'joined' → collections the user belongs to;
 	 *  'available' (default) → public collections they can still join. */
 	list: (params?: { page?: number; membership?: 'joined' | 'available' }) =>

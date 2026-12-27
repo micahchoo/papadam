@@ -11,6 +11,7 @@
 	import * as m from '$lib/i18n/messages';
 	import ActivityPanel from '$lib/components/ActivityPanel.svelte';
 	import ExportButton from '$lib/components/ExportButton.svelte';
+	import TagsPanel from '$lib/components/TagsPanel.svelte';
 	import MembersPanel from '$lib/components/MembersPanel.svelte';
 	import UploadMediaModal from '$lib/components/UploadMediaModal.svelte';
 	import SearchSort from '$lib/components/SearchSort.svelte';
@@ -157,6 +158,7 @@
 					]}
 				/>
 			{/if}
+			<TagsPanel {groupId} />
 		</header>
 
 		<SearchSort bind:sortedRecordings bind:filteredRecordings {groupId} />

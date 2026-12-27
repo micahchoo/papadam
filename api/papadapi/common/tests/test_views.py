@@ -570,7 +570,7 @@ class TestInstanceGroupStats:
 @pytest.mark.django_db
 class TestGroupTagGraphView:
     def test_member_gets_tag_graph(self):
-        """Member gets 200 with nodes/links/categories structure."""
+        """Member gets 200 with nodes and links."""
         group = GroupFactory()
         user = UserFactory()
         group.users.add(user, through_defaults={"role": "keeper"})
@@ -582,8 +582,6 @@ class TestGroupTagGraphView:
         assert resp.status_code == 200
         assert "nodes" in resp.data
         assert "links" in resp.data
-        assert "categories" in resp.data
-        assert len(resp.data["categories"]) == 3
 
     def test_anon_public_group_gets_graph(self):
         """Anonymous user can access tag graph of a public group."""

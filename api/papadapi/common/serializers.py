@@ -64,7 +64,7 @@ def _get_group_tags(group_id: int) -> list[dict[str, Any]]:
         .order_by("-count")
     )
     tags_count = get_final_tags_count(
-        list(media_tags_count), list(annotation_tags_count), count=True
+        list(media_tags_count), list(annotation_tags_count)
     )
     return GroupTagSerializer(tags_count, many=True).data  # type: ignore[return-value]
 

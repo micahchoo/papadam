@@ -55,35 +55,22 @@ class TestCreateOrUpdateTag:
 class TestGetFinalTagsCount:
     """Pure data-transformation function — no DB access required."""
 
-    def test_count_mode_merges_counts(self) -> None:
+    def test_merges_counts(self) -> None:
         media = [{"tag_id": 1, "count": 3}]
         anno = [{"tag_id": 1, "count": 2}]
-        result = get_final_tags_count(media, anno, count=True)
+        result = get_final_tags_count(media, anno)
         assert len(result) == 1
         assert result[0]["count"] == 5
 
-    def test_count_mode_distinct_keys(self) -> None:
+    def test_distinct_keys(self) -> None:
         media = [{"tag_id": 1, "count": 1}]
         anno = [{"tag_id": 2, "count": 4}]
-        result = get_final_tags_count(media, anno, count=True)
+        result = get_final_tags_count(media, anno)
         assert len(result) == 2
 
-    def test_count_mode_empty_inputs(self) -> None:
-        result = get_final_tags_count([], [], count=True)
+    def test_empty_inputs(self) -> None:
+        result = get_final_tags_count([], [])
         assert result == []
-
-    def test_non_count_mode_merges_symbol_size(self) -> None:
-        media = [{"id": 10, "symbolSize": 5, "tag_in": True, "category": 0}]
-        anno = [{"id": 10, "symbolSize": 6, "tag_in": False, "category": 1}]
-        result = get_final_tags_count(media, anno, count=False)
-        assert len(result) == 1
-        assert result[0]["symbolSize"] >= 8  # min clamp
-
-    def test_non_count_mode_distinct_ids(self) -> None:
-        media = [{"id": 1, "symbolSize": 5, "tag_in": True, "category": 0}]
-        anno = [{"id": 2, "symbolSize": 3, "tag_in": False, "category": 1}]
-        result = get_final_tags_count(media, anno, count=False)
-        assert len(result) == 2
 
 
 # ── UIConfig signal ────────────────────────────────────────────────────────────
