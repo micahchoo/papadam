@@ -6,9 +6,11 @@ from typing import TYPE_CHECKING
 
 import structlog
 from asgiref.sync import sync_to_async
+from django.db import transaction
+from django.db.models import Q
 from django.utils import timezone
 
-from papadapi.common.bin import erase_due
+from papadapi.common.bin import Binnable, erase, erase_due
 from papadapi.common.models import Group
 
 if TYPE_CHECKING:
@@ -19,11 +21,20 @@ log = structlog.get_logger(__name__)
 
 def erase_closed_collections(now: datetime | None = None) -> int:
     """Erase each collection whose waiting time is over, with all it holds."""
-    due = Group.objects.filter(is_active=False, delete_at__lte=now or timezone.now())
+    now = now or timezone.now()
+    due = Group.objects.filter(is_active=False, delete_at__lte=now)
     count = 0
     for group in due:
         log.info("collection_erased", group_id=group.pk)
-        group.delete()
+        with transaction.atomic():
+            erase(
+                [
+                    model._default_manager.filter(Q(group=group))
+                    for model in Binnable.__subclasses__()
+                ],
+                now,
+            )
+            group.delete()
         count += 1
     return count
 

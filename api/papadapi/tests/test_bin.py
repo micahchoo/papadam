@@ -3,12 +3,15 @@
 from datetime import timedelta
 
 import pytest
+from django.core.files.base import ContentFile
+from django.core.files.storage import default_storage
 from django.utils import timezone
 from rest_framework.test import APIClient
 
 from papadapi.annotate.models import Annotation
 from papadapi.archive.models import MediaStore
 from papadapi.common.bin import erase_due
+from papadapi.common.tasks import erase_closed_collections
 from papadapi.conftest import (
     AnnotationFactory,
     GroupFactory,
@@ -146,3 +149,112 @@ def test_nobody_adds_a_note_to_a_deleted_recording(author, media):
         "media_target": "t=0,1",
     }
     assert author.post("/api/v1/annotate/", data).status_code == 403
+
+
+# ── Files ────────────────────────────────────────────────────────────────────
+
+
+@pytest.fixture
+def later(django_capture_on_commit_callbacks):
+    """Let the waiting time of everything in the bin end"""
+
+    def _later(days=8):
+        with django_capture_on_commit_callbacks(execute=True):
+            erase_due(timezone.now() + timedelta(days=days))
+
+    return _later
+
+
+def store(name):
+    return default_storage.save(name, ContentFile(b"x"))
+
+
+@pytest.fixture
+def files(media, note):
+    """A recording and a note with every kind of file"""
+    names = {
+        "upload": store(f"archive/{media.uuid}.mp3"),
+        "transcript": store(f"transcripts/{media.uuid}.vtt"),
+        "main": store(f"stream/{media.uuid}/main.m3u8"),
+        "part": store(f"stream/{media.uuid}/stream_64k0.ts"),
+        "sound": store(f"annotate/audio/{note.pk}/a_.m3u8"),
+        "sound part": store(f"annotate/audio/{note.pk}/a_0.ts"),
+    }
+    MediaStore.objects.filter(pk=media.pk).update(
+        upload=names["upload"],
+        transcript_name=names["transcript"],
+        stream_name=names["main"],
+    )
+    Annotation.objects.filter(pk=note.pk).update(annotation_audio=names["sound"])
+    return names
+
+
+def left(files):
+    return {kind for kind, name in files.items() if default_storage.exists(name)}
+
+
+def test_the_files_stay_while_it_is_in_the_bin(author, media, files, later):
+    author.delete(url(media))
+    later(days=6)
+    assert left(files) == set(files)
+
+
+def test_all_files_go_when_it_is_erased(author, media, files, later):
+    neighbour = store("archive/neighbour.mp3")
+    author.delete(url(media))
+    later()
+    assert left(files) == set()
+    assert default_storage.exists(neighbour)
+
+
+def test_a_copy_keeps_the_files_until_it_is_erased_too(
+    author, group, media, note, files, later
+):
+    data = {"from_group": group.id, "to_group": group.id, "copy_annotations": True}
+    copy = author.put(f"/api/v1/archive/copy/{media.uuid}/", data, format="json").data
+    author.delete(url(media))
+    later()
+    assert left(files) == set(files)
+    author.delete(f"/api/v1/archive/{copy['uuid']}/")
+    later()
+    assert left(files) == set()
+
+
+def test_a_file_of_today_stays(
+    author, media, files, django_capture_on_commit_callbacks
+):
+    author.delete(url(media))
+    MediaStore.objects.filter(pk=media.pk).update(delete_at=timezone.now())
+    with django_capture_on_commit_callbacks(execute=True):
+        erase_due()
+    assert not MediaStore.objects.filter(pk=media.pk).exists()
+    assert "upload" in left(files)
+
+
+def test_an_uploaded_playlist_never_takes_its_folder_along(author, media, later):
+    neighbour = store("archive/other-person.mp3")
+    own = store("archive/x.m3u8")
+    MediaStore.objects.filter(pk=media.pk).update(upload=own)
+    author.delete(url(media))
+    later()
+    assert default_storage.exists(neighbour)
+    assert not default_storage.exists(own)
+
+
+def test_a_missing_file_does_not_keep_the_others(author, media, files, later):
+    default_storage.delete(files["upload"])
+    author.delete(url(media))
+    later()
+    assert left(files) == set()
+
+
+def test_an_erased_collection_takes_its_files(
+    group, media, files, django_capture_on_commit_callbacks
+):
+    type(group).objects.filter(pk=group.pk).update(
+        is_active=False, delete_at=timezone.now()
+    )
+    with django_capture_on_commit_callbacks(execute=True):
+        erase_closed_collections(timezone.now() + timedelta(days=8))
+    assert not MediaStore.objects.filter(pk=media.pk).exists()
+    assert left(files) == set()

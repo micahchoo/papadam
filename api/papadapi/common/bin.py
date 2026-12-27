@@ -3,15 +3,21 @@
 from __future__ import annotations
 
 from datetime import datetime, timedelta
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, ClassVar, Self
 
 import structlog
+from django.core.files.storage import default_storage
 from django.db import models, transaction
+from django.db.models import Q
 from django.dispatch import Signal
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 
+from papadapi.common.files import hls_folder
+
 if TYPE_CHECKING:
+    from django.db.models import QuerySet
+
     from papadapi.common.models import Group
 
 log = structlog.get_logger(__name__)
@@ -45,6 +51,19 @@ class Binnable(models.Model):
     class Meta:
         abstract = True
 
+    # Fields with a file name that are not a FileField
+    more_file_fields: ClassVar[tuple[str, ...]] = ()
+
+    @classmethod
+    def file_fields(cls: type[Self]) -> list[str]:
+        files = [f.name for f in cls._meta.fields if isinstance(f, models.FileField)]
+        return [*files, *cls.more_file_fields]
+
+    def stored(self) -> set[str]:
+        """Its files; a name that ends in / is a folder with an HLS stream."""
+        names = {str(getattr(self, field) or "") for field in self.file_fields()}
+        return {hls_folder(name) or name for name in names if name}
+
     # update() and not save(): saving a note or a recording has side effects
     def _mark(self, **changes: Any) -> None:
         type(self)._default_manager.filter(pk=self.pk).update(**changes)
@@ -65,15 +84,54 @@ class Binnable(models.Model):
 IN_BIN = {"is_delete": True, "delete_at__isnull": False}
 
 
+def _in_use(name: str) -> bool:
+    """A copy of a recording or a note shares the files of the original."""
+    how = "startswith" if name.endswith("/") else "exact"
+    return any(
+        model._default_manager.filter(**{f"{field}__{how}": name}).exists()
+        for model in Binnable.__subclasses__()
+        for field in model.file_fields()
+    )
+
+
+def _erase_files(names: set[str], now: datetime) -> None:
+    for name in sorted(names):
+        if _in_use(name):
+            continue
+        try:
+            if name.endswith("/"):
+                files = [name + part for part in default_storage.listdir(name)[1]]
+            else:
+                files = [name]
+            for file in files:
+                # A file this new may belong to a row that is not saved yet
+                if default_storage.get_modified_time(file) < now - timedelta(days=1):
+                    default_storage.delete(file)
+        except Exception as exc:  # noqa: BLE001 — one missing file must not keep the others
+            log.warning("file_not_erased", name=name, error=str(exc))
+        else:
+            log.info("file_erased", name=name)
+
+
+def erase(items: list[QuerySet[Any]], now: datetime) -> int:
+    """Delete the rows for ever, then the files that nothing else uses.
+
+    Rows first: when the work stops in the middle, a file is left over. The
+    other order could leave a recording without its sound.
+    """
+    names = {name for found in items for item in found for name in item.stored()}
+    with transaction.atomic():
+        count = sum(found.delete()[0] for found in items)
+        transaction.on_commit(lambda: _erase_files(names, now))
+    return count
+
+
 def erase_due(now: datetime | None = None) -> int:
     """Erase everything whose waiting time is over."""
-    count = 0
-    for model in Binnable.__subclasses__():
-        due = model._default_manager.filter(
-            **IN_BIN, delete_at__lte=now or timezone.now()
-        )
-        erased = due.delete()[0]
-        if erased:
-            log.info("bin_erased", kind=model.__name__, rows=erased)
-        count += erased
+    now = now or timezone.now()
+    due = Q(**IN_BIN, delete_at__lte=now)
+    models = Binnable.__subclasses__()
+    count = erase([model._default_manager.filter(due) for model in models], now)
+    if count:
+        log.info("bin_erased", rows=count)
     return count
