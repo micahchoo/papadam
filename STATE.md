@@ -6,14 +6,14 @@ _Ephemeral metrics snapshot. Updated after every session. For accumulated knowle
 
 | Check | Result |
 |-------|--------|
-| `svelte-check` | **1 error** (625 files) — pre-existing `nav_annotations` i18n key missing in NavBar |
-| `eslint` | **0 errors, 0 warnings** |
-| `vitest run` | **189/189 passed** (6 component test files fail to load — pre-existing vi.mock hoisting) |
-| `pytest` | **165/165 passed** (161 prior + 4 new seed_prod tests) |
-| `ruff` | **0 violations** |
-| `mypy` | **0 errors** (13/13 apps strict) |
-| `lint-imports` | **10/10 contracts kept** |
-| `npm run build` | **exit 0** — includes `service-worker.js` (17KB) |
+| `svelte-check` | **0 errors, 0 warnings** — `nav_annotations` i18n key fixed |
+| `eslint` | **11 errors, 9 warnings** — regression from new Phase 5 code (upload-queue.ts, api.ts, service-worker.ts) |
+| `vitest run` | **16/17 files, 244/245 tests** — NavBar.test.ts:130 failure (computedStyleSupportsPseudoElements) |
+| `pytest` | **timed out at 120s** — run locally via `make test-api` |
+| `ruff` | **unverified** (run locally) |
+| `mypy` | **unverified** (run locally) |
+| `lint-imports` | **unverified** (run locally) |
+| `npm run build` | **unverified** (run locally) |
 
 ## Known Debt
 
@@ -25,16 +25,15 @@ _Ephemeral metrics snapshot. Updated after every session. For accumulated knowle
 - Pre-existing `nav_annotations` i18n key missing (NavBar.svelte:34) — needs message catalog entry
 - Annotations route uses placeholder group ID in media links (backend doesn't return group ID on annotations)
 - Google Fonts loaded via CSS @import (consider self-hosting for production)
+- ESLint regression (11 errors): `api.ts` Promise.reject (3), `upload-queue.ts` (6), `AnnotationViewer.svelte` (1), `service-worker.ts` tsconfig (1)
+- Vitest regression: NavBar.test.ts:130 fails with `computedStyleSupportsPseudoElements` (testing-library environment)
 
 ## Last Session
 
 _Overwrite this section each session with: what changed, what was completed, any new gaps._
 
-Launch readiness Tasks 4a–5 completed (Tasks 1–3 were prior session):
-
-- **Task 4a:** SPA shell precache — Workbox `precacheAndRoute` for all build output + static files
-- **Task 4b:** Runtime cache — stale-while-revalidate for media (200 LRU, 7d), network-first for API (100 LRU, 1d)
-- **Task 4c:** Offline upload queue — Background Sync for POST to annotate/archive, queue status UI in UploadMediaModal, 5 unit tests
-- **Task 4d:** Auth token resilience — dual-write JWT to IndexedDB, SW refreshes token before replay, AUTH_EXPIRED message → login redirect, 4 unit tests
-- **Task 5:** seed_prod env vars — SEED_GROUP_NAME/LANGUAGE/BRAND_NAME/PRIMARY/ACCENT, default group renamed "Instance" → "Community", update_or_create for UIConfig, 4 backend tests
-- Deployment hardening: restart policies verified, SEED_ vars added to env sample
+Codebase diagnostics run (2026-05-12):
+- 8-level analysis produced verdicts: 4 GREEN (business domain, subsystem map, data model, component architecture), 4 YELLOW (API surface, flows, runtime behavior, dev workflow)
+- Diagnostics report written to `docs/architecture/diagnostics-2026-05-12.md`
+- Fixes since last session: `nav_annotations` i18n key resolved (svelte-check now clean)
+- Regressions: eslint 0→20 problems (new Phase 5 code not fully linted), vitest 189/189→244/245 (1 NavBar test failure)
