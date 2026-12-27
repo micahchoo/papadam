@@ -8,6 +8,7 @@
  * falling back to the VITE_API_URL env variable for local dev.
  */
 
+import { base } from '$app/paths';
 import axios from 'axios';
 import type { InternalAxiosRequestConfig } from 'axios';
 
@@ -215,7 +216,7 @@ export interface TokenPair {
 async function resolveBaseUrl(): Promise<string> {
 	if (import.meta.env.VITE_API_URL) return import.meta.env.VITE_API_URL;
 	try {
-		const resp = await fetch('/config.json');
+		const resp = await fetch(`${base}config.json`);
 		const cfg = (await resp.json()) as { API_URL?: string };
 		return cfg.API_URL ?? '';
 	} catch {

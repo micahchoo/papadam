@@ -4,6 +4,9 @@ import adapter from '@sveltejs/adapter-static';
 const config = {
 	kit: {
 		adapter: adapter({ fallback: 'index.html' }),
+		paths: {
+			base: process.env['VITE_BASE_PATH'] || ''
+		},
 		alias: {
 			$lib: './src/lib',
 			'$lib/*': './src/lib/*'

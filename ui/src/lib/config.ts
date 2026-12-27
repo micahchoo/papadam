@@ -8,6 +8,7 @@
  * Architecture boundary: may only import from $lib/api.
  */
 
+import { base } from '$app/paths';
 import { uiconfig } from '$lib/api';
 import type { UIConfig } from '$lib/api';
 
@@ -49,7 +50,7 @@ export async function loadConfig(): Promise<RuntimeConfig> {
 	}
 
 	try {
-		const resp = await fetch('/config.json');
+		const resp = await fetch(`${base}config.json`);
 		const json = (await resp.json()) as { API_URL?: string; CRDT_URL?: string };
 		_runtime = {
 			apiUrl: json['API_URL'] ?? '',

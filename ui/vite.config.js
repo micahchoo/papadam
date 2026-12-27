@@ -9,6 +9,7 @@ const API_TARGET = process.env['VITE_API_URL'] ?? 'http://localhost:8000';
 const PROXY_OPTS = { target: API_TARGET, changeOrigin: true };
 
 export default defineConfig({
+	base: process.env['VITE_BASE_PATH'] || '/',
 	plugins: [
 		sveltekit(),
 		paraglide({
