@@ -53,12 +53,14 @@ def _get_group_tags(group_id: int) -> list[dict[str, Any]]:
         .values("tag_id", "tags__name", "count")
         .order_by("-count")
     )
-    annotation_tags_count = (
-        Annotation.objects.filter(
-            media_reference_id__in=MediaStore.objects.filter(
-                group=group_id
-            ).values_list("uuid", flat=True)
+    media_uuids = [
+        str(u)
+        for u in MediaStore.objects.filter(group=group_id).values_list(
+            "uuid", flat=True
         )
+    ]
+    annotation_tags_count = (
+        Annotation.objects.filter(media_reference_id__in=media_uuids)
         .values("tags")
         .annotate(count=Count("tags"))
         .annotate(tag_id=F("tags__id"))

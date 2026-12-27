@@ -1,11 +1,11 @@
 # Core
 pytz
-Django==4.2.29
+Django>=5.2,<5.3
 gunicorn
 Pillow
 
 # Database
-psycopg2-binary==2.9.9
+psycopg[binary]>=3.2
 dj-database-url
 
 # Model tools
