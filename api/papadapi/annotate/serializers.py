@@ -66,6 +66,7 @@ class AnnotationSerializer(serializers.ModelSerializer):
             "updated_at",
             "created_by",
             "group",
+            "delete_at",
         )
         read_only_fields = (
             "id",

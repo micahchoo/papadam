@@ -8,12 +8,19 @@ to import from archive.signals (not the other way around).
 from __future__ import annotations
 
 import uuid
+from typing import TYPE_CHECKING
 
 from django.db.models.signals import post_save
 
 from papadapi.annotate.models import Annotation
 from papadapi.archive.models import MediaStore
 from papadapi.archive.signals import media_copied
+from papadapi.common.bin import binned, restored
+
+if TYPE_CHECKING:
+    from datetime import datetime
+
+    from django.db.models import QuerySet
 
 
 def on_media_copied(
@@ -21,13 +28,14 @@ def on_media_copied(
 ) -> None:
     """Duplicate all annotations from old_uuid to new_uuid.
 
-    Each copy is a new row with its own uuid; is_delete is preserved as-is.
+    Each copy is a new row with its own uuid. Deleted notes stay behind: their
+    author did not want them, and the copy may be in another collection.
     A reply answers the copy of its parent, so parents go first.
     """
     group = MediaStore.objects.get(uuid=new_uuid).group
     copies: dict[int, Annotation] = {}
     for annotation in Annotation.objects.filter(
-        media_reference_id=old_uuid
+        media_reference_id=old_uuid, is_delete=False
     ).order_by("id"):
         old_id = annotation.pk
         annotation.pk = None
@@ -49,6 +57,30 @@ def on_media_saved(sender: type, instance: MediaStore, **kwargs: object) -> None
     ).exclude(is_public=instance.is_public).update(is_public=instance.is_public)
 
 
+def _notes_on(recording: MediaStore) -> QuerySet[Annotation]:
+    return Annotation.objects.filter(media_reference_id__contains=str(recording.uuid))
+
+
+def on_media_binned(
+    sender: type, item: MediaStore, delete_at: datetime, **kwargs: object
+) -> None:
+    _notes_on(item).filter(is_delete=False).update(is_delete=True, delete_at=delete_at)
+
+
+def on_media_restored(
+    sender: type, item: MediaStore, delete_at: datetime, **kwargs: object
+) -> None:
+    """The notes that went with the recording carry the same time, to the
+    microsecond. A note that was deleted before stays in the bin."""
+    _notes_on(item).filter(delete_at=delete_at).update(is_delete=False, delete_at=None)
+
+
+binned.connect(
+    on_media_binned, sender=MediaStore, dispatch_uid="annotate.notes_go_to_bin"
+)
+restored.connect(
+    on_media_restored, sender=MediaStore, dispatch_uid="annotate.notes_come_back"
+)
 media_copied.connect(
     on_media_copied,
     dispatch_uid="annotate.copy_annotations_on_media_copied",

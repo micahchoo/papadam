@@ -8,6 +8,7 @@ import structlog
 from asgiref.sync import sync_to_async
 from django.utils import timezone
 
+from papadapi.common.bin import erase_due
 from papadapi.common.models import Group
 
 if TYPE_CHECKING:
@@ -27,6 +28,7 @@ def erase_closed_collections(now: datetime | None = None) -> int:
     return count
 
 
-async def erase_closed_collections_daily(ctx: dict) -> int:
+async def erase_daily(ctx: dict) -> int:
     """A daily look instead of one job for each: it survives a lost Redis."""
-    return await sync_to_async(erase_closed_collections)()
+    erased = await sync_to_async(erase_closed_collections)()
+    return erased + await sync_to_async(erase_due)()

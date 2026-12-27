@@ -10,6 +10,7 @@
 
 	import * as m from '$lib/i18n/messages';
 	import ActivityPanel from '$lib/components/ActivityPanel.svelte';
+	import BinPanel from '$lib/components/BinPanel.svelte';
 	import ExportButton from '$lib/components/ExportButton.svelte';
 	import TagsPanel from '$lib/components/TagsPanel.svelte';
 	import MembersPanel from '$lib/components/MembersPanel.svelte';
@@ -58,15 +59,21 @@
 
 	const groupId = $derived(parseInt($page.params['id'] ?? '0', 10));
 
+	/** The first page, from the start */
+	async function loadMedia(): Promise<void> {
+		const { data } = await archive.list({
+			searchFrom: 'selected_collections',
+			searchCollections: String(groupId)
+		});
+		groupMediaList.set(data.results);
+		hasMore = data.next !== null;
+		currentPage = 1;
+	}
+
 	onMount(async () => {
 		try {
-			const [groupResp, archiveResp] = await Promise.all([
-				groups.get(groupId),
-				archive.list({ searchFrom: 'selected_collections', searchCollections: String(groupId) })
-			]);
+			const [groupResp] = await Promise.all([groups.get(groupId), loadMedia()]);
 			selectedGroup.set(groupResp.data);
-			groupMediaList.set(archiveResp.data.results);
-			hasMore = archiveResp.data.next !== null;
 		} catch {
 			error = 'Failed to load collection.';
 		} finally {
@@ -159,6 +166,7 @@
 				/>
 			{/if}
 			<TagsPanel {groupId} />
+			{#if $canAdd($selectedGroup.id)}<BinPanel {groupId} onrestored={loadMedia} />{/if}
 		</header>
 
 		<SearchSort bind:sortedRecordings bind:filteredRecordings {groupId} />

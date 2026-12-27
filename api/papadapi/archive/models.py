@@ -14,6 +14,8 @@ from django.urls import reverse
 from django.utils.translation import gettext as _
 from djrichtextfield.models import RichTextField
 
+from papadapi.common.bin import Binnable
+
 
 def hash_file(file: IO[bytes], block_size: int = 65536) -> str:
     hasher = hashlib.md5(usedforsecurity=False)
@@ -32,7 +34,7 @@ def upload_to(instance: MediaStore, filename: str) -> str:
     return f"archive/{hash_file(instance.upload)}{filename_ext}"
 
 
-class MediaStore(models.Model):
+class MediaStore(Binnable):
 
     class ProcessingStatus(models.TextChoices):
         YET_TO_PROCESS = "Yet to process", _("Media processing yet to start")

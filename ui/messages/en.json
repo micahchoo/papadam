@@ -294,5 +294,22 @@
 	"answer_discard": "Discard",
 	"answer_sending": "Sending…",
 	"answer_failed": "Your answer was not sent.",
-	"note_empty": "No text"
+	"note_empty": "No text",
+	"undo_button": "Undo",
+	"undo_failed": "That did not work. Please try again.",
+	"undo_note_deleted": "Note deleted.",
+	"undo_recording_deleted": "“{name}” deleted.",
+	"bin_title": "Bin",
+	"bin_empty": "The bin is empty.",
+	"bin_failed": "The bin did not load.",
+	"bin_restore": "Put back",
+	"bin_until": "Erased for ever after {date}",
+	"bin_note": "Note: {text}",
+	"delete_title": "Delete this recording?",
+	"delete_note": "Its notes go too. You can take it back from the bin of the collection for at least 7 days.",
+	"delete_confirm": "Delete",
+	"delete_failed": "It was not deleted. Please try again.",
+	"note_delete_failed": "Not deleted. Please try again.",
+	"resume_note": "Continues at {time}.",
+	"resume_start": "From the start"
 }

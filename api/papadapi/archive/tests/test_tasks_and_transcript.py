@@ -19,6 +19,7 @@ from papadapi.archive.tasks import (
 async def test_delete_media_removes_row(media):
     """Task hard-deletes the MediaStore row."""
     media_id = media.id
+    await MediaStore.objects.filter(id=media_id).aupdate(is_delete=True)
     await delete_media_post_schedule({}, media_id)
     assert not await MediaStore.objects.filter(id=media_id).aexists()
 

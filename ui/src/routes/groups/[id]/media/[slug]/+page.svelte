@@ -8,6 +8,7 @@
 	import { allowedAnnotationTypes, canAdd, canChange, currentUser, showTranscript, dateLocale } from '$lib/stores';
 	import AnnotationViewer from '$lib/components/AnnotationViewer.svelte';
 	import * as m from '$lib/i18n/messages';
+	import { offerUndo } from '$lib/undo';
 	import MediaPlayer from '$lib/components/MediaPlayer.svelte';
 	import type { ImageAnnotation } from '$lib/components/MediaPlayer.svelte';
 	import UploadAnnotationModal from '$lib/components/UploadAnnotationModal.svelte';
@@ -132,7 +133,13 @@
 	}
 
 	function handleAnnotationDeleted(id: number) {
+		const note = annotations.find((a) => a.id === id);
 		annotations = annotations.filter((a) => a.id !== id);
+		if (!note) return;
+		offerUndo(m.undo_note_deleted(), async () => {
+			await annoApi.restore(note.uuid);
+			await loadAnnotations();
+		});
 	}
 
 	function handleAnnotationUpdated(updated: Annotation) {
@@ -152,11 +159,17 @@
 		if (!recording) return;
 		loading = true;
 		try {
-			await archive.delete(recording.uuid);
+			const { uuid, name } = recording;
+			const here = $page.url.pathname;
+			await archive.delete(uuid);
 			await goto('..');
+			offerUndo(m.undo_recording_deleted({ name }), async () => {
+				await archive.restore(uuid);
+				await goto(here);
+			});
 		} catch (err) {
 			console.error('Error deleting media:', err);
-			error = 'An error occurred during deletion.';
+			error = m.delete_failed();
 		} finally {
 			loading = false;
 			showDeleteConfirmation = false;
@@ -226,6 +239,7 @@
 						controls={true}
 						{imageAnnotations}
 						transcriptUrl={recording.transcript_vtt_url}
+						resumeId={recording.uuid}
 					/>
 					{#if $canAdd(recording.group.id) && $allowedAnnotationTypes.includes('audio')}
 						<HoldToAnswer
@@ -387,15 +401,15 @@
 	{#if showDeleteConfirmation}
 		<div class="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
 			<div class="border border-gray-200 bg-white p-6 shadow-lg">
-				<h2 class="font-heading text-lg font-bold">Confirm Delete</h2>
-				<p class="mt-2 font-body text-sm text-gray-700">Are you sure you want to delete this media?</p>
+				<h2 class="font-heading text-lg font-bold">{m.delete_title()}</h2>
+				<p class="mt-2 font-body text-sm text-gray-700">{m.delete_note()}</p>
 				<div class="mt-4 flex justify-end gap-3">
 					<button
 						class="border border-gray-300 px-4 py-2 font-body text-sm hover:bg-gray-100"
-						onclick={() => (showDeleteConfirmation = false)}>Cancel</button>
+						onclick={() => (showDeleteConfirmation = false)}>{m.members_cancel()}</button>
 					<button
 						class="border border-red-500 px-4 py-2 font-body text-sm text-red-600 hover:bg-red-50"
-						onclick={() => void deleteMedia()}>Delete</button>
+						onclick={() => void deleteMedia()}>{m.delete_confirm()}</button>
 				</div>
 			</div>
 		</div>

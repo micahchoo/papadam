@@ -1,11 +1,11 @@
 from __future__ import annotations
 
-from datetime import timedelta
 from typing import TYPE_CHECKING, Any, cast
 
 from django.db.models import Q
 from django.shortcuts import get_object_or_404
 from rest_framework import mixins, status, viewsets
+from rest_framework.decorators import action
 from rest_framework.exceptions import ValidationError
 from rest_framework.response import Response
 
@@ -22,6 +22,7 @@ from papadapi.annotate.permissions import (
     to_uuid,
 )
 from papadapi.archive.models import MediaStore
+from papadapi.common.bin import IN_BIN
 from papadapi.common.functions import (
     build_group_filter,
     build_text_filter,
@@ -33,7 +34,7 @@ from papadapi.common.models import Group
 from papadapi.common.permissions import IsGroupOwnerMemberOrReadOnly, visible_items
 from papadapi.common.serializers import CustomPageNumberPagination
 from papadapi.common.stats import daily_counts
-from papadapi.queue import enqueue, enqueue_after
+from papadapi.queue import enqueue
 from papadapi.users.permissions import IsSuperUser
 
 from .models import Annotation
@@ -210,17 +211,19 @@ class AnnotationRetreiveSet(
         return Response(status=status.HTTP_204_NO_CONTENT)
 
     def perform_destroy(self, instance: Annotation) -> None:
-        instance.is_delete = True
-        instance.save()
-        media = MediaStore.objects.get(uuid=instance.media_reference_id)
-        if media.group.delete_wait_for == 0:
-            enqueue_after("delete_annotate_post_schedule", instance.id, delay=10)
-        else:
-            enqueue_after(
-                "delete_annotate_post_schedule",
-                instance.id,
-                delay=timedelta(days=media.group.delete_wait_for),
-            )
+        instance.put_in_bin()
+
+    @action(detail=True, methods=["post"])
+    def restore(self, request: Request, uuid: str) -> Response:
+        """Take it back from the bin."""
+        item = get_object_or_404(
+            Annotation, uuid=uuid, **IN_BIN
+        )
+        self.check_object_permissions(request, item)
+        item.take_from_bin()
+        return Response(AnnotationSerializer(item).data)
+
+
 
 class AnnotationAddTag(
     TagAddMixin,

@@ -18,6 +18,7 @@ from papadapi.common.ffmpeg import ConversionError
 async def test_delete_annotate_removes_row(annotation):
     """Task hard-deletes the annotation row from the database."""
     annotation_id = annotation.id
+    await Annotation.objects.filter(id=annotation_id).aupdate(is_delete=True)
     await delete_annotate_post_schedule({}, annotation_id)
     assert not await Annotation.objects.filter(id=annotation_id).aexists()
 

@@ -1,13 +1,11 @@
 from __future__ import annotations
 
 import json
-from datetime import timedelta
 from typing import TYPE_CHECKING, Any, cast
 
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db.models import Q
 from django.shortcuts import get_object_or_404, redirect
-from django.utils import timezone
 from rest_framework import generics, mixins, status, viewsets
 from rest_framework.decorators import action
 from rest_framework.exceptions import PermissionDenied, ValidationError
@@ -28,6 +26,7 @@ if TYPE_CHECKING:
 from papadapi.annotate.models import Annotation
 from papadapi.archive.models import MediaStore
 from papadapi.common.answers import Answers, answer_to
+from papadapi.common.bin import erase_time
 from papadapi.common.functions import is_truthy
 from papadapi.common.permissions import (
     IsGroupOwnerMemberOrReadOnly,
@@ -68,8 +67,6 @@ def _change_answers(group: Group, change: Callable[[Answers], Answers]) -> None:
     )
 
 
-# A keeper who closed the wrong collection has at least this long to notice
-MIN_DAYS_BEFORE_ERASE = 7
 
 
 def _waiting_days(raw: object) -> int:
@@ -251,9 +248,7 @@ class GroupManagementViewSet(
         """Close the collection now; erase it when the waiting time is over."""
         g = self.get_object()
         g.is_active = False
-        g.delete_at = timezone.now() + timedelta(
-            days=max(g.delete_wait_for, MIN_DAYS_BEFORE_ERASE)
-        )
+        g.delete_at = erase_time(g)
         g.save()
         return Response(UpdateGroupSerializer(g).data)
 

@@ -177,7 +177,7 @@
 			await annoApi.delete(annotation.uuid);
 			onAnnotationDeleted?.(annotation.id);
 		} catch {
-			deleteError = { ...deleteError, [annotation.id]: 'Delete failed.' };
+			deleteError = { ...deleteError, [annotation.id]: m.note_delete_failed() };
 		}
 	}
 

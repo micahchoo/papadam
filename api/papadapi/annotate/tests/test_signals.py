@@ -49,8 +49,8 @@ class TestOnMediaCopied:
         texts = set(copies.values_list("annotation_text", flat=True))
         assert texts == {"first", "second"}
 
-    def test_deleted_annotations_are_also_copied(self) -> None:
-        """Handler preserves original behaviour: is_delete state is carried over."""
+    def test_deleted_annotations_stay_behind(self) -> None:
+        """A note that its author deleted must not appear in another collection."""
         Annotation.objects.create(
             media_reference_id=OLD, media_target="0,5", annotation_text="live"
         )
@@ -62,8 +62,7 @@ class TestOnMediaCopied:
         media_copied.send(sender=None, old_uuid=OLD, new_uuid=NEW)
 
         copies = Annotation.objects.filter(media_reference_id=NEW)
-        assert copies.count() == 2
-        assert copies.filter(is_delete=True).count() == 1
+        assert [c.annotation_text for c in copies] == ["live"]
 
     def test_no_annotations_no_error(self) -> None:
         media_copied.send(sender=None, old_uuid=OLD, new_uuid=NEW)

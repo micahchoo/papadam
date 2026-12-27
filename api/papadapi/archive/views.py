@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import uuid
-from datetime import timedelta
 from typing import TYPE_CHECKING, Any, cast
 
 import structlog
@@ -9,6 +8,7 @@ from django.core.files.storage import default_storage
 from django.db.models import Q
 from django.shortcuts import get_object_or_404
 from rest_framework import mixins, status, viewsets
+from rest_framework.decorators import action
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -28,6 +28,7 @@ from papadapi.archive.permissions import (
 from papadapi.archive.signals import media_copied
 from papadapi.common.answers import read_answers
 from papadapi.common.authentication import InternalServiceKeyAuthentication
+from papadapi.common.bin import IN_BIN
 from papadapi.common.functions import (
     build_group_filter,
     build_text_filter,
@@ -57,7 +58,7 @@ class MediaStoreRemoveTag(
 ):
     """Remove Tag from a media."""
 
-    queryset = MediaStore.objects.all()
+    queryset = MediaStore.objects.filter(is_delete=False)
     serializer_class = MediaStoreSerializer
     permission_classes = [IsArchiveTaggerOrReadOnly]
     pagination_class = CustomPageNumberPagination
@@ -73,7 +74,7 @@ class MediaStoreAddTag(
 ):
     """Add Tag to a media."""
 
-    queryset = MediaStore.objects.all()
+    queryset = MediaStore.objects.filter(is_delete=False)
     serializer_class = MediaStoreSerializer
     permission_classes = [IsArchiveTaggerOrReadOnly]
     pagination_class = CustomPageNumberPagination
@@ -88,7 +89,7 @@ class MediaStoreUpdateSet(
     Update a given media set
     """
 
-    queryset = MediaStore.objects.all()
+    queryset = MediaStore.objects.filter(is_delete=False)
     serializer_class = MediaStoreSerializer
     permission_classes = [IsArchiveUpdateOrReadOnly]
 
@@ -118,16 +119,18 @@ class MediaStoreUpdateSet(
         return Response(status=status.HTTP_204_NO_CONTENT)
 
     def perform_destroy(self, instance: MediaStore) -> None:
-        instance.is_delete = True
-        instance.save()
-        if instance.group.delete_wait_for == 0:
-            enqueue_after("delete_media_post_schedule", instance.id, delay=10)
-        else:
-            enqueue_after(
-                "delete_media_post_schedule",
-                instance.id,
-                delay=timedelta(days=instance.group.delete_wait_for),
-            )
+        instance.put_in_bin()
+
+    @action(detail=True, methods=["post"])
+    def restore(self, request: Request, uuid: str) -> Response:
+        """Take it back from the bin."""
+        item = get_object_or_404(
+            MediaStore, uuid=uuid, **IN_BIN
+        )
+        self.check_object_permissions(request, item)
+        item.take_from_bin()
+        return Response(MediaStoreSerializer(item).data)
+
 
 class MediaStoreUploadFileView(
     mixins.UpdateModelMixin, viewsets.GenericViewSet
@@ -136,7 +139,7 @@ class MediaStoreUploadFileView(
     Upload file to an existing archive record
     """
 
-    queryset = MediaStore.objects.all()
+    queryset = MediaStore.objects.filter(is_delete=False)
     permission_classes = [IsArchiveCreateOrReadOnly]
 
     serializer_class = MediaStoreSerializer
@@ -163,7 +166,7 @@ class MediaStoreCreateSet(
     Creates MediaStore
     """
 
-    queryset = MediaStore.objects.all()
+    queryset = MediaStore.objects.filter(is_delete=False)
     permission_classes = [IsArchiveCreateOrReadOnly]
 
     serializer_class = MediaStoreSerializer
@@ -291,7 +294,7 @@ class MediaStoreCopySet(
     Creates MediaStore
     """
 
-    queryset = MediaStore.objects.all()
+    queryset = MediaStore.objects.filter(is_delete=False)
     permission_classes = [IsArchiveCopyAllowed]
     lookup_field = "uuid"
     lookup_url_kwarg = "uuid"

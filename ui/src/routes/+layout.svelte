@@ -7,6 +7,7 @@
 	import { createI18n } from '@inlang/paraglide-sveltekit';
 	import * as runtime from '$lib/i18n/runtime';
 	import NavBar from '$lib/components/NavBar.svelte';
+	import UndoBar from '$lib/components/UndoBar.svelte';
 	import { loadConfig, loadUIConfig } from '$lib/config';
 	import { currentUser, uiConfig } from '$lib/stores';
 	import { auth, clearTokensFromIdb } from '$lib/api';
@@ -71,6 +72,7 @@
 
 <ParaglideJS {i18n}>
 	<NavBar />
+	<UndoBar />
 
 	<!-- Main Content -->
 	<main class="min-h-screen bg-[var(--scheme-bg,#f3f4f6)]">

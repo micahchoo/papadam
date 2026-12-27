@@ -59,7 +59,9 @@ class IsArchiveCopyAllowed(BasePermission):
             if from_group_id and to_group_id and user:
                 # The source comes from the URL, not from the ``from_group``
                 # field: a caller can put any collection id in the body.
-                source = get_object_or_404(MediaStore, uuid=view.kwargs["uuid"])
+                source = get_object_or_404(
+                    MediaStore, uuid=view.kwargs["uuid"], is_delete=False
+                )
                 target = get_object_or_404(Group, id=to_group_id)
                 may_read = user_can_read(user, source.group, source.is_public)
                 return may_read and user_can_access_group(

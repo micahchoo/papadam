@@ -42,6 +42,11 @@ export interface Tag {
 	count: number;
 }
 
+export interface Bin {
+	recordings: MediaStore[];
+	notes: Annotation[];
+}
+
 /** How much arrived on one day; days without anything are left out. */
 export interface DailyStat {
 	/** YYYY-MM-DD */
@@ -126,6 +131,8 @@ export interface MediaStore {
 	created_by: User | null;
 	/** WebVTT caption URL — set by transcribe worker after Whisper finishes, empty string if not yet transcribed. */
 	transcript_vtt_url: string;
+	/** Only for a recording in the bin: when it will be erased */
+	delete_at?: string | null;
 	extra_group_response: ExtraGroupAnswer[] | null;
 }
 
@@ -146,6 +153,8 @@ export interface Annotation {
 	annotation_type: AnnotationType;
 	reply_to: number | null;
 	media_ref_uuid: string | null;
+	/** Only for a note in the bin: when it will be erased */
+	delete_at?: string | null;
 	tags: Tag[];
 	created_at: string;
 	updated_at: string;
@@ -549,7 +558,10 @@ export const archive = {
 			headers: { 'Content-Type': 'multipart/form-data' }
 		}),
 
+	/** Moves it to the bin, with its notes */
 	delete: (uuid: string) => http.delete<void>(`/api/v1/archive/${uuid}/`),
+
+	restore: (uuid: string) => http.post<MediaStore>(`/api/v1/archive/${uuid}/restore/`),
 
 	addTag: (uuid: string, tagName: string) =>
 		http.put<MediaStore>(`/api/v1/archive/add_tag/${uuid}/`, { tags: [tagName] }),
@@ -598,7 +610,10 @@ export const annotations = {
 			headers: { 'Content-Type': 'multipart/form-data' }
 		}),
 
+	/** Moves it to the bin */
 	delete: (uuid: string) => http.delete<void>(`/api/v1/annotate/${uuid}/`),
+
+	restore: (uuid: string) => http.post<Annotation>(`/api/v1/annotate/${uuid}/restore/`),
 
 	addTag: (uuid: string, tagName: string) =>
 		http.put<Annotation>(`/api/v1/annotate/add_tag/${uuid}/`, { tags: [tagName] }),
@@ -688,6 +703,9 @@ export interface CreateReplyPayload {
 }
 
 export const mediaRelation = {
+	/** What this person may take back */
+	bin: (groupId: number) => http.get<Bin>(`/api/v1/media-relation/bin/${groupId}/`),
+
 	/** GET /api/v1/media-relation/replies/<annotation_uuid>/ — direct replies to an annotation */
 	replies: (annotationUuid: string) =>
 		http.get<Annotation[]>(`/api/v1/media-relation/replies/${annotationUuid}/`),

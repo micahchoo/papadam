@@ -178,42 +178,6 @@ class TestMediaStoreUpdateSet:
         assert resp.status_code == 200
         assert resp.data["description"] == "Keep Me"
 
-    @patch("papadapi.archive.views.enqueue_after")
-    def test_destroy_soft_deletes(self, mock_enqueue):
-        """DELETE sets is_delete=True and enqueues cleanup job."""
-        group = GroupFactory(delete_wait_for=0)
-        user = UserFactory()
-        group.users.add(user, through_defaults={"role": "keeper"})
-        media = MediaStoreFactory(group=group)
-        client = _auth_client_for(user)
-        url = reverse(
-            "MediaStoreUpdateRoute-detail", kwargs={"uuid": str(media.uuid)}
-        )
-        resp = client.delete(url)
-        assert resp.status_code == 204
-        media.refresh_from_db()
-        assert media.is_delete is True
-        mock_enqueue.assert_called_once()
-
-    @patch("papadapi.archive.views.enqueue_after")
-    def test_destroy_with_wait_period(self, mock_enqueue):
-        """DELETE with delete_wait_for>0 enqueues with timedelta delay."""
-        group = GroupFactory(delete_wait_for=7)
-        user = UserFactory()
-        group.users.add(user, through_defaults={"role": "keeper"})
-        media = MediaStoreFactory(group=group)
-        client = _auth_client_for(user)
-        url = reverse(
-            "MediaStoreUpdateRoute-detail", kwargs={"uuid": str(media.uuid)}
-        )
-        resp = client.delete(url)
-        assert resp.status_code == 204
-        # The delay should be a timedelta, not int
-        call_args = mock_enqueue.call_args
-        from datetime import timedelta
-
-        assert call_args.kwargs["delay"] == timedelta(days=7)
-
     def test_update_denied_for_non_member(self):
         """PUT from non-member returns 403."""
         group = GroupFactory()

@@ -69,8 +69,13 @@ async def _convert(
 
 
 async def delete_media_post_schedule(ctx: dict, media_id: int) -> None:
-    """ARQ task: hard-delete a MediaStore row after its soft-delete grace period."""
-    deleted, _ = await MediaStore.objects.filter(id=media_id).adelete()
+    """ARQ task: hard-delete a MediaStore row that is still deleted.
+
+    Only for jobs that were queued before the bin (common/bin.py) existed.
+    """
+    deleted, _ = await MediaStore.objects.filter(
+        id=media_id, is_delete=True
+    ).adelete()
     if deleted:
         log.info("media_deleted", media_id=media_id)
     else:

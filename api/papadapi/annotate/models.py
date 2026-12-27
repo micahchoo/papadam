@@ -14,6 +14,8 @@ from django.urls import reverse
 from django.utils.translation import gettext as _
 from djrichtextfield.models import RichTextField
 
+from papadapi.common.bin import Binnable
+
 if TYPE_CHECKING:
     from typing import IO
 
@@ -52,7 +54,7 @@ def upload_to_video(instance: Annotation, filename: str) -> str:
     return f"annotate/video/{uuid.uuid4()}{filename_ext}"
 
 
-class Annotation(models.Model):
+class Annotation(Binnable):
 
     class AnnotationType(models.TextChoices):
         TEXT = "text", _("Text")

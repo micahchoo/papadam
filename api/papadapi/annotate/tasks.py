@@ -30,8 +30,13 @@ log = structlog.get_logger(__name__)
 
 
 async def delete_annotate_post_schedule(ctx: dict, annotation_id: int) -> None:
-    """ARQ task: hard-delete an Annotation row after its soft-delete grace period."""
-    deleted, _ = await Annotation.objects.filter(id=annotation_id).adelete()
+    """ARQ task: hard-delete an Annotation row that is still deleted.
+
+    Only for jobs that were queued before the bin (common/bin.py) existed.
+    """
+    deleted, _ = await Annotation.objects.filter(
+        id=annotation_id, is_delete=True
+    ).adelete()
     if deleted:
         log.info("annotation_deleted", annotation_id=annotation_id)
     else:

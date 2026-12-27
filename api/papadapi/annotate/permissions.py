@@ -66,7 +66,7 @@ class IsAnnotateCreateOrReadOnly(BasePermission):
             self.message = "Invalid media reference."
             return False
         try:
-            archive = MediaStore.objects.get(uuid=media_uuid)
+            archive = MediaStore.objects.get(uuid=media_uuid, is_delete=False)
         except MediaStore.DoesNotExist:
             self.message = "Referenced media not found."
             return False
@@ -99,7 +99,7 @@ class IsAnnotateTaggerOrReadOnly(BasePermission):
             self.message = "Invalid media reference on annotation."
             return False
         try:
-            archive = MediaStore.objects.get(uuid=media_uuid)
+            archive = MediaStore.objects.get(uuid=media_uuid, is_delete=False)
         except MediaStore.DoesNotExist:
             self.message = "Referenced media not found."
             return False

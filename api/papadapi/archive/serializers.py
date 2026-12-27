@@ -38,6 +38,7 @@ class MediaStoreSerializer(serializers.ModelSerializer):
             "is_public",
             "extra_group_response",
             "transcript_vtt_url",
+            "delete_at",
         )
         read_only_fields = (
             "uuid",
