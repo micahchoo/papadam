@@ -13,6 +13,7 @@ import shutil
 import subprocess
 import tarfile
 import uuid
+from contextlib import contextmanager
 from tempfile import TemporaryDirectory
 from typing import IO, TYPE_CHECKING, Any
 
@@ -21,12 +22,16 @@ from django.core.files import File
 from django.core.files.storage import default_storage
 
 from papadapi.annotate.models import Annotation
+from papadapi.common.permissions import user_can_change
 
 if TYPE_CHECKING:
+    from collections.abc import Iterator
+
     from django.db.models.fields.files import FieldFile
 
     from papadapi.archive.models import MediaStore
     from papadapi.common.models import Group
+    from papadapi.users.models import User
 
 log = structlog.get_logger(__name__)
 
@@ -89,19 +94,25 @@ class BundleWriter:
 
     def add_file(self, field: FieldFile) -> str:
         """Put a stored file in the bundle and return its name there."""
-        with TemporaryDirectory() as folder:
-            stored = field.name or ""
-            if stored.endswith(".m3u8"):
-                path = _join_stream(stored, folder)
-            else:
-                path = os.path.join(folder, os.path.basename(stored))
-                _fetch(stored, path)
+        with fetched(field.name or "") as path:
             name = os.path.basename(path)
             if name in self._names:
                 name = f"{uuid.uuid4().hex}-{name}"
             self._names.add(name)
             self._tar.add(path, name)
         return name
+
+
+@contextmanager
+def fetched(stored: str) -> Iterator[str]:
+    """A stored file on the disk, for as long as the block runs."""
+    with TemporaryDirectory() as folder:
+        if stored.endswith(".m3u8"):
+            yield _join_stream(stored, folder)
+        else:
+            path = os.path.join(folder, os.path.basename(stored))
+            _fetch(stored, path)
+            yield path
 
 
 def _fetch(stored: str, path: str) -> None:
@@ -140,12 +151,14 @@ def describe_group(group: Group) -> dict[str, Any]:
     }
 
 
-def describe_recording(media: MediaStore, bundle: BundleWriter) -> dict[str, Any]:
+def describe_recording(
+    media: MediaStore, bundle: BundleWriter, person: User
+) -> dict[str, Any]:
     notes = Annotation.objects.filter(
         media_reference_id=str(media.uuid), is_delete=False
     ).order_by("id")
     consent: dict[str, Any] = {}
-    if media.consent:
+    if media.consent and user_can_change(person, media.group, media.created_by_id):
         consent = {
             "consent_file_name": bundle.add_file(media.consent),
             "consent_at": media.consent_at.isoformat() if media.consent_at else None,

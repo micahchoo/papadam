@@ -2,6 +2,7 @@
 	import { onDestroy, onMount } from 'svelte';
 	import { importexport } from '$lib/api';
 	import type { IERequest, ImportScope } from '$lib/api';
+	import ExportButton from '$lib/components/ExportButton.svelte';
 	import { canAdd, currentUser, dateLocale } from '$lib/stores';
 	import * as m from '$lib/i18n/messages';
 
@@ -15,6 +16,7 @@
 	let makePublic = $state(false);
 	let busy = $state(false);
 	let error = $state('');
+	let removeFailed = $state(false);
 	let timer: ReturnType<typeof setTimeout> | undefined;
 
 	const targets = $derived($currentUser?.groups.filter((g) => $canAdd(g.id)) ?? []);
@@ -52,6 +54,16 @@
 			error = m.import_failed();
 		} finally {
 			busy = false;
+		}
+	}
+
+	async function remove(r: IERequest): Promise<void> {
+		removeFailed = false;
+		try {
+			await importexport.remove(r.request_id);
+			requests = requests?.filter((other) => other !== r) ?? null;
+		} catch {
+			removeFailed = true;
 		}
 	}
 
@@ -101,7 +113,20 @@
 		{#if error}<p role="alert" class="text-red-700">{error}</p>{/if}
 	</form>
 
+	{#if $currentUser?.groups.length}
+		<div class="mb-6">
+			<ExportButton
+				kind="folders"
+				label={m.takeout_all()}
+				class="border border-gray-900 px-4 py-2 hover:bg-gray-900 hover:text-white"
+				onasked={() => void load()}
+			/>
+			<p class="mt-1 text-sm text-gray-700">{m.takeout_folders()}. {m.takeout_folders_note()}</p>
+		</div>
+	{/if}
+
 	<h3 class="font-heading text-lg font-bold">{m.files_list()}</h3>
+	{#if removeFailed}<p role="alert" class="text-red-700">{m.files_remove_failed()}</p>{/if}
 	{#if listError}
 		<p role="alert" class="text-red-700">{m.files_list_failed()}</p>
 	{:else if requests?.length === 0}
@@ -114,11 +139,16 @@
 						{r.request_type === 'import' ? m.files_import() : m.files_export()}
 						<span class="text-sm text-gray-600">{new Date(r.requested_at).toLocaleString($dateLocale, { dateStyle: 'medium', timeStyle: 'short' })}</span>
 					</span>
-					{#if r.is_complete && r.is_authorized && r.request_type === 'export' && r.requested_file}
-						<a href={r.requested_file} download class="underline">{m.files_download()}</a>
-					{:else}
-						<span class={r.is_complete && !r.is_authorized ? 'text-red-700' : 'text-gray-700'}>{outcome(r)}</span>
-					{/if}
+					<span class="flex items-baseline gap-4">
+						{#if r.is_complete && r.is_authorized && r.request_type === 'export' && r.requested_file}
+							<a href={r.requested_file} download class="underline">{m.files_download()}</a>
+						{:else}
+							<span class={r.is_complete && !r.is_authorized ? 'text-red-700' : 'text-gray-700'}>{outcome(r)}</span>
+						{/if}
+						{#if r.is_complete}
+							<button type="button" class="text-sm text-gray-700 underline" onclick={() => void remove(r)}>{m.files_remove()}</button>
+						{/if}
+					</span>
 				</li>
 			{/each}
 		</ul>

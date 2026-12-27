@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/svelte';
 
 const { importexport } = vi.hoisted(() => ({
-	importexport: { listRequests: vi.fn(), requestImport: vi.fn() }
+	importexport: { listRequests: vi.fn(), requestImport: vi.fn(), requestExport: vi.fn(), remove: vi.fn() }
 }));
 vi.mock('$lib/api', () => ({ importexport }));
 vi.mock('$lib/stores', async () => {
@@ -14,6 +14,7 @@ vi.mock('$lib/stores', async () => {
 	};
 });
 
+import * as m from '$lib/i18n/messages';
 import FilesPanel from './FilesPanel.svelte';
 
 const request = (over: object) => ({
@@ -40,6 +41,35 @@ beforeEach(() => {
 });
 
 describe('FilesPanel', () => {
+	it('takes a file off the list only when the server removed it', async () => {
+		listed(request({}));
+		importexport.remove.mockRejectedValueOnce(new Error('away')).mockResolvedValueOnce({});
+		render(FilesPanel);
+		await fireEvent.click(await screen.findByText(m.files_remove()));
+		expect(await screen.findByText(m.files_remove_failed())).toBeInTheDocument();
+		expect(screen.getByText(m.files_download())).toBeInTheDocument();
+		await fireEvent.click(screen.getByText(m.files_remove()));
+		await waitFor(() => expect(screen.queryByText(m.files_download())).toBeNull());
+		expect(importexport.remove).toHaveBeenCalledWith('r1');
+	});
+
+	it('does not offer to remove a file that is still being made', async () => {
+		listed(request({ is_complete: false }));
+		render(FilesPanel);
+		expect(await screen.findByText(m.files_waiting())).toBeInTheDocument();
+		expect(screen.queryByText(m.files_remove())).toBeNull();
+	});
+
+	it('takes out every collection at once and shows the new file in the list', async () => {
+		importexport.requestExport.mockResolvedValue({});
+		render(FilesPanel);
+		await screen.findByText(m.files_none());
+		listed(request({ is_complete: false }));
+		await fireEvent.click(screen.getByText(m.takeout_all()));
+		expect(importexport.requestExport).toHaveBeenCalledWith('folders', undefined);
+		expect(await screen.findByText(m.files_waiting())).toBeInTheDocument();
+	});
+
 	it('makes a private new collection unless the person says otherwise', async () => {
 		render(FilesPanel);
 		await choose();

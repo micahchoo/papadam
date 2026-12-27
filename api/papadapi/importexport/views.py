@@ -88,14 +88,21 @@ class ExportGroupCreateListSet(
         data = request.data
         requested_by: User = self.request.user  # type: ignore[assignment]
 
-        source = _export_source(data.get("type"), data.get("id"))
+        kind, source_id = data.get("type"), data.get("id")
+        if kind == "folders" and not source_id:
+            source = None  # all the collections of the person
+        else:
+            source = _export_source(
+                "group" if kind == "folders" else kind, source_id
+            )
         # A whole collection is for its members. One item is for anyone who can
         # already open it.
-        allowed = (
-            role_in(requested_by, source) is not None
-            if isinstance(source, Group)
-            else user_can_read(requested_by, source.group, source.is_public)
-        )
+        if source is None:
+            allowed = Group.objects.filter(users=requested_by).exists()
+        elif isinstance(source, Group):
+            allowed = role_in(requested_by, source) is not None
+        else:
+            allowed = user_can_read(requested_by, source.group, source.is_public)
         if not allowed:
             raise PermissionDenied("You are not a member of this group.")
 
@@ -162,8 +169,21 @@ class ImportExportGroupViewSet(
 
 
 class UserImportExportViewer(
-    OwnRequestsViewSet, mixins.ListModelMixin
+    OwnRequestsViewSet, mixins.ListModelMixin, mixins.DestroyModelMixin
 ):
     queryset = IERequest.objects.filter(is_complete=True)
     serializer_class = ExportGroupDataSerializer
     pagination_class = CustomPageNumberPagination
+    lookup_field = "request_id"
+
+    def destroy(self, request: Request, *args: object, **kwargs: object) -> Response:
+        """Free the space of a file. The collection itself is not touched."""
+        item = self.get_object()
+        if not item.is_complete:  # the job would write a file that nobody can find
+            return Response(
+                {"detail": "It is still being made."}, status=status.HTTP_409_CONFLICT
+            )
+        if item.requested_file:
+            item.requested_file.delete(save=False)
+        item.delete()
+        return Response(status=status.HTTP_204_NO_CONTENT)

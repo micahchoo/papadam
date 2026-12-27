@@ -13,7 +13,7 @@
 	import KeepPanel from '$lib/components/KeepPanel.svelte';
 	import ActivityPanel from '$lib/components/ActivityPanel.svelte';
 	import BinPanel from '$lib/components/BinPanel.svelte';
-	import ExportButton from '$lib/components/ExportButton.svelte';
+	import TakeOut from '$lib/components/TakeOut.svelte';
 	import TagsPanel from '$lib/components/TagsPanel.svelte';
 	import MembersPanel from '$lib/components/MembersPanel.svelte';
 	import UploadMediaModal from '$lib/components/UploadMediaModal.svelte';
@@ -141,7 +141,6 @@
 					{:else}
 						<p class="font-body">{m.collection_listener_note()}</p>
 					{/if}
-					<ExportButton kind="group" id={groupId} class="border border-gray-300 px-4 py-2 font-body text-xs tracking-wide hover:bg-gray-100" />
 				</div>
 			{/if}
 			{#if $currentUser && (isMember || canManage)}
@@ -161,6 +160,7 @@
 				/>
 			{/if}
 			{#if $currentUser}<KeepPanel {groupId} />{/if}
+			{#if isMember}<TakeOut {groupId} />{/if}
 			<TagsPanel {groupId} />
 			{#if $canAdd($selectedGroup.id)}<BinPanel {groupId} onrestored={loadMedia} />{/if}
 		</header>

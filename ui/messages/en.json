@@ -211,7 +211,7 @@
 	"export_where": "Find it in Settings",
 	"export_failed": "The export did not start. Please try again.",
 	"files_title": "Take out and bring in",
-	"files_note": "Export a collection, a recording or a note from its own page. The file appears here.",
+	"files_note": "Take out a collection, a recording or a note from its own page. The file appears here. Remove it when you have it: it takes up space.",
 	"files_list": "Your files",
 	"files_none": "Nothing yet.",
 	"files_list_failed": "The list did not load.",
@@ -473,5 +473,13 @@
 	"exhibits_not_made": "The exhibit was not made. Please try again.",
 	"exhibits_parts": "Parts: {count}",
 	"exhibit_gone": "This exhibit is not here, or it is private.",
-	"settings_language": "Language for new visitors"
+	"settings_language": "Language for new visitors",
+	"takeout_title": "Take it with you",
+	"takeout_folders": "Folders and a table",
+	"takeout_folders_note": "Opens on any computer, without this site.",
+	"takeout_papad": "A file for another papad",
+	"takeout_papad_note": "To bring the collection in on another site.",
+	"takeout_all": "Take out all my collections",
+	"files_remove": "Remove",
+	"files_remove_failed": "It was not removed. Please try again."
 }

@@ -382,5 +382,10 @@
 	"exhibits_need_collection": "पहले कोई संग्रह खोलें, फिर यहाँ लौटें।",
 	"exhibits_not_made": "प्रदर्शनी नहीं बनी। फिर से कोशिश करें।",
 	"exhibits_parts": "हिस्से: {count}",
-	"exhibit_gone": "यह प्रदर्शनी यहाँ नहीं है, या निजी है।"
+	"exhibit_gone": "यह प्रदर्शनी यहाँ नहीं है, या निजी है।",
+	"takeout_title": "अपने साथ ले जाएँ",
+	"takeout_folders": "फ़ोल्डर और एक तालिका",
+	"takeout_folders_note": "किसी भी कंप्यूटर पर खुलता है, इस साइट के बिना।",
+	"takeout_papad": "दूसरे papad के लिए फ़ाइल",
+	"takeout_papad_note": "इस संग्रह को किसी और साइट पर लाने के लिए।"
 }

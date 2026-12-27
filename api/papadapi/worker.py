@@ -10,6 +10,7 @@ import os
 import structlog
 from arq.connections import RedisSettings
 from arq.cron import cron
+from arq.worker import func
 
 os.environ.setdefault("DJANGO_SETTINGS_MODULE", "papadapi.config.production")
 os.environ.setdefault("DJANGO_CONFIGURATION", "Production")
@@ -62,7 +63,8 @@ class WorkerSettings:
         convert_to_hls,
         convert_to_hls_audio,
         upload_to_storage,
-        export_request_task,
+        # All the collections of a person can take hours
+        func(export_request_task, timeout=6 * 3600),
         import_request_task,
     ]
     cron_jobs = [

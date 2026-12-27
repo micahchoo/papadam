@@ -278,7 +278,8 @@ export interface UIConfig {
  */
 export type MediaCreateResponse = MediaStore & { job_id: string | null };
 
-export type ExportKind = 'group' | 'archive' | 'annotation';
+/** folders: opens without papad. The others are for another papad. */
+export type ExportKind = 'group' | 'archive' | 'annotation' | 'folders';
 
 export type ImportScope =
 	| { type: 'group'; name?: string; description?: string; is_public?: boolean }
@@ -790,8 +791,11 @@ export const uiconfig = {
 // ── Import / Export ───────────────────────────────────────────────────────────
 
 export const importexport = {
-	requestExport: (type: ExportKind, id: string | number) =>
+	/** folders without an id: every collection of the person */
+	requestExport: (type: ExportKind, id?: string | number) =>
 		http.post<IERequest>('/api/v1/export/', { type, id }),
+
+	remove: (requestId: string) => http.delete(`/api/v1/myierequests/${requestId}/`),
 
 	requestImport: (file: File, scope: ImportScope) => {
 		const form = new FormData();

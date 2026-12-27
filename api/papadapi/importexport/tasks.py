@@ -9,6 +9,7 @@ from __future__ import annotations
 import asyncio
 from tempfile import TemporaryFile
 from typing import TYPE_CHECKING, Any
+from zipfile import ZipFile
 
 import structlog
 from django.core.files import File
@@ -27,6 +28,7 @@ from papadapi.importexport.bundle import (
     describe_note,
     describe_recording,
 )
+from papadapi.importexport.folders import write_folders
 from papadapi.importexport.importing import Importer
 from papadapi.importexport.models import IERequest
 from papadapi.queue import enqueue_after
@@ -79,8 +81,11 @@ def _export_sync(request_id: int) -> bool:
 
 
 def _export(request: IERequest) -> None:
-    kind, target = request.ie_metadata["type"], request.ie_metadata["id"]
+    kind, target = request.ie_metadata["type"], request.ie_metadata.get("id")
     person = request.requested_by
+    if kind == "folders":
+        _export_folders(request, target)
+        return
     with TemporaryFile() as file:
         bundle = BundleWriter(file)
         data: dict[str, Any] = {}
@@ -91,7 +96,7 @@ def _export(request: IERequest) -> None:
             recordings = MediaStore.objects.filter(group=group, is_delete=False)
             data["group"] = describe_group(group)
             data["archive"] = {
-                str(m.uuid): describe_recording(m, bundle)
+                str(m.uuid): describe_recording(m, bundle, person)
                 for m in recordings.order_by("id")
                 if m.upload
             }
@@ -109,11 +114,30 @@ def _export(request: IERequest) -> None:
             data["archive"] = (
                 {"annotation": {str(note.uuid): describe_note(note, bundle)}}
                 if note
-                else {str(media.uuid): describe_recording(media, bundle)}
+                else {str(media.uuid): describe_recording(media, bundle, person)}
             )
         bundle.close(data)
         file.seek(0)
         request.requested_file.save(f"{request.request_id}.tar", File(file), save=False)
+
+
+def _export_folders(request: IERequest, target: object) -> None:
+    """One collection of the person, or all of them, for a computer without papad."""
+    groups = Group.objects.filter(users=request.requested_by)
+    if target:
+        groups = groups.filter(id=target)
+    if not groups.exists():
+        raise _StopError(NOT_ALLOWED)
+    with TemporaryFile() as file:
+        # Stored, not compressed: sound and video do not get smaller
+        with ZipFile(file, "w") as box:
+            write_folders(
+                groups.order_by("name", "id"),
+                lambda name, path: box.write(path, name),
+                request.requested_by,
+            )
+        file.seek(0)
+        request.requested_file.save(f"{request.request_id}.zip", File(file), save=False)
 
 
 # ── Import ────────────────────────────────────────────────────────────────────

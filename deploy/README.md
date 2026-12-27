@@ -50,3 +50,17 @@ docker compose exec bg-app python manage-prod.py restore_backup
 
 `restore_backup` refuses a site that has recordings. `./try-backup.sh` proves all of this on
 a development computer.
+
+## Take everything out
+
+This writes every collection, the private ones too, as folders with the sound files and two
+tables. It opens on any computer, without papadam:
+
+```
+docker compose exec bg-app python manage-prod.py take_everything /tmp/everything
+docker compose cp bg-app:/tmp/everything ./everything
+docker compose exec bg-app rm -r /tmp/everything
+```
+
+It needs as much free space as all the files together. A person who only wants their own
+collections does it on the site: **Settings, Take out all my collections**.

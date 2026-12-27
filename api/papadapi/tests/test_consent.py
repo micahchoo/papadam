@@ -126,7 +126,7 @@ def test_it_travels_with_an_export(author, media):
     media.refresh_from_db()
     target = io.BytesIO()
     writer = BundleWriter(target)
-    writer.close({"archive": {"x": describe_recording(media, writer)}})
+    writer.close({"archive": {"x": describe_recording(media, writer, author)}})
     target.seek(0)
     importer = Importer(BundleReader(target), author)
     importer.new_collection({"name": "Copy"})
