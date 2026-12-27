@@ -5,14 +5,17 @@ Verifies that firing media_copied duplicates annotations from the old
 media UUID to the new one, preserving the is_delete state of each row.
 """
 
+import uuid
+
 import pytest
 
 from papadapi.annotate.models import Annotation
 from papadapi.annotate.signals import on_media_copied
 from papadapi.archive.signals import media_copied
+from papadapi.conftest import MediaStoreFactory
 
-OLD = "http://media.test/old"
-NEW = "http://media.test/new"
+OLD = str(uuid.uuid4())
+NEW = str(uuid.uuid4())
 
 
 def _ensure_connected() -> None:
@@ -25,8 +28,11 @@ def _ensure_connected() -> None:
 
 @pytest.mark.django_db
 class TestOnMediaCopied:
-    def setup_method(self) -> None:
+    @pytest.fixture(autouse=True)
+    def _media(self, db: None) -> None:
         _ensure_connected()
+        MediaStoreFactory(uuid=OLD)
+        MediaStoreFactory(uuid=NEW)
 
     def test_live_annotations_are_copied(self) -> None:
         Annotation.objects.create(
@@ -60,9 +66,8 @@ class TestOnMediaCopied:
         assert copies.filter(is_delete=True).count() == 1
 
     def test_no_annotations_no_error(self) -> None:
-        media_copied.send(sender=None, old_uuid="http://ghost/", new_uuid="http://ghost-new/")
-        count = Annotation.objects.filter(media_reference_id="http://ghost-new/").count()
-        assert count == 0
+        media_copied.send(sender=None, old_uuid=OLD, new_uuid=NEW)
+        assert not Annotation.objects.exists()
 
     def test_originals_are_unchanged(self) -> None:
         Annotation.objects.create(

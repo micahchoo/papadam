@@ -2,12 +2,14 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
 
+from django.shortcuts import get_object_or_404
 from rest_framework.permissions import SAFE_METHODS, BasePermission
 
 if TYPE_CHECKING:
     from rest_framework.request import Request
     from rest_framework.views import APIView
 
+from papadapi.archive.models import MediaStore
 from papadapi.common.models import Group
 from papadapi.common.permissions import user_can_access_group
 
@@ -51,8 +53,13 @@ class IsArchiveCopyAllowed(BasePermission):
                 return False
             user = request.user
             if from_group_id and to_group_id and user:
-                group = Group.objects.get(id=to_group_id)
-                return user_can_access_group(user, group, is_safe_method=False)
+                # The source comes from the URL, not from the ``from_group``
+                # field: a caller can put any collection id in the body.
+                source = get_object_or_404(MediaStore, uuid=view.kwargs["uuid"])
+                target = get_object_or_404(Group, id=to_group_id)
+                return user_can_access_group(
+                    user, source.group, is_safe_method=True
+                ) and user_can_access_group(user, target, is_safe_method=False)
             else:
                 self.message = "User or Group detail missing"
                 return False

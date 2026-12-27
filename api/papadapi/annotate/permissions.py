@@ -23,7 +23,7 @@ _UUID_RE = re.compile(
 )
 
 
-def _to_uuid(value: str) -> _uuid_mod.UUID | None:
+def to_uuid(value: str) -> _uuid_mod.UUID | None:
     """Return UUID from a bare UUID string or a URL embedding one, or None."""
     m = _UUID_RE.search(value)
     if m is None:
@@ -42,20 +42,20 @@ class IsAnnotateCreateOrReadOnly(BasePermission):
         # User must be a part of the group.
 
         data = request.data
-        if request.method == 'GET':
-            # Try to get from query parameters for search
-            archive_id = request.query_params.get('media_reference_id')
-            # If not it is expected to be in the url path. Get it from there
+        if request.method in SAFE_METHODS:
+            # The URL names the media that is read. It must win over the query
+            # string, or a public media id there would unlock a private one.
+            archive_id = getattr(view, "kwargs", {}).get(
+                "uuid"
+            ) or request.query_params.get("media_reference_id")
             if not archive_id:
-                archive_id = request.path.split("/")[-2]
+                return True
         else:
             archive_id = data.get("media_reference_id")
             if not archive_id:
                 self.message = "Missing required field: media_reference_id"
                 return False
-        if archive_id == "annotate" and request.method in SAFE_METHODS:
-            return True
-        media_uuid = _to_uuid(archive_id) if archive_id else None
+        media_uuid = to_uuid(archive_id) if archive_id else None
         if media_uuid is None:
             if request.method in SAFE_METHODS:
                 return True
@@ -84,7 +84,7 @@ class IsAnnotateUpdateOrReadOnly(BasePermission):
         self, request: Request, view: APIView, obj: Any,
     ) -> bool:
         # User must be a part of the group.
-        media_uuid = _to_uuid(obj.media_reference_id)
+        media_uuid = to_uuid(obj.media_reference_id)
         if media_uuid is None:
             self.message = "Invalid media reference on annotation."
             return False

@@ -2,9 +2,12 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+from django.db.models import Q
 from rest_framework.permissions import SAFE_METHODS, BasePermission
 
 if TYPE_CHECKING:
+    from django.contrib.auth.models import AnonymousUser
+    from django.db.models import QuerySet
     from rest_framework.request import Request
     from rest_framework.views import APIView
 
@@ -13,7 +16,22 @@ if TYPE_CHECKING:
 from papadapi.common.models import Group
 
 
-def user_can_access_group(user: User, group: Group, is_safe_method: bool) -> bool:
+def visible_groups(user: User | AnonymousUser) -> QuerySet[Group]:
+    """Every collection *user* may read: active public ones and their own.
+
+    Lists and searches must start from this queryset. Filtering by a
+    collection id that came from the request, without it, leaks private data.
+    """
+    public = Q(is_public=True, is_active=True)
+    if user.is_anonymous:
+        return Group.objects.filter(public)
+    own = Group.objects.filter(users=user).values("pk")
+    return Group.objects.filter(public | Q(pk__in=own))
+
+
+def user_can_access_group(
+    user: User | AnonymousUser, group: Group, is_safe_method: bool
+) -> bool:
     """Return True if *user* may access *group* for the given method safety."""
     if is_safe_method and group.is_public:
         return True

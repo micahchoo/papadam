@@ -218,7 +218,7 @@ def _export_sync(request_id: int) -> bool:
             export.save()
         if is_proceed:
             group = media.group
-            if requested_by in group.users.all() or group.is_public or media.is_public:
+            if requested_by in group.users.all() or group.is_public:
                 media_data = {}
                 media_data[str(media.uuid)] = {}
                 media_files, media_data[str(media.uuid)] = export_media(
@@ -249,7 +249,7 @@ def _export_sync(request_id: int) -> bool:
         if is_proceed:
             media = MediaStore.objects.get(uuid=annotation.media_reference_id)
             group = media.group
-            if requested_by in group.users.all() or group.is_public or media.is_public:
+            if requested_by in group.users.all() or group.is_public:
                 media_data = {}
                 media_data["annotation"] = {}
                 media_files, media_data["annotation"] = export_annotation(  # type: ignore[assignment]

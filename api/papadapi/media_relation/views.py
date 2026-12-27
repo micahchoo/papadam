@@ -17,6 +17,7 @@ from rest_framework.views import APIView
 
 from papadapi.annotate.models import Annotation
 from papadapi.annotate.serializers import AnnotationSerializer
+from papadapi.common.permissions import visible_groups
 
 if TYPE_CHECKING:
     from papadapi.users.models import User as UserModel
@@ -36,8 +37,13 @@ class AnnotationRepliesView(APIView):
     permission_classes = [IsAuthenticatedOrReadOnly]
 
     def _get_parent(self, annotation_uuid: str) -> Annotation | None:
+        """An annotation the user may not see counts as not found."""
         try:
-            return Annotation.objects.get(uuid=annotation_uuid, is_delete=False)
+            return Annotation.objects.get(
+                uuid=annotation_uuid,
+                is_delete=False,
+                group__in=visible_groups(self.request.user),
+            )
         except Annotation.DoesNotExist:
             return None
 
@@ -62,9 +68,7 @@ class AnnotationRepliesView(APIView):
 
         # Build data dict with parent context defaults
         data = {
-            "media_reference_id": request.data.get(
-                "media_reference_id", parent.media_reference_id
-            ),
+            "media_reference_id": parent.media_reference_id,
             "annotation_text": request.data.get("annotation_text", ""),
             "media_target": request.data.get("media_target", ""),
             "annotation_type": request.data.get("annotation_type", "text"),
@@ -110,6 +114,7 @@ class MediaRefAnnotationsView(APIView):
             annotation_type=Annotation.AnnotationType.MEDIA_REF,
             media_ref_uuid=media_uuid,
             is_delete=False,
+            group__in=visible_groups(request.user),
         ).order_by("created_at")
         serializer = AnnotationSerializer(annotations, many=True)
         return Response(serializer.data)

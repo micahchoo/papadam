@@ -9,12 +9,14 @@ from django.db import transaction
 from django.db.models import QuerySet
 from rest_framework import mixins, status, viewsets
 from rest_framework.decorators import action
+from rest_framework.exceptions import PermissionDenied
 from rest_framework.permissions import IsAuthenticated, IsAuthenticatedOrReadOnly
 from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.serializers import BaseSerializer
 
 from papadapi.common.models import Group
+from papadapi.common.permissions import user_can_access_group
 from papadapi.exhibit.models import Exhibit, ExhibitBlock
 from papadapi.exhibit.permissions import IsExhibitGroupMemberOrReadOnly
 from papadapi.exhibit.serializers import (
@@ -59,7 +61,20 @@ class ExhibitViewSet(
             group__in=Group.objects.filter(users__in=[user])
         ).select_related("group") | Exhibit.objects.filter(is_public=True)
 
+    def _require_membership(self, serializer: BaseSerializer[Any]) -> None:
+        """An exhibit speaks for its collection, so only members may file one."""
+        group = serializer.validated_data.get("group")
+        if group and not user_can_access_group(
+            self.request.user, group, is_safe_method=False
+        ):
+            raise PermissionDenied("You are not a member of this collection.")
+
+    def perform_update(self, serializer: BaseSerializer[Any]) -> None:
+        self._require_membership(serializer)
+        serializer.save()
+
     def perform_create(self, serializer: BaseSerializer[Any]) -> None:
+        self._require_membership(serializer)
         instance = cast("Exhibit", serializer.save(created_by=self.request.user))
         log.info("exhibit_created", title=instance.title)
 

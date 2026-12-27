@@ -36,24 +36,24 @@ def test_crdt_get_404_when_no_state(auth_client, media):
 
 
 @pytest.mark.django_db
-def test_crdt_put_creates_state(auth_client, media):
+def test_crdt_put_creates_state(member_client, member_media):
     payload = {"state_vector": base64.b64encode(b"yjs-state").decode()}
-    resp = auth_client.put(
-        f"/api/v1/crdt/{media.uuid}/",
+    resp = member_client.put(
+        f"/api/v1/crdt/{member_media.uuid}/",
         data=payload,
         format="json",
     )
     assert resp.status_code == 201
-    assert resp.data["media_uuid"] == str(media.uuid)
+    assert resp.data["media_uuid"] == str(member_media.uuid)
     assert resp.data["state_vector"] == base64.b64encode(b"yjs-state").decode()
 
 
 @pytest.mark.django_db
-def test_crdt_put_updates_existing_state(auth_client, media):
-    YDocState.objects.create(media_uuid=media.uuid, state_vector=b"old")
+def test_crdt_put_updates_existing_state(member_client, member_media):
+    YDocState.objects.create(media_uuid=member_media.uuid, state_vector=b"old")
     payload = {"state_vector": base64.b64encode(b"new-state").decode()}
-    resp = auth_client.put(
-        f"/api/v1/crdt/{media.uuid}/",
+    resp = member_client.put(
+        f"/api/v1/crdt/{member_media.uuid}/",
         data=payload,
         format="json",
     )
@@ -62,10 +62,10 @@ def test_crdt_put_updates_existing_state(auth_client, media):
 
 
 @pytest.mark.django_db
-def test_crdt_roundtrip(auth_client, media):
+def test_crdt_roundtrip(member_client, member_media):
     payload = {"state_vector": base64.b64encode(b"round-trip").decode()}
-    auth_client.put(f"/api/v1/crdt/{media.uuid}/", data=payload, format="json")
-    resp = auth_client.get(f"/api/v1/crdt/{media.uuid}/")
+    member_client.put(f"/api/v1/crdt/{member_media.uuid}/", data=payload, format="json")
+    resp = member_client.get(f"/api/v1/crdt/{member_media.uuid}/")
     assert resp.status_code == 200
     assert resp.data["state_vector"] == base64.b64encode(b"round-trip").decode()
 

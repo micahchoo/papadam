@@ -8,6 +8,7 @@ import structlog
 from django.core.files.storage import default_storage
 from django.db.models import Count, Q
 from django.db.models.functions import TruncDate
+from django.shortcuts import get_object_or_404
 from rest_framework import generics, mixins, status, viewsets
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
@@ -32,6 +33,7 @@ from papadapi.common.functions import (
 )
 from papadapi.common.mixins import TagAddMixin, TagRemoveMixin
 from papadapi.common.models import Group
+from papadapi.common.permissions import IsGroupOwnerMemberOrReadOnly
 from papadapi.common.serializers import (
     CustomPageNumberPagination,
 )
@@ -182,7 +184,7 @@ class MediaStoreCreateSet(
             elif search_where == "description":
                 query = Q(description__icontains=search_query)
             elif search_where == "tags":
-                query = Q(tags__name__in=search_query)
+                query = Q(tags__name__icontains=search_query)
 
         group_query = build_group_filter(
             self.request.user, search_from, search_collections,
@@ -350,7 +352,7 @@ class GroupMediaStats(
 
     queryset = MediaStore.objects.all()
     serializer_class = MediaStatsSerializer
-    permission_classes = [IsArchiveCreateOrReadOnly]
+    permission_classes = [IsGroupOwnerMemberOrReadOnly]
     lookup_field = "id"
     lookup_url_kwarg = "id"
 
@@ -359,7 +361,7 @@ class GroupMediaStats(
         if group_id:
 
             base_data = (
-                MediaStore.objects.filter(group=Group.objects.get(id=int(group_id)))
+                MediaStore.objects.filter(group=get_object_or_404(Group, id=group_id))
                 .values("id")
                 .annotate(created_date=TruncDate("created_at"))
                 .order_by("created_date")

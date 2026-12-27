@@ -5,17 +5,19 @@ The CRDT WebSocket server (Node/y-websocket) calls these endpoints to load
 and save document state so that it survives container restarts.
 """
 
-import uuid as _uuid
-
 import structlog
 from django.conf import settings
+from django.shortcuts import get_object_or_404
 from rest_framework import authentication, status
-from rest_framework.permissions import IsAuthenticated
+from rest_framework.exceptions import PermissionDenied
+from rest_framework.permissions import SAFE_METHODS, IsAuthenticated
 from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
 from rest_framework_simplejwt.authentication import JWTAuthentication
 
+from papadapi.archive.models import MediaStore
+from papadapi.common.permissions import user_can_access_group
 from papadapi.crdt.models import YDocState
 from papadapi.crdt.serializers import YDocStateSerializer
 
@@ -73,7 +75,18 @@ class YDocStateView(APIView):
     authentication_classes = [CrdtServerTokenAuthentication, JWTAuthentication]
     permission_classes = [IsAuthenticated]
 
+    def _check_access(self, request: Request, media_uuid: str) -> None:
+        """404 for an unknown media; 403 for a user outside its collection."""
+        media = get_object_or_404(MediaStore, uuid=media_uuid)
+        if isinstance(request.user, _CrdtServerUser):
+            return
+        if not user_can_access_group(
+            request.user, media.group, request.method in SAFE_METHODS
+        ):
+            raise PermissionDenied("You are not a member of this collection.")
+
     def get(self, request: Request, media_uuid: str) -> Response:
+        self._check_access(request, media_uuid)
         try:
             state = YDocState.objects.get(media_uuid=media_uuid)
         except YDocState.DoesNotExist:
@@ -85,15 +98,8 @@ class YDocStateView(APIView):
         return Response(serializer.data)
 
     def put(self, request: Request, media_uuid: str) -> Response:
-        try:
-            uuid_val = _uuid.UUID(str(media_uuid))
-        except ValueError:
-            return Response(
-                {"detail": "Invalid media UUID."},
-                status=status.HTTP_400_BAD_REQUEST,
-            )
-
-        state, created = YDocState.objects.get_or_create(media_uuid=uuid_val)
+        self._check_access(request, media_uuid)
+        state, created = YDocState.objects.get_or_create(media_uuid=media_uuid)
         serializer = YDocStateSerializer(state, data=request.data, partial=True)
         serializer.is_valid(raise_exception=True)
 
@@ -105,7 +111,7 @@ class YDocStateView(APIView):
 
         log.info(
             "crdt_state_saved",
-            media_uuid=str(uuid_val),
+            media_uuid=str(media_uuid),
             created=created,
             bytes=len(raw) if raw else 0,
         )

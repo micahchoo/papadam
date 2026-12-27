@@ -9,6 +9,7 @@ from django.db.models import Q
 from papadapi.annotate.models import Annotation
 from papadapi.archive.models import MediaStore
 from papadapi.common.models import Group, Question, Tags
+from papadapi.common.permissions import visible_groups
 
 if TYPE_CHECKING:
     from papadapi.users.models import User
@@ -42,6 +43,11 @@ def build_extra_group_response(raw_data: str | list | dict) -> list[dict[str, An
     return result
 
 
+def _parse_ids(raw: str) -> list[int]:
+    """Read a comma-separated id list; ignore anything that is not a number."""
+    return [int(part) for part in raw.split(",") if part.strip().isdecimal()]
+
+
 def build_group_filter(
     user: User | AnonymousUser,
     search_from: str | None,
@@ -50,44 +56,23 @@ def build_group_filter(
 ) -> Q:
     """Build a Q filter for group-based access control.
 
-    Shared by archive and annotation search views.  The ``group_param``
-    argument supports the annotation view's ``?group=<id>`` shorthand.
+    Shared by archive and annotation search views.  Every branch narrows
+    ``visible_groups``, so no request parameter can widen what a user sees.
+    The ``group_param`` argument supports the annotation view's
+    ``?group=<id>`` shorthand.
     """
-    public_q = Q(group__in=Group.objects.filter(is_public=True, is_active=True))
+    groups = visible_groups(user)
 
-    if user.is_anonymous:
-        if (
-            search_from == "selected_collections"
-            and search_collections is not None
-        ):
-            group_list = search_collections.split(",")
-            return Q(group__in=Group.objects.filter(id__in=group_list))
-        # anonymous: default / all_collections / public all resolve to public
-        return public_q
-
-    # Authenticated user
-    my_q = Q(group__in=Group.objects.filter(users__in=[user]))
-
-    if search_from == "all_collections":
-        return public_q | my_q
-    if search_from == "my_collections":
-        return my_q
-    if search_from == "public":
-        return public_q
     if search_from == "selected_collections" and search_collections is not None:
-        group_list = search_collections.split(",")
-        return Q(group__in=Group.objects.filter(id__in=group_list))
+        groups = groups.filter(id__in=_parse_ids(search_collections))
+    elif search_from == "my_collections" and not user.is_anonymous:
+        groups = groups.filter(users=user)
+    elif search_from == "public":
+        groups = groups.filter(is_public=True, is_active=True)
+    elif not search_from and group_param:
+        groups = groups.filter(id__in=_parse_ids(group_param))
 
-    # No explicit search_from — check for ?group=<id> shorthand
-    if group_param:
-        return Q(
-            group_id=group_param,
-            group__in=Group.objects.filter(users__in=[user])
-            | Group.objects.filter(is_public=True, is_active=True),
-        )
-
-    # Default for authenticated users: all accessible collections
-    return public_q | my_q
+    return Q(group__in=groups)
 
 
 def is_truthy(val: Any) -> bool:

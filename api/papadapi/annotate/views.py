@@ -5,6 +5,7 @@ from typing import TYPE_CHECKING, Any, cast
 
 from django.db.models import Count, Q
 from django.db.models.functions import TruncDate
+from django.shortcuts import get_object_or_404
 from rest_framework import generics, mixins, status, viewsets
 from rest_framework.response import Response
 
@@ -17,6 +18,7 @@ if TYPE_CHECKING:
 from papadapi.annotate.permissions import (
     IsAnnotateCreateOrReadOnly,
     IsAnnotateUpdateOrReadOnly,
+    to_uuid,
 )
 from papadapi.archive.models import MediaStore
 from papadapi.common.functions import (
@@ -26,6 +28,7 @@ from papadapi.common.functions import (
 )
 from papadapi.common.mixins import TagAddMixin, TagRemoveMixin
 from papadapi.common.models import Group
+from papadapi.common.permissions import IsGroupOwnerMemberOrReadOnly
 from papadapi.common.serializers import (
     CustomPageNumberPagination,
 )
@@ -62,7 +65,7 @@ class AnnotationCreateSet(
             if search_where == "name":
                 query = Q(annotation_text__icontains=search_query)
             elif search_where == "tags":
-                query = Q(tags__name__in=search_query)
+                query = Q(tags__name__icontains=search_query)
 
         annotation_type = self.request.GET.get("annotation_type")
         if annotation_type:
@@ -91,8 +94,11 @@ class AnnotationCreateSet(
         )
         serializer.is_valid(raise_exception=True)
 
+        # The permission class has already proved that this media exists.
+        media_uuid = str(to_uuid(serializer.validated_data["media_reference_id"]))
         m = serializer.save(
             created_by=cast("User", request.user),
+            group=MediaStore.objects.get(uuid=media_uuid).group,
         )
 
         # File fields — assigned after create so upload_to functions run
@@ -279,7 +285,7 @@ class GroupAnnotationStats(
     queryset = Annotation.objects.all()
     serializer_class = AnnotationStatsSerializer
     pagination_class = CustomPageNumberPagination
-    permission_classes = [IsAnnotateCreateOrReadOnly]
+    permission_classes = [IsGroupOwnerMemberOrReadOnly]
     lookup_field = "id"
     lookup_url_kwarg = "id"
 
@@ -287,11 +293,8 @@ class GroupAnnotationStats(
         group_id = self.kwargs.get("id")
         if group_id:
 
-            base_data = MediaStore.objects.filter(
-                group=Group.objects.get(id=int(group_id))
-            ).values_list("uuid", flat=True)
             base_annotation_query = (
-                Annotation.objects.filter(media_reference_id__in=base_data)
+                Annotation.objects.filter(group=get_object_or_404(Group, id=group_id))
                 .values("id")
                 .annotate(created_date=TruncDate("created_at"))
                 .order_by("created_date")

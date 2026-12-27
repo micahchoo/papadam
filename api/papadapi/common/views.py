@@ -23,7 +23,7 @@ if TYPE_CHECKING:
 from papadapi.annotate.models import Annotation
 from papadapi.archive.models import MediaStore
 from papadapi.common.functions import get_final_tags_count, get_related_tags, is_truthy
-from papadapi.common.permissions import IsGroupOwnerMemberOrReadOnly
+from papadapi.common.permissions import IsGroupOwnerMemberOrReadOnly, visible_groups
 from papadapi.common.serializers import CustomPageNumberPagination
 from papadapi.users.models import User
 from papadapi.users.permissions import IsSuperUser
@@ -51,39 +51,19 @@ class TagsViewSet(
     def get_paginated_response(self, data: list[dict[str, Any]]) -> Response:
         return Response(data)
 
-    def get(self, request: Request, *args: Any, **kwargs: Any) -> Response:
-        if self.request.user.is_anonymous:
-            selected_groups = Group.objects.filter(is_active=True, is_public=True)
-        else:
-            selected_groups = Group.objects.filter(
-                Q(is_public=True, is_active=True) | Q(users__in=[self.request.user])
+    def get_queryset(self) -> QuerySet[Tags]:
+        """Hide tags that are used only in collections the user cannot see."""
+        visible = visible_groups(self.request.user)
+        unused = Q(mediastore__isnull=True, annotation__isnull=True)
+        return (
+            Tags.objects.filter(
+                unused
+                | Q(mediastore__group__in=visible)
+                | Q(annotation__group__in=visible)
             )
-
-        media_tags_count = (
-            MediaStore.objects.filter(group__in=selected_groups)
-            .values("tags")
-            .annotate(count=Count("tags"))
-            .annotate(tag_id=F("tags__id"))
-            .values("tag_id", "tags__name", "count")
-            .order_by("-count")
+            .distinct()
+            .order_by("-count", "name")
         )
-        annotation_tags_count = (
-            Annotation.objects.filter(
-                media_reference_id__in=MediaStore.objects.filter(
-                    group__in=selected_groups
-                ).values_list("uuid", flat=True)
-            )
-            .values("tags")
-            .annotate(count=Count("tags"))
-            .annotate(tag_id=F("tags__id"))
-            .values("tag_id", "tags__name", "count")
-            .order_by("-count")
-        )
-        tags_count = get_final_tags_count(
-            list(media_tags_count), list(annotation_tags_count), count=True
-        )
-        return Response({"results": tags_count})
-
 
 
 class GroupViewSet(
@@ -247,7 +227,7 @@ class GroupManagementViewSet(
         g = self.get_object()
 
         question_id = data["question_id"]
-        question = Question.objects.get(id=question_id)
+        question = get_object_or_404(g.extra_group_questions, id=question_id)
         g.extra_group_questions.remove(question)
         if is_truthy(data.get("remove_existing_data", False)):
             media_list = MediaStore.objects.filter(group=g)
@@ -315,12 +295,7 @@ class GroupManagementViewSet(
 
         question_id = data["question_id"]
         question = data["question"]
-        try:
-            q = Question.objects.get(id=question_id)
-        except Question.DoesNotExist:
-            return Response(
-                {"detail": "Question not found."}, status=status.HTTP_404_NOT_FOUND
-            )
+        q = get_object_or_404(g.extra_group_questions, id=question_id)
         q.question = question if question else q.question
         q.save()
         media_list = MediaStore.objects.filter(group=g)
@@ -387,11 +362,7 @@ class GroupTagGraphView(viewsets.GenericViewSet, generics.RetrieveAPIView):
                 .values("id", "name", "symbolSize", "tag_in", "category")
             )
             annotation_tags_count = (
-                Annotation.objects.filter(
-                    media_reference_id__in=MediaStore.objects.filter(
-                        group=group_id
-                    ).values_list("uuid", flat=True)
-                )
+                Annotation.objects.filter(group=group_id)
                 .values("tags")
                 .annotate(symbolSize=Count("tags"))
                 .annotate(name=F('tags__name'))

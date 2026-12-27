@@ -114,40 +114,11 @@ class TestIsArchiveCreateOrReadOnly:
 
 @pytest.mark.django_db
 class TestIsArchiveCopyAllowed:
-    """Permission that gates media copy on to_group membership."""
+    """Method and field checks. Who may copy: papadapi/tests/test_private_collections.py."""
 
     def setup_method(self):
         self.perm = IsArchiveCopyAllowed()
         self.factory = APIRequestFactory()
-
-    def test_put_allowed_when_member_of_target_group(self):
-        """PUT to copy is allowed when user is a member of to_group."""
-        from_group = GroupFactory()
-        to_group = GroupFactory()
-        user = UserFactory()
-        to_group.users.add(user)
-        raw = self.factory.put(
-            "/api/v1/archive/copy/fake-uuid/",
-            data={"from_group": from_group.id, "to_group": to_group.id},
-            format="json",
-        )
-        raw.user = user
-        request = _drf_request(raw)
-        assert self.perm.has_permission(request, None) is True
-
-    def test_put_denied_when_not_member_of_target_group(self):
-        """PUT to copy is denied when user is not in to_group."""
-        from_group = GroupFactory()
-        to_group = GroupFactory()
-        user = UserFactory()
-        raw = self.factory.put(
-            "/api/v1/archive/copy/fake-uuid/",
-            data={"from_group": from_group.id, "to_group": to_group.id},
-            format="json",
-        )
-        raw.user = user
-        request = _drf_request(raw)
-        assert self.perm.has_permission(request, None) is False
 
     def test_get_is_always_denied(self):
         """Only PUT is allowed -- GET returns False."""
