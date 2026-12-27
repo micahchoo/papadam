@@ -19,13 +19,16 @@ export interface RuntimeConfig {
 	apiUrl: string;
 	/** CRDT WebSocket server URL, e.g. "wss://crdt.example.com" */
 	crdtUrl: string;
+	/** False when the server says that it has no mail server. */
+	canEmail: boolean;
 }
 
 // ── Defaults ──────────────────────────────────────────────────────────────────
 
 const DEFAULT_RUNTIME: RuntimeConfig = {
 	apiUrl: import.meta.env['VITE_API_URL'] ?? '',
-	crdtUrl: import.meta.env['VITE_CRDT_URL'] ?? ''
+	crdtUrl: import.meta.env['VITE_CRDT_URL'] ?? '',
+	canEmail: true
 };
 
 // ── State ─────────────────────────────────────────────────────────────────────
@@ -51,10 +54,15 @@ export async function loadConfig(): Promise<RuntimeConfig> {
 
 	try {
 		const resp = await fetch(`${base}/config.json`);
-		const json = (await resp.json()) as { API_URL?: string; CRDT_URL?: string };
+		const json = (await resp.json()) as {
+			API_URL?: string;
+			CRDT_URL?: string;
+			EMAIL?: boolean;
+		};
 		_runtime = {
 			apiUrl: json['API_URL'] ?? '',
-			crdtUrl: json['CRDT_URL'] ?? ''
+			crdtUrl: json['CRDT_URL'] ?? '',
+			canEmail: json['EMAIL'] ?? true
 		};
 	} catch {
 		// /config.json not found — keep defaults (local dev without config injection)

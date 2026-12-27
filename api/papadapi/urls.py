@@ -45,6 +45,7 @@ from papadapi.importexport.views import (
     ImportGroupCreateSet,
     UserImportExportViewer,
 )
+from papadapi.users.password_reset import PasswordResetRequestView
 from papadapi.users.views import InstanceUserStats, SearchUserView
 
 router = DefaultRouter(trailing_slash=True)
@@ -140,6 +141,11 @@ urlpatterns = [
     ),
 
     # ── Auth — djoser (user management) + simplejwt (tokens) ─────────────────
+    path(
+        "auth/users/reset_password/",
+        PasswordResetRequestView.as_view(),
+        name="password-reset-request",
+    ),
     re_path(r"^auth/", include("djoser.urls")),
     path("auth/jwt/create/", TokenObtainPairView.as_view(), name="jwt-create"),
     path("auth/jwt/refresh/", TokenRefreshView.as_view(), name="jwt-refresh"),

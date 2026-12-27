@@ -116,7 +116,7 @@ class Annotation(models.Model):
     created_by = models.ForeignKey(
         "users.User",
         verbose_name=_("Who created the annotation"),
-        on_delete=models.CASCADE,
+        on_delete=models.SET_NULL,
         blank=True,
         null=True,
     )

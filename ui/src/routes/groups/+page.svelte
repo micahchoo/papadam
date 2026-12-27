@@ -4,6 +4,8 @@
 	import { goto } from '$app/navigation';
 	import { groups } from '$lib/api';
 	import type { Group } from '$lib/api';
+	import { base } from '$app/paths';
+	import { isAuthenticated } from '$lib/stores';
 	import * as m from '$lib/i18n/messages';
 
 	const COLORS = [
@@ -18,7 +20,8 @@
 
 	type View = 'joined' | 'available';
 
-	let view = $state<View>('joined');
+	// A visitor has no collections of their own, so show what there is to hear
+	let view = $state<View>($isAuthenticated ? 'joined' : 'available');
 	let collections = $state<Group[]>([]);
 	let loading = $state(true);
 	let error = $state('');
@@ -26,6 +29,8 @@
 	let currentPage = $state(1);
 	let loadingMore = $state(false);
 	let loadMoreError = $state<string | null>(null);
+	let joining = $state<number | null>(null);
+	let joinFailed = $state<number | null>(null);
 
 	async function load(membership: View): Promise<void> {
 		loading = true;
@@ -73,10 +78,17 @@
 		void loadMore();
 	}
 
-	async function handleClick(id: number) {
-		loading = true;
-		await goto(`/groups/${id}`);
-		loading = false;
+	async function join(id: number): Promise<void> {
+		joining = id;
+		joinFailed = null;
+		try {
+			await groups.join(id);
+			await goto(`${base}/groups/${id}`);
+		} catch {
+			joinFailed = id;
+		} finally {
+			joining = null;
+		}
 	}
 </script>
 
@@ -85,6 +97,7 @@
 		<h1 class="font-heading text-3xl font-black tracking-tight">
 			{view === 'joined' ? m.collections_tab_mine() : m.collections_tab_discover()}
 		</h1>
+		{#if $isAuthenticated}
 		<div class="inline-flex overflow-hidden border border-gray-900" role="tablist">
 			<button
 				role="tab"
@@ -104,6 +117,7 @@
 				onclick={() => void switchView('available')}
 			>{m.collections_tab_discover()}</button>
 		</div>
+		{/if}
 	</div>
 	{#if error}
 		<p class="font-body text-red-700">{error}</p>
@@ -120,22 +134,38 @@
 	{:else}
 		<div class="mx-auto grid max-w-5xl grid-cols-1 gap-4 md:grid-cols-2">
 			{#each collections as collection, index}
-				<div
-					class="flex cursor-pointer flex-col bg-white shadow-md transition-shadow hover:shadow-lg"
-					role="button"
-					tabindex="0"
-					onclick={() => void handleClick(collection.id)}
-					onkeydown={(e) => {
-						if (e.key === 'Enter') void handleClick(collection.id);
-					}}
-				>
-					<div class={`h-60 w-full ${COLORS[index % COLORS.length] ?? 'bg-gray-500'}`}></div>
-					<div class="flex flex-col items-center justify-center p-5 text-center">
-						<h2 class="font-heading text-xl font-bold">{collection.name}</h2>
-						<!-- eslint-disable-next-line svelte/no-at-html-tags -->
-						<p class="mt-2 font-body text-gray-600">{@html DOMPurify.sanitize(collection.description)}</p>
-					</div>
-				</div>
+				<article class="flex flex-col bg-white shadow-md transition-shadow hover:shadow-lg">
+					<a href="{base}/groups/{collection.id}" class="block flex-1">
+						<div class={`h-32 w-full ${COLORS[index % COLORS.length] ?? 'bg-gray-500'}`}></div>
+						<div class="p-5 pb-3">
+							<h2 class="font-heading text-xl font-bold">{collection.name}</h2>
+							<!-- eslint-disable-next-line svelte/no-at-html-tags -->
+							<p class="mt-2 font-body text-gray-600">{@html DOMPurify.sanitize(collection.description)}</p>
+							<p class="mt-3 font-body text-sm text-gray-600">
+								{m.collections_recordings_count({ count: String(collection.media_count ?? 0) })}
+								&middot;
+								{m.collections_people_count({ count: String(collection.users_count ?? 0) })}
+							</p>
+						</div>
+					</a>
+					{#if view === 'available'}
+						<div class="px-5 pb-5">
+							{#if joinFailed === collection.id}
+								<p role="alert" class="mb-2 font-body text-sm text-red-700">{m.collections_join_error()}</p>
+							{/if}
+							{#if $isAuthenticated}
+								<button
+									onclick={() => void join(collection.id)}
+									disabled={joining !== null}
+									aria-label="{m.collections_join()}: {collection.name}"
+									class="bg-brand-primary px-6 py-2.5 font-body text-white hover:opacity-90 disabled:opacity-50"
+								>{joining === collection.id ? m.collections_joining() : m.collections_join()}</button>
+							{:else}
+								<a href="{base}/auth/login" class="font-body underline">{m.collections_login_to_join()}</a>
+							{/if}
+						</div>
+					{/if}
+				</article>
 			{/each}
 		</div>
 

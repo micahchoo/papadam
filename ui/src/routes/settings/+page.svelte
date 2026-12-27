@@ -108,7 +108,7 @@
 		collectionsLoading = true;
 		collectionsError = null;
 		try {
-			const { data } = await groups.list();
+			const { data } = await groups.list({ membership: 'joined' });
 			collectionList = data.results;
 		} catch {
 			collectionsError = 'Failed to load collections.';

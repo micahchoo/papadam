@@ -17,16 +17,21 @@ class SearchUserView(mixins.ListModelMixin, viewsets.GenericViewSet):
     permission_classes = [IsAuthenticated]
 
     def get_queryset(self, *args: object, **kwargs: object) -> QuerySet[User]:
-        if "search" in self.request.GET:
-            search_query = self.request.GET["search"]
-            return User.objects.filter(
-                Q(username__icontains=search_query)
-                | Q(email__icontains=search_query)
-                | Q(first_name__icontains=search_query)
-                | Q(last_name__icontains=search_query)
-            )
-        else:
-            return super().get_queryset()
+        """Find people by part of a name, or by their complete email address.
+
+        No list of everyone, and no match on part of an address: both would
+        let any member collect the accounts of the whole site.
+        """
+        text = self.request.GET.get("search", "").strip()
+        if not text:
+            return User.objects.none()
+        return User.objects.filter(
+            Q(username__icontains=text)
+            | Q(email__iexact=text)
+            | Q(first_name__icontains=text)
+            | Q(last_name__icontains=text),
+            is_active=True,
+        ).order_by("username")
 
 
 class InstanceUserStats(viewsets.GenericViewSet, generics.ListAPIView):

@@ -20,6 +20,7 @@ vi.mock('$lib/i18n/messages', () => ({
 	nav_annotations: () => 'Annotations',
 	nav_exhibits: () => 'Exhibits',
 	nav_settings: () => 'Settings',
+	nav_account: () => 'Account',
 	nav_logout: () => 'Logout',
 	nav_login: () => 'Login'
 }));

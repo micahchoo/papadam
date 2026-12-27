@@ -21,7 +21,7 @@
 			{#if $uiConfig?.brand_logo_url}
 				<img src={$uiConfig.brand_logo_url} alt="" class="h-8" />
 			{/if}
-			<h1 class="font-heading text-2xl font-black tracking-tight">
+			<h1 class="font-heading text-2xl font-black tracking-tight text-white">
 				{$uiConfig?.brand_name ?? 'Papad.alt'}
 			</h1>
 		</a>
@@ -38,6 +38,7 @@
 			{/if}
 			{#if $isAuthenticated}
 				<a href="/settings" class={navClass('/settings', true)}>{m.nav_settings()}</a>
+				<a href="/settings/account" class={navClass('/settings/account', true)}>{m.nav_account()}</a>
 				<a href="/auth/logout" class={navClass('/auth/logout', true)}>{m.nav_logout()}</a>
 			{:else}
 				<a href="/auth/login" class={navClass('/auth/login', true)}>{m.nav_login()}</a>

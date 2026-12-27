@@ -1,7 +1,9 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
+	import { base } from '$app/paths';
 	import axios from 'axios';
-	import { auth, syncTokensToIdb } from '$lib/api';
+	import { startSession } from '$lib/api';
+	import * as m from '$lib/i18n/messages';
 	import { currentUser } from '$lib/stores';
 
 	let username = $state('');
@@ -17,12 +19,7 @@
 		loading = true;
 		error = '';
 		try {
-			const { data: tokens } = await auth.login(username, password);
-			localStorage.setItem('access_token', tokens.access);
-			localStorage.setItem('refresh_token', tokens.refresh);
-			void syncTokensToIdb(tokens.access, tokens.refresh);
-			const { data: user } = await auth.me();
-			currentUser.set(user);
+			currentUser.set(await startSession(username, password));
 			await goto('/groups');
 		} catch (err: unknown) {
 			if (axios.isAxiosError(err)) {
@@ -77,7 +74,10 @@
 			</button>
 		</form>
 
-		<p class="mt-4 text-center text-sm text-gray-500">
+		<p class="mt-4 text-center text-sm">
+			<a href="{base}/auth/forgot-password" class="text-blue-600 hover:underline">{m.login_forgot()}</a>
+		</p>
+		<p class="mt-2 text-center text-sm text-gray-500">
 			No account? <a href="/auth/register" class="text-blue-600 hover:underline">Register</a>
 		</p>
 	</div>

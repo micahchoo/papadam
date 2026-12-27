@@ -21,6 +21,13 @@ export interface User {
 	last_name: string;
 }
 
+/** UserMEApiSerializer — the signed-in person */
+export interface Me extends User {
+	email: string;
+	is_superuser: boolean;
+	users_count: number;
+}
+
 export interface Tag {
 	id: number;
 	name: string;
@@ -352,7 +359,7 @@ export const auth = {
 
 	// auth.refresh removed — token refresh is handled by the 401 interceptor above.
 
-	me: () => http.get<User>('/auth/users/me/'),
+	me: () => http.get<Me>('/auth/users/me/'),
 
 	register: (payload: {
 		username: string;
@@ -360,8 +367,62 @@ export const auth = {
 		email: string;
 		first_name: string;
 		last_name: string;
-	}) => http.post<User>('/auth/users/', payload)
+	}) => http.post<User>('/auth/users/', payload),
+
+	/** A new email address needs current_password. */
+	updateMe: (
+		payload: Partial<Pick<Me, 'first_name' | 'last_name' | 'email'>> & { current_password?: string }
+	) => http.patch<Me>('/auth/users/me/', payload),
+
+	setUsername: (username: string, currentPassword: string) =>
+		http.post<void>('/auth/users/set_username/', {
+			username,
+			current_password: currentPassword
+		}),
+
+	/** Ends every session, this one too. Log in again afterwards. */
+	setPassword: (newPassword: string, currentPassword: string) =>
+		http.post<void>('/auth/users/set_password/', {
+			new_password: newPassword,
+			current_password: currentPassword
+		}),
+
+	deleteMe: (currentPassword: string) =>
+		http.delete<void>('/auth/users/me/', { data: { current_password: currentPassword } }),
+
+	requestPasswordReset: (email: string) =>
+		http.post<void>('/auth/users/reset_password/', { email }),
+
+	confirmPasswordReset: (uid: string, token: string, newPassword: string) =>
+		http.post<void>('/auth/users/reset_password_confirm/', {
+			uid,
+			token,
+			new_password: newPassword
+		})
 };
+
+export const users = {
+	search: (search: string) =>
+		http.get<PaginatedResponse<User>>('/api/v1/users/search/', { params: { search } })
+};
+
+/** Log in and keep the tokens for the next requests and the service worker. */
+export async function startSession(username: string, password: string): Promise<Me> {
+	const { data: tokens } = await auth.login(username, password);
+	localStorage.setItem('access_token', tokens.access);
+	localStorage.setItem('refresh_token', tokens.refresh);
+	void syncTokensToIdb(tokens.access, tokens.refresh);
+	return (await auth.me()).data;
+}
+
+/** The first message the server gave for a field, or null. */
+export function fieldError(err: unknown, field: string): string | null {
+	if (!axios.isAxiosError(err)) return null;
+	const data = err.response?.data as Record<string, unknown> | undefined;
+	const value = data?.[field];
+	const first: unknown = Array.isArray(value) ? value[0] : value;
+	return typeof first === 'string' ? first : null;
+}
 
 // ── Groups ────────────────────────────────────────────────────────────────────
 
@@ -378,7 +439,16 @@ export const groups = {
 	update: (id: number, payload: Partial<Group>) =>
 		http.patch<Group>(`/api/v1/group/${id}/`, payload),
 
-	delete: (id: number) => http.delete<void>(`/api/v1/group/${id}/`)
+	delete: (id: number) => http.delete<void>(`/api/v1/group/${id}/`),
+
+	join: (id: number) => http.post<Group>(`/api/v1/group/${id}/join/`),
+
+	addUser: (id: number, user: string) =>
+		http.put<Group>(`/api/v1/group/add_user/${id}/`, { user }),
+
+	/** Also how a person leaves: pass their own id. */
+	removeUser: (id: number, user: string) =>
+		http.put<Group>(`/api/v1/group/remove_user/${id}/`, { user })
 };
 
 // ── Archive (media) ───────────────────────────────────────────────────────────

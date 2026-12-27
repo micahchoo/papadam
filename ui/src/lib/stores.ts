@@ -11,7 +11,7 @@
 import { writable, derived } from 'svelte/store';
 import type {
 	UIConfig,
-	User,
+	Me,
 	Group,
 	MediaStore,
 	AnnotationType,
@@ -22,7 +22,7 @@ import type {
 // ── Auth ──────────────────────────────────────────────────────────────────────
 
 /** Authenticated user, null when logged out. */
-export const currentUser = writable<User | null>(null);
+export const currentUser = writable<Me | null>(null);
 
 /** True when a user object is loaded. */
 export const isAuthenticated = derived(currentUser, ($u) => $u !== null);

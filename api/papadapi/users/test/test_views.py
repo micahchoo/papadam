@@ -51,15 +51,7 @@ class TestSearchUserUnauthenticated:
 
 @pytest.mark.django_db
 class TestSearchUserListAll:
-    """Without ?search, returns all users."""
-
-    def test_list_returns_all_users(self, auth_client, user):
-        other = UserFactory()
-        resp = auth_client.get(SEARCH_URL)
-        assert resp.status_code == 200
-        returned_ids = {str(u["id"]) for u in _results(resp)}
-        assert str(user.id) in returned_ids
-        assert str(other.id) in returned_ids
+    """The shape of an answer. Without ?search it names nobody."""
 
     def test_response_is_paginated(self, auth_client, user):
         resp = auth_client.get(SEARCH_URL)
@@ -68,7 +60,7 @@ class TestSearchUserListAll:
         assert "results" in resp.data
 
     def test_response_fields(self, auth_client, user):
-        resp = auth_client.get(SEARCH_URL)
+        resp = auth_client.get(SEARCH_URL, {"search": user.username})
         assert resp.status_code == 200
         results = _results(resp)
         assert len(results) >= 1
@@ -93,7 +85,7 @@ class TestSearchUser:
 
     def test_search_by_email_returns_matching_users(self, auth_client):
         target = UserFactory(email="rare_email_xyz@example.com")
-        resp = auth_client.get(SEARCH_URL, {"search": "rare_email_xyz"})
+        resp = auth_client.get(SEARCH_URL, {"search": "RARE_email_xyz@example.com"})
         assert resp.status_code == 200
         ids = {u["id"] for u in _results(resp)}
         assert str(target.id) in ids
@@ -205,14 +197,11 @@ class TestInstanceUserStats:
 class TestAdversarial:
     """Edge cases and adversarial inputs."""
 
-    def test_search_with_empty_string_returns_all(self, auth_client, user):
-        """Empty search string matches everything via icontains."""
+    def test_search_with_empty_string_names_nobody(self, auth_client, user):
         UserFactory()
         resp = auth_client.get(SEARCH_URL, {"search": ""})
         assert resp.status_code == 200
-        from papadapi.users.models import User as UserModel
-
-        assert resp.data["count"] == UserModel.objects.count()
+        assert resp.data["count"] == 0
 
     def test_search_with_sql_injection_attempt(self, auth_client):
         """ORM parameterizes queries — SQL injection string is treated as literal."""

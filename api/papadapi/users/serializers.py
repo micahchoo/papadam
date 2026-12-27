@@ -1,4 +1,7 @@
 
+from typing import Any
+
+from djoser.serializers import UserDeleteSerializer
 from rest_framework import serializers
 
 from papadapi.common.models import Group
@@ -21,6 +24,7 @@ class UsersAPIGroupSerializer(serializers.ModelSerializer):
 class UserMEApiSerializer(serializers.ModelSerializer):
     groups = serializers.SerializerMethodField()
     users_count = serializers.SerializerMethodField()
+    current_password = serializers.CharField(write_only=True, required=False)
 
     class Meta:
         model = User
@@ -29,11 +33,30 @@ class UserMEApiSerializer(serializers.ModelSerializer):
             "username",
             "first_name",
             "last_name",
+            "email",
+            "current_password",
             "is_superuser",
             "groups",
             "users_count",
         )
         read_only_fields = ("username", "is_superuser")
+
+    def validate(self, attrs: dict[str, Any]) -> dict[str, Any]:
+        """Ask for the password before the recovery address changes.
+
+        Whoever controls that address can reset the password.
+        """
+        password = attrs.pop("current_password", "")
+        user = self.instance
+        if (
+            isinstance(user, User)
+            and attrs.get("email", user.email) != user.email
+            and not user.check_password(password)
+        ):
+            raise serializers.ValidationError(
+                {"current_password": "Enter your password to change the email."}
+            )
+        return attrs
 
     def get_groups(self, obj: User) -> list[dict[str, object]]:
         groups_user_in = Group.objects.filter(users__in=[obj])
@@ -50,3 +73,18 @@ class UserSerializer(serializers.ModelSerializer):
         model = User
         fields = ("id", "username", "first_name", "last_name")
         read_only_fields = ("username",)
+
+
+class DeleteAccountSerializer(UserDeleteSerializer):
+    """Refuse to leave a collection behind that nobody can manage."""
+
+    def validate(self, attrs: dict[str, Any]) -> dict[str, Any]:
+        user = self.context["request"].user
+        alone = [
+            group.name
+            for group in Group.objects.filter(users=user)
+            if group.users.count() == 1
+        ]
+        if alone:
+            raise serializers.ValidationError({"only_member_of": alone})
+        return attrs

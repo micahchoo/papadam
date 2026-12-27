@@ -43,7 +43,7 @@ class TestUserMEApiSerializer:
     def test_fields(self, user):
         data = UserMEApiSerializer(user).data
         expected = {
-            "id", "username", "first_name", "last_name",
+            "id", "username", "first_name", "last_name", "email",
             "is_superuser", "groups", "users_count",
         }
         assert set(data.keys()) == expected

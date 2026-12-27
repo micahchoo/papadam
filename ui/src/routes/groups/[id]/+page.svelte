@@ -1,10 +1,12 @@
 <script lang="ts">
 	import DOMPurify from 'dompurify';
 	import { onMount } from 'svelte';
+	import { goto } from '$app/navigation';
+	import { base } from '$app/paths';
 	import { page } from '$app/stores';
 	import { groups, archive, importexport } from '$lib/api';
-	import type { MediaStore } from '$lib/api';
-	import { selectedGroup, groupMediaList, dateLocale, isAuthenticated } from '$lib/stores';
+	import type { Group, MediaStore } from '$lib/api';
+	import { selectedGroup, groupMediaList, dateLocale, currentUser } from '$lib/stores';
 
 	let exportMsg = $state<string | null>(null);
 	let exportError = $state<string | null>(null);
@@ -23,6 +25,8 @@
 			exporting = false;
 		}
 	}
+	import * as m from '$lib/i18n/messages';
+	import MembersPanel from '$lib/components/MembersPanel.svelte';
 	import UploadMediaModal from '$lib/components/UploadMediaModal.svelte';
 	import SearchSort from '$lib/components/SearchSort.svelte';
 
@@ -35,6 +39,25 @@
 	let currentPage = $state(1);
 	let loadingMore = $state(false);
 	let loadMoreError = $state<string | null>(null);
+
+	let joining = $state(false);
+	let joinError = $state('');
+
+	const isMember = $derived(
+		$selectedGroup?.users.some((u) => u.id === $currentUser?.id) ?? false
+	);
+
+	async function join(): Promise<void> {
+		joining = true;
+		joinError = '';
+		try {
+			selectedGroup.set((await groups.join(groupId)).data);
+		} catch {
+			joinError = m.collections_join_error();
+		} finally {
+			joining = false;
+		}
+	}
 
 	const groupId = $derived(parseInt($page.params['id'] ?? '0', 10));
 
@@ -92,7 +115,22 @@
 			<p class="mt-2 max-w-2xl font-body text-gray-600">
 				{@html DOMPurify.sanitize($selectedGroup.description)}
 			</p>
-			{#if $isAuthenticated}
+			{#if !$currentUser}
+				<p class="mt-4 font-body">
+					{m.collection_visitor_note()}
+					<a href="{base}/auth/login" class="underline">{m.collections_login_to_join()}</a>
+				</p>
+			{:else if !isMember}
+				<div class="mt-4 flex flex-wrap items-center gap-3 font-body">
+					<button
+						onclick={() => void join()}
+						disabled={joining}
+						class="bg-brand-primary px-6 py-2.5 text-white hover:opacity-90 disabled:opacity-50"
+					>{joining ? m.collections_joining() : m.collections_join()}</button>
+					<span>{m.collection_visitor_note()}</span>
+				</div>
+				{#if joinError}<p role="alert" class="mt-2 font-body text-red-700">{joinError}</p>{/if}
+			{:else}
 				<div class="mt-4 flex items-center gap-3">
 					<button
 						class="border border-gray-900 px-5 py-2 font-body text-sm font-medium tracking-wide hover:bg-gray-900 hover:text-white"
@@ -114,6 +152,12 @@
 				{#if exportError}
 					<p class="mt-2 font-body text-sm text-red-700">{exportError}</p>
 				{/if}
+				<MembersPanel
+					group={$selectedGroup}
+					meId={$currentUser.id}
+					onchange={(g: Group) => selectedGroup.set(g)}
+					onleave={() => void goto(`${base}/groups`)}
+				/>
 			{/if}
 		</header>
 

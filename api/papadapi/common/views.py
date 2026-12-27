@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import json
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, cast
 
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db.models import Count, F, Q, Value
@@ -9,14 +9,18 @@ from django.db.models.functions import TruncDate
 from django.shortcuts import get_object_or_404, redirect
 from rest_framework import generics, mixins, status, viewsets
 from rest_framework.decorators import action
+from rest_framework.exceptions import ValidationError
 from rest_framework.permissions import (
     AllowAny,
+    IsAuthenticated,
     IsAuthenticatedOrReadOnly,
 )
 from rest_framework.renderers import TemplateHTMLRenderer
 from rest_framework.response import Response
 
 if TYPE_CHECKING:
+    from collections.abc import Mapping
+
     from django.db.models import QuerySet
     from rest_framework.request import Request
 
@@ -35,6 +39,14 @@ from .serializers import (
     TagsSerializer,
     UpdateGroupSerializer,
 )
+
+
+def _user_from(data: Mapping[str, Any]) -> User:
+    """Return the person named in ``data["user"]``, or answer 400."""
+    try:
+        return User.objects.get(id=data.get("user"))
+    except (User.DoesNotExist, DjangoValidationError) as e:
+        raise ValidationError({"user": "Unknown user."}) from e
 
 
 class TagsViewSet(
@@ -127,7 +139,7 @@ class GroupViewSet(
                 q.save()
                 g.extra_group_questions.add(q)
         g.users.add(request.user)  # type: ignore[arg-type]  # TYPE_DEBT: view requires auth; user is always User
-        if data["users"]:
+        if data.get("users"):
             users = data["users"].split(",")
             if len(data["users"]) > 0:
                 for user in users:
@@ -136,6 +148,14 @@ class GroupViewSet(
                         g.users.add(u)
         serializer = GroupSerializer(g)
         return Response(serializer.data)
+
+    @action(detail=True, methods=["post"], permission_classes=[IsAuthenticated])
+    def join(self, request: Request, pk: str | None = None) -> Response:
+        """Join a public collection. A private one answers as if it did not exist."""
+        public = Group.objects.filter(is_public=True, is_active=True)
+        group = get_object_or_404(public, pk=pk)
+        group.users.add(cast("User", request.user))
+        return Response(UpdateGroupSerializer(group).data)
 
 
 class GroupManagementViewSet(
@@ -183,8 +203,7 @@ class GroupManagementViewSet(
         data = request.data
         g = self.get_object()
 
-        user = data["user"]
-        u = User.objects.get(id=user)
+        u = _user_from(data)
         g.users.add(u)
         serializer = UpdateGroupSerializer(g)
         return Response(serializer.data)
@@ -198,8 +217,7 @@ class GroupManagementViewSet(
         data = request.data
         g = self.get_object()
 
-        user = data["user"]
-        u = User.objects.get(id=user)
+        u = _user_from(data)
         if g.users.count() > 1:
             g.users.remove(u)
             serializer = UpdateGroupSerializer(g)
@@ -427,5 +445,7 @@ class RuntimeConfigView(generics.GenericAPIView):
             {
                 "API_URL": getattr(settings, "PUBLIC_API_URL", ""),
                 "CRDT_URL": getattr(settings, "PUBLIC_CRDT_URL", ""),
+                # Without a mail server, "forgot password" cannot work
+                "EMAIL": bool(settings.EMAIL_HOST),
             }
         )

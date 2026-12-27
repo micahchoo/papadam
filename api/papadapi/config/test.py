@@ -133,12 +133,17 @@ SIMPLE_JWT = {
     "AUTH_HEADER_TYPES": ("Bearer",),
     "USER_ID_FIELD": "id",
     "USER_ID_CLAIM": "user_id",
+    "CHECK_REVOKE_TOKEN": True,
     "TOKEN_MODEL": None,
 }
 
 DJOSER = {
     "TOKEN_MODEL": None,
+    "PASSWORD_RESET_CONFIRM_URL": "auth/reset-password#{uid}/{token}",
+    "EMAIL_FRONTEND_PROTOCOL": "https",
+    "EMAIL_FRONTEND_DOMAIN": "archive.example",
     "SERIALIZERS": {
+        "user_delete": "papadapi.users.serializers.DeleteAccountSerializer",
         "current_user": "papadapi.users.serializers.UserMEApiSerializer",
         "user": "papadapi.users.serializers.UserMEApiSerializer",
     },

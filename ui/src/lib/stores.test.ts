@@ -26,9 +26,12 @@ import {
 	defaultQuality,
 	dateLocale
 } from '$lib/stores';
-import type { User, Group, MediaStore, UIConfig } from '$lib/api';
+import type { Me, Group, MediaStore, UIConfig } from '$lib/api';
 
-const MOCK_USER: User = {
+const MOCK_USER: Me = {
+	email: 'someone@example.com',
+	is_superuser: false,
+	users_count: 1,
 	id: '1',
 	username: 'alice',
 	first_name: 'Alice',

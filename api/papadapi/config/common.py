@@ -87,7 +87,13 @@ class Common(Configuration):
         EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"
     else:
         EMAIL_BACKEND = "django.core.mail.backends.smtp.EmailBackend"
-        EMAIL_PORT = env.str("EMAIL_PORT")
+        EMAIL_PORT = env.int("EMAIL_PORT", 587)
+        # 465 speaks TLS from the first byte; 587 and 25 switch to it
+        EMAIL_USE_SSL = env.bool("EMAIL_USE_SSL", EMAIL_PORT == 465)
+        EMAIL_USE_TLS = env.bool("EMAIL_USE_TLS", EMAIL_PORT == 587)
+        EMAIL_TIMEOUT = 15
+        # Providers refuse mail from an address they do not know
+        DEFAULT_FROM_EMAIL = env.str("DEFAULT_FROM_EMAIL")
         EMAIL_HOST_USER = env.str("EMAIL_HOST_USER", "")
         EMAIL_HOST_PASSWORD = env.str("EMAIL_HOST_PASSWORD", "")
 
@@ -196,13 +202,25 @@ class Common(Configuration):
         "AUTH_HEADER_TYPES": ("Bearer",),
         "USER_ID_FIELD": "id",
         "USER_ID_CLAIM": "user_id",
+        # A new password ends every session that began with the old one
+        "CHECK_REVOKE_TOKEN": True,
     }
+
+    # Address of the web app, for links in emails. It is the API address when
+    # one proxy serves both, as in deploy/Caddyfile.
+    PUBLIC_APP_URL = env.str(
+        "PUBLIC_APP_URL", env.str("PUBLIC_API_URL", "http://localhost:5173")
+    ).rstrip("/")
 
     DJOSER = {
         "PASSWORD_RESET_SHOW_EMAIL_NOT_FOUND": False,
         "USERNAME_RESET_SHOW_EMAIL_NOT_FOUND": False,
         "LOGOUT_ON_PASSWORD_CHANGE": True,
-        "PASSWORD_RESET_CONFIRM_URL": "password/reset/confirm/{uid}/{token}",
+        # After "#", so that the token never reaches a server log
+        "PASSWORD_RESET_CONFIRM_URL": "auth/reset-password#{uid}/{token}",
+        "EMAIL_FRONTEND_PROTOCOL": PUBLIC_APP_URL.partition("://")[0],
+        "EMAIL_FRONTEND_DOMAIN": PUBLIC_APP_URL.partition("://")[2],
+        "EMAIL_FRONTEND_SITE_NAME": env.str("SITE_NAME", "papadam"),
         "SEND_CONFIRMATION_EMAIL": False,
         "ACTIVATION_URL": "activate/{uid}/{token}",
         "SEND_ACTIVATION_EMAIL": False,
@@ -210,6 +228,7 @@ class Common(Configuration):
         "SERIALIZERS": {
             "current_user": "papadapi.users.serializers.UserMEApiSerializer",
             "user": "papadapi.users.serializers.UserMEApiSerializer",
+            "user_delete": "papadapi.users.serializers.DeleteAccountSerializer",
         },
     }
 
