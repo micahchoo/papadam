@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from django.core.files.storage import default_storage
 from rest_framework import serializers
 
 from papadapi.archive.models import MediaStore
@@ -11,6 +12,11 @@ class MediaStoreSerializer(serializers.ModelSerializer):
     tags = TagsSerializer(many=True, read_only=True)
     group = GroupSerializer(read_only=True)
     created_by = UserSerializer(read_only=True)
+    transcript_vtt_url = serializers.SerializerMethodField()
+
+    def get_transcript_vtt_url(self, obj: MediaStore) -> str:
+        name = obj.transcript_name
+        return default_storage.url(name) if name else ""
 
     class Meta:
         model = MediaStore

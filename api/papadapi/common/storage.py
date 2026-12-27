@@ -9,12 +9,71 @@ from __future__ import annotations
 
 import asyncio
 import os
+from typing import TYPE_CHECKING
 from urllib.parse import urlparse
 
 import structlog as _structlog
 from django.conf import settings
+from django.core.files.storage import Storage
 from minio import Minio
 from minio.error import S3Error as _S3Error
+from storages.backends.s3 import S3Storage
+
+if TYPE_CHECKING:
+    from collections.abc import Iterator
+
+    from django.db.models.fields.files import FieldFile
+
+_CHUNK = 256 * 1024
+
+
+class LinkedStorage(Storage):
+    """Mixin: ``url()`` gives an expiring link that the app itself serves."""
+
+    def url(self, name: str | None, *args: object, **kwargs: object) -> str:
+        from papadapi.common.files import file_link  # files needs default_storage
+
+        return file_link(name or "")
+
+    def internal_url(self, name: str) -> str:
+        """An address for ffmpeg on the server. Never send it to a browser."""
+        return self.url(name)
+
+    def stream(self, name: str, start: int, end: int) -> Iterator[bytes]:
+        """Yield the bytes from *start* to *end*, both included."""
+        with self.open(name) as f:
+            f.seek(start)
+            left = end - start + 1
+            while left > 0 and (chunk := f.read(min(_CHUNK, left))):
+                left -= len(chunk)
+                yield chunk
+
+
+class PrivateS3Storage(LinkedStorage, S3Storage):
+    """MinIO or S3 with a bucket that nobody can read directly."""
+
+    def internal_url(self, name: str) -> str:
+        url: str = self.connection.meta.client.generate_presigned_url(
+            "get_object",
+            Params={"Bucket": self.bucket_name, "Key": name},
+            ExpiresIn=6 * 60 * 60,  # a long video can take hours to convert
+        )
+        return url
+
+    def stream(self, name: str, start: int, end: int) -> Iterator[bytes]:
+        # S3File.open would first copy the whole object to local disk.
+        body = self.connection.meta.client.get_object(
+            Bucket=self.bucket_name, Key=name, Range=f"bytes={start}-{end}"
+        )["Body"]
+        try:
+            yield from body.iter_chunks(_CHUNK)
+        finally:
+            body.close()
+
+
+def internal_url(field: FieldFile) -> str:
+    url: str = field.storage.internal_url(field.name)  # type: ignore[attr-defined]  # TYPE_DEBT: LinkedStorage method
+    return url
 
 
 def minio_client(endpoint: str, access_key: str, secret_key: str) -> Minio:

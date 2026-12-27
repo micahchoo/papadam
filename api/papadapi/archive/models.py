@@ -103,8 +103,8 @@ class MediaStore(models.Model):
         default=ProcessingStatus.YET_TO_PROCESS,
         choices=ProcessingStatus.choices,
     )
-    transcript_vtt_url = models.URLField(
-        _("Transcript VTT URL"),
+    transcript_name = models.CharField(
+        _("Transcript file name in storage"),
         max_length=500,
         blank=True,
         default="",

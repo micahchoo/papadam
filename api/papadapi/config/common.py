@@ -259,12 +259,15 @@ class Common(Configuration):
     # ── Storage ───────────────────────────────────────────────────────────────
 
     STORAGES = {
-        "default": {"BACKEND": "storages.backends.s3.S3Storage"},
+        "default": {"BACKEND": "papadapi.common.storage.PrivateS3Storage"},
         "staticfiles": {"BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"},
     }
 
     STORAGE_TYPE = env.str("PAPAD_FILE_STORAGE_TYPE")
-    AWS_DEFAULT_ACL = "public-read"
+    # A file link works for one to two times this long. Longer than a recording,
+    # or playback stops when the listener jumps to another place.
+    FILE_LINK_SECONDS = env.int("FILE_LINK_SECONDS", 2 * 60 * 60)
+    AWS_DEFAULT_ACL = None  # the bucket is private; see common/files.py
     AWS_S3_FILE_OVERWRITE = False
     AWS_STORAGE_BUCKET_NAME = env.str("PAPAD_STORAGE_BUCKET_NAME")
 
@@ -272,13 +275,9 @@ class Common(Configuration):
         AWS_ACCESS_KEY_ID = env.str("MINIO_ROOT_USER")
         AWS_SECRET_ACCESS_KEY = env.str("MINIO_ROOT_PASSWORD")
         AWS_S3_ENDPOINT_URL = env.str("MINIO_S3_ENDPOINT_URL")
-        AWS_QUERYSTRING_AUTH = False
     else:
         AWS_ACCESS_KEY_ID = env.str("AWS_S3_ACCESS_KEY")
         AWS_S3_SECURE_URLS = True
         AWS_SECRET_ACCESS_KEY = env.str("AWS_S3_SECRET_KEY")
         AWS_S3_ENDPOINT_URL = env.str("AWS_S3_ENDPOINT_URL")
-        AWS_QUERYSTRING_AUTH = False
-        if env.str("AWS_S3_CUSTOM_DOMAIN", None) is not None:
-            AWS_S3_CUSTOM_DOMAIN = env.str("AWS_S3_CUSTOM_DOMAIN")
         AWS_S3_REGION_NAME = env.str("AWS_S3_REGION_NAME")

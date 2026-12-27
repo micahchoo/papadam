@@ -18,6 +18,8 @@ exec gunicorn \
   --bind "0.0.0.0:${PORT}" \
   --forwarded-allow-ips="${FORWARDED_ALLOW_IPS:-172.16.0.0/12,192.168.0.0/16,10.0.0.0/8}" \
   --workers=4 \
+  --worker-class=gthread \
+  --threads=8 \
   --timeout=120 \
   --preload \
   --access-logfile=- \

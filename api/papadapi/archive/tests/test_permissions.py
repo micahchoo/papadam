@@ -114,7 +114,7 @@ class TestIsArchiveCreateOrReadOnly:
 
 @pytest.mark.django_db
 class TestIsArchiveCopyAllowed:
-    """Method and field checks. Who may copy: papadapi/tests/test_private_collections.py."""
+    """Method and field checks. Who may copy: see test_private_collections.py."""
 
     def setup_method(self):
         self.perm = IsArchiveCopyAllowed()

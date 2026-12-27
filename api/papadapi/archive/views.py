@@ -398,7 +398,7 @@ class MediaStoreTranscriptView(APIView):
             return Response({"detail": "Not found."}, status=status.HTTP_404_NOT_FOUND)
 
         vtt_path = default_storage.save(f"transcripts/{uuid}.vtt", vtt_file)
-        m.transcript_vtt_url = default_storage.url(vtt_path)
-        m.save(update_fields=["transcript_vtt_url"])
-        log.info("transcript_saved", media_uuid=uuid, url=m.transcript_vtt_url)
-        return Response({"transcript_vtt_url": m.transcript_vtt_url})
+        m.transcript_name = vtt_path
+        m.save(update_fields=["transcript_name"])
+        log.info("transcript_saved", media_uuid=uuid, name=vtt_path)
+        return Response({"transcript_vtt_url": default_storage.url(vtt_path)})

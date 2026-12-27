@@ -58,7 +58,7 @@ services:
         sleep 3 &&
         mc alias set local http://minio:9000 minioadmin minioadmin &&
         mc mb --ignore-existing local/papadam &&
-        mc anonymous set public local/papadam &&
+        mc anonymous set none local/papadam &&
         echo bucket_ready
       "
 

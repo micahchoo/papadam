@@ -11,11 +11,11 @@ from __future__ import annotations
 import asyncio
 import json
 import os
+import shutil
 import tarfile
 import uuid
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
-import requests
 import structlog
 from django.core.files import File
 
@@ -25,17 +25,23 @@ from papadapi.common.functions import create_or_update_tag
 from papadapi.common.models import Group
 from papadapi.importexport.models import IERequest
 
+if TYPE_CHECKING:
+    from django.db.models.fields.files import FieldFile
+
 log = structlog.get_logger(__name__)
 
 
 # ── sync helpers (unchanged from legacy — violations are pre-existing debt) ───
 
 
-def download(url: str, file_name: str, files_path: str) -> str:
-    file_name = file_name.split("/")[1]
-    with open(os.path.join(files_path, file_name), "wb") as file:
-        response = requests.get(url, timeout=120)
-        file.write(response.content)
+def download(field: FieldFile, files_path: str) -> str:
+    """Copy a stored file into *files_path* and return its bare name."""
+    file_name = os.path.basename(field.name or "")
+    with (
+        field.open("rb") as source,
+        open(os.path.join(files_path, file_name), "wb") as target,
+    ):
+        shutil.copyfileobj(source, target)
     return file_name
 
 
@@ -52,11 +58,7 @@ def export_annotation(
         annotation_tags += tags.name + ","
     annotation_data[str(annotation.uuid)]["tags"] = annotation_tags
     if annotation.annotation_image:
-        annotation_file = download(
-            annotation.annotation_image.url,
-            annotation.annotation_image.name,
-            files_path,
-        )
+        annotation_file = download(annotation.annotation_image, files_path)
         annotation_data[str(annotation.uuid)]["annotation_image"] = annotation_file
         return annotation_file, annotation_data
     else:
@@ -70,9 +72,7 @@ def export_media(
     media_data: dict[str, Any] = {}
     media_data["name"] = media_instance.name
     media_data["description"] = media_instance.description
-    media_file = download(
-        media_instance.upload.url, media_instance.upload.name, files_path
-    )
+    media_file = download(media_instance.upload, files_path)
     media_data["media_file_name"] = media_file
     media_file_list.append(media_file)
     media_tags = ""
@@ -148,10 +148,10 @@ def import_media(files_path: str, media_data: dict[str, Any], group: Group) -> b
 
 
 def extract_json_for_import(
-    files_path: str, import_data: object,
+    files_path: str, import_data: FieldFile,
 ) -> dict[str, Any] | None:
     jsondata: dict[str, Any] = {}
-    tarfilename = download(import_data.url, import_data.name, files_path)  # type: ignore[attr-defined]
+    tarfilename = download(import_data, files_path)
     if tarfile.is_tarfile(tarfilename):
         with tarfile.open(tarfilename, "r") as file_obj:
             file_obj.extractall(filter="data")

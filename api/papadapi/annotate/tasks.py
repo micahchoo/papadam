@@ -13,6 +13,7 @@ import structlog
 from papadapi.annotate.models import Annotation
 from papadapi.common.storage import (
     delete_minio_object,
+    internal_url,
     upload_hls_folder,
 )
 
@@ -45,7 +46,7 @@ async def transcode_annotation_audio(ctx: dict, annotation_id: int) -> None:
                     reason="no_file")
         return
 
-    input_url = annotation.annotation_audio.url
+    input_url = internal_url(annotation.annotation_audio)
     folder = f"/tmp/papadam/annotate_audio/{annotation_id}"  # noqa: S108
     await asyncio.to_thread(os.makedirs, folder, exist_ok=True)
 
@@ -101,7 +102,7 @@ async def transcode_annotation_video(ctx: dict, annotation_id: int) -> None:
                     reason="no_file")
         return
 
-    input_url = annotation.annotation_video.url
+    input_url = internal_url(annotation.annotation_video)
     folder = f"/tmp/papadam/annotate_video/{annotation_id}"  # noqa: S108
     await asyncio.to_thread(os.makedirs, folder, exist_ok=True)
 

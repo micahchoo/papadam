@@ -130,7 +130,7 @@ services:
       /bin/sh -c "
         mc alias set local http://minio:9000 $MINIO_ROOT_USER $MINIO_ROOT_PASSWORD &&
         mc mb --ignore-existing local/papadam &&
-        mc anonymous set public local/papadam &&
+        mc anonymous set none local/papadam &&
         echo bucket_ready
       "
 

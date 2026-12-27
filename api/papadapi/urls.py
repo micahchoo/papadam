@@ -28,6 +28,7 @@ from papadapi.archive.views import (
     MediaStoreTranscriptView,
     MediaStoreUpdateSet,
 )
+from papadapi.common.files import serve_file
 from papadapi.common.uiconfig_views import UIConfigView
 from papadapi.common.views import (
     GroupManagementViewSet,
@@ -130,6 +131,7 @@ urlpatterns = [
     path("api/v1/events/", include("papadapi.events.urls")),
     path("api/v1/exhibit/", include("papadapi.exhibit.urls")),
     path("api/v1/media-relation/", include("papadapi.media_relation.urls")),
+    path("api/v1/files/<str:token>/<path:name>", serve_file, name="file"),
     path("api/v1/uiconfig/", UIConfigView.as_view(), name="uiconfig"),
     path(
         "api/v1/archive/<str:uuid>/transcript/",

@@ -17,7 +17,11 @@ from django.conf import settings
 from minio.error import S3Error
 
 from papadapi.archive.models import MediaStore
-from papadapi.common.storage import extract_minio_domain, minio_client
+from papadapi.common.storage import (
+    extract_minio_domain,
+    internal_url,
+    minio_client,
+)
 
 log = structlog.get_logger(__name__)
 
@@ -51,7 +55,7 @@ async def _run_ffprobe(
     return output
 
 
-async def _parse_probe_output(  # type: ignore[return]  # ANN401: private helper
+async def _parse_probe_output(
     output: str,
     parse_fn: Callable[[str], Any],
     media_id: int,
@@ -82,7 +86,7 @@ async def convert_to_hls(ctx: dict, media_id: int, output_folder: str) -> None:
     """ARQ task: transcode a video upload to adaptive HLS streams."""
     m = await MediaStore.objects.aget(id=media_id)
     await _set_status(m, _S.PROCESSING_STARTED)
-    input_video = m.upload.url
+    input_video = internal_url(m.upload)
 
     # Probe video resolution
     probe = await asyncio.create_subprocess_exec(
@@ -131,7 +135,7 @@ async def convert_to_hls_audio(ctx: dict, media_id: int, output_folder: str) -> 
     """ARQ task: transcode an audio upload to adaptive HLS streams."""
     m = await MediaStore.objects.aget(id=media_id)
     await _set_status(m, _S.PROCESSING_STARTED)
-    input_audio = m.upload.url
+    input_audio = internal_url(m.upload)
 
     # Probe original bitrate
     probe = await asyncio.create_subprocess_exec(

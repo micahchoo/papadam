@@ -45,11 +45,12 @@ CACHES = {"default": {"BACKEND": "django.core.cache.backends.dummy.DummyCache"}}
 # ── Storage ───────────────────────────────────────────────────────────────────
 
 STORAGES = {
-    "default": {"BACKEND": "django.core.files.storage.InMemoryStorage"},
+    "default": {"BACKEND": "papadapi.tests.storage.InMemoryLinkedStorage"},
     "staticfiles": {
         "BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"
     },
 }
+FILE_LINK_SECONDS = 3600
 MEDIA_URL = "/media/"
 MEDIA_ROOT = "/tmp/papadam-test/"
 
