@@ -397,5 +397,16 @@
 	"install_why": "It then opens like an app, also without a network.",
 	"install_iphone": "It then opens like an app, also without a network. Tap the Share button of Safari, then “Add to Home Screen”.",
 	"install_yes": "Install",
-	"install_no": "No, thank you"
+	"install_no": "No, thank you",
+	"keep_button": "Keep on this phone",
+	"keep_size": "It needs about {size}. Then you can listen without a network.",
+	"keep_progress": "Keeping it: {done} of {total}. Leave this page open.",
+	"keep_stop": "Stop",
+	"keep_done": "This collection is on this phone ({size}, {date}). You can listen without a network.",
+	"keep_half": "Only a part is on this phone.",
+	"keep_go_on": "Go on",
+	"keep_update": "Get what is new",
+	"keep_remove": "Remove from this phone",
+	"keep_failed": "It stopped: the network is away, or the phone is full. What is here stays.",
+	"keep_shared": "Logging out removes it too."
 }

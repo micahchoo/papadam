@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { onDestroy } from 'svelte';
+	import { canKeep, keptFile } from '$lib/keep';
 	import * as m from '$lib/i18n/messages';
 	import { placeIn, rememberPlace } from '$lib/resume';
 	import { attachHls } from '$lib/hls';
@@ -30,7 +31,7 @@
 		imageAnnotations?: ImageAnnotation[];
 		/** WebVTT caption URL from the transcript worker. Empty string = no captions. */
 		transcriptUrl?: string;
-		/** With the uuid of a recording, the player continues where the person stopped. */
+		/** The uuid of the recording: the player continues where the person stopped, and uses the copy on this device. */
 		resumeId?: string;
 	}
 
@@ -96,22 +97,41 @@
 		return -1;
 	}
 
+	/** The copy on this device: null while it looks, empty when there is none */
+	let kept = $state<string | null>('');
+	$effect(() => {
+		if (!resumeId || !canKeep()) return;
+		let found: string | null = null;
+		let gone = false;
+		kept = null;
+		void keptFile(resumeId).catch(() => null).then((url) => {
+			found = url;
+			if (gone && url) URL.revokeObjectURL(url);
+			else kept = url ?? '';
+		});
+		return () => {
+			gone = true;
+			if (found) URL.revokeObjectURL(found);
+		};
+	});
+
 	/** The stream that did not play here */
 	let brokenStream = $state('');
-	const playing = $derived(streamUrl && streamUrl !== brokenStream ? streamUrl : src);
+	const playing = $derived(kept || (streamUrl && streamUrl !== brokenStream ? streamUrl : src));
 	let continueAt = 0;
 
 	/** The stream did not play: go on with the original file from the same place. */
 	function useOriginal(): boolean {
 		if (playing === src) return false;
 		continueAt = (isAudio ? audioEl : videoEl)?.currentTime ?? 0;
-		brokenStream = streamUrl;
+		if (kept) kept = '';
+		else brokenStream = streamUrl;
 		return true;
 	}
 
 	$effect(() => {
 		const el = isAudio ? audioEl : videoEl;
-		if (el && src) {
+		if (el && src && kept !== null) {
 			hlsHandle?.destroy();
 			hlsError = '';
 			hlsHandle = attachHls(el, playing, qualityToStartLevel($defaultQuality), (msg) => {
@@ -209,7 +229,7 @@
 <div class="media-player-container pb-5">
 	{#if src}
 		{#if isImage}
-			<img src={src} alt="Media" class="w-full rounded" />
+			<img src={kept || src} alt="Media" class="w-full rounded" />
 		{:else}
 			<div class="relative">
 				{#if isAudio}

@@ -4,11 +4,13 @@
 	import { goto } from '$app/navigation';
 	import { base } from '$app/paths';
 	import { page } from '$app/stores';
-	import { auth, groups, archive, stats } from '$lib/api';
+	import { auth, groups, stats } from '$lib/api';
 	import type { Group, MediaStore } from '$lib/api';
 	import { selectedGroup, groupMediaList, dateLocale, canAdd, currentUser } from '$lib/stores';
 
+	import { recordingsPage } from '$lib/keep';
 	import * as m from '$lib/i18n/messages';
+	import KeepPanel from '$lib/components/KeepPanel.svelte';
 	import ActivityPanel from '$lib/components/ActivityPanel.svelte';
 	import BinPanel from '$lib/components/BinPanel.svelte';
 	import ExportButton from '$lib/components/ExportButton.svelte';
@@ -61,10 +63,7 @@
 
 	/** The first page, from the start */
 	async function loadMedia(): Promise<void> {
-		const { data } = await archive.list({
-			searchFrom: 'selected_collections',
-			searchCollections: String(groupId)
-		});
+		const { data } = await recordingsPage(groupId);
 		groupMediaList.set(data.results);
 		hasMore = data.next !== null;
 		currentPage = 1;
@@ -86,11 +85,7 @@
 		loadMoreError = null;
 		try {
 			currentPage += 1;
-			const { data } = await archive.list({
-				searchFrom: 'selected_collections',
-				searchCollections: String(groupId),
-				page: currentPage
-			});
+			const { data } = await recordingsPage(groupId, currentPage);
 			groupMediaList.update((list) => [...list, ...data.results]);
 			hasMore = data.next !== null;
 		} catch {
@@ -165,6 +160,7 @@
 					]}
 				/>
 			{/if}
+			{#if $currentUser}<KeepPanel {groupId} />{/if}
 			<TagsPanel {groupId} />
 			{#if $canAdd($selectedGroup.id)}<BinPanel {groupId} onrestored={loadMedia} />{/if}
 		</header>

@@ -154,6 +154,12 @@ registerRoute(
 	new NetworkFirst({
 		cacheName: 'api-cache',
 		networkTimeoutSeconds: PATIENCE_SECONDS,
-		plugins: [new ExpirationPlugin({ maxEntries: 300, maxAgeSeconds: 30 * 24 * 60 * 60 })]
+		// The answer does not depend on headers: the cache is of one person
+		matchOptions: { ignoreVary: true },
+		plugins: [
+			new ExpirationPlugin({ maxEntries: 300, maxAgeSeconds: 30 * 24 * 60 * 60 }),
+			// A collection that the person keeps on this device; see keep.ts
+			{ handlerDidError: ({ request }) => caches.match(request, { cacheName: 'kept' }) }
+		]
 	})
 );

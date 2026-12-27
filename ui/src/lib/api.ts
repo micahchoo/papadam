@@ -385,6 +385,9 @@ export async function clearTokensFromIdb(): Promise<void> {
 	}
 }
 
+/** Collections that the person keeps on this device; see keep.ts */
+export const KEPT_CACHE = 'kept';
+
 /**
  * Forget everything about the signed-in person on this device: tokens, and the
  * recordings and lists that the service worker saved. Phones are shared.
@@ -394,7 +397,7 @@ export async function clearSession(): Promise<void> {
 	localStorage.removeItem('refresh_token');
 	await clearTokensFromIdb();
 	if (typeof caches === 'undefined') return;
-	await Promise.all(['api-cache', 'media-cache'].map((name) => caches.delete(name)));
+	await Promise.all(['api-cache', KEPT_CACHE, 'media-cache'].map((name) => caches.delete(name)));
 }
 
 // Attach access token and resolve base URL on every request

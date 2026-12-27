@@ -275,9 +275,9 @@
 				class="mt-2 max-w-full border border-gray-200"
 			/>
 		{:else if annotation.annotation_type === 'audio' && annotation.annotation_audio}
-			<AnnotationMedia src={annotation.annotation_audio} mediaType="audio" hlsStartLevel={hlsStartLevel} />
+			<AnnotationMedia src={annotation.annotation_audio} mediaType="audio" noteId={annotation.uuid} hlsStartLevel={hlsStartLevel} />
 		{:else if annotation.annotation_type === 'video' && annotation.annotation_video}
-			<AnnotationMedia src={annotation.annotation_video} mediaType="video" hlsStartLevel={hlsStartLevel} />
+			<AnnotationMedia src={annotation.annotation_video} mediaType="video" noteId={annotation.uuid} hlsStartLevel={hlsStartLevel} />
 		{:else if annotation.annotation_type === 'media_ref' && annotation.media_ref_uuid}
 			<MediaRefCard uuid={annotation.media_ref_uuid} />
 		{/if}
