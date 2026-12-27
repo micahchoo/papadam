@@ -279,5 +279,20 @@
 	"tags_none": "No tags yet.",
 	"tags_failed": "The tags did not load.",
 	"tags_show": "Show everything with “{tag}”",
-	"tags_together": "Used together with"
+	"tags_together": "Used together with",
+	"record_audio": "Record sound",
+	"record_video": "Record video",
+	"record_stop": "Stop",
+	"record_or_file": "Or choose a file",
+	"record_name": "Recording of {date}",
+	"record_not_allowed": "The browser may not use the microphone. Allow it in the settings of this page, then try again.",
+	"record_no_device": "No microphone or camera was found.",
+	"record_failed": "The recording did not start. Please try again.",
+	"answer_hold": "Hold to answer",
+	"answer_let_go": "Speak… Let go to send",
+	"answer_tap": "Speak… Tap to send",
+	"answer_discard": "Discard",
+	"answer_sending": "Sending…",
+	"answer_failed": "Your answer was not sent.",
+	"note_empty": "No text"
 }

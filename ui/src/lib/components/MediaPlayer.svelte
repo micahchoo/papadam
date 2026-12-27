@@ -125,6 +125,20 @@
 		el.addEventListener('timeupdate', stop);
 	}
 
+	let resumeLater = false;
+
+	/** Silence while a person speaks; resume() goes on only if it was playing. */
+	export function pause(): void {
+		const el = isAudio ? audioEl : videoEl;
+		resumeLater = !!el && !el.paused;
+		el?.pause();
+	}
+
+	export function resume(): void {
+		if (resumeLater) void (isAudio ? audioEl : videoEl)?.play();
+		resumeLater = false;
+	}
+
 	/** Skip playback by delta seconds (negative = rewind). */
 	function skip(delta: number): void {
 		const el = isAudio ? audioEl : videoEl;

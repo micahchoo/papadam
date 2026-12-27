@@ -4,6 +4,7 @@
 	import type { Annotation, Tag } from '$lib/api';
 	import { isAuthenticated, canAdd, canChange, defaultQuality, dateLocale } from '$lib/stores';
 	import AnnotationMedia from '$lib/components/primitives/AnnotationMedia.svelte';
+	import * as m from '$lib/i18n/messages';
 	import EditAnnotationModal from '$lib/components/EditAnnotationModal.svelte';
 	import ExportButton from '$lib/components/ExportButton.svelte';
 	import TagEditor from '$lib/components/TagEditor.svelte';
@@ -281,9 +282,11 @@
 			<MediaRefCard uuid={annotation.media_ref_uuid} />
 		{/if}
 
-		<div class="mt-2 font-body text-sm leading-relaxed text-gray-800">
-			{@html DOMPurify.sanitize(annotation.annotation_text || 'No note available')}
-		</div>
+		{#if annotation.annotation_text || annotation.annotation_type === 'text'}
+			<div class="mt-2 font-body text-sm leading-relaxed text-gray-800">
+				{@html DOMPurify.sanitize(annotation.annotation_text || m.note_empty())}
+			</div>
+		{/if}
 
 		<!-- Tags -->
 		<TagEditor

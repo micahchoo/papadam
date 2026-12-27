@@ -208,10 +208,10 @@ describe('AnnotationViewer', () => {
 
 	// ── Fallback text ────────────────────────────────────────────────────────
 
-	it('shows No note available when annotation_text is empty', () => {
+	it('says that a text note without text is empty', () => {
 		const anno = makeAnnotation({ annotation_text: '' });
 		render(AnnotationViewer, { props: { annotations: [anno] } });
-		expect(screen.getByText('No note available')).toBeInTheDocument();
+		expect(screen.getByText('No text')).toBeInTheDocument();
 	});
 
 	// ── Reply button ─────────────────────────────────────────────────────────

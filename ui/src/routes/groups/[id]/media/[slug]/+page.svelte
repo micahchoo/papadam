@@ -5,13 +5,14 @@
 	import DOMPurify from 'dompurify';
 	import { archive, annotations as annoApi, mediaRelation } from '$lib/api';
 	import type { MediaStore, Annotation, Tag } from '$lib/api';
-	import { canAdd, canChange, currentUser, showTranscript, dateLocale } from '$lib/stores';
+	import { allowedAnnotationTypes, canAdd, canChange, currentUser, showTranscript, dateLocale } from '$lib/stores';
 	import AnnotationViewer from '$lib/components/AnnotationViewer.svelte';
 	import * as m from '$lib/i18n/messages';
 	import MediaPlayer from '$lib/components/MediaPlayer.svelte';
 	import type { ImageAnnotation } from '$lib/components/MediaPlayer.svelte';
 	import UploadAnnotationModal from '$lib/components/UploadAnnotationModal.svelte';
 	import CopyMediaModal from '$lib/components/CopyMediaModal.svelte';
+	import HoldToAnswer from '$lib/components/HoldToAnswer.svelte';
 	import ImportNoteButton from '$lib/components/ImportNoteButton.svelte';
 	import ExportButton from '$lib/components/ExportButton.svelte';
 	import TagEditor from '$lib/components/TagEditor.svelte';
@@ -35,7 +36,7 @@
 	const answered = $derived(recording?.extra_group_response?.filter((a) => a.response) ?? []);
 	let showCopyModal = $state(false);
 
-	let mediaPlayerRef = $state<{ playSnippet: (start: number, end: number) => void } | null>(null);
+	let mediaPlayerRef = $state<{ playSnippet: (start: number, end: number) => void; pause: () => void; resume: () => void } | null>(null);
 	let transcriptText = $state<string | null>(null);
 	let loadingTranscript = $state(false);
 
@@ -226,6 +227,14 @@
 						{imageAnnotations}
 						transcriptUrl={recording.transcript_vtt_url}
 					/>
+					{#if $canAdd(recording.group.id) && $allowedAnnotationTypes.includes('audio')}
+						<HoldToAnswer
+							recordingUuid={recording.uuid}
+							onstart={() => mediaPlayerRef?.pause()}
+							onend={() => mediaPlayerRef?.resume()}
+							onanswer={(note: Annotation) => (annotations = [...annotations, note])}
+						/>
+					{/if}
 				{:else}
 					<div class="flex h-48 items-center justify-center bg-gray-100 font-body text-sm text-gray-500">
 						Media is being processed. Refresh the page to check progress.

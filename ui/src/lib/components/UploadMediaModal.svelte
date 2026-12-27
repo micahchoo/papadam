@@ -3,11 +3,13 @@
 	import { archive } from '$lib/api';
 	import { pollJob } from '$lib/events';
 	import type { JobPoller } from '$lib/events';
+	import Recorder from '$lib/components/Recorder.svelte';
 	import CustomQuestionsFields from '$lib/components/CustomQuestionsFields.svelte';
 	import { findProblems, startAnswers, toFormField } from '$lib/custom-questions';
 	import type { Answers, Problem } from '$lib/custom-questions';
 	import * as m from '$lib/i18n/messages';
-	import { selectedGroupDetails, groupMediaList } from '$lib/stores';
+	import { canRecord } from '$lib/recorder';
+	import { dateLocale, selectedGroupDetails, groupMediaList } from '$lib/stores';
 	import { getQueuedUploads, discardUpload, retryUploads, type QueuedUpload } from '$lib/upload-queue';
 
 	interface Props {
@@ -70,13 +72,23 @@
 		processingStatus = '';
 	}
 
+	function setFile(file: File) {
+		if (previewUrl) URL.revokeObjectURL(previewUrl);
+		previewUrl = URL.createObjectURL(file);
+		mediaFile = file;
+	}
+
 	function handleFileChange(event: Event) {
 		const file = (event.target as HTMLInputElement).files?.[0];
-		if (file) {
-			if (previewUrl) URL.revokeObjectURL(previewUrl);
-			previewUrl = URL.createObjectURL(file);
-			mediaFile = file;
-		}
+		if (file) setFile(file);
+	}
+
+	function handleRecorded(file: File) {
+		setFile(file);
+		// A person who speaks instead of typing can send at once
+		mediaName ||= m.record_name({
+			date: new Date().toLocaleString($dateLocale, { dateStyle: 'medium', timeStyle: 'short' })
+		});
 	}
 
 	async function submitMedia() {
@@ -179,8 +191,9 @@
 				</div>
 				<!-- The file comes first on a phone, where only one column fits -->
 				<div class="order-first flex flex-col items-center md:order-none">
+					<Recorder onrecorded={handleRecorded} />
 					<label class="mb-2 block text-sm font-medium text-gray-600" for="upload-file"
-						>{m.upload_file()}</label
+						>{canRecord() ? m.record_or_file() : m.upload_file()}</label
 					>
 					<input
 						id="upload-file"
