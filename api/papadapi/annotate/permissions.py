@@ -11,7 +11,11 @@ if TYPE_CHECKING:
     from rest_framework.views import APIView
 
 from papadapi.archive.models import MediaStore
-from papadapi.common.permissions import user_can_access_group, user_can_change
+from papadapi.common.permissions import (
+    user_can_access_group,
+    user_can_change,
+    user_can_read,
+)
 
 _MEMBERSHIP_MSG = "User does not belong to the group. Cannot modify any data."
 
@@ -69,7 +73,11 @@ class IsAnnotateCreateOrReadOnly(BasePermission):
         group = archive.group
         user = request.user
         if group and user:
-            if user_can_access_group(user, group, request.method in SAFE_METHODS):
+            if (
+                user_can_read(user, archive.group, archive.is_public)
+                if request.method in SAFE_METHODS
+                else user_can_access_group(user, group, is_safe_method=False)
+            ):
                 return True
             self.message = _MEMBERSHIP_MSG
             return False
@@ -98,7 +106,11 @@ class IsAnnotateTaggerOrReadOnly(BasePermission):
         group = archive.group
         user = request.user
         if group and user:
-            if user_can_access_group(user, group, request.method in SAFE_METHODS):
+            if (
+                user_can_read(user, archive.group, archive.is_public)
+                if request.method in SAFE_METHODS
+                else user_can_access_group(user, group, is_safe_method=False)
+            ):
                 return True
             self.message = _MEMBERSHIP_MSG
             return False

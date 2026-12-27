@@ -34,17 +34,23 @@ SECRET = "secret-harvest-song"
 
 
 class World:
-    """One private collection with one of everything in it."""
+    """One of everything that only members may see.
 
-    def __init__(self) -> None:
+    ``private`` is a private collection, or with ``by_item`` a public one in
+    which the recording itself is private.
+    """
+
+    def __init__(self, by_item: bool = False) -> None:
         self.member = UserFactory()
         self.outsider = UserFactory()
-        self.private = GroupFactory(is_public=False)
+        self.private = GroupFactory(is_public=by_item)
         self.private.users.add(self.member, through_defaults={"role": "keeper"})
         self.public = GroupFactory(is_public=True)
         self.own = GroupFactory(is_public=False)
         self.own.users.add(self.outsider, through_defaults={"role": "keeper"})
-        self.media = MediaStoreFactory(group=self.private, name=SECRET)
+        self.media = MediaStoreFactory(
+            group=self.private, name=SECRET, is_public=not by_item
+        )
         self.public_media = MediaStoreFactory(group=self.public, name="open song")
         tag = Tags.objects.create(name=SECRET)
         self.media.tags.add(tag)
@@ -74,6 +80,11 @@ class World:
 @pytest.fixture
 def world() -> World:
     return World()
+
+
+@pytest.fixture(params=["private collection", "private item"])
+def hidden(request: pytest.FixtureRequest) -> World:
+    return World(by_item=request.param == "private item")
 
 
 def client_for(user: object | None) -> APIClient:
@@ -109,11 +120,11 @@ READS = {
 
 
 @pytest.mark.parametrize("route", READS)
-def test_private_content_is_visible_only_to_members(world: World, route: str) -> None:
-    url = READS[route](world)
+def test_private_content_is_visible_only_to_members(hidden: World, route: str) -> None:
+    url = READS[route](hidden)
     assert SECRET not in client_for(None).get(url).content.decode()
-    assert SECRET not in client_for(world.outsider).get(url).content.decode()
-    assert SECRET in client_for(world.member).get(url).content.decode()
+    assert SECRET not in client_for(hidden.outsider).get(url).content.decode()
+    assert SECRET in client_for(hidden.member).get(url).content.decode()
 
 
 @pytest.mark.parametrize("route", ["groupmediastats", "groupannotationstats"])
@@ -156,18 +167,18 @@ def test_public_collection_can_still_be_selected_by_anyone(world: World) -> None
 # ── Live-editing document ─────────────────────────────────────────────────────
 
 
-def test_live_document_is_readable_only_by_members(world: World) -> None:
-    url = f"/api/v1/crdt/{world.media.uuid}/"
-    assert client_for(world.outsider).get(url).status_code == 403
-    assert client_for(world.member).get(url).status_code == 200
+def test_live_document_is_readable_only_by_members(hidden: World) -> None:
+    url = f"/api/v1/crdt/{hidden.media.uuid}/"
+    assert client_for(hidden.outsider).get(url).status_code == 403
+    assert client_for(hidden.member).get(url).status_code == 200
 
 
-def test_live_document_cannot_be_overwritten_by_an_outsider(world: World) -> None:
-    url = f"/api/v1/crdt/{world.media.uuid}/"
+def test_live_document_cannot_be_overwritten_by_an_outsider(hidden: World) -> None:
+    url = f"/api/v1/crdt/{hidden.media.uuid}/"
     body = {"state_vector": base64.b64encode(b"vandal").decode()}
-    r = client_for(world.outsider).put(url, body, format="json")
+    r = client_for(hidden.outsider).put(url, body, format="json")
     assert r.status_code == 403
-    state = YDocState.objects.get(media_uuid=world.media.uuid)
+    state = YDocState.objects.get(media_uuid=hidden.media.uuid)
     assert bytes(state.state_vector) == SECRET.encode()
 
 
@@ -183,10 +194,10 @@ def test_live_document_for_unknown_media_is_not_created(world: World) -> None:
 # ── Writes by an outsider ─────────────────────────────────────────────────────
 
 
-def test_outsider_cannot_reply_in_a_private_collection(world: World) -> None:
+def test_outsider_cannot_reply_in_a_private_collection(hidden: World) -> None:
     before = Annotation.objects.count()
-    r = client_for(world.outsider).post(
-        f"/api/v1/media-relation/replies/{world.note.uuid}/",
+    r = client_for(hidden.outsider).post(
+        f"/api/v1/media-relation/replies/{hidden.note.uuid}/",
         {"annotation_text": "hello", "media_target": "t=0,1"},
     )
     assert r.status_code == 404
@@ -206,14 +217,14 @@ def test_reply_stays_on_the_media_of_its_parent(world: World) -> None:
     assert r.json()["media_reference_id"] == str(world.media.uuid)
 
 
-def test_outsider_cannot_copy_private_media_into_own_collection(world: World) -> None:
-    r = client_for(world.outsider).put(
-        f"/api/v1/archive/copy/{world.media.uuid}/",
-        {"from_group": world.private.id, "to_group": world.own.id},
+def test_outsider_cannot_copy_private_media_into_own_collection(hidden: World) -> None:
+    r = client_for(hidden.outsider).put(
+        f"/api/v1/archive/copy/{hidden.media.uuid}/",
+        {"from_group": hidden.private.id, "to_group": hidden.own.id},
         format="json",
     )
     assert r.status_code == 403
-    assert not MediaStore.objects.filter(group=world.own).exists()
+    assert not MediaStore.objects.filter(group=hidden.own).exists()
 
 
 def test_media_cannot_be_copied_into_a_collection_of_others(world: World) -> None:
@@ -412,3 +423,60 @@ def test_tag_search_matches_whole_and_partial_names(world: World, route: str) ->
         f"/api/v1/{route}/", {"search": "winter", "searchWhere": "tags"}
     )
     assert r.json()["results"] == []
+
+
+# ── A private item in a public collection ─────────────────────────────────────
+
+
+def test_the_page_of_a_collection_does_not_name_the_tags_of_a_private_item() -> None:
+    world = World(by_item=True)
+    page = client_for(None).get(f"/api/v1/group/{world.private.id}/")
+    assert SECRET not in page.content.decode()
+
+
+def test_nobody_outside_can_export_a_private_item() -> None:
+    world = World(by_item=True)
+    r = client_for(world.outsider).post(
+        "/api/v1/export/", {"type": "archive", "id": str(world.media.uuid)}
+    )
+    assert r.status_code == 403
+
+
+def test_the_switch_hides_and_shows_a_recording_with_its_notes() -> None:
+    world = World(by_item=True)
+    url = f"/api/v1/archive/{world.media.uuid}/"
+    notes = f"/api/v1/annotate/{world.note.uuid}/"
+    member, visitor = client_for(world.member), client_for(None)
+    assert member.patch(url, {"is_public": "true"}).data["is_public"] is True
+    assert [visitor.get(u).status_code for u in (url, notes)] == [200, 200]
+    member.patch(url, {"name": "other"})
+    assert visitor.get(url).status_code == 200
+    member.patch(url, {"is_public": "false"})
+    assert {visitor.get(u).status_code for u in (url, notes)} <= {401, 403, 404}
+
+
+def test_a_note_added_to_a_private_item_is_private_too() -> None:
+    world = World(by_item=True)
+    note = AnnotationFactory(
+        media_reference_id=str(world.media.uuid), group=world.private, is_public=True
+    )
+    r = client_for(None).get(f"/api/v1/annotate/{note.uuid}/")
+    assert r.status_code in (401, 403, 404)
+
+
+# ── A closed collection ───────────────────────────────────────────────────────
+
+
+def test_a_closed_public_collection_is_for_its_members_only(world: World) -> None:
+    keeper = UserFactory()
+    world.public.users.add(keeper, through_defaults={"role": "keeper"})
+    r = client_for(keeper).patch(
+        f"/api/v1/group/{world.public.id}/", {"is_active": False}, format="json"
+    )
+    assert r.data["is_active"] is False
+    for url in (
+        f"/api/v1/group/{world.public.id}/",
+        f"/api/v1/archive/{world.public_media.uuid}/",
+    ):
+        assert client_for(None).get(url).status_code in (401, 403)
+        assert client_for(keeper).get(url).status_code == 200

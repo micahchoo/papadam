@@ -29,6 +29,19 @@ def visible_groups(user: User | AnonymousUser) -> QuerySet[Group]:
     return Group.objects.filter(public | Q(pk__in=own))
 
 
+def visible_items(user: User | AnonymousUser) -> Q:
+    """Filter for the recordings, or the notes, that *user* may read.
+
+    Members see all of their collection. Others see what is public in a
+    public collection. A note is as public as its recording.
+    """
+    public = Q(group__is_public=True, group__is_active=True, is_public=True)
+    if user.is_anonymous:
+        return public
+    own = Group.objects.filter(users=user).values("pk")
+    return public | Q(group__in=own)
+
+
 def role_in(user: User | AnonymousUser, group: Group) -> str | None:
     """Return the role of *user* in *group*, or None for an outsider."""
     return (
@@ -45,10 +58,19 @@ def user_can_access_group(
 
     To change what exists, see ``user_can_change``.
     """
-    if is_safe_method and group.is_public:
+    if is_safe_method and group.is_public and group.is_active:
         return True
     role = role_in(user, group)
     return role is not None and (is_safe_method or role != Membership.Role.LISTENER)
+
+
+def user_can_read(
+    user: User | AnonymousUser, group: Group, item_is_public: bool
+) -> bool:
+    """The rule of ``visible_items`` for one recording or note."""
+    if item_is_public and group.is_public and group.is_active:
+        return True
+    return role_in(user, group) is not None
 
 
 def user_can_change(

@@ -19,6 +19,7 @@ if TYPE_CHECKING:
 
     from papadapi.common.models import Group as GroupModel
 
+from papadapi.annotate.permissions import to_uuid
 from papadapi.archive.models import MediaStore
 
 logger = logging.getLogger(__name__)
@@ -142,7 +143,17 @@ class Annotation(models.Model):
     def save(self, *args: Any, **kwargs: Any) -> None:
         if not self.group:
             self.group = self.compute_group_id()
+        self._follow_recording()
         super().save(*args, **kwargs)
+
+    def _follow_recording(self) -> None:
+        """A note is as public as its recording; it has no switch of its own."""
+        media_uuid = to_uuid(str(self.media_reference_id))
+        if media_uuid is None:
+            return
+        media = MediaStore.objects.filter(uuid=media_uuid).only("is_public").first()
+        if media is not None:
+            self.is_public = media.is_public
 
     def annotation_structure(self, media_id: str) -> dict[str, Any]:
         "Returns every object in annotation structure"

@@ -1,10 +1,11 @@
 <script lang="ts">
 	import DOMPurify from 'dompurify';
-	import { annotations as annoApi, mediaRelation, tags as tagsApi, MAX_REPLY_DEPTH } from '$lib/api';
+	import { annotations as annoApi, mediaRelation, MAX_REPLY_DEPTH } from '$lib/api';
 	import type { Annotation, Tag } from '$lib/api';
 	import { canAdd, canChange, defaultQuality, dateLocale } from '$lib/stores';
 	import AnnotationMedia from '$lib/components/primitives/AnnotationMedia.svelte';
 	import EditAnnotationModal from '$lib/components/EditAnnotationModal.svelte';
+	import TagEditor from '$lib/components/TagEditor.svelte';
 	import MediaRefCard from '$lib/components/MediaRefCard.svelte';
 
 	interface Props {
@@ -179,67 +180,9 @@
 	}
 
 	// ── Tag management ──────────────────────────────────────────────────────
-	let tagDropdownFor = $state<number | null>(null);
-	let availableTags = $state<Tag[]>([]);
-	let tagSearchQuery = $state('');
-	let loadingTags = $state(false);
-	let tagError = $state<Record<number, string>>({});
-
-	const filteredTags = $derived(
-		availableTags.filter((t) =>
-			t.name.toLowerCase().includes(tagSearchQuery.toLowerCase())
-		)
-	);
-
-	async function openTagDropdown(annotationId: number) {
-		if (tagDropdownFor === annotationId) {
-			tagDropdownFor = null;
-			return;
-		}
-		tagDropdownFor = annotationId;
-		tagSearchQuery = '';
-		if (availableTags.length === 0) {
-			loadingTags = true;
-			try {
-				const { data } = await tagsApi.list();
-				availableTags = data;
-			} catch {
-				tagError = { ...tagError, [annotationId]: 'Could not load tags.' };
-			} finally {
-				loadingTags = false;
-			}
-		}
-	}
-
-	async function addTag(annotation: Annotation, tagName: string) {
-		// Optimistic update
-		const prevTags = [...annotation.tags];
-		annotation.tags = [...annotation.tags, { id: 0, name: tagName, count: 1 }];
-		tagDropdownFor = null;
-		try {
-			const { data } = await annoApi.addTag(annotation.uuid, tagName);
-			annotation.tags = data.tags;
-			onAnnotationUpdated?.(data);
-		} catch {
-			annotation.tags = prevTags;
-			tagError = { ...tagError, [annotation.id]: 'Failed to add tag.' };
-			setTimeout(() => { tagError = { ...tagError, [annotation.id]: '' }; }, 3000);
-		}
-	}
-
-	async function removeTag(annotation: Annotation, tagName: string) {
-		// Optimistic update
-		const prevTags = [...annotation.tags];
-		annotation.tags = annotation.tags.filter((t) => t.name !== tagName);
-		try {
-			const { data } = await annoApi.removeTag(annotation.uuid, tagName);
-			annotation.tags = data.tags;
-			onAnnotationUpdated?.(data);
-		} catch {
-			annotation.tags = prevTags;
-			tagError = { ...tagError, [annotation.id]: 'Failed to remove tag.' };
-			setTimeout(() => { tagError = { ...tagError, [annotation.id]: '' }; }, 3000);
-		}
+	function showTags(annotation: Annotation, updated: Annotation): void {
+		annotation.tags = updated.tags;
+		onAnnotationUpdated?.(updated);
 	}
 
 	// ── Edit annotation ─────────────────────────────────────────────────────
@@ -342,61 +285,12 @@
 		</div>
 
 		<!-- Tags -->
-		{#if annotation.tags.length > 0 || mayTag}
-			<div class="mt-2 flex flex-wrap items-center gap-1">
-				{#each annotation.tags as tag}
-					<span class="inline-flex items-center gap-1 bg-gray-100 px-2 py-0.5 font-body text-xs text-gray-600">
-						{tag.name}
-						{#if mayTag}
-							<button
-								class="ml-0.5 text-gray-400 hover:text-red-500"
-								aria-label="Remove tag {tag.name}"
-								onclick={() => void removeTag(annotation, tag.name)}
-							>&times;</button>
-						{/if}
-					</span>
-				{/each}
-				{#if mayTag}
-					<div class="relative">
-						<button
-							class="inline-flex h-5 w-5 items-center justify-center border border-gray-300 text-xs text-gray-500 hover:bg-gray-100"
-							aria-label="Add tag"
-							onclick={() => void openTagDropdown(annotation.id)}
-						>+</button>
-						{#if tagDropdownFor === annotation.id}
-							<div class="absolute left-0 top-6 z-20 w-48 border border-gray-200 bg-white shadow-sm">
-								<input
-									type="text"
-									class="w-full border-b border-gray-200 px-2 py-1 font-body text-xs focus:outline-none"
-									placeholder="Search tags…"
-									bind:value={tagSearchQuery}
-								/>
-								{#if loadingTags}
-									<p class="px-2 py-1 font-body text-xs text-gray-400">Loading…</p>
-								{:else}
-									<ul class="max-h-32 overflow-y-auto">
-										{#each filteredTags as tag}
-											<li>
-												<button
-													class="w-full px-2 py-1 text-left font-body text-xs hover:bg-gray-50"
-													onclick={() => void addTag(annotation, tag.name)}
-												>{tag.name}</button>
-											</li>
-										{/each}
-										{#if filteredTags.length === 0}
-											<li class="px-2 py-1 font-body text-xs text-gray-400">No tags found</li>
-										{/if}
-									</ul>
-								{/if}
-							</div>
-						{/if}
-					</div>
-				{/if}
-			</div>
-			{#if tagError[annotation.id]}
-				<span class="font-body text-xs text-red-600">{tagError[annotation.id]}</span>
-			{/if}
-		{/if}
+		<TagEditor
+			tags={annotation.tags}
+			canEdit={mayTag}
+			onadd={async (name: string) => showTags(annotation, (await annoApi.addTag(annotation.uuid, name)).data)}
+			onremove={async (tag: Tag) => showTags(annotation, (await annoApi.removeTag(annotation.uuid, tag.id)).data)}
+		/>
 
 		<p class="mt-1 font-body text-xs text-gray-400">
 			{annotation.created_by?.username ?? 'Unknown'}
@@ -493,7 +387,7 @@
 	<EditAnnotationModal
 		annotation={editModalFor}
 		bind:showModal={showEditModal}
-		onSaved={(updated) => {
+		onSaved={(updated: Annotation) => {
 			onAnnotationUpdated?.(updated);
 			editModalFor = null;
 		}}

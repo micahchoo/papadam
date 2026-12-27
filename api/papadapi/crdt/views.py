@@ -17,7 +17,7 @@ from rest_framework.views import APIView
 from rest_framework_simplejwt.authentication import JWTAuthentication
 
 from papadapi.archive.models import MediaStore
-from papadapi.common.permissions import user_can_access_group
+from papadapi.common.permissions import user_can_access_group, user_can_read
 from papadapi.crdt.models import YDocState
 from papadapi.crdt.serializers import YDocStateSerializer
 
@@ -80,9 +80,12 @@ class YDocStateView(APIView):
         media = get_object_or_404(MediaStore, uuid=media_uuid)
         if isinstance(request.user, _CrdtServerUser):
             return
-        if not user_can_access_group(
-            request.user, media.group, request.method in SAFE_METHODS
-        ):
+        allowed = (
+            user_can_read(request.user, media.group, media.is_public)
+            if request.method in SAFE_METHODS
+            else user_can_access_group(request.user, media.group, is_safe_method=False)
+        )
+        if not allowed:
             raise PermissionDenied("You are not a member of this collection.")
 
     def get(self, request: Request, media_uuid: str) -> Response:

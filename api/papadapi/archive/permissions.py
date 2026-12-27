@@ -11,7 +11,11 @@ if TYPE_CHECKING:
 
 from papadapi.archive.models import MediaStore
 from papadapi.common.models import Group
-from papadapi.common.permissions import user_can_access_group, user_can_change
+from papadapi.common.permissions import (
+    user_can_access_group,
+    user_can_change,
+    user_can_read,
+)
 
 
 class IsArchiveCreateOrReadOnly(BasePermission):
@@ -57,9 +61,10 @@ class IsArchiveCopyAllowed(BasePermission):
                 # field: a caller can put any collection id in the body.
                 source = get_object_or_404(MediaStore, uuid=view.kwargs["uuid"])
                 target = get_object_or_404(Group, id=to_group_id)
-                return user_can_access_group(
-                    user, source.group, is_safe_method=True
-                ) and user_can_access_group(user, target, is_safe_method=False)
+                may_read = user_can_read(user, source.group, source.is_public)
+                return may_read and user_can_access_group(
+                    user, target, is_safe_method=False
+                )
             else:
                 self.message = "User or Group detail missing"
                 return False
@@ -78,7 +83,9 @@ class IsArchiveTaggerOrReadOnly(BasePermission):
         group = obj.group
         user = request.user
         if group and user:
-            return user_can_access_group(user, group, request.method in SAFE_METHODS)
+            if request.method in SAFE_METHODS:
+                return user_can_read(user, obj.group, obj.is_public)
+            return user_can_access_group(user, group, is_safe_method=False)
         else:
             self.message = "User or Group detail missing"
             return False

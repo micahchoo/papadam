@@ -74,6 +74,8 @@ class Group(models.Model):
         "common.Question", verbose_name=_("Questions")
     )
     delete_wait_for = models.IntegerField(_("Wait before delete"), default=0)
+    # Set when a keeper asks to erase the collection; see common/tasks.py
+    delete_at = models.DateTimeField(_("Erase after"), blank=True, null=True)
 
     created_at = models.DateTimeField(auto_now_add=True, editable=False)
     updated_at = models.DateTimeField(auto_now=True, editable=False)

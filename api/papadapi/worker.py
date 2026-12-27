@@ -9,6 +9,7 @@ import os
 
 import structlog
 from arq.connections import RedisSettings
+from arq.cron import cron
 
 os.environ.setdefault("DJANGO_SETTINGS_MODULE", "papadapi.config.production")
 os.environ.setdefault("DJANGO_CONFIGURATION", "Production")
@@ -34,6 +35,7 @@ from papadapi.archive.tasks import (  # noqa: E402
     delete_media_post_schedule,
     upload_to_storage,
 )
+from papadapi.common.tasks import erase_closed_collections_daily  # noqa: E402
 from papadapi.importexport.tasks import (  # noqa: E402
     export_request_task,
     import_request_task,
@@ -63,6 +65,7 @@ class WorkerSettings:
         export_request_task,
         import_request_task,
     ]
+    cron_jobs = [cron(erase_closed_collections_daily, hour=3, minute=0)]
     on_startup = startup
     on_shutdown = shutdown
     max_jobs = 4

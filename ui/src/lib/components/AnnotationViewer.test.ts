@@ -325,7 +325,7 @@ describe('AnnotationViewer', () => {
 		signIn(MOCK_USER);
 		const anno = makeAnnotation();
 		render(AnnotationViewer, { props: { annotations: [anno] } });
-		expect(screen.getByLabelText('Add tag')).toBeInTheDocument();
+		expect(screen.getByText('Add tag')).toBeInTheDocument();
 	});
 
 	// ── Adversarial ──────────────────────────────────────────────────────────

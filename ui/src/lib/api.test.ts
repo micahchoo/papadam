@@ -295,17 +295,17 @@ describe('annotations', () => {
 		expect(mockHttp.delete).toHaveBeenCalledWith('/api/v1/annotate/anno-uuid/');
 	});
 
-	it('addTag puts to /api/v1/annotate/{uuid}/add_tag/', () => {
+	it('addTag puts to /api/v1/annotate/add_tag/{uuid}/', () => {
 		annotations.addTag('anno-uuid', 'fieldwork');
-		expect(mockHttp.put).toHaveBeenCalledWith('/api/v1/annotate/anno-uuid/add_tag/', {
-			tag: 'fieldwork'
+		expect(mockHttp.put).toHaveBeenCalledWith('/api/v1/annotate/add_tag/anno-uuid/', {
+			tags: ['fieldwork']
 		});
 	});
 
-	it('removeTag puts to /api/v1/annotate/{uuid}/remove_tag/', () => {
-		annotations.removeTag('anno-uuid', 'fieldwork');
-		expect(mockHttp.put).toHaveBeenCalledWith('/api/v1/annotate/anno-uuid/remove_tag/', {
-			tag: 'fieldwork'
+	it('removeTag puts to /api/v1/annotate/remove_tag/{uuid}/', () => {
+		annotations.removeTag('anno-uuid', 7);
+		expect(mockHttp.put).toHaveBeenCalledWith('/api/v1/annotate/remove_tag/anno-uuid/', {
+			tags: [7]
 		});
 	});
 

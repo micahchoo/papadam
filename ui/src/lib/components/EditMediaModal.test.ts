@@ -73,4 +73,18 @@ describe('EditMediaModal', () => {
 			expect(screen.getByText('Failed to update media.')).toBeInTheDocument();
 		});
 	});
+
+	it('sends the choice to hide the recording', async () => {
+		render(EditMediaModal, { props: defaultProps });
+		await fireEvent.click(screen.getByLabelText('Everyone can hear this'));
+		await fireEvent.click(screen.getByText('Save Changes'));
+		const sent = vi.mocked(archive.update).mock.calls[0]?.[1];
+		expect(sent?.get('is_public')).toBe('false');
+	});
+
+	it('does not promise that everyone can hear a recording in a private collection', () => {
+		render(EditMediaModal, { props: { ...defaultProps, collectionIsPublic: false } });
+		expect(screen.queryByLabelText('Everyone can hear this')).toBeNull();
+		expect(screen.getByText(/collection is private/)).toBeInTheDocument();
+	});
 });

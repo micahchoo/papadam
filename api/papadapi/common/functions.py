@@ -9,7 +9,7 @@ from django.db.models import Q
 from papadapi.annotate.models import Annotation
 from papadapi.archive.models import MediaStore
 from papadapi.common.models import Group, Question, Tags
-from papadapi.common.permissions import visible_groups
+from papadapi.common.permissions import visible_groups, visible_items
 
 if TYPE_CHECKING:
     from papadapi.users.models import User
@@ -72,7 +72,7 @@ def build_group_filter(
     elif not search_from and group_param:
         groups = groups.filter(id__in=_parse_ids(group_param))
 
-    return Q(group__in=groups)
+    return Q(group__in=groups) & visible_items(user)
 
 
 def is_truthy(val: Any) -> bool:

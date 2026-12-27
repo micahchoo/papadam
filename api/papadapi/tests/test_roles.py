@@ -8,7 +8,6 @@ from papadapi.conftest import (
     AnnotationFactory,
     GroupFactory,
     MediaStoreFactory,
-    TagFactory,
     UserFactory,
 )
 from papadapi.exhibit.models import Exhibit
@@ -106,11 +105,11 @@ def test_a_contributor_loses_the_right_when_they_become_a_listener(place):
 
 def test_a_contributor_can_tag_any_recording(place):
     _, people, media = place
-    tag = TagFactory()
     r = client_for(people[CONTRIBUTOR]).put(
-        f"/api/v1/archive/add_tag/{media.uuid}/", {"tags": tag.name}
+        f"/api/v1/archive/add_tag/{media.uuid}/", {"tags": "Rain, Harvest"}
     )
-    assert r.status_code == 200
+    assert {t["name"] for t in r.data["tags"]} == {"rain", "harvest"}
+    assert {t["count"] for t in r.data["tags"]} == {1}
 
 
 @pytest.mark.parametrize("role", [LISTENER, CONTRIBUTOR])

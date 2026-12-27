@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import uuid
 from datetime import timedelta
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, cast
 
 import structlog
 from django.core.files.storage import default_storage
@@ -17,6 +17,8 @@ from rest_framework.views import APIView
 if TYPE_CHECKING:
     from django.db.models import QuerySet
     from rest_framework.request import Request
+
+    from papadapi.users.models import User
 
 from papadapi.archive.permissions import (
     IsArchiveCopyAllowed,
@@ -105,6 +107,8 @@ class MediaStoreUpdateSet(
         m.extra_group_response = data.get(
             "extra_group_response", m.extra_group_response
         )
+        if "is_public" in data:
+            m.is_public = is_truthy(data["is_public"])
         m.save()
         serializer = MediaStoreSerializer(m)
         return Response(serializer.data)
@@ -313,6 +317,7 @@ class MediaStoreCopySet(
         m.group = group_to
         m.extra_group_response = group_extra_response
         m.uuid = uuid.uuid4()
+        m.created_by = cast("User", request.user)
         m.save()
         if is_truthy(data.get("copy_tags", False)):
             for tag in old_media.tags.all():

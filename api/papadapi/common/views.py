@@ -1,12 +1,14 @@
 from __future__ import annotations
 
 import json
+from datetime import timedelta
 from typing import TYPE_CHECKING, Any, cast
 
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db.models import Count, F, Q, Value
 from django.db.models.functions import TruncDate
 from django.shortcuts import get_object_or_404, redirect
+from django.utils import timezone
 from rest_framework import generics, mixins, status, viewsets
 from rest_framework.decorators import action
 from rest_framework.exceptions import PermissionDenied, ValidationError
@@ -31,7 +33,7 @@ from papadapi.common.permissions import (
     IsGroupOwnerMemberOrReadOnly,
     other_keepers,
     role_in,
-    visible_groups,
+    visible_items,
 )
 from papadapi.common.serializers import CustomPageNumberPagination
 from papadapi.users.models import User
@@ -52,6 +54,20 @@ def _user_from(data: Mapping[str, Any]) -> User:
         return User.objects.get(id=str(data.get("user")))
     except (User.DoesNotExist, DjangoValidationError) as e:
         raise ValidationError({"user": "Unknown user."}) from e
+
+
+# A keeper who closed the wrong collection has at least this long to notice
+MIN_DAYS_BEFORE_ERASE = 7
+
+
+def _waiting_days(raw: object) -> int:
+    try:
+        days = int(str(raw))
+    except ValueError:
+        days = -1
+    if not 0 <= days <= 365:
+        raise ValidationError({"delete_wait_for": "Give a number from 0 to 365."})
+    return days
 
 
 def _keep_one_keeper(group: Group, leaving: User) -> None:
@@ -81,13 +97,13 @@ class TagsViewSet(
 
     def get_queryset(self) -> QuerySet[Tags]:
         """Hide tags that are used only in collections the user cannot see."""
-        visible = visible_groups(self.request.user)
+        visible = visible_items(self.request.user)
         unused = Q(mediastore__isnull=True, annotation__isnull=True)
         return (
             Tags.objects.filter(
                 unused
-                | Q(mediastore__group__in=visible)
-                | Q(annotation__group__in=visible)
+                | Q(mediastore__in=MediaStore.objects.filter(visible))
+                | Q(annotation__in=Annotation.objects.filter(visible))
             )
             .distinct()
             .order_by("-count", "name")
@@ -118,8 +134,8 @@ class GroupViewSet(
         if user.is_anonymous:
             found = public
         elif self.request.query_params.get("membership") == "joined":
-            # Includes private collections the user is a member of.
-            found = Group.objects.filter(is_active=True, users=user)
+            # Private and closed ones too: a keeper must be able to open it again
+            found = Group.objects.filter(users=user)
         else:
             found = public.exclude(users=user)
         # Without an order, pages can repeat or skip a collection
@@ -197,8 +213,14 @@ class GroupManagementViewSet(
 
         g.name = data.get("name", g.name)
         g.description = data.get("description", g.description)
-        g.delete_wait_for = data.get("delete_wait_for", g.delete_wait_for)
-        g.is_public = data.get("is_public", g.is_public)
+        if "delete_wait_for" in data:
+            g.delete_wait_for = _waiting_days(data["delete_wait_for"])
+        if "is_public" in data:
+            g.is_public = is_truthy(data["is_public"])
+        if "is_active" in data:
+            g.is_active = is_truthy(data["is_active"])
+            if g.is_active:
+                g.delete_at = None
         g.save()
         if data.get("users"):
             for user_id in data["users"].split(","):
@@ -212,6 +234,16 @@ class GroupManagementViewSet(
                 g.users.add(u)
         serializer = UpdateGroupSerializer(g)
         return Response(serializer.data)
+
+    def destroy(self, request: Request, *args: Any, **kwargs: Any) -> Response:
+        """Close the collection now; erase it when the waiting time is over."""
+        g = self.get_object()
+        g.is_active = False
+        g.delete_at = timezone.now() + timedelta(
+            days=max(g.delete_wait_for, MIN_DAYS_BEFORE_ERASE)
+        )
+        g.save()
+        return Response(UpdateGroupSerializer(g).data)
 
     @action(
         detail=False, methods=["put"],
@@ -396,8 +428,9 @@ class GroupTagGraphView(viewsets.GenericViewSet, generics.RetrieveAPIView):
             # 404 for an unknown group rather than silently returning an
             # empty graph with 200.
             get_object_or_404(Group, id=group_id)
+            visible = visible_items(request.user)
             media_tags_count = (
-                MediaStore.objects.filter(group=group_id)
+                MediaStore.objects.filter(visible, group=group_id)
                 .values("tags")
                 .annotate(symbolSize=Count("tags"))
                 .annotate(name=F('tags__name'))
@@ -407,7 +440,7 @@ class GroupTagGraphView(viewsets.GenericViewSet, generics.RetrieveAPIView):
                 .values("id", "name", "symbolSize", "tag_in", "category")
             )
             annotation_tags_count = (
-                Annotation.objects.filter(group=group_id)
+                Annotation.objects.filter(visible, group=group_id)
                 .values("tags")
                 .annotate(symbolSize=Count("tags"))
                 .annotate(name=F('tags__name'))
@@ -427,6 +460,8 @@ class GroupTagGraphView(viewsets.GenericViewSet, generics.RetrieveAPIView):
             for tc in tags_count:
                 tcid = tc["id"]
                 links += get_related_tags(group_id, tcid, links)
+            shown = {tc["id"] for tc in tags_count}
+            links = [link for link in links if link["target"] in shown]
             return Response({
                 "nodes": tags_count,
                 "links": links,

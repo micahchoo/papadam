@@ -44,16 +44,19 @@ class GroupTagSerializer(serializers.Serializer):
 
 
 def _get_group_tags(group_id: int) -> list[dict[str, Any]]:
-    """Return serialized tag counts for a group, merging media and annotation tags."""
+    """Return tag counts for a group, merging media and annotation tags.
+
+    Everybody who can open the group sees these, so private items do not count.
+    """
     media_tags_count = (
-        MediaStore.objects.filter(group=group_id)
+        MediaStore.objects.filter(group=group_id, is_public=True)
         .annotate(count=Count("tags"))
         .annotate(tag_id=F("tags__id"))
         .values("tag_id", "tags__name", "count")
         .order_by("-count")
     )
     annotation_tags_count = (
-        Annotation.objects.filter(group=group_id)
+        Annotation.objects.filter(group=group_id, is_public=True)
         .values("tags")
         .annotate(count=Count("tags"))
         .annotate(tag_id=F("tags__id"))
@@ -102,6 +105,7 @@ class GroupSerializer(serializers.ModelSerializer):
             "users_count",
             "extra_group_questions",
             "delete_wait_for",
+            "delete_at",
             "tags",
             "created_at",
             "updated_at",
@@ -134,6 +138,7 @@ class UpdateGroupSerializer(serializers.ModelSerializer):
             "users",
             "extra_group_questions",
             "delete_wait_for",
+            "delete_at",
             "tags",
             "created_at",
             "updated_at"

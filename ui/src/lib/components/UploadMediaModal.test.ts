@@ -39,6 +39,7 @@ const MOCK_GROUP: Group = {
 	users: [],
 	extra_group_questions: [],
 	delete_wait_for: 0,
+	delete_at: null,
 	created_at: '2024-01-01T00:00:00Z',
 	updated_at: '2024-01-01T00:00:00Z'
 };

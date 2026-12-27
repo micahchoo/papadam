@@ -4,13 +4,15 @@
 	import { goto } from '$app/navigation';
 	import DOMPurify from 'dompurify';
 	import { archive, annotations as annoApi, mediaRelation } from '$lib/api';
-	import type { MediaStore, Annotation } from '$lib/api';
-	import { canAdd, canChange, showTranscript, dateLocale } from '$lib/stores';
+	import type { MediaStore, Annotation, Tag } from '$lib/api';
+	import { canAdd, canChange, currentUser, showTranscript, dateLocale } from '$lib/stores';
 	import AnnotationViewer from '$lib/components/AnnotationViewer.svelte';
 	import * as m from '$lib/i18n/messages';
 	import MediaPlayer from '$lib/components/MediaPlayer.svelte';
 	import type { ImageAnnotation } from '$lib/components/MediaPlayer.svelte';
 	import UploadAnnotationModal from '$lib/components/UploadAnnotationModal.svelte';
+	import CopyMediaModal from '$lib/components/CopyMediaModal.svelte';
+	import TagEditor from '$lib/components/TagEditor.svelte';
 	import EditMediaModal from '$lib/components/EditMediaModal.svelte';
 
 	const mediaUuid = $derived($page.params['slug'] ?? '');
@@ -27,6 +29,8 @@
 	// Edit modal fields (bound)
 	let mediaName = $state('');
 	let mediaDescription = $state('');
+	let mediaIsPublic = $state(true);
+	let showCopyModal = $state(false);
 
 	let mediaPlayerRef = $state<{ playSnippet: (start: number, end: number) => void } | null>(null);
 	let transcriptText = $state<string | null>(null);
@@ -135,6 +139,7 @@
 		if (!recording) return;
 		mediaName = recording.name;
 		mediaDescription = recording.description;
+		mediaIsPublic = recording.is_public;
 		showMenu = false;
 		showEditModal = true;
 	}
@@ -171,7 +176,8 @@
 				class="font-body text-sm text-gray-500 hover:underline"
 				onclick={() => window.history.back()}
 			>&larr; Back</button>
-			{#if $canChange(recording.group.id, recording.created_by?.id)}
+			{#if $currentUser}
+			{@const mayChange = $canChange(recording.group.id, recording.created_by?.id)}
 			<div class="relative">
 				<button
 					class="px-3 py-1 font-body text-sm text-gray-500 hover:bg-gray-100"
@@ -182,13 +188,21 @@
 					<div class="absolute right-0 top-8 z-10 border border-gray-200 bg-white shadow-sm">
 						<button
 							class="block w-full px-4 py-2 text-left font-body text-sm hover:bg-gray-50"
-							onclick={editMedia}>Edit</button>
+							onclick={() => {
+								showCopyModal = true;
+								showMenu = false;
+							}}>{m.media_menu_copy()}</button>
+						{#if mayChange}
+						<button
+							class="block w-full px-4 py-2 text-left font-body text-sm hover:bg-gray-50"
+							onclick={editMedia}>{m.media_menu_edit()}</button>
 						<button
 							class="block w-full px-4 py-2 text-left font-body text-sm text-red-600 hover:bg-gray-50"
 							onclick={() => {
 								showDeleteConfirmation = true;
 								showMenu = false;
-							}}>Delete</button>
+							}}>{m.media_menu_delete()}</button>
+						{/if}
 					</div>
 				{/if}
 			</div>
@@ -246,17 +260,15 @@
 							year: 'numeric'
 						})}
 					</p>
-					{#if recording.tags.length > 0}
-						<div class="mt-2 flex flex-wrap gap-2">
-							{#each recording.tags as tag}
-								{#if tag.name && tag.count > 0 && tag.name.length <= 30}
-									<span class="font-body text-xs uppercase tracking-wider text-gray-500">
-										{tag.name}
-									</span>
-								{/if}
-							{/each}
-						</div>
+					{#if !recording.is_public}
+						<p class="mt-2 inline-block bg-gray-900 px-2 py-1 font-body text-sm text-white">{m.media_private_badge()}</p>
 					{/if}
+					<TagEditor
+						tags={recording.tags}
+						canEdit={$canAdd(recording.group.id)}
+						onadd={async (name: string) => { recording = (await archive.addTag(mediaUuid, name)).data; }}
+						onremove={async (tag: Tag) => { recording = (await archive.removeTag(mediaUuid, tag.id)).data; }}
+					/>
 				</header>
 				<!-- eslint-disable-next-line svelte/no-at-html-tags -->
 				<div class="mt-4 font-body leading-relaxed text-gray-700">
@@ -334,8 +346,15 @@
 			bind:showEditModal
 			bind:mediaName
 			bind:mediaDescription
+			bind:isPublic={mediaIsPublic}
+			collectionIsPublic={recording.group.is_public}
 			recordingUuid={recording.uuid}
+			onSaved={(saved: MediaStore) => (recording = saved)}
 		/>
+	{/if}
+
+	{#if showCopyModal}
+		<CopyMediaModal {recording} onclose={() => (showCopyModal = false)} />
 	{/if}
 
 	{#if showDeleteConfirmation}

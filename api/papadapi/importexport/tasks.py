@@ -23,7 +23,7 @@ from papadapi.annotate.models import Annotation
 from papadapi.archive.models import MediaStore
 from papadapi.common.functions import create_or_update_tag
 from papadapi.common.models import Group
-from papadapi.common.permissions import user_can_access_group
+from papadapi.common.permissions import role_in, user_can_access_group, user_can_read
 from papadapi.importexport.models import IERequest
 
 if TYPE_CHECKING:
@@ -194,7 +194,7 @@ def _export_sync(request_id: int) -> bool:
                 "group_visibility": group.is_public,
                 "group_description": group.description,
             }
-            if requested_by in group.users.all() or group.is_public:
+            if role_in(requested_by, group):
                 media_data: dict[str, Any] = {}
                 for data in MediaStore.objects.filter(group=group):
                     data_id = str(data.uuid)
@@ -219,7 +219,7 @@ def _export_sync(request_id: int) -> bool:
             export.save()
         if is_proceed:
             group = media.group
-            if requested_by in group.users.all() or group.is_public:
+            if user_can_read(requested_by, media.group, media.is_public):
                 media_data = {}
                 media_data[str(media.uuid)] = {}
                 media_files, media_data[str(media.uuid)] = export_media(
@@ -250,7 +250,7 @@ def _export_sync(request_id: int) -> bool:
         if is_proceed:
             media = MediaStore.objects.get(uuid=annotation.media_reference_id)
             group = media.group
-            if requested_by in group.users.all() or group.is_public:
+            if user_can_read(requested_by, media.group, media.is_public):
                 media_data = {}
                 media_data["annotation"] = {}
                 media_files, media_data["annotation"] = export_annotation(  # type: ignore[assignment]

@@ -1,17 +1,23 @@
 <script lang="ts">
 	import { archive } from '$lib/api';
+	import type { MediaStore } from '$lib/api';
+	import * as m from '$lib/i18n/messages';
 
 	interface Props {
 		showEditModal: boolean;
 		mediaName: string;
 		mediaDescription: string;
+		isPublic?: boolean;
+		collectionIsPublic?: boolean;
 		recordingUuid: string;
-		onSaved?: () => void;
+		onSaved?: (saved: MediaStore) => void;
 	}
 	let {
 		showEditModal = $bindable(),
 		mediaName = $bindable(),
 		mediaDescription = $bindable(),
+		isPublic = $bindable(true),
+		collectionIsPublic = true,
 		recordingUuid,
 		onSaved
 	}: Props = $props();
@@ -29,9 +35,10 @@
 		const formData = new FormData();
 		formData.append('name', mediaName);
 		formData.append('description', mediaDescription);
+		formData.append('is_public', String(isPublic));
 		try {
-			await archive.update(recordingUuid, formData);
-			onSaved?.();
+			const { data } = await archive.update(recordingUuid, formData);
+			onSaved?.(data);
 			showEditModal = false;
 		} catch {
 			error = 'Failed to update media.';
@@ -41,8 +48,8 @@
 	}
 </script>
 
-<div class="fixed inset-0 z-50 flex items-center justify-center">
-	<div class="rounded bg-white p-6 shadow-md">
+<div class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+	<div class="w-full max-w-md rounded bg-white p-6 shadow-md">
 		<h2 class="text-lg font-bold">Edit Media</h2>
 		{#if error}
 			<p class="mb-3 rounded bg-red-100 px-3 py-2 text-sm text-red-700">{error}</p>
@@ -60,6 +67,15 @@
 			bind:value={mediaDescription}
 			class="mb-4 w-full rounded border p-2"
 		></textarea>
+		{#if collectionIsPublic}
+			<label class="mb-1 flex items-center gap-3">
+				<input type="checkbox" bind:checked={isPublic} class="h-5 w-5" />
+				{m.media_public()}
+			</label>
+			<p class="mb-4 text-sm text-gray-600">{m.media_public_note()}</p>
+		{:else}
+			<p class="mb-4 text-sm text-gray-600">{m.media_collection_private()}</p>
+		{/if}
 		<button
 			onclick={() => void submitEdit()}
 			disabled={saving}

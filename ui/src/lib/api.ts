@@ -61,6 +61,8 @@ export interface Group {
 	/** QuestionsSerializer(many=True) — field name matches model: extra_group_questions */
 	extra_group_questions: Question[];
 	delete_wait_for: number;
+	/** When a deleted collection will be erased; null if nobody deleted it. */
+	delete_at: string | null;
 	tags?: Tag[];
 	users_count?: number;
 	media_count?: number;
@@ -447,7 +449,8 @@ export const groups = {
 	update: (id: number, payload: Partial<Group>) =>
 		http.patch<Group>(`/api/v1/group/${id}/`, payload),
 
-	delete: (id: number) => http.delete<void>(`/api/v1/group/${id}/`),
+	/** Closes it now. The server erases it at delete_at. */
+	delete: (id: number) => http.delete<Group>(`/api/v1/group/${id}/`),
 
 	join: (id: number) => http.post<Group>(`/api/v1/group/${id}/join/`),
 
@@ -491,7 +494,23 @@ export const archive = {
 			headers: { 'Content-Type': 'multipart/form-data' }
 		}),
 
-	delete: (uuid: string) => http.delete<void>(`/api/v1/archive/${uuid}/`)
+	delete: (uuid: string) => http.delete<void>(`/api/v1/archive/${uuid}/`),
+
+	addTag: (uuid: string, tagName: string) =>
+		http.put<MediaStore>(`/api/v1/archive/add_tag/${uuid}/`, { tags: [tagName] }),
+
+	removeTag: (uuid: string, tagId: number) =>
+		http.put<MediaStore>(`/api/v1/archive/remove_tag/${uuid}/`, { tags: [tagId] }),
+
+	copy: (
+		uuid: string,
+		payload: {
+			from_group: number;
+			to_group: number;
+			copy_tags: boolean;
+			copy_annotations: boolean;
+		}
+	) => http.put<MediaStore>(`/api/v1/archive/copy/${uuid}/`, payload)
 };
 
 // ── Annotations ───────────────────────────────────────────────────────────────
@@ -527,10 +546,10 @@ export const annotations = {
 	delete: (uuid: string) => http.delete<void>(`/api/v1/annotate/${uuid}/`),
 
 	addTag: (uuid: string, tagName: string) =>
-		http.put<Annotation>(`/api/v1/annotate/${uuid}/add_tag/`, { tag: tagName }),
+		http.put<Annotation>(`/api/v1/annotate/add_tag/${uuid}/`, { tags: [tagName] }),
 
-	removeTag: (uuid: string, tagName: string) =>
-		http.put<Annotation>(`/api/v1/annotate/${uuid}/remove_tag/`, { tag: tagName })
+	removeTag: (uuid: string, tagId: number) =>
+		http.put<Annotation>(`/api/v1/annotate/remove_tag/${uuid}/`, { tags: [tagId] })
 };
 
 // ── Tags ──────────────────────────────────────────────────────────────────────

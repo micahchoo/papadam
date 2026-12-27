@@ -12,7 +12,8 @@
 		Group,
 		IERequest
 	} from '$lib/api';
-	import { isAuthenticated, uiConfig } from '$lib/stores';
+	import { currentUser, dateLocale, isAuthenticated, uiConfig } from '$lib/stores';
+	import * as m from '$lib/i18n/messages';
 
 	let saving = $state(false);
 	let saved = $state(false);
@@ -48,6 +49,13 @@
 
 	// ── Group management ─────────────────────────────────────────────────────
 	let collectionList = $state<Group[]>([]);
+	// Only a keeper can change a collection. Derived, because the person can load
+	// after the list.
+	const keptCollections = $derived(
+		collectionList.filter((g) =>
+			g.users.some((u) => u.id === $currentUser?.id && u.role === 'keeper')
+		)
+	);
 	let collectionsLoading = $state(true);
 	let collectionsError = $state<string | null>(null);
 	// Create form
@@ -62,6 +70,8 @@
 	let editName = $state('');
 	let editDescription = $state('');
 	let editPublic = $state(true);
+	let editOpen = $state(true);
+	let editWait = $state(0);
 	let updatingGroup = $state(false);
 	let updateGroupError = $state<string | null>(null);
 	// Delete confirmation
@@ -275,6 +285,8 @@
 		editName = g.name;
 		editDescription = g.description;
 		editPublic = g.is_public;
+		editOpen = g.is_active;
+		editWait = g.delete_wait_for;
 		updateGroupError = null;
 	}
 
@@ -291,7 +303,9 @@
 			const { data } = await groups.update(editingGroupId, {
 				name: editName.trim(),
 				description: editDescription.trim(),
-				is_public: editPublic
+				is_public: editPublic,
+				is_active: editOpen,
+				delete_wait_for: editWait
 			});
 			collectionList = collectionList.map((g) => (g.id === data.id ? data : g));
 			editingGroupId = null;
@@ -307,6 +321,15 @@
 		}
 	}
 
+	async function reopen(id: number): Promise<void> {
+		try {
+			const { data } = await groups.update(id, { is_active: true });
+			collectionList = collectionList.map((g) => (g.id === data.id ? data : g));
+		} catch {
+			collectionsError = m.error_generic();
+		}
+	}
+
 	function confirmDelete(id: number): void {
 		deletingGroupId = id;
 		deleteGroupError = null;
@@ -317,8 +340,8 @@
 		deleteGroupLoading = true;
 		deleteGroupError = null;
 		try {
-			await groups.delete(deletingGroupId);
-			collectionList = collectionList.filter((g) => g.id !== deletingGroupId);
+			const { data } = await groups.delete(deletingGroupId);
+			collectionList = collectionList.map((g) => (g.id === data.id ? data : g));
 			deletingGroupId = null;
 		} catch (err: unknown) {
 			if (axios.isAxiosError(err) && err.response?.data) {
@@ -678,11 +701,11 @@
 			<p class="font-body text-sm text-red-700">{collectionsError}</p>
 		{:else if collectionsLoading}
 			<p class="font-body text-sm text-gray-500">Loading collections...</p>
-		{:else if collectionList.length === 0}
-			<p class="py-6 font-body text-sm text-gray-400">No collections yet.</p>
+		{:else if keptCollections.length === 0}
+			<p class="py-6 font-body text-sm text-gray-400">{m.settings_no_collections()}</p>
 		{:else}
 			<div class="divide-y divide-gray-200">
-				{#each collectionList as g (g.id)}
+				{#each keptCollections as g (g.id)}
 					{#if editingGroupId === g.id}
 						<!-- Inline edit form -->
 						<div class="py-4">
@@ -703,6 +726,16 @@
 								<input type="checkbox" bind:checked={editPublic} class="h-4 w-4" />
 								<span class="font-body text-sm text-gray-700">Public</span>
 							</label>
+							<label class="mb-1 flex items-center gap-2">
+								<input type="checkbox" bind:checked={editOpen} class="h-4 w-4" />
+								<span class="font-body text-sm text-gray-700">{m.settings_open()}</span>
+							</label>
+							<p class="mb-3 font-body text-sm text-gray-600">{m.settings_open_note()}</p>
+							<label class="mb-3 block">
+								<span class="font-body text-sm text-gray-700">{m.settings_wait()}</span>
+								<input type="number" min="0" max="365" bind:value={editWait}
+									class="mt-1 block w-28 border border-gray-300 px-3 py-1.5 font-body text-sm" />
+							</label>
 							<div class="flex gap-2">
 								<button
 									onclick={() => void saveEdit()}
@@ -721,7 +754,7 @@
 							{#if deleteGroupError}
 								<p class="mb-2 border border-red-300 bg-red-50 px-3 py-1 font-body text-sm text-red-700">{deleteGroupError}</p>
 							{/if}
-							<p class="mb-3 font-body text-sm text-gray-700">Delete <strong>{g.name}</strong>? This cannot be undone.</p>
+							<p class="mb-3 font-body text-sm text-gray-700">{m.settings_delete_ask({ name: g.name, days: String(Math.max(7, g.delete_wait_for)) })}</p>
 							<div class="flex gap-2">
 								<button
 									onclick={() => void executeDelete()}
@@ -747,19 +780,31 @@
 										{g.users?.length ?? 0} members
 									</span>
 								</div>
+								{#if !g.is_active}
+									<p class="mt-1 font-body text-sm text-red-700">
+										{g.delete_at
+											? m.settings_erase_on({ date: new Date(g.delete_at).toLocaleDateString($dateLocale, { dateStyle: 'medium' }) })
+											: m.settings_closed()}
+									</p>
+								{/if}
 								{#if g.description}
 									<p class="mt-0.5 line-clamp-1 font-body text-xs text-gray-500">{g.description}</p>
 								{/if}
 							</div>
 							<div class="ml-3 flex shrink-0 gap-2">
+								{#if !g.is_active}
+									<button class="font-body text-xs underline" onclick={() => void reopen(g.id)}>{m.settings_reopen()}</button>
+								{/if}
 								<button
 									class="font-body text-xs text-gray-600 underline-offset-2 hover:underline"
 									onclick={() => startEdit(g)}
 								>Edit</button>
-								<button
-									class="font-body text-xs text-red-600 underline-offset-2 hover:underline"
-									onclick={() => confirmDelete(g.id)}
-								>Delete</button>
+								{#if !g.delete_at}
+									<button
+										class="font-body text-xs text-red-600 underline-offset-2 hover:underline"
+										onclick={() => confirmDelete(g.id)}
+									>Delete</button>
+								{/if}
 							</div>
 						</div>
 					{/if}
