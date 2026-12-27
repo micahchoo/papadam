@@ -216,7 +216,7 @@ export interface TokenPair {
 async function resolveBaseUrl(): Promise<string> {
 	if (import.meta.env.VITE_API_URL) return import.meta.env.VITE_API_URL;
 	try {
-		const resp = await fetch(`${base}config.json`);
+		const resp = await fetch(`${base}/config.json`);
 		const cfg = (await resp.json()) as { API_URL?: string };
 		return cfg.API_URL ?? '';
 	} catch {
@@ -328,7 +328,7 @@ http.interceptors.response.use(
 			localStorage.removeItem('access_token');
 			localStorage.removeItem('refresh_token');
 			void clearTokensFromIdb();
-			window.location.href = '/auth/login';
+			window.location.href = `${base}/auth/login`;
 		}
 		return Promise.reject(rawErr);
 	}

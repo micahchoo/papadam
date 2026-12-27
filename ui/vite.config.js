@@ -22,7 +22,9 @@ export default defineConfig({
 	server: {
 		proxy: {
 			'/api': PROXY_OPTS,
-			'/auth': PROXY_OPTS,
+			// Only the API parts of /auth. /auth/login and its siblings are pages of the SPA.
+			'/auth/jwt': PROXY_OPTS,
+			'/auth/users': PROXY_OPTS,
 			'/healthcheck': PROXY_OPTS,
 			'/config.json': PROXY_OPTS
 		}

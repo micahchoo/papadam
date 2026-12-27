@@ -1,7 +1,9 @@
 {$DOMAIN} {
     # API + auth + admin
     reverse_proxy /api/*    api:8000
-    reverse_proxy /auth/*   api:8000
+    # Only the API parts of /auth: /auth/login and its siblings are pages of the SPA
+    reverse_proxy /auth/jwt/*   api:8000
+    reverse_proxy /auth/users/* api:8000
     reverse_proxy /nimda/*  api:8000
     reverse_proxy /static/* api:8000
     reverse_proxy /schema/* api:8000

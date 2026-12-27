@@ -46,8 +46,19 @@ describe('loadConfig', () => {
 		const cfg = await loadConfig();
 		expect(cfg.apiUrl).toBe('http://api.test');
 		expect(cfg.crdtUrl).toBe('ws://crdt.test');
+		// Absolute, so it also resolves from a deep page such as /groups/1/media/2.
+		expect(fetch).toHaveBeenCalledWith('/config.json');
 		// getConfig() should reflect the loaded values
 		expect(getConfig().apiUrl).toBe('http://api.test');
+	});
+
+	it('fetches config.json from inside the folder the site is served from', async () => {
+		vi.doMock('$app/paths', () => ({ base: '/papadam' }));
+		vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ json: () => Promise.resolve({}) }));
+		const { loadConfig } = await import('$lib/config');
+		await loadConfig();
+		expect(fetch).toHaveBeenCalledWith('/papadam/config.json');
+		vi.doUnmock('$app/paths');
 	});
 
 	it('falls back to empty strings when /config.json fetch throws', async () => {
