@@ -5,6 +5,7 @@
 	import { currentUser, defaultQuality, dateLocale } from '$lib/stores';
 	import AnnotationMedia from '$lib/components/primitives/AnnotationMedia.svelte';
 	import EditAnnotationModal from '$lib/components/EditAnnotationModal.svelte';
+	import MediaRefCard from '$lib/components/MediaRefCard.svelte';
 
 	interface Props {
 		annotations?: Annotation[];
@@ -332,9 +333,7 @@
 		{:else if annotation.annotation_type === 'video' && annotation.annotation_video}
 			<AnnotationMedia src={annotation.annotation_video} mediaType="video" hlsStartLevel={hlsStartLevel} />
 		{:else if annotation.annotation_type === 'media_ref' && annotation.media_ref_uuid}
-			<p class="mt-2 font-body text-sm text-gray-500">
-				Linked media: <code class="font-mono text-xs">{annotation.media_ref_uuid}</code>
-			</p>
+			<MediaRefCard uuid={annotation.media_ref_uuid} />
 		{/if}
 
 		<div class="mt-2 font-body text-sm leading-relaxed text-gray-800">
