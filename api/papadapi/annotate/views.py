@@ -34,6 +34,7 @@ from papadapi.common.models import Group
 from papadapi.common.permissions import IsGroupOwnerMemberOrReadOnly, visible_items
 from papadapi.common.serializers import CustomPageNumberPagination
 from papadapi.common.stats import daily_counts
+from papadapi.common.uploads import sent_before
 from papadapi.queue import enqueue
 from papadapi.users.permissions import IsSuperUser
 
@@ -109,6 +110,9 @@ class AnnotationCreateSet(
         return Annotation.objects.none()
 
     def create(self, request: Request, *args: Any, **kwargs: Any) -> Response:
+        chosen, earlier = sent_before(Annotation.objects.all(), request)
+        if earlier:
+            return Response(AnnotationSerializer(earlier).data)
         serializer = AnnotationSerializer(
             data=request.data, context={"request": request}
         )
@@ -117,6 +121,7 @@ class AnnotationCreateSet(
         # The permission class has already proved that this media exists.
         media_uuid = str(to_uuid(serializer.validated_data["media_reference_id"]))
         m = serializer.save(
+            uuid=chosen,
             created_by=cast("User", request.user),
             group=MediaStore.objects.get(uuid=media_uuid).group,
         )

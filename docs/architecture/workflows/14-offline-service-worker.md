@@ -1,72 +1,31 @@
-# 14 — Offline & service worker (PWA)
+# Workflow: without a network
 
-Workbox-based service worker that precaches the SvelteKit shell, retries failed uploads when back online, and silently refreshes JWTs so the app survives flaky connectivity.
+What a person can do when the network is slow or away, and which file does it.
 
-## Frontend
-
-| Surface | File | Role |
+| The person | What happens | Where |
 |---|---|---|
-| Service worker | `ui/src/service-worker.ts` | Precaching, routing strategies, BackgroundSync upload queue, JWT refresh, expired-auth notification |
-| Auth store helpers | `ui/src/lib/api.ts` `syncTokensToIdb`, `clearTokensFromIdb` | Dual-write tokens to `localStorage` + IndexedDB `papadam-auth/tokens` so the SW can read them |
-| Stores | `ui/src/lib/stores.ts` | The SW posts an "auth expired" message → page should react by clearing `currentUser` |
+| opens papadam | The page comes from the network within 5 seconds, else from this device, with the scripts that belong to it. | `ui/src/service-worker.ts` |
+| looks at a page they saw before | The last answer of the server, up to 30 days old. | `api-cache`, same file |
+| keeps a collection | The page saves each answer and each file. Files are stored by the uuid, because links expire. A stop halfway goes on later. | `ui/src/lib/keep.ts`, `KeepPanel.svelte` |
+| listens to a kept recording | The player looks for the copy first. | `MediaPlayer.svelte`, `AnnotationMedia.svelte` |
+| adds a note or a small recording | It waits in the outbox, and goes when the network is back. A bar at the top shows it. | `ui/src/lib/outbox.ts`, `OutboxBar.svelte` |
+| uploads a file over 2 MB | It goes in parts and waits for the network while the page is open. | `ui/src/lib/upload-parts.ts` |
+| logs out | Every saved answer and kept file goes. What waits in the outbox stays, for this person only. | `clearSession` in `ui/src/lib/api.ts` |
 
-### Routes registered in the SW
+## Rules
 
-- **Precache**: `[...build, ...files]` — SvelteKit build output + static files; offline-first shell.
-- **`/api/v1/archive/` POST**: `NetworkOnly` + `BackgroundSyncPlugin('upload-queue')` — retries upload when the browser fires `sync`.
-- **Other `/api/v1/…` GETs**: `StaleWhileRevalidate` (per current config) — instant render from cache, background refresh.
-- **`/auth/jwt/*`**: `NetworkOnly` — never cache credentials.
-- **HTML navigation**: `NetworkFirst` → fallback to precached `app.html`.
-
-### Token refresh
-
-| User sees / does | Wire / server |
-|---|---|
-| (queued upload retries silently when back online) | SW `onSync` fires → `refreshAccessToken()` reads `refresh_token` from IDB `papadam-auth/tokens` |
-| (still nothing — invisible if successful) | `POST /auth/jwt/refresh/` body `{ refresh }` → 200 `{ access }` → `storeAccessToken(access)` to IDB |
-| (still nothing) | queued requests replayed via `fetch(freshRequest)` with `Authorization: Bearer <fresh>` header |
-| route changes to `/auth/login` (no toast, no copy) | on refresh failure: `notifyClientsAuthExpired()` → `client.postMessage({ type: 'AUTH_EXPIRED' })` to all clients |
-| (login page shown — user must re-enter credentials) | `+layout.svelte` listener clears `localStorage` access/refresh, `clearTokensFromIdb()`, `currentUser.set(null)`, `goto('/auth/login')` |
-
-Implementation source: `ui/src/service-worker.ts` `refreshAccessToken` / `notifyClientsAuthExpired`; client listener at `ui/src/routes/+layout.svelte` `handleSwMessage`.
-
-## Offline degradation per flow
-
-Behavior verified against `ui/src/service-worker.ts` route table. POST to `/api/v1/annotate/*` and `/api/v1/archive/*` use `NetworkOnly` + `BackgroundSyncPlugin('upload-queue')`. Other `/api/*` requests (incl. non-POST verbs) fall through to `NetworkFirst` with `api-cache` (24 h TTL, 100 entries). Media files (`.ts/.m3u8/.jpg/.mp4/…`) use `StaleWhileRevalidate` with `media-cache` (7 d TTL, 200 entries).
-
-| Flow | Offline behavior | UI feedback |
-|---|---|---|
-| Upload (04) | `POST /api/v1/archive/` queued via `BackgroundSyncPlugin('upload-queue')`, replayed on `sync` event with fresh JWT | partial — "Pending uploads (N)" list + "Retry all" button in `UploadMediaModal.svelte` (only visible while modal open); no toast/notification once modal closes |
-| Annotation create (07) | `POST /api/v1/annotate/` queued via same `upload-queue` BackgroundSync (route matcher includes `annotate/`) | not implemented — no UI surface lists queued annotation POSTs; user sees no confirmation it was captured |
-| Annotation edit (07) | `PATCH /api/v1/annotate/<uuid>/` — falls through to default `NetworkFirst` (no BackgroundSync route for PATCH); offline → cache miss → fetch rejects | not implemented — error bubbles up to caller; no offline-aware messaging |
-| Annotation delete (07) | `DELETE /api/v1/annotate/<uuid>/` — same as edit, no BackgroundSync route; rejects offline | not implemented — caller-handled error only |
-| Annotation reply (08) | `POST /api/v1/annotate/` (reply is a child annotation POST) → same BackgroundSync queue as create | not implemented — same gap as annotation create |
-| Media playback (06) | HLS `.m3u8` + `.ts` segments served from `media-cache` if previously fetched (7-day LRU); never-played media fails | partial — HLS.js surfaces a load error if segments missing; no "offline" framing |
-| Exhibits browse (10) | `GET /api/v1/exhibits/*` → `NetworkFirst` `api-cache` returns last cached payload if seen, else fails | not implemented — no cached/offline indicator on the exhibit list |
-| UIConfig load (02) | `GET /api/v1/uiconfig/` → `NetworkFirst` `api-cache`; cached layout mounts if previously fetched (24 h TTL) | not implemented — no indicator when layout came from cache vs network |
-| Auth refresh (01) | SW intercepts 401, calls `/auth/jwt/refresh/` (`NetworkOnly`, never cached); transparent on success | invisible on success; on failure: `postMessage({ type: 'AUTH_EXPIRED' })` → silent redirect to `/auth/login` (no toast copy) |
-
-## Backend
-
-The service worker doesn't talk to a dedicated backend endpoint — it just relays through to existing ones (`/auth/jwt/refresh/`, `/api/v1/archive/`, etc.). The backend is unaware that the request was offline-queued or auth-refreshed transparently.
-
-| Endpoint touched by SW | Notes |
-|---|---|
-| `POST /auth/jwt/refresh/` | Token rotation — see 01-authentication.md |
-| `POST /api/v1/archive/` | Upload retry target — see 04-media-upload.md |
+- Only a refusal (401) by the server ends a login. A failed request never does.
+- Each new thing carries a `uuid` that the phone chose. The server makes it once, however
+  often it arrives (`sent_before` in `api/papadapi/common/uploads.py`).
+- Nothing leaves the outbox unless the server has it or the person throws it away.
+- The page and the service worker share `outbox.ts`, so it must not import page code.
 
 ## Gotchas
 
-- **IndexedDB schema is hand-managed** (`AUTH_DB='papadam-auth'`, `AUTH_STORE='tokens'`). Bumping the version requires a migration in `openAuthDb`; otherwise old browsers break silently.
-- **BackgroundSync is best-effort** — browsers may not fire the sync event for hours. UI cannot promise "your upload is queued and will land" without a separate confirmation surface.
-- **Stale-while-revalidate on archive GETs** can show stale media metadata after another user edits it. Acceptable for archives; not for moderation actions.
-- **Auth refresh races**: two parallel 401s can trigger two refresh attempts. The SW doesn't lock — most refresh implementations are idempotent enough, but a refresh-token rotation policy that invalidates the previous refresh on use will break this.
-- **Service worker scope is `/`** (whole site). Anything not explicitly routed falls into the `NetworkFirst` HTML strategy — including unrelated subpaths.
-- **Dev mode**: Vite hot reload conflicts with the SW. `service-worker.ts` typically registers only in prod builds; verify before testing offline locally.
-- **i18n**: user-visible strings the SW path touches are NOT routed through paraglide `m.*()`:
-  - `UploadMediaModal.svelte` queued-upload UI: `"Pending uploads (N)"`, `"Retry all"`, `"Discard"`, `"Submit"` — hardcoded English (flagged).
-  - `AUTH_EXPIRED` client listener (`+layout.svelte` `handleSwMessage`): shows **no string at all** — silent token clear + `goto('/auth/login')`. No "Session expired" toast exists. The login page itself is the only feedback (flagged — missing user-facing notification).
-  - SW `postMessage` payload `{ type: 'AUTH_EXPIRED' }` is not user-visible (machine token).
-
----
-_Doc-vs-code audit: 2026-05-15 — per-flow degradation table added; Token refresh migrated; i18n row added._
+- Service workers and saved copies exist only at https addresses and at localhost. At a
+  plain http address the outbox works, and the first four rows do not.
+- Sending while papadam is closed works only in Chromium. Elsewhere it goes at the next opening.
+- A large file that was not finished must be chosen again after the page was closed.
+- `paths.relative` is false: one saved page serves every address.
+- An embedded browser can block service workers. Test with the Chromium of Playwright.
+- i18n: all strings are routed (`keep_…`, `outbox_…`, `install_…`).

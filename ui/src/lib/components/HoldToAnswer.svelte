@@ -2,6 +2,7 @@
 	import { onDestroy } from 'svelte';
 	import { annotations as annoApi } from '$lib/api';
 	import type { Annotation } from '$lib/api';
+	import { WaitsInOutbox } from '$lib/outbox';
 	import { canRecord, problemOf, startRecording } from '$lib/recorder';
 	import type { Recording } from '$lib/recorder';
 	import { playbackPosition, selectedMediaDuration } from '$lib/stores';
@@ -71,9 +72,10 @@
 		try {
 			onanswer((await annoApi.create(form)).data);
 			unsent = null;
-		} catch {
-			unsent = form;
-			error = m.answer_failed();
+		} catch (err) {
+			// In the outbox it is safe, and the bar at the top shows it
+			unsent = err instanceof WaitsInOutbox ? null : form;
+			error = unsent ? m.answer_failed() : '';
 		} finally {
 			status = 'idle';
 		}

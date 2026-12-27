@@ -1,4 +1,6 @@
 <script lang="ts">
+	import * as m from '$lib/i18n/messages';
+	import { WaitsInOutbox } from '$lib/outbox';
 	import { annotations as annoApi } from '$lib/api';
 	import type { Annotation, AnnotationType, MediaStore } from '$lib/api';
 	import {
@@ -35,6 +37,16 @@
 	const duration = $derived($selectedMediaDuration ?? 100);
 	const startPct = $derived((newAnnotation.start / duration) * 100);
 	const endPct = $derived((newAnnotation.end / duration) * 100);
+
+	function startAgain(): void {
+		newAnnotation = { start: 0, end: 0, description: '', tags: '' };
+		annotationType = 'text';
+		imageFile = null;
+		audioFile = null;
+		videoFile = null;
+		mediaRefUuid = '';
+		showAnnotationModal = false;
+	}
 
 	async function submitAnnotation() {
 		submitting = true;
@@ -86,17 +98,12 @@
 			if (annotationType === 'video' && videoFile) {
 				formData.append('annotation_video', videoFile);
 			}
-			const { data: created } = await annoApi.create(formData);
-			annotations = [...annotations, created];
-			newAnnotation = { start: 0, end: 0, description: '', tags: '' };
-			annotationType = 'text';
-			imageFile = null;
-			audioFile = null;
-			videoFile = null;
-			mediaRefUuid = '';
-			showAnnotationModal = false;
-		} catch {
-			submitError = 'Failed to create annotation. Please try again.';
+			annotations = [...annotations, (await annoApi.create(formData)).data];
+			startAgain();
+		} catch (err) {
+			// In the outbox it is safe, and the bar at the top shows it
+			if (err instanceof WaitsInOutbox) startAgain();
+			else submitError = m.note_failed();
 		} finally {
 			submitting = false;
 		}

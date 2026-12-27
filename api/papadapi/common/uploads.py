@@ -7,13 +7,15 @@ which parts are here and sends only the others.
 
 from __future__ import annotations
 
+import uuid
 from datetime import datetime, timedelta
-from typing import IO, TYPE_CHECKING, Any
+from typing import IO, TYPE_CHECKING, Any, TypeVar
 
 import structlog
 from django.core.files.base import ContentFile
 from django.core.files.storage import default_storage
 from django.core.files.uploadedfile import TemporaryUploadedFile
+from django.db.models import Model
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from rest_framework import serializers, status
@@ -25,12 +27,13 @@ from rest_framework.views import APIView
 from papadapi.common.models import PartialUpload
 
 if TYPE_CHECKING:
-    import uuid
     from collections.abc import Mapping
 
+    from django.db.models import QuerySet
     from rest_framework.request import Request
 
 log = structlog.get_logger(__name__)
+Made = TypeVar("Made", bound=Model)
 
 PART_SIZE = 2 * 1024 * 1024
 MAX_SIZE = 5 * 1024**3
@@ -41,6 +44,23 @@ def find_upload(request: Request, upload_id: object) -> PartialUpload:
     """The upload of this person, also a finished one; otherwise 400 or 404."""
     pk = serializers.UUIDField().run_validation(upload_id)
     return get_object_or_404(PartialUpload, pk=pk, user=request.user)
+
+
+def sent_before(
+    made: QuerySet[Made], request: Request
+) -> tuple[uuid.UUID, Made | None]:
+    """The id that the phone chose, and what an earlier try made of it.
+
+    A phone that got no answer cannot know if its note arrived, so it sends it again
+    with the same id (ui/src/lib/outbox.ts).
+    """
+    if "uuid" not in request.data:
+        return uuid.uuid4(), None
+    chosen = serializers.UUIDField().run_validation(request.data["uuid"])
+    earlier = made.filter(uuid=chosen).first()
+    if earlier and getattr(earlier, "created_by_id", None) != request.user.pk:
+        raise serializers.ValidationError({"uuid": "This id is in use."})
+    return chosen, earlier
 
 
 def _folder(upload: PartialUpload) -> str:

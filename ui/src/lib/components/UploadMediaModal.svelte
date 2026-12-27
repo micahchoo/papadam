@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { onDestroy, onMount } from 'svelte';
+	import { onDestroy } from 'svelte';
 	import { archive } from '$lib/api';
 	import { pollJob } from '$lib/events';
 	import type { JobPoller } from '$lib/events';
@@ -12,7 +12,7 @@
 	import { dateLocale, selectedGroupDetails, groupMediaList } from '$lib/stores';
 	import { forgetUpload, sendInParts, untilItWorks, WORTH_PARTS } from '$lib/upload-parts';
 	import type { Progress } from '$lib/upload-parts';
-	import { getQueuedUploads, discardUpload, retryUploads, type QueuedUpload } from '$lib/upload-queue';
+	import { WaitsInOutbox } from '$lib/outbox';
 
 	interface Props {
 		showUploadModal: boolean;
@@ -36,21 +36,6 @@
 	let answers = $state<Answers>(startAnswers($selectedGroupDetails?.extra_group_questions ?? []));
 	let problems = $state<Record<number, Problem>>({});
 	let missing = $state(false);
-
-	let queuedUploads = $state<QueuedUpload[]>([]);
-
-	async function refreshQueue() {
-		queuedUploads = await getQueuedUploads();
-	}
-
-	async function handleDiscard(id: number) {
-		await discardUpload(id);
-		await refreshQueue();
-	}
-
-	onMount(() => {
-		void refreshQueue();
-	});
 
 	// Auto-close a beat after processing completes
 	$effect(() => {
@@ -146,6 +131,8 @@
 				closeUploadModal();
 			}
 		} catch (err) {
+			// It is safe there, and the bar at the top shows it
+			if (err instanceof WaitsInOutbox) return closeUploadModal();
 			if (stopper?.signal.aborted) return;
 			console.error('Error uploading media:', err);
 			uploadState = 'error';
@@ -255,35 +242,6 @@
 					onclick={() => void submitMedia()}>{m.upload_send()}</button
 				>
 			</div>
-
-			{#if queuedUploads.length > 0}
-				<div class="mt-6 border-t border-gray-200 pt-4">
-					<div class="mb-2 flex items-center justify-between">
-						<h3 class="text-sm font-semibold text-gray-500">
-							{m.upload_pending({ count: String(queuedUploads.length) })}
-						</h3>
-						<button
-							class="font-body text-xs text-blue-600 hover:underline"
-							onclick={() => void retryUploads()}
-						>
-							{m.upload_retry()}
-						</button>
-					</div>
-					<ul class="space-y-2">
-						{#each queuedUploads as upload (upload.id)}
-							<li class="flex items-center justify-between rounded bg-amber-50 px-3 py-2 text-sm">
-								<span class="truncate text-gray-700">{upload.url}</span>
-								<button
-									class="ml-2 text-xs text-red-600 hover:underline"
-									onclick={() => void handleDiscard(upload.id)}
-								>
-									{m.upload_discard()}
-								</button>
-							</li>
-						{/each}
-					</ul>
-				</div>
-			{/if}
 		{/if}
 	</div>
 </div>

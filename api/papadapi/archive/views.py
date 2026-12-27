@@ -50,7 +50,7 @@ from papadapi.common.serializers import (
     CustomPageNumberPagination,
 )
 from papadapi.common.stats import daily_counts
-from papadapi.common.uploads import find_upload, finish, whole_file
+from papadapi.common.uploads import find_upload, finish, sent_before, whole_file
 from papadapi.users.permissions import IsSuperUser
 
 from .conversion import conversion_failed, start_conversion
@@ -286,6 +286,9 @@ class MediaStoreCreateSet(
 
     def create(self, request: Request, *args: Any, **kwargs: Any) -> Response:
         data = request.data
+        chosen, earlier = sent_before(MediaStore.objects.all(), request)
+        if earlier:
+            return Response({**MediaStoreSerializer(earlier).data, "job_id": None})
         partial = None
         if "upload_id" in data:
             partial = find_upload(request, data["upload_id"])
@@ -314,6 +317,7 @@ class MediaStoreCreateSet(
 
             try:
                 m = MediaStore.objects.create(
+                    uuid=chosen,
                     name=name,
                     description=description,
                     group=group_instance,

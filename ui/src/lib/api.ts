@@ -10,7 +10,9 @@
 
 import { base } from '$app/paths';
 import axios from 'axios';
-import type { InternalAxiosRequestConfig } from 'axios';
+import type { AxiosResponse, InternalAxiosRequestConfig } from 'axios';
+import { comesBack, forgetTokens, newId, putInOutbox, saveTokens, WaitsInOutbox } from '$lib/outbox';
+import type { Waiting } from '$lib/outbox';
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -335,56 +337,6 @@ function ensureBaseUrl(): Promise<void> {
 	return _urlReady;
 }
 
-// ── IDB token sync (for service worker Background Sync) ──────────────────────
-// The SW can't read localStorage, so we dual-write tokens to IndexedDB.
-
-const AUTH_DB = 'papadam-auth';
-const AUTH_STORE = 'tokens';
-
-function openAuthDb(): Promise<IDBDatabase> {
-	return new Promise((resolve, reject) => {
-		const req = indexedDB.open(AUTH_DB, 1);
-		req.onupgradeneeded = () => {
-			req.result.createObjectStore(AUTH_STORE);
-		};
-		req.onsuccess = () => resolve(req.result);
-		req.onerror = () => reject(req.error ?? new Error('[dev] IndexedDB failed'));
-	});
-}
-
-export async function syncTokensToIdb(access: string, refresh?: string): Promise<void> {
-	try {
-		const db = await openAuthDb();
-		const tx = db.transaction(AUTH_STORE, 'readwrite');
-		const store = tx.objectStore(AUTH_STORE);
-		store.put(access, 'access_token');
-		if (refresh !== undefined) store.put(refresh, 'refresh_token');
-		await new Promise<void>((resolve, reject) => {
-			tx.oncomplete = () => resolve();
-			tx.onerror = () => reject(tx.error ?? new Error('[dev] IndexedDB failed'));
-		});
-	} catch {
-		// IDB not available (SSR, old browser) — SW auth refresh won't work
-		// but uploads still work when online via the normal 401 interceptor
-	}
-}
-
-export async function clearTokensFromIdb(): Promise<void> {
-	try {
-		const db = await openAuthDb();
-		const tx = db.transaction(AUTH_STORE, 'readwrite');
-		const store = tx.objectStore(AUTH_STORE);
-		store.delete('access_token');
-		store.delete('refresh_token');
-		await new Promise<void>((resolve, reject) => {
-			tx.oncomplete = () => resolve();
-			tx.onerror = () => reject(tx.error ?? new Error('[dev] IndexedDB failed'));
-		});
-	} catch {
-		// safe to ignore
-	}
-}
-
 /** Collections that the person keeps on this device; see keep.ts */
 export const KEPT_CACHE = 'kept';
 
@@ -395,7 +347,7 @@ export const KEPT_CACHE = 'kept';
 export async function clearSession(): Promise<void> {
 	localStorage.removeItem('access_token');
 	localStorage.removeItem('refresh_token');
-	await clearTokensFromIdb();
+	await forgetTokens();
 	if (typeof caches === 'undefined') return;
 	await Promise.all(['api-cache', KEPT_CACHE, 'media-cache'].map((name) => caches.delete(name)));
 }
@@ -432,7 +384,7 @@ http.interceptors.response.use(
 						refresh
 					});
 					localStorage.setItem('access_token', data.access);
-					void syncTokensToIdb(data.access);
+					void saveTokens(data.access);
 					original.headers['Authorization'] = `Bearer ${data.access}`;
 					return await http(original);
 				} catch (err) {
@@ -446,6 +398,24 @@ http.interceptors.response.use(
 		return Promise.reject(rawErr);
 	}
 );
+
+/**
+ * Send something new. When the network or the server is away it goes into the
+ * outbox, and the caller gets WaitsInOutbox: do not offer to send it again.
+ */
+async function createOrWait<T>(kind: Waiting['kind'], url: string, form: FormData): Promise<AxiosResponse<T>> {
+	// The server makes one thing of one id, however often it arrives
+	if (!form.has('uuid')) form.append('uuid', newId());
+	try {
+		return await http.post<T>(url, form, { headers: { 'Content-Type': 'multipart/form-data' } });
+	} catch (err) {
+		// A file that was sent in parts has its own way to go on
+		if (!axios.isAxiosError(err) || form.has('upload_id')) throw err;
+		if (err.response && !comesBack(err.response.status)) throw err;
+		await putInOutbox(kind, `${baseURL}${url}`, form);
+		throw new WaitsInOutbox();
+	}
+}
 
 // ── Auth ──────────────────────────────────────────────────────────────────────
 
@@ -507,7 +477,7 @@ export async function startSession(username: string, password: string): Promise<
 	const { data: tokens } = await auth.login(username, password);
 	localStorage.setItem('access_token', tokens.access);
 	localStorage.setItem('refresh_token', tokens.refresh);
-	void syncTokensToIdb(tokens.access, tokens.refresh);
+	void saveTokens(tokens.access, tokens.refresh);
 	return (await auth.me()).data;
 }
 
@@ -623,9 +593,7 @@ export const archive = {
 	get: (uuid: string) => http.get<MediaStore>(`/api/v1/archive/${uuid}/`),
 
 	create: (formData: FormData) =>
-		http.post<MediaCreateResponse>('/api/v1/archive/', formData, {
-			headers: { 'Content-Type': 'multipart/form-data' }
-		}),
+		createOrWait<MediaCreateResponse>('recording', '/api/v1/archive/', formData),
 
 	update: (uuid: string, formData: FormData) =>
 		http.patch<MediaStore>(`/api/v1/archive/${uuid}/`, formData, {
@@ -692,9 +660,7 @@ export const annotations = {
 	get: (uuid: string) => http.get<Annotation>(`/api/v1/annotate/${uuid}/`),
 
 	create: (formData: FormData) =>
-		http.post<Annotation>('/api/v1/annotate/', formData, {
-			headers: { 'Content-Type': 'multipart/form-data' }
-		}),
+		createOrWait<Annotation>('note', '/api/v1/annotate/', formData),
 
 	update: (uuid: string, formData: FormData) =>
 		http.patch<Annotation>(`/api/v1/annotate/${uuid}/`, formData, {

@@ -534,7 +534,7 @@ are detailed in the Backend Constraints section above.
 | Image overlay annotations | Phase 3 | ✓ | |
 | Audio/video reply transcode | Phase 3 | ✓ | Full ARQ pipeline |
 | Whisper transcription | Phase 3 | partial (stub) | Dockerfile + skeleton worker exist; no transcription logic; VTT passthrough only |
-| Service worker offline queue | Phase 3 | ✓ | Workbox precache + runtime media/API cache + Background Sync upload queue + JWT refresh |
+| Service worker offline queue | Phase 3 | ✓ | Workbox precache + runtime media/API cache + the outbox upload queue + JWT refresh |
 | WCAG AA audit | Phase 3 | partial | high-contrast CSS profile + modal fixes shipped; full audit pending |
 | icon / voice profiles | Phase 4 | partial | CSS vars + UIConfig wired; full rendering → Phase 5 |
 | Block drag/keyboard reorder | Phase 4 | ☐ | Phase 5 |
@@ -580,7 +580,7 @@ because CRDT semantics must not control moderation state.
 - [x] Image overlay annotations during video/audio playback
 - [x] Audio + video reply annotation upload UI — raw upload + HLS transcode pipeline wired
 - [x] Whisper transcript display in media player
-- [x] Service worker + offline annotation queue + background sync (Workbox precache + runtime cache + Background Sync + auth token refresh)
+- [x] Service worker + offline annotation queue + background sync (Workbox precache + runtime cache + the outbox + auth token refresh)
 - [ ] WCAG AA audit + fixes (high-contrast profile shipped; full audit pending → Phase 5)
 
 ### Phase 4 — UIConfig wiring + exhibit gating ✓ COMPLETE

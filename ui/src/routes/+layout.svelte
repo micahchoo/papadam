@@ -1,17 +1,18 @@
 <script lang="ts">
 	import '../app.css';
-	import { onMount, onDestroy } from 'svelte';
+	import { onMount } from 'svelte';
 	import type { Snippet } from 'svelte';
-	import { goto } from '$app/navigation';
 	import { ParaglideJS } from '@inlang/paraglide-sveltekit';
 	import { createI18n } from '@inlang/paraglide-sveltekit';
 	import * as runtime from '$lib/i18n/runtime';
 	import NavBar from '$lib/components/NavBar.svelte';
+	import OutboxBar from '$lib/components/OutboxBar.svelte';
 	import UndoBar from '$lib/components/UndoBar.svelte';
 	import { loadConfig, loadUIConfig } from '$lib/config';
 	import { watchInstall } from '$lib/install';
 	import { currentUser, uiConfig } from '$lib/stores';
-	import { auth, clearTokensFromIdb } from '$lib/api';
+	import { auth } from '$lib/api';
+	import { saveTokens } from '$lib/outbox';
 
 	const i18n = createI18n(runtime);
 	const { children }: { children: Snippet } = $props();
@@ -20,6 +21,7 @@
 	onMount(async () => {
 		await loadConfig();
 		const token = localStorage.getItem('access_token');
+		if (token) void saveTokens(token, localStorage.getItem('refresh_token') ?? undefined);
 		// auth.me() and loadUIConfig() are independent — run concurrently
 		const [, cfg] = await Promise.all([
 			token
@@ -48,32 +50,13 @@
 		layoutReady = true;
 	});
 
-	// Listen for AUTH_EXPIRED messages from the service worker
-	function handleSwMessage(event: MessageEvent) {
-		if ((event.data as Record<string, unknown>)?.['type'] === 'AUTH_EXPIRED') {
-			localStorage.removeItem('access_token');
-			localStorage.removeItem('refresh_token');
-			void clearTokensFromIdb();
-			currentUser.set(null);
-			void goto('/auth/login');
-		}
-	}
-
-	onMount(() => {
-		watchInstall();
-		navigator.serviceWorker?.addEventListener('message', handleSwMessage);
-	});
-
-	onDestroy(() => {
-		if (typeof navigator !== 'undefined') {
-			navigator.serviceWorker?.removeEventListener('message', handleSwMessage);
-		}
-	});
+	onMount(watchInstall);
 </script>
 
 <ParaglideJS {i18n}>
 	<NavBar />
 	<UndoBar />
+	{#if $currentUser}<OutboxBar />{/if}
 
 	<!-- Main Content -->
 	<main class="min-h-screen bg-[var(--scheme-bg,#f3f4f6)]">

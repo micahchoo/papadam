@@ -69,7 +69,7 @@ Error branches (same modal slot):
 
 | User sees / does | Wire / server |
 |---|---|
-| (no UI hint that upload went offline; modal text may still read `"Uploading…"` until the SW intercepts) | `POST /api/v1/archive/` from page fails offline; service worker's `NetworkOnly` route catches it and `BackgroundSyncPlugin('upload-queue')` enqueues the request in IndexedDB (`workbox-background-sync` DB). |
+| (no UI hint that upload went offline; modal text may still read `"Uploading…"` until the SW intercepts) | `POST /api/v1/archive/` from page fails offline; service worker's `NetworkOnly` route catches it and `BackgroundSyncPlugin('upload-queue')` enqueues the request in IndexedDB (``outbox.ts`` DB). |
 | (no banner, no badge — user can close the tab or modal and lose all awareness that an upload is pending) | Request sits in `upload-queue` for up to `maxRetentionTime: 7 days`. |
 | (no notification fires when the browser regains connectivity) | Browser dispatches `sync` event → `onSync({ queue })` runs: `refreshAccessToken()` first, then `queue.shiftRequest()` loop replays each request with fresh `Authorization` header. |
 | (if user re-opens `UploadMediaModal`, queued items appear under "Pending uploads (N)" with a "Retry all" button — this is the only UI surface for the queue) | Successful replays land server-side and enqueue ARQ jobs as normal; **no message is `postMessage`'d back to clients on success**, so any open page does not refresh `groupMediaList`. |

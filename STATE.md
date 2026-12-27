@@ -8,8 +8,8 @@ _Ephemeral metrics snapshot. Updated after every session. For accumulated knowle
 |-------|--------|
 | `svelte-check` | **0 errors, 0 warnings** |
 | `eslint` | **1 error, 7 warnings** — service-worker.ts is not in the tsconfig |
-| `vitest run` | **375/375 tests** |
-| `pytest` | **692/692 on Postgres** (`api/test-postgres.sh`), about 26 s, no Redis needed. Coverage last measured 77%, below the 80% gate |
+| `vitest run` | **386/386 tests** |
+| `pytest` | **698/698 on Postgres** (`api/test-postgres.sh`), about 26 s, no Redis needed. Coverage last measured 77%, below the 80% gate |
 | `ruff` | **clean** |
 | `mypy` | **73 errors, almost all in old permission tests** |
 | `lint-imports` | **3 of 10 contracts broken** — tests reach other apps through conftest; seed_demo sits in users |
@@ -28,4 +28,4 @@ _Ephemeral metrics snapshot. Updated after every session. For accumulated knowle
 
 _Overwrite this section each session with: what changed, what was completed, any new gaps._
 
-2026-12-27: see `HANDOFF.md`. Built: private recordings, tags, copying, closing and erasing a collection, separate read and write limits.
+2026-12-27: see `HANDOFF.md`. Built: spoken consent, backup with proof, health page, one install script, and work without a network (open, keep, outbox, home screen).

@@ -43,7 +43,11 @@ Always pass those ports: Portainer uses 9000.
    The old import let any logged-in person copy a file of the server, such as its settings, into a recording. If the public site runs the old code: update it, then change the passwords and keys in its `service_config.env`.
    The old export left copies of recordings in `api/export/`. Nothing uses that folder now. Nobody has deleted it.
    Also built: activity charts (`common/stats.py`), tags panel (`common/tag_graph.py`), change the file or kind of a note, record in the app (`ui/src/lib/recorder.ts`), hold to answer, undo and bin (`common/bin.py`, migrations `archive/0026` and `annotate/0018`), continue where I stopped (`ui/src/lib/resume.ts`), invite by link or QR (`common/invites.py`, `ui/src/lib/qr.ts`), upload in parts (`common/uploads.py`, `ui/src/lib/upload-parts.ts`).
-   Next ideas: 36 languages, 61 spoken consent, 81 keep a collection on the phone, 91 install with one command, 92 backup.
+   Also built: spoken consent (61), backup (92, `common/backup.py`, proof `deploy/try-backup.sh`), health page (93, `health.py`), install script (91, `scripts/deploy-setup.sh`), work without a network (81, 82, 85, see `docs/architecture/workflows/14-offline-service-worker.md`).
+   The production stack was started from a clean copy for the first time. To try it again, copy the repository and set COMPOSE_PROJECT_NAME; the folder name `deploy` is also the project of the dev containers.
+   In production `papadam-web` is now the only door. An installation behind Nginx Proxy Manager must point there after the update.
+   The Portainer file was changed only for the backup and was not tried; it still uses published images, which are old.
+   Next ideas: 36 languages (Hindi, Kannada, Tamil, marked as unchecked), 97 take everything with you, 75 share to WhatsApp, then priority 3.
    All ffmpeg work is in `common/ffmpeg.py`. The player uses the converted streams (`stream_url`, main playlist `main.m3u8`).
    After the update run `manage.py convert_missing` once: it queues every recording without a main playlist, also those that failed before.
    Erasing for ever also deletes the stored files that nothing else uses (`common/bin.py`, approved by the owner).
@@ -52,4 +56,4 @@ Always pass those ports: Portainer uses 9000.
 2. eslint 1, mypy 69, import contracts 3, coverage 77% to 80%, dependency alerts on GitHub.
 3. The other approved tickets (`sd list`): the design of live editing, then the ideas with label `idea`, priority 2 first.
    After those: the ideas the user checks in the decision inbox (`answers/ideas`, https://claude.ai/artifact/Qtvp7uJgPqNQfy2rARzYAk).
-4. Seen in the browser, not fixed: the site name is dark on dark blue; the service worker fails to register in dev; internal links ignore the subfolder base.
+4. Seen in the browser, not fixed: the site name is dark on dark blue; internal links ignore the subfolder base.
