@@ -562,7 +562,7 @@ are detailed in the Backend Constraints section above.
 | UIConfig per-group | Phase 2 | ✓ (landed Phase 4) | More complex than estimated — slipped one phase |
 | Image overlay annotations | Phase 3 | ✓ | |
 | Audio/video reply transcode | Phase 3 | ✓ | Full ARQ pipeline |
-| Whisper transcription | Phase 3 | ✓ (landed Phase 4) | Optional worker; VTT wired in player |
+| Whisper transcription | Phase 3 | partial (stub) | Dockerfile + skeleton worker exist; no transcription logic; VTT passthrough only |
 | Service worker offline queue | Phase 3 | ✓ | Workbox precache + runtime media/API cache + Background Sync upload queue + JWT refresh |
 | WCAG AA audit | Phase 3 | partial | high-contrast CSS profile + modal fixes shipped; full audit pending |
 | icon / voice profiles | Phase 4 | partial | CSS vars + UIConfig wired; full rendering → Phase 5 |
