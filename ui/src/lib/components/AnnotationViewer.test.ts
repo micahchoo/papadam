@@ -8,10 +8,10 @@
 
 import { vi, describe, it, expect, beforeEach } from 'vitest';
 import { render, screen } from '@testing-library/svelte';
-import type { Annotation, User } from '$lib/api';
+import type { Annotation, Me, User } from '$lib/api';
 
 // ── Hoisted mocks ──────────────────────────────────────────────────────────────
-const { mockCurrentUser, mockDefaultQuality, mockDateLocale } = vi.hoisted(() => {
+const { mockDefaultQuality, mockDateLocale } = vi.hoisted(() => {
 	// Inline writable implementation for hoisted context
 	function writable<T>(initial: T) {
 		let value = initial;
@@ -27,7 +27,6 @@ const { mockCurrentUser, mockDefaultQuality, mockDateLocale } = vi.hoisted(() =>
 		};
 	}
 	return {
-		mockCurrentUser: writable<User | null>(null),
 		mockDefaultQuality: writable('auto'),
 		mockDateLocale: writable('en-GB')
 	};
@@ -61,8 +60,8 @@ vi.mock('$lib/api', () => ({
 }));
 
 // ── Mock stores ────────────────────────────────────────────────────────────────
-vi.mock('$lib/stores', () => ({
-	currentUser: mockCurrentUser,
+vi.mock('$lib/stores', async (original) => ({
+	...(await original<object>()),
 	defaultQuality: mockDefaultQuality,
 	dateLocale: mockDateLocale
 }));
@@ -78,7 +77,18 @@ vi.mock('$lib/components/EditAnnotationModal.svelte', () => ({
 }));
 
 import { archive } from '$lib/api';
+import { currentUser } from '$lib/stores';
 import AnnotationViewer from './AnnotationViewer.svelte';
+
+/** Sign in as a contributor of collection 1, the one of every note here. */
+const signIn = (user: User) =>
+	currentUser.set({
+		...user,
+		email: '',
+		is_superuser: false,
+		users_count: 1,
+		groups: [{ id: 1, name: 'Songs', is_public: true, role: 'contributor' }]
+	} satisfies Me);
 
 const MOCK_USER: User = { id: '1', username: 'alice', first_name: 'Alice', last_name: 'A' };
 
@@ -106,7 +116,7 @@ function makeAnnotation(overrides: Partial<Annotation> = {}): Annotation {
 
 describe('AnnotationViewer', () => {
 	beforeEach(() => {
-		mockCurrentUser.set(null);
+		currentUser.set(null);
 		mockDefaultQuality.set('auto');
 		mockDateLocale.set('en-GB');
 	});
@@ -215,14 +225,14 @@ describe('AnnotationViewer', () => {
 	// ── Delete button visibility ─────────────────────────────────────────────
 
 	it('hides Delete button when user is not the annotation creator', () => {
-		mockCurrentUser.set({ id: '999', username: 'bob', first_name: 'Bob', last_name: 'B' });
+		signIn({ id: '999', username: 'bob', first_name: 'Bob', last_name: 'B' });
 		const anno = makeAnnotation({ created_by: MOCK_USER });
 		render(AnnotationViewer, { props: { annotations: [anno] } });
 		expect(screen.queryByText('Delete')).not.toBeInTheDocument();
 	});
 
 	it('shows Delete button when current user owns the annotation', () => {
-		mockCurrentUser.set(MOCK_USER);
+		signIn(MOCK_USER);
 		const anno = makeAnnotation({ created_by: MOCK_USER });
 		render(AnnotationViewer, { props: { annotations: [anno] } });
 		expect(screen.getByText('Delete')).toBeInTheDocument();
@@ -231,14 +241,14 @@ describe('AnnotationViewer', () => {
 	// ── Edit button visibility ──────────────────────────────────────────────
 
 	it('shows Edit button when current user owns the annotation', () => {
-		mockCurrentUser.set(MOCK_USER);
+		signIn(MOCK_USER);
 		const anno = makeAnnotation({ created_by: MOCK_USER });
 		render(AnnotationViewer, { props: { annotations: [anno] } });
 		expect(screen.getByText('Edit')).toBeInTheDocument();
 	});
 
 	it('hides Edit button when user is not the annotation creator', () => {
-		mockCurrentUser.set({ id: '999', username: 'bob', first_name: 'Bob', last_name: 'B' });
+		signIn({ id: '999', username: 'bob', first_name: 'Bob', last_name: 'B' });
 		const anno = makeAnnotation({ created_by: MOCK_USER });
 		render(AnnotationViewer, { props: { annotations: [anno] } });
 		expect(screen.queryByText('Edit')).not.toBeInTheDocument();
@@ -312,7 +322,7 @@ describe('AnnotationViewer', () => {
 	});
 
 	it('shows add-tag button when user is authenticated', () => {
-		mockCurrentUser.set(MOCK_USER);
+		signIn(MOCK_USER);
 		const anno = makeAnnotation();
 		render(AnnotationViewer, { props: { annotations: [anno] } });
 		expect(screen.getByLabelText('Add tag')).toBeInTheDocument();

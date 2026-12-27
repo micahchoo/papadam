@@ -221,7 +221,6 @@ ignore_imports = [
     "papadapi.common.functions -> papadapi.archive.models",
     "papadapi.common.serializers -> papadapi.annotate.models",
     "papadapi.common.serializers -> papadapi.archive.models",
-    "papadapi.common.serializers -> papadapi.users.serializers",
     "papadapi.common.views -> papadapi.annotate.models",
     "papadapi.common.views -> papadapi.archive.models",
     "papadapi.common.views -> papadapi.users.models",

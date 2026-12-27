@@ -27,6 +27,28 @@ export const currentUser = writable<Me | null>(null);
 /** True when a user object is loaded. */
 export const isAuthenticated = derived(currentUser, ($u) => $u !== null);
 
+// ── Roles ─────────────────────────────────────────────────────────────────────
+// The API enforces these rules (common/permissions.py). Here they only decide
+// which buttons a person sees. Refresh currentUser after a role changes.
+
+const roleIn = (me: Me | null, groupId: number) => me?.groups.find((g) => g.id === groupId)?.role;
+
+/** $canAdd(groupId): may the person add recordings and notes here? */
+export const canAdd = derived(currentUser, ($me) => (groupId: number): boolean => {
+	const role = roleIn($me, groupId);
+	return role === 'contributor' || role === 'keeper';
+});
+
+/** $canChange(groupId, authorId): contributors change their own things, keepers everything. */
+export const canChange = derived(
+	currentUser,
+	($me) =>
+		(groupId: number, authorId: string | null | undefined): boolean => {
+			const role = roleIn($me, groupId);
+			return role === 'keeper' || (role === 'contributor' && authorId === $me?.id);
+		}
+);
+
 // ── Group / Collection context ────────────────────────────────────────────────
 
 /** The collection the user is currently browsing. */

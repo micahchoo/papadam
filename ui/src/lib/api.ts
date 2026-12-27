@@ -26,6 +26,14 @@ export interface Me extends User {
 	email: string;
 	is_superuser: boolean;
 	users_count: number;
+	groups: { id: number; name: string; is_public: boolean; role: Role }[];
+}
+
+/** What a person may do in a collection. The rules are in $lib/stores and in the API. */
+export type Role = 'listener' | 'contributor' | 'keeper';
+
+export interface Member extends User {
+	role: Role;
 }
 
 export interface Tag {
@@ -48,8 +56,8 @@ export interface Group {
 	description: string;
 	is_public: boolean;
 	is_active: boolean;
-	/** Nested UserSerializer objects — GroupSerializer(users, many=True, read_only=True) */
-	users: User[];
+	/** MemberSerializer — each person with their role here */
+	users: Member[];
 	/** QuestionsSerializer(many=True) — field name matches model: extra_group_questions */
 	extra_group_questions: Question[];
 	delete_wait_for: number;
@@ -138,7 +146,7 @@ export interface Exhibit {
 	description: string;
 	group: number;
 	is_public: boolean;
-	created_by: number | null;
+	created_by: string | null;
 	blocks: ExhibitBlock[];
 	created_at: string;
 	updated_at: string;
@@ -258,7 +266,7 @@ function openAuthDb(): Promise<IDBDatabase> {
 			req.result.createObjectStore(AUTH_STORE);
 		};
 		req.onsuccess = () => resolve(req.result);
-		req.onerror = () => reject(req.error);
+		req.onerror = () => reject(req.error ?? new Error('[dev] IndexedDB failed'));
 	});
 }
 
@@ -271,7 +279,7 @@ export async function syncTokensToIdb(access: string, refresh?: string): Promise
 		if (refresh !== undefined) store.put(refresh, 'refresh_token');
 		await new Promise<void>((resolve, reject) => {
 			tx.oncomplete = () => resolve();
-			tx.onerror = () => reject(tx.error);
+			tx.onerror = () => reject(tx.error ?? new Error('[dev] IndexedDB failed'));
 		});
 	} catch {
 		// IDB not available (SSR, old browser) — SW auth refresh won't work
@@ -288,7 +296,7 @@ export async function clearTokensFromIdb(): Promise<void> {
 		store.delete('refresh_token');
 		await new Promise<void>((resolve, reject) => {
 			tx.oncomplete = () => resolve();
-			tx.onerror = () => reject(tx.error);
+			tx.onerror = () => reject(tx.error ?? new Error('[dev] IndexedDB failed'));
 		});
 	} catch {
 		// safe to ignore
@@ -445,6 +453,9 @@ export const groups = {
 
 	addUser: (id: number, user: string) =>
 		http.put<Group>(`/api/v1/group/add_user/${id}/`, { user }),
+
+	setRole: (id: number, user: string, role: Role) =>
+		http.put<Group>(`/api/v1/group/set_role/${id}/`, { user, role }),
 
 	/** Also how a person leaves: pass their own id. */
 	removeUser: (id: number, user: string) =>

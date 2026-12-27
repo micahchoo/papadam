@@ -27,7 +27,7 @@ import {
 	timeRangeInputMode
 } from '$lib/stores';
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
+ 
 const set = (store: unknown, value: unknown) => (store as any).set(value);
 
 const MOCK_GROUP: Group = {

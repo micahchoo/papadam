@@ -84,7 +84,7 @@ class Command(BaseCommand):
         else:
             self.stdout.write("  skip group 'Demo Community' (already exists)")
 
-        group.users.add(demo)
+        group.users.add(demo, through_defaults={"role": "keeper"})
 
         # ── UIConfig ──────────────────────────────────────────────────────────
         _config, created = UIConfig.objects.get_or_create(group=group)

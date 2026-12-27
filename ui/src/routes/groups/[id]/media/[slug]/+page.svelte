@@ -5,8 +5,9 @@
 	import DOMPurify from 'dompurify';
 	import { archive, annotations as annoApi, mediaRelation } from '$lib/api';
 	import type { MediaStore, Annotation } from '$lib/api';
-	import { showTranscript, dateLocale } from '$lib/stores';
+	import { canAdd, canChange, showTranscript, dateLocale } from '$lib/stores';
 	import AnnotationViewer from '$lib/components/AnnotationViewer.svelte';
+	import * as m from '$lib/i18n/messages';
 	import MediaPlayer from '$lib/components/MediaPlayer.svelte';
 	import type { ImageAnnotation } from '$lib/components/MediaPlayer.svelte';
 	import UploadAnnotationModal from '$lib/components/UploadAnnotationModal.svelte';
@@ -170,6 +171,7 @@
 				class="font-body text-sm text-gray-500 hover:underline"
 				onclick={() => window.history.back()}
 			>&larr; Back</button>
+			{#if $canChange(recording.group.id, recording.created_by?.id)}
 			<div class="relative">
 				<button
 					class="px-3 py-1 font-body text-sm text-gray-500 hover:bg-gray-100"
@@ -190,6 +192,7 @@
 					</div>
 				{/if}
 			</div>
+			{/if}
 		</div>
 
 		<!-- Main layout: media + annotations side-by-side (newspaper editorial) -->
@@ -266,12 +269,16 @@
 				<div class="sticky top-20">
 					<div class="mb-4 flex items-baseline justify-between border-b border-gray-900 pb-2">
 						<h3 class="font-heading text-lg font-bold">Annotations</h3>
-						<button
-							class="border border-gray-900 px-3 py-1 font-body text-xs tracking-wide hover:bg-gray-900 hover:text-white"
-							onclick={() => (showAnnotationModal = true)}
-						>
-							+ New
-						</button>
+						{#if $canAdd(recording.group.id)}
+							<button
+								class="border border-gray-900 px-3 py-1 font-body text-xs tracking-wide hover:bg-gray-900 hover:text-white"
+								onclick={() => (showAnnotationModal = true)}
+							>
+								+ New
+							</button>
+						{:else}
+							<a href="/groups/{recording.group.id}" class="font-body text-sm underline">{m.media_join_to_add()}</a>
+						{/if}
 					</div>
 					{#if annotationError}
 						<div class="py-4 text-center">

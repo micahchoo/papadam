@@ -4,7 +4,7 @@
 	import { exhibits } from '$lib/api';
 	import type { Exhibit } from '$lib/api';
 	import axios from 'axios';
-	import { isAuthenticated, selectedGroup, exhibitEnabled, dateLocale } from '$lib/stores';
+	import { canChange, isAuthenticated, selectedGroup, exhibitEnabled, dateLocale } from '$lib/stores';
 
 	let exhibitList = $state<Exhibit[]>([]);
 	let loading = $state(true);
@@ -198,7 +198,7 @@
 						</div>
 						<div class="ml-4 flex shrink-0 gap-3">
 							<a href="/exhibits/{exhibit.uuid}" class="font-body text-sm text-gray-600 underline-offset-2 hover:underline">View</a>
-							{#if $isAuthenticated}
+							{#if $canChange(exhibit.group ?? -1, exhibit.created_by)}
 								<a href="/exhibits/{exhibit.uuid}/edit" class="font-body text-sm text-gray-500 underline-offset-2 hover:underline">Edit</a>
 							{/if}
 						</div>

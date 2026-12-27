@@ -23,6 +23,7 @@ from papadapi.annotate.models import Annotation
 from papadapi.archive.models import MediaStore
 from papadapi.common.functions import create_or_update_tag
 from papadapi.common.models import Group
+from papadapi.common.permissions import user_can_access_group
 from papadapi.importexport.models import IERequest
 
 if TYPE_CHECKING:
@@ -332,7 +333,7 @@ def _import_sync(request_id: int) -> bool:
                 is_public=group_visibility,
                 is_active=True,
             )
-            group.users.add(requested_by)
+            group.users.add(requested_by, through_defaults={"role": "keeper"})
             group.delete_wait_for = 7
             group.save()
 
@@ -347,7 +348,7 @@ def _import_sync(request_id: int) -> bool:
     elif importreq_requested_type == "archive":
         group_into = importreq_metadata["import_into_group"]
         group = Group.objects.get(id=group_into)
-        if group and requested_by in group.users.all():
+        if group and user_can_access_group(requested_by, group, is_safe_method=False):
             jsonfile = extract_json_for_import(files_path, importreq.requested_file)
             if jsonfile:
                 media_details = jsonfile["archive"]
@@ -362,7 +363,7 @@ def _import_sync(request_id: int) -> bool:
         media_into = importreq_metadata["import_for_media"]
         media = MediaStore.objects.get(uuid=media_into)
         group = media.group
-        if group and requested_by in group.users.all():
+        if group and user_can_access_group(requested_by, group, is_safe_method=False):
             jsonfile = extract_json_for_import(files_path, importreq.requested_file)
             if jsonfile:
                 annotation_details = jsonfile["archive"]["annotation"]

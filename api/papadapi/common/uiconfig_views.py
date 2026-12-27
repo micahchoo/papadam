@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
 
+from rest_framework.exceptions import PermissionDenied
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -10,6 +11,7 @@ if TYPE_CHECKING:
     from rest_framework.request import Request
 
 from .models import Group, UIConfig
+from .permissions import user_can_manage
 from .uiconfig_serializer import UIConfigSerializer
 
 # Hardcoded default payload — avoids serializing an unsaved model instance
@@ -70,6 +72,8 @@ class UIConfigView(APIView):
         )
         if group is None:
             return Response({"detail": "No group found for this user."}, status=404)
+        if not user_can_manage(request.user, group):
+            raise PermissionDenied("Only a keeper can change how a collection looks.")
         config, _ = UIConfig.objects.get_or_create(group=group)
         serializer = UIConfigSerializer(config, data=request.data, partial=True)
         serializer.is_valid(raise_exception=True)

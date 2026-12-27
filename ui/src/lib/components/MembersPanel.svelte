@@ -1,16 +1,17 @@
 <script lang="ts">
 	import { groups, users } from '$lib/api';
-	import type { Group, User } from '$lib/api';
+	import type { Group, Role, User } from '$lib/api';
 	import * as m from '$lib/i18n/messages';
 
 	interface Props {
 		group: Group;
-		/** The signed-in person; must be a member. */
 		meId: string;
+		/** A keeper, or an administrator where no keeper is left */
+		canManage: boolean;
 		onchange: (group: Group) => void;
 		onleave: () => void;
 	}
-	const { group, meId, onchange, onleave }: Props = $props();
+	const { group, meId, canManage, onchange, onleave }: Props = $props();
 
 	let adding = $state(false);
 	let text = $state('');
@@ -21,6 +22,16 @@
 	let timer: ReturnType<typeof setTimeout> | undefined;
 
 	const memberIds = $derived(new Set(group.users.map((u) => u.id)));
+	const isMember = $derived(memberIds.has(meId));
+	const keepers = $derived(group.users.filter((u) => u.role === 'keeper'));
+	const onlyKeeper = $derived(keepers.length === 1 && keepers[0]?.id === meId);
+
+	const ROLES: { role: Role; name: () => string }[] = [
+		{ role: 'listener', name: m.role_listener },
+		{ role: 'contributor', name: m.role_contributor },
+		{ role: 'keeper', name: m.role_keeper }
+	];
+	const roleName = (role: Role) => ROLES.find((r) => r.role === role)?.name() ?? role;
 
 	function fullName(u: User): string {
 		return `${u.first_name} ${u.last_name}`.trim();
@@ -59,6 +70,11 @@
 		}
 	}
 
+	async function setRole(id: string, select: HTMLSelectElement, before: Role): Promise<void> {
+		const role = select.value as Role;
+		if (!(await change(() => groups.setRole(group.id, id, role)))) select.value = before;
+	}
+
 	const add = (u: User) => change(() => groups.addUser(group.id, u.id));
 
 	async function remove(id: string): Promise<void> {
@@ -69,6 +85,7 @@
 <details class="mt-4 border border-gray-300 bg-white font-body">
 	<summary class="cursor-pointer px-4 py-3 font-medium">{m.members_title()} ({group.users.length})</summary>
 	<div class="border-t border-gray-200 px-4 py-3">
+		<p class="mb-2 text-sm text-gray-600">{m.role_help()}</p>
 		<ul class="divide-y divide-gray-200">
 			{#each group.users as member (member.id)}
 				<li class="flex min-h-[48px] flex-wrap items-center justify-between gap-2 py-1">
@@ -76,7 +93,20 @@
 						{member.username}
 						<span class="text-gray-600">{member.id === meId ? `(${m.members_you()})` : fullName(member)}</span>
 					</span>
-					{#if member.id !== meId}
+					{#if !canManage || (member.id === meId && onlyKeeper)}
+						<span class="text-sm text-gray-600">{roleName(member.role)}</span>
+					{:else}
+						<select
+							aria-label={m.role_of({ name: member.username })}
+							disabled={busy}
+							value={member.role}
+							onchange={(e) => void setRole(member.id, e.currentTarget, member.role)}
+							class="ml-auto border border-gray-300 bg-white px-2 py-2 text-sm"
+						>
+							{#each ROLES as r (r.role)}<option value={r.role}>{r.name()}</option>{/each}
+						</select>
+					{/if}
+					{#if canManage && member.id !== meId}
 						{#if confirming === member.id}
 							<span class="flex gap-2">
 								<button disabled={busy} onclick={() => void remove(member.id)} class="bg-red-700 px-3 py-2 text-sm text-white">
@@ -119,11 +149,13 @@
 		{/if}
 
 		<div class="mt-4 flex flex-wrap gap-3">
-			{#if !adding}
+			{#if canManage && !adding}
 				<button onclick={() => (adding = true)} class="border border-gray-900 px-5 py-2.5 hover:bg-gray-900 hover:text-white disabled:opacity-50">{m.members_add()}</button>
 			{/if}
-			{#if group.users.length === 1}
-				<p class="self-center text-sm text-gray-600">{m.members_last()}</p>
+			{#if !isMember}
+				<!-- An administrator from outside has nothing to leave -->
+			{:else if onlyKeeper}
+				<p class="self-center text-sm text-gray-600">{m.members_last_keeper()}</p>
 			{:else if confirming === meId}
 				<span class="flex flex-wrap items-center gap-2">
 					<span>{m.members_leave_confirm()}</span>

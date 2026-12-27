@@ -40,7 +40,7 @@ class TestMediaStoreRemoveTag:
         """PUT with tag id removes that tag from the media."""
         group = GroupFactory()
         user = UserFactory()
-        group.users.add(user)
+        group.users.add(user, through_defaults={"role": "keeper"})
         tag = TagFactory(name="removeme")
         media = MediaStoreFactory(group=group)
         media.tags.add(tag)
@@ -59,7 +59,7 @@ class TestMediaStoreRemoveTag:
         """PUT without tags key returns 200, media unchanged."""
         group = GroupFactory()
         user = UserFactory()
-        group.users.add(user)
+        group.users.add(user, through_defaults={"role": "keeper"})
         media = MediaStoreFactory(group=group)
         client = _auth_client_for(user)
         url = reverse(
@@ -100,7 +100,7 @@ class TestMediaStoreAddTag:
         """PUT with tag name adds (or creates) that tag on the media."""
         group = GroupFactory()
         user = UserFactory()
-        group.users.add(user)
+        group.users.add(user, through_defaults={"role": "keeper"})
         media = MediaStoreFactory(group=group)
         client = _auth_client_for(user)
         url = reverse(
@@ -115,7 +115,7 @@ class TestMediaStoreAddTag:
         """Adding an existing tag name does not duplicate it."""
         group = GroupFactory()
         user = UserFactory()
-        group.users.add(user)
+        group.users.add(user, through_defaults={"role": "keeper"})
         tag = TagFactory(name="existing")
         media = MediaStoreFactory(group=group)
         media.tags.add(tag)
@@ -149,7 +149,7 @@ class TestMediaStoreUpdateSet:
         """PUT updates name and description fields."""
         group = GroupFactory()
         user = UserFactory()
-        group.users.add(user)
+        group.users.add(user, through_defaults={"role": "keeper"})
         media = MediaStoreFactory(group=group)
         client = _auth_client_for(user)
         url = reverse(
@@ -168,7 +168,7 @@ class TestMediaStoreUpdateSet:
         """PUT with only name preserves existing description."""
         group = GroupFactory()
         user = UserFactory()
-        group.users.add(user)
+        group.users.add(user, through_defaults={"role": "keeper"})
         media = MediaStoreFactory(group=group, description="Keep Me")
         client = _auth_client_for(user)
         url = reverse(
@@ -183,7 +183,7 @@ class TestMediaStoreUpdateSet:
         """DELETE sets is_delete=True and enqueues cleanup job."""
         group = GroupFactory(delete_wait_for=0)
         user = UserFactory()
-        group.users.add(user)
+        group.users.add(user, through_defaults={"role": "keeper"})
         media = MediaStoreFactory(group=group)
         client = _auth_client_for(user)
         url = reverse(
@@ -200,7 +200,7 @@ class TestMediaStoreUpdateSet:
         """DELETE with delete_wait_for>0 enqueues with timedelta delay."""
         group = GroupFactory(delete_wait_for=7)
         user = UserFactory()
-        group.users.add(user)
+        group.users.add(user, through_defaults={"role": "keeper"})
         media = MediaStoreFactory(group=group)
         client = _auth_client_for(user)
         url = reverse(
@@ -239,7 +239,7 @@ class TestMediaStoreUploadFileView:
         """PUT with file updates upload, orig_name, file_extension, orig_size."""
         group = GroupFactory()
         user = UserFactory()
-        group.users.add(user)
+        group.users.add(user, through_defaults={"role": "keeper"})
         media = MediaStoreFactory(group=group)
         # The router-based URL for MediaStoreUploadFileView is not separately
         # registered; it shares the archive prefix. The upload endpoint is
@@ -285,7 +285,7 @@ class TestMediaStoreCreateSet:
         """POST with valid audio file creates media and enqueues HLS job."""
         group = GroupFactory()
         user = UserFactory()
-        group.users.add(user)
+        group.users.add(user, through_defaults={"role": "keeper"})
         client = _auth_client_for(user)
 
         upload = SimpleUploadedFile(
@@ -314,7 +314,7 @@ class TestMediaStoreCreateSet:
         """POST with video file enqueues convert_to_hls job."""
         group = GroupFactory()
         user = UserFactory()
-        group.users.add(user)
+        group.users.add(user, through_defaults={"role": "keeper"})
         client = _auth_client_for(user)
 
         upload = SimpleUploadedFile(
@@ -339,7 +339,7 @@ class TestMediaStoreCreateSet:
         """POST with image file sets 'Media unknown' status (no HLS)."""
         group = GroupFactory()
         user = UserFactory()
-        group.users.add(user)
+        group.users.add(user, through_defaults={"role": "keeper"})
         client = _auth_client_for(user)
 
         upload = SimpleUploadedFile(
@@ -364,7 +364,7 @@ class TestMediaStoreCreateSet:
         """POST without upload file returns 400."""
         group = GroupFactory()
         user = UserFactory()
-        group.users.add(user)
+        group.users.add(user, through_defaults={"role": "keeper"})
         client = _auth_client_for(user)
 
         resp = client.post(
@@ -384,7 +384,7 @@ class TestMediaStoreCreateSet:
         """POST with file but no name returns 400."""
         group = GroupFactory()
         user = UserFactory()
-        group.users.add(user)
+        group.users.add(user, through_defaults={"role": "keeper"})
         client = _auth_client_for(user)
 
         upload = SimpleUploadedFile("test.mp3", b"data", content_type="audio/mpeg")
@@ -464,7 +464,7 @@ class TestMediaStoreCreateSet:
 
         group = GroupFactory()
         user = UserFactory()
-        group.users.add(user)
+        group.users.add(user, through_defaults={"role": "keeper"})
         q = Question.objects.create(
             question="Where?", question_type="text", question_mandatory=False
         )
@@ -513,7 +513,7 @@ class TestMediaStoreCreateSet:
         """GET with searchFrom=my_collections returns only user's groups."""
         user = UserFactory()
         my_group = GroupFactory()
-        my_group.users.add(user)
+        my_group.users.add(user, through_defaults={"role": "keeper"})
         other_group = GroupFactory()
         MediaStoreFactory(group=my_group, name="mine", is_delete=False)
         MediaStoreFactory(group=other_group, name="not mine", is_delete=False)
@@ -539,8 +539,8 @@ class TestMediaStoreCopySet:
         from_group = GroupFactory()
         to_group = GroupFactory()
         user = UserFactory()
-        from_group.users.add(user)
-        to_group.users.add(user)
+        from_group.users.add(user, through_defaults={"role": "keeper"})
+        to_group.users.add(user, through_defaults={"role": "keeper"})
         media = MediaStoreFactory(group=from_group, name="Original")
         client = _auth_client_for(user)
         url = reverse(
@@ -560,8 +560,8 @@ class TestMediaStoreCopySet:
         from_group = GroupFactory()
         to_group = GroupFactory()
         user = UserFactory()
-        from_group.users.add(user)
-        to_group.users.add(user)
+        from_group.users.add(user, through_defaults={"role": "keeper"})
+        to_group.users.add(user, through_defaults={"role": "keeper"})
         tag = TagFactory(name="copyme")
         media = MediaStoreFactory(group=from_group, name="Tagged")
         media.tags.add(tag)
@@ -588,8 +588,8 @@ class TestMediaStoreCopySet:
         from_group = GroupFactory()
         to_group = GroupFactory()
         user = UserFactory()
-        from_group.users.add(user)
-        to_group.users.add(user)
+        from_group.users.add(user, through_defaults={"role": "keeper"})
+        to_group.users.add(user, through_defaults={"role": "keeper"})
         media = MediaStoreFactory(group=from_group)
         client = _auth_client_for(user)
         url = reverse(
@@ -612,7 +612,7 @@ class TestMediaStoreCopySet:
         from_group = GroupFactory()
         to_group = GroupFactory()
         user = UserFactory()
-        from_group.users.add(user)
+        from_group.users.add(user, through_defaults={"role": "keeper"})
         # user is NOT in to_group
         media = MediaStoreFactory(group=from_group)
         client = _auth_client_for(user)
@@ -666,7 +666,7 @@ class TestGroupMediaStats:
         """Group member gets 200 with stats for their group."""
         group = GroupFactory()
         user = UserFactory()
-        group.users.add(user)
+        group.users.add(user, through_defaults={"role": "keeper"})
         MediaStoreFactory(group=group)
         client = _auth_client_for(user)
         url = reverse(
@@ -686,7 +686,7 @@ class TestArchiveViewsAdversarial:
         """Adding empty-string tag does not create a tag."""
         group = GroupFactory()
         user = UserFactory()
-        group.users.add(user)
+        group.users.add(user, through_defaults={"role": "keeper"})
         media = MediaStoreFactory(group=group)
         client = _auth_client_for(user)
         url = reverse(
@@ -703,7 +703,7 @@ class TestArchiveViewsAdversarial:
         """Tags field is CSV-split; each value becomes a tag."""
         group = GroupFactory()
         user = UserFactory()
-        group.users.add(user)
+        group.users.add(user, through_defaults={"role": "keeper"})
         client = _auth_client_for(user)
         upload = SimpleUploadedFile("test.mp3", b"data", content_type="audio/mpeg")
         resp = client.post(
@@ -727,8 +727,8 @@ class TestArchiveViewsAdversarial:
         from_group = GroupFactory()
         to_group = GroupFactory()
         user = UserFactory()
-        from_group.users.add(user)
-        to_group.users.add(user)
+        from_group.users.add(user, through_defaults={"role": "keeper"})
+        to_group.users.add(user, through_defaults={"role": "keeper"})
         tag = TagFactory(name="should_not_copy")
         media = MediaStoreFactory(group=from_group)
         media.tags.add(tag)

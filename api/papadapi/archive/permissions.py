@@ -11,7 +11,7 @@ if TYPE_CHECKING:
 
 from papadapi.archive.models import MediaStore
 from papadapi.common.models import Group
-from papadapi.common.permissions import user_can_access_group
+from papadapi.common.permissions import user_can_access_group, user_can_change
 
 
 class IsArchiveCreateOrReadOnly(BasePermission):
@@ -68,7 +68,9 @@ class IsArchiveCopyAllowed(BasePermission):
             return False
 
 
-class IsArchiveUpdateOrReadOnly(BasePermission):
+class IsArchiveTaggerOrReadOnly(BasePermission):
+    """Tags are shared: any contributor may add or remove one."""
+
     message = "You are not a member of the group to perform this action"
 
     def has_object_permission(self, request: Request, view: APIView, obj: Any) -> bool:
@@ -80,3 +82,17 @@ class IsArchiveUpdateOrReadOnly(BasePermission):
         else:
             self.message = "User or Group detail missing"
             return False
+
+
+class IsArchiveUpdateOrReadOnly(IsArchiveTaggerOrReadOnly):
+    """Contributors change what they made; keepers change everything."""
+
+    def has_object_permission(self, request: Request, view: APIView, obj: Any) -> bool:
+        if not super().has_object_permission(request, view, obj):
+            return False
+        if request.method in SAFE_METHODS or user_can_change(
+            request.user, obj.group, obj.created_by_id
+        ):
+            return True
+        self.message = "Only its author or a keeper can change this"
+        return False

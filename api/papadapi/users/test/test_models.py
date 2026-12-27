@@ -26,8 +26,8 @@ class TestUserModel:
     def test_username_field_is_username(self):
         assert User.USERNAME_FIELD == "username"
 
-    def test_required_fields_are_first_and_last_name(self):
-        assert set(User.REQUIRED_FIELDS) == {"first_name", "last_name"}
+    def test_registration_keeps_email_and_names(self):
+        assert set(User.REQUIRED_FIELDS) == {"email", "first_name", "last_name"}
 
     def test_pk_not_editable(self):
         pk_field = User._meta.get_field("id")

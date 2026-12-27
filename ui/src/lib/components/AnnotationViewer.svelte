@@ -2,7 +2,7 @@
 	import DOMPurify from 'dompurify';
 	import { annotations as annoApi, mediaRelation, tags as tagsApi, MAX_REPLY_DEPTH } from '$lib/api';
 	import type { Annotation, Tag } from '$lib/api';
-	import { currentUser, defaultQuality, dateLocale } from '$lib/stores';
+	import { canAdd, canChange, defaultQuality, dateLocale } from '$lib/stores';
 	import AnnotationMedia from '$lib/components/primitives/AnnotationMedia.svelte';
 	import EditAnnotationModal from '$lib/components/EditAnnotationModal.svelte';
 	import MediaRefCard from '$lib/components/MediaRefCard.svelte';
@@ -280,6 +280,7 @@
 </div>
 
 {#snippet annotationThread(annotation: Annotation & { timeParts?: [number, number] | null }, depth: number, parentAuthor?: string)}
+	{@const mayTag = $canAdd(annotation.group ?? -1)}
 	<li
 		class="border-l-2 py-3 pl-4"
 		class:border-gray-300={depth === 0}
@@ -341,12 +342,12 @@
 		</div>
 
 		<!-- Tags -->
-		{#if annotation.tags.length > 0 || $currentUser}
+		{#if annotation.tags.length > 0 || mayTag}
 			<div class="mt-2 flex flex-wrap items-center gap-1">
 				{#each annotation.tags as tag}
 					<span class="inline-flex items-center gap-1 bg-gray-100 px-2 py-0.5 font-body text-xs text-gray-600">
 						{tag.name}
-						{#if $currentUser}
+						{#if mayTag}
 							<button
 								class="ml-0.5 text-gray-400 hover:text-red-500"
 								aria-label="Remove tag {tag.name}"
@@ -355,7 +356,7 @@
 						{/if}
 					</span>
 				{/each}
-				{#if $currentUser}
+				{#if mayTag}
 					<div class="relative">
 						<button
 							class="inline-flex h-5 w-5 items-center justify-center border border-gray-300 text-xs text-gray-500 hover:bg-gray-100"
@@ -421,7 +422,7 @@
 					</button>
 				{/if}
 			{/if}
-			{#if $currentUser && annotation.created_by?.id === $currentUser.id}
+			{#if $canChange(annotation.group ?? -1, annotation.created_by?.id)}
 				<button
 					class="font-body text-xs text-gray-500 hover:underline"
 					onclick={() => void openEditModal(annotation)}

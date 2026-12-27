@@ -22,7 +22,7 @@ vi.mock('$lib/stores', async () => {
 import MediaPlayer from './MediaPlayer.svelte';
 import { playerSkipSeconds } from '$lib/stores';
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
+ 
 const set = (store: unknown, value: unknown) => (store as any).set(value);
 
 describe('MediaPlayer', () => {

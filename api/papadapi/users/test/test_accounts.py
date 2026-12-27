@@ -70,7 +70,9 @@ class TestMembers:
         assert r.status_code == 400
 
     def test_a_member_leaves(self, member_client):
-        member_client.group.users.add(UserFactory())
+        member_client.group.users.add(
+            UserFactory(), through_defaults={"role": "keeper"}
+        )
         r = member_client.put(
             f"/api/v1/group/remove_user/{member_client.group.id}/",
             {"user": str(member_client.user.id)},
@@ -108,6 +110,15 @@ class TestForgottenPassword:
         assert login(user, NEW).status == 200
         assert login(user).status == 401
         assert APIClient().post(url, payload).status_code == 400
+
+    def test_the_address_given_at_registration_receives_the_link(self):
+        person = {"username": "asha", "password": NEW, "email": "asha@example.com"}
+        created = APIClient().post(
+            "/auth/users/", {**person, "first_name": "", "last_name": ""}
+        )
+        assert created.status_code == 201
+        self.ask(person["email"])
+        assert [m.to for m in mail.outbox] == [[person["email"]]]
 
     def test_an_unknown_email_gets_the_same_answer(self, user):
         known, unknown = self.ask(user.email), self.ask("nobody@example.com")
@@ -185,7 +196,7 @@ class TestDeleteAccount:
 
     def test_the_only_member_must_first_find_a_successor(self, user):
         alone = GroupFactory(is_public=False, name="Harvest songs")
-        alone.users.add(user)
+        alone.users.add(user, through_defaults={"role": "keeper"})
         r = self.delete(user)
         assert r.status_code == 400
         assert "Harvest songs" in str(r.data)

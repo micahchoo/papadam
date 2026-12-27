@@ -66,7 +66,9 @@ class Group(models.Model):
     description = RichTextField(_("Group description"), blank=True, null=True)
     is_active = models.BooleanField(_("Is group Actve"), default=True)
     is_public = models.BooleanField(_("Public group "), default=True)
-    users = models.ManyToManyField("users.User", verbose_name=_("Users"))
+    users = models.ManyToManyField(
+        "users.User", through="common.Membership", verbose_name=_("Users")
+    )
     group_extra_questions = models.JSONField(default=dict, blank=True, null=True)
     extra_group_questions = models.ManyToManyField(
         "common.Question", verbose_name=_("Questions")
@@ -78,6 +80,38 @@ class Group(models.Model):
 
     def __str__(self) -> str:
         return self.name
+
+
+class Membership(models.Model):
+    """A person in a collection, and what they may do there.
+
+    The rules are in common/permissions.py. ``group.users.add(user)`` makes a
+    contributor; pass ``through_defaults={"role": ...}`` for another role.
+    """
+
+    class Role(models.TextChoices):
+        LISTENER = "listener", _("Listener")
+        CONTRIBUTOR = "contributor", _("Contributor")
+        KEEPER = "keeper", _("Keeper")
+
+    # The table and its key type are those of the plain many-to-many before it
+    id = models.AutoField(primary_key=True)
+    group = models.ForeignKey(
+        Group, on_delete=models.CASCADE, related_name="memberships"
+    )
+    user = models.ForeignKey(
+        "users.User", on_delete=models.CASCADE, related_name="memberships"
+    )
+    role = models.CharField(
+        max_length=12, choices=Role.choices, default=Role.CONTRIBUTOR
+    )
+
+    class Meta:
+        db_table = "common_group_users"
+        unique_together = (("group", "user"),)
+
+    def __str__(self) -> str:
+        return f"{self.user} in {self.group}: {self.role}"
 
 
 # ── UIConfig defaults ─────────────────────────────────────────────────────────

@@ -95,7 +95,7 @@ class TestGroupViewSet:
         """Authenticated user does not see their own groups in the list."""
         user = UserFactory()
         my_group = GroupFactory(is_public=True, is_active=True)
-        my_group.users.add(user)
+        my_group.users.add(user, through_defaults={"role": "keeper"})
         other_group = GroupFactory(is_public=True, is_active=True)
         client = _auth_client_for(user)
         resp = client.get("/api/v1/group/")
@@ -108,7 +108,7 @@ class TestGroupViewSet:
         """?membership=joined inverts the filter: only the user's collections."""
         user = UserFactory()
         my_group = GroupFactory(is_public=True, is_active=True)
-        my_group.users.add(user)
+        my_group.users.add(user, through_defaults={"role": "keeper"})
         other_group = GroupFactory(is_public=True, is_active=True)
         client = _auth_client_for(user)
         resp = client.get("/api/v1/group/?membership=joined")
@@ -121,7 +121,7 @@ class TestGroupViewSet:
         """A private collection the user belongs to appears under ?membership=joined."""
         user = UserFactory()
         private_group = GroupFactory(is_public=False, is_active=True)
-        private_group.users.add(user)
+        private_group.users.add(user, through_defaults={"role": "keeper"})
         client = _auth_client_for(user)
         resp = client.get("/api/v1/group/?membership=joined")
         names = [g["name"] for g in resp.data["results"]]
@@ -198,7 +198,7 @@ class TestUpdateGroupViewSet:
         """PUT from member updates group name/description."""
         group = GroupFactory()
         user = UserFactory()
-        group.users.add(user)
+        group.users.add(user, through_defaults={"role": "keeper"})
         client = _auth_client_for(user)
         resp = client.put(
             f"/api/v1/group/{group.id}/",
@@ -228,7 +228,7 @@ class TestUpdateGroupViewSet:
         """PUT with users CSV adds those users to the group."""
         group = GroupFactory()
         user = UserFactory()
-        group.users.add(user)
+        group.users.add(user, through_defaults={"role": "keeper"})
         new_user = UserFactory()
         client = _auth_client_for(user)
         resp = client.put(
@@ -254,7 +254,7 @@ class TestAddUserFromGroupView:
         """PUT adds a user to the group."""
         group = GroupFactory()
         member = UserFactory()
-        group.users.add(member)
+        group.users.add(member, through_defaults={"role": "keeper"})
         new_user = UserFactory()
         client = _auth_client_for(member)
         resp = client.put(
@@ -269,7 +269,7 @@ class TestAddUserFromGroupView:
         """Adding an already-present user does not duplicate membership."""
         group = GroupFactory()
         member = UserFactory()
-        group.users.add(member)
+        group.users.add(member, through_defaults={"role": "keeper"})
         client = _auth_client_for(member)
         resp = client.put(
             f"/api/v1/group/add_user/{group.id}/",
@@ -303,7 +303,7 @@ class TestRemoveUserFromGroupView:
         group = GroupFactory()
         member1 = UserFactory()
         member2 = UserFactory()
-        group.users.add(member1, member2)
+        group.users.add(member1, member2, through_defaults={"role": "keeper"})
         client = _auth_client_for(member1)
         resp = client.put(
             f"/api/v1/group/remove_user/{group.id}/",
@@ -317,7 +317,7 @@ class TestRemoveUserFromGroupView:
         """Cannot remove the last user from a group."""
         group = GroupFactory()
         sole_member = UserFactory()
-        group.users.add(sole_member)
+        group.users.add(sole_member, through_defaults={"role": "keeper"})
         client = _auth_client_for(sole_member)
         resp = client.put(
             f"/api/v1/group/remove_user/{group.id}/",
@@ -325,13 +325,13 @@ class TestRemoveUserFromGroupView:
             format="json",
         )
         assert resp.status_code == 403
-        assert "Not allowed" in resp.data["detail"]
+        assert "only keeper" in resp.data["detail"]
 
     def test_remove_user_denied_for_non_member(self):
         """Non-member cannot remove users."""
         group = GroupFactory()
         member = UserFactory()
-        group.users.add(member)
+        group.users.add(member, through_defaults={"role": "keeper"})
         outsider = UserFactory()
         client = _auth_client_for(outsider)
         resp = client.put(
@@ -351,7 +351,7 @@ class TestRemoveCustomQuestionFromGroupView:
         """PUT removes a question from the group."""
         group = GroupFactory()
         user = UserFactory()
-        group.users.add(user)
+        group.users.add(user, through_defaults={"role": "keeper"})
         q = Question.objects.create(
             question="Test?", question_type="text", question_mandatory=False
         )
@@ -372,7 +372,7 @@ class TestRemoveCustomQuestionFromGroupView:
         """PUT with remove_existing_data=True cleans media extra_group_response."""
         group = GroupFactory()
         user = UserFactory()
-        group.users.add(user)
+        group.users.add(user, through_defaults={"role": "keeper"})
         q = Question.objects.create(
             question="Where?", question_type="text", question_mandatory=False
         )
@@ -414,7 +414,7 @@ class TestAddCustomQuestionFromGroupView:
         """PUT creates and adds a question to the group."""
         group = GroupFactory()
         user = UserFactory()
-        group.users.add(user)
+        group.users.add(user, through_defaults={"role": "keeper"})
         client = _auth_client_for(user)
         resp = client.put(
             f"/api/v1/group/add_question/{group.id}/",
@@ -433,7 +433,7 @@ class TestAddCustomQuestionFromGroupView:
         """PUT with add_default_value=True backfills existing media."""
         group = GroupFactory()
         user = UserFactory()
-        group.users.add(user)
+        group.users.add(user, through_defaults={"role": "keeper"})
         media = MediaStoreFactory(group=group, extra_group_response=[])
         client = _auth_client_for(user)
         resp = client.put(
@@ -479,7 +479,7 @@ class TestUpdateCustomQuestionFromGroupView:
         """PUT updates the question text and cascades to media responses."""
         group = GroupFactory()
         user = UserFactory()
-        group.users.add(user)
+        group.users.add(user, through_defaults={"role": "keeper"})
         q = Question.objects.create(
             question="Old?", question_type="text", question_mandatory=False
         )
@@ -512,7 +512,7 @@ class TestUpdateCustomQuestionFromGroupView:
         """PUT with invalid question_id returns 404."""
         group = GroupFactory()
         user = UserFactory()
-        group.users.add(user)
+        group.users.add(user, through_defaults={"role": "keeper"})
         client = _auth_client_for(user)
         resp = client.put(
             f"/api/v1/group/update_question/{group.id}/",
@@ -573,7 +573,7 @@ class TestGroupTagGraphView:
         """Member gets 200 with nodes/links/categories structure."""
         group = GroupFactory()
         user = UserFactory()
-        group.users.add(user)
+        group.users.add(user, through_defaults={"role": "keeper"})
         tag = TagFactory(name="graphtag")
         media = MediaStoreFactory(group=group)
         media.tags.add(tag)
@@ -597,7 +597,7 @@ class TestGroupTagGraphView:
         """Group with no media returns empty nodes/links."""
         group = GroupFactory()
         user = UserFactory()
-        group.users.add(user)
+        group.users.add(user, through_defaults={"role": "keeper"})
         client = _auth_client_for(user)
         resp = client.get(f"/api/v1/group/taggraph/{group.id}/")
         assert resp.status_code == 200
@@ -658,7 +658,7 @@ class TestCommonViewsAdversarial:
         """
         group = GroupFactory()
         user = UserFactory()
-        group.users.add(user)
+        group.users.add(user, through_defaults={"role": "keeper"})
         client = _auth_client_for(user)
         resp = client.put(
             f"/api/v1/group/{group.id}/",

@@ -33,8 +33,10 @@ Always pass those ports: Portainer uses 9000.
 
 ## Next
 
-1. Commit the file-link work (not committed): `common/files.py`, `PrivateS3Storage`, private bucket in three compose files, `archive/0024`, `clearSession()` at logout, 783 lines of tests that never ran.
-   On a live server: deploy, then run `minio-init` once so the bucket becomes private. On AWS S3, old files keep their public ACL and must be changed by hand.
+1. Built and pushed: expiring file links, join, members, roles, password reset, account page. Rules for roles: `common/permissions.py` (API) and `lib/stores.ts` (buttons).
+   When you deploy: run the migrations; run `minio-init` once so the bucket becomes private; everybody must log in once (old tokens lack the password mark); every present member becomes a keeper; set the EMAIL_* values, or "forgot password" says that the site cannot send email.
+   Accounts made before 2026-12-28 have no email address, because registration dropped it. Their owners must add it on the account page.
+   The user approved commits and pushes to `main` (2026-12-28). Keep GitHub load low: push in batches. Pages runs by hand only.
 2. eslint 12, mypy 67, import contracts 3, coverage 77% to 80%.
 3. Tickets, in this order: join, members, password reset with email, account settings, then the rest (`sd list`).
    After those: the ideas the user checks in the decision inbox (`answers/ideas`, https://claude.ai/artifact/Qtvp7uJgPqNQfy2rARzYAk).

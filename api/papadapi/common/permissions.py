@@ -13,7 +13,7 @@ if TYPE_CHECKING:
 
     from papadapi.users.models import User
 
-from papadapi.common.models import Group
+from papadapi.common.models import Group, Membership
 
 
 def visible_groups(user: User | AnonymousUser) -> QuerySet[Group]:
@@ -29,13 +29,50 @@ def visible_groups(user: User | AnonymousUser) -> QuerySet[Group]:
     return Group.objects.filter(public | Q(pk__in=own))
 
 
+def role_in(user: User | AnonymousUser, group: Group) -> str | None:
+    """Return the role of *user* in *group*, or None for an outsider."""
+    return (
+        Membership.objects.filter(group=group, user_id=user.pk)
+        .values_list("role", flat=True)
+        .first()
+    )
+
+
 def user_can_access_group(
     user: User | AnonymousUser, group: Group, is_safe_method: bool
 ) -> bool:
-    """Return True if *user* may access *group* for the given method safety."""
+    """Return True if *user* may read *group*, or add something to it.
+
+    To change what exists, see ``user_can_change``.
+    """
     if is_safe_method and group.is_public:
         return True
-    return group.users.filter(pk=user.pk).exists()
+    role = role_in(user, group)
+    return role is not None and (is_safe_method or role != Membership.Role.LISTENER)
+
+
+def user_can_change(
+    user: User | AnonymousUser, group: Group, author_id: object
+) -> bool:
+    """Contributors change what they made. Keepers change everything."""
+    role = role_in(user, group)
+    if role == Membership.Role.CONTRIBUTOR:
+        return author_id == user.pk
+    return role == Membership.Role.KEEPER
+
+
+def other_keepers(group: Group, user: User) -> QuerySet[Membership]:
+    """Who could still manage *group* without *user*."""
+    keepers = group.memberships.filter(role=Membership.Role.KEEPER)
+    return keepers.exclude(user=user)
+
+
+def user_can_manage(user: User | AnonymousUser, group: Group) -> bool:
+    """Keepers manage a collection; an administrator, only if it has no keeper."""
+    if role_in(user, group) == Membership.Role.KEEPER:
+        return True
+    keepers = group.memberships.filter(role=Membership.Role.KEEPER)
+    return bool(user.is_superuser) and not keepers.exists()
 
 
 class ReadOnly(BasePermission):
@@ -44,7 +81,9 @@ class ReadOnly(BasePermission):
 
 
 class IsGroupOwnerMemberOrReadOnly(BasePermission):
-    message = "You are not a member of the group to perform this action"
+    """Read with the rule for reading; manage as a keeper; anyone may leave."""
+
+    message = "Only a keeper of the collection can do this"
 
     def has_permission(self, request: Request, view: APIView) -> bool:
         # Always allow GET, HEAD or OPTIONS requests.
@@ -62,7 +101,14 @@ class IsGroupOwnerMemberOrReadOnly(BasePermission):
                     return True
                 self.message = "Group not found"
                 return False
-            return user_can_access_group(user, group, request.method in SAFE_METHODS)
+            if request.method in SAFE_METHODS:
+                return user_can_access_group(user, group, is_safe_method=True)
+            leaving = (
+                getattr(view, "action", None) == "remove_user"
+                and str(request.data.get("user")) == str(user.pk)
+                and role_in(user, group) is not None
+            )
+            return leaving or user_can_manage(user, group)
         else:
             self.message = "User or Group detail missing"
             return False

@@ -6,7 +6,6 @@ from rest_framework import serializers
 
 from papadapi.annotate.models import Annotation
 from papadapi.archive.models import MediaStore
-from papadapi.common.models import Group
 from papadapi.common.serializers import TagsSerializer
 from papadapi.users.serializers import UserSerializer
 
@@ -104,7 +103,7 @@ class AnnotationSerializer(serializers.ModelSerializer):
             request
             and request.user
             and not request.user.is_anonymous
-            and not Group.objects.filter(users=request.user, pk=media.group_id).exists()
+            and not media.group.memberships.filter(user=request.user).exists()
         ):
             raise serializers.ValidationError(
                 "You do not have access to the referenced media."

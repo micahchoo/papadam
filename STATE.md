@@ -8,10 +8,10 @@ _Ephemeral metrics snapshot. Updated after every session. For accumulated knowle
 |-------|--------|
 | `svelte-check` | **0 errors, 0 warnings** |
 | `eslint` | **12 errors, 9 warnings** — api.ts, upload-queue.ts, service-worker.ts tsconfig, annotations page, paths.ts mock |
-| `vitest run` | **248/248 tests** |
-| `pytest` | **440/440 on SQLite and on Postgres** (`TEST_DATABASE_URL`), 14–26 s with `-n 4`, no Redis needed. Coverage 77%, below the 80% gate |
+| `vitest run` | **262/262 tests** |
+| `pytest` | **492/492 on SQLite; 491/491 on Postgres (before the last registration test)** (`TEST_DATABASE_URL`), 14–26 s with `-n 4`, no Redis needed. Coverage 77%, below the 80% gate |
 | `ruff` | **clean** |
-| `mypy` | **66 errors in 9 files** (72 before this session) |
+| `mypy` | **67 errors, almost all in old permission tests** (72 before this session) |
 | `lint-imports` | **3 of 10 contracts broken** — tests reach other apps through conftest; seed_demo sits in users |
 | `npm run build` | **passes** |
 

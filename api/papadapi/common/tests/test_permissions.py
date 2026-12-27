@@ -88,7 +88,7 @@ class TestIsGroupOwnerMemberOrReadOnly:
         """GET on a private group is allowed for members."""
         group = GroupFactory(is_public=False)
         user = UserFactory()
-        group.users.add(user)
+        group.users.add(user, through_defaults={"role": "keeper"})
         request = self.factory.get(f"/api/v1/group/{group.id}/")
         request.user = user
         view = _FakeView(id=str(group.id))
@@ -98,7 +98,7 @@ class TestIsGroupOwnerMemberOrReadOnly:
         """PUT is allowed when user is a member."""
         group = GroupFactory()
         user = UserFactory()
-        group.users.add(user)
+        group.users.add(user, through_defaults={"role": "keeper"})
         request = self.factory.put(f"/api/v1/group/{group.id}/")
         request.user = user
         view = _FakeView(id=str(group.id))

@@ -4,9 +4,9 @@
 	import { goto } from '$app/navigation';
 	import { base } from '$app/paths';
 	import { page } from '$app/stores';
-	import { groups, archive, importexport } from '$lib/api';
+	import { auth, groups, archive, importexport } from '$lib/api';
 	import type { Group, MediaStore } from '$lib/api';
-	import { selectedGroup, groupMediaList, dateLocale, currentUser } from '$lib/stores';
+	import { selectedGroup, groupMediaList, dateLocale, canAdd, currentUser } from '$lib/stores';
 
 	let exportMsg = $state<string | null>(null);
 	let exportError = $state<string | null>(null);
@@ -46,12 +46,23 @@
 	const isMember = $derived(
 		$selectedGroup?.users.some((u) => u.id === $currentUser?.id) ?? false
 	);
+	const keepers = $derived($selectedGroup?.users.filter((u) => u.role === 'keeper') ?? []);
+	const canManage = $derived(
+		keepers.some((u) => u.id === $currentUser?.id) ||
+			(($currentUser?.is_superuser ?? false) && keepers.length === 0)
+	);
+
+	/** Show the new list of people, and give this person the rights of their new role. */
+	async function membersChanged(group: Group): Promise<void> {
+		selectedGroup.set(group);
+		currentUser.set((await auth.me()).data);
+	}
 
 	async function join(): Promise<void> {
 		joining = true;
 		joinError = '';
 		try {
-			selectedGroup.set((await groups.join(groupId)).data);
+			await membersChanged((await groups.join(groupId)).data);
 		} catch {
 			joinError = m.collections_join_error();
 		} finally {
@@ -131,13 +142,17 @@
 				</div>
 				{#if joinError}<p role="alert" class="mt-2 font-body text-red-700">{joinError}</p>{/if}
 			{:else}
-				<div class="mt-4 flex items-center gap-3">
-					<button
-						class="border border-gray-900 px-5 py-2 font-body text-sm font-medium tracking-wide hover:bg-gray-900 hover:text-white"
-						onclick={() => (showUploadModal = true)}
-					>
-						Upload Media
-					</button>
+				<div class="mt-4 flex flex-wrap items-center gap-3">
+					{#if $canAdd($selectedGroup.id)}
+						<button
+							class="border border-gray-900 px-5 py-2 font-body text-sm font-medium tracking-wide hover:bg-gray-900 hover:text-white"
+							onclick={() => (showUploadModal = true)}
+						>
+							{m.upload_title()}
+						</button>
+					{:else}
+						<p class="font-body">{m.collection_listener_note()}</p>
+					{/if}
 					<button
 						class="border border-gray-300 px-4 py-2 font-body text-xs tracking-wide hover:bg-gray-100"
 						disabled={exporting}
@@ -152,10 +167,13 @@
 				{#if exportError}
 					<p class="mt-2 font-body text-sm text-red-700">{exportError}</p>
 				{/if}
+			{/if}
+			{#if $currentUser && (isMember || canManage)}
 				<MembersPanel
 					group={$selectedGroup}
 					meId={$currentUser.id}
-					onchange={(g: Group) => selectedGroup.set(g)}
+					{canManage}
+					onchange={(g: Group) => void membersChanged(g)}
 					onleave={() => void goto(`${base}/groups`)}
 				/>
 			{/if}

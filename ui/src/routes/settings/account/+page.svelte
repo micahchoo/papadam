@@ -36,7 +36,7 @@
 	function explain(err: unknown): string {
 		if (fieldError(err, 'current_password')) return m.account_wrong_password();
 		if (isAxiosError(err)) {
-			const alone = (err.response?.data as { only_member_of?: string[] } | undefined)?.only_member_of;
+			const alone = (err.response?.data as { only_keeper_of?: string[] } | undefined)?.only_keeper_of;
 			if (alone) return m.account_delete_blocked({ names: alone.join(', ') });
 		}
 		return (

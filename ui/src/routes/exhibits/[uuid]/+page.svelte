@@ -5,7 +5,7 @@
 	import DOMPurify from 'dompurify';
 	import { exhibits, archive, annotations as annoApi } from '$lib/api';
 	import type { ExhibitBlock, MediaStore, Annotation } from '$lib/api';
-	import { isAuthenticated, exhibitEnabled } from '$lib/stores';
+	import { canChange, exhibitEnabled } from '$lib/stores';
 
 	function sanitize(html: string): string {
 		return DOMPurify.sanitize(html);
@@ -21,6 +21,9 @@
 	let title = $state('');
 	let description = $state('');
 	let isPublic = $state(true);
+	let groupId = $state(-1);
+	let authorId = $state<string | null>(null);
+	const mayEdit = $derived($canChange(groupId, authorId));
 	let blocks = $state<ExhibitBlock[]>([]);
 	let mediaData = $state<Record<number, MediaStore>>({});
 	let annoData = $state<Record<number, Annotation>>({});
@@ -37,6 +40,8 @@
 			title = ex.title;
 			description = ex.description;
 			isPublic = ex.is_public;
+			groupId = ex.group;
+			authorId = ex.created_by;
 			blocks = ex.blocks;
 
 			const results = await Promise.all(
@@ -95,7 +100,7 @@
 					>
 				{/if}
 			</div>
-			{#if $isAuthenticated}
+			{#if mayEdit}
 				<a
 					href="/exhibits/{exhibitUuid}/edit"
 					class="ml-4 shrink-0 rounded border border-gray-300 px-3 py-1.5 text-sm text-gray-600 hover:bg-gray-100"

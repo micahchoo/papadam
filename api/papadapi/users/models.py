@@ -10,5 +10,6 @@ class User(AbstractUser):
     def __str__(self) -> str:
         return self.username
 
-    REQUIRED_FIELDS = ["first_name", "last_name"]
+    # djoser drops every field at registration that is not in this list
+    REQUIRED_FIELDS = ["email", "first_name", "last_name"]
     USERNAME_FIELD = "username"

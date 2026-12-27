@@ -58,7 +58,7 @@ class TestIsArchiveCreateOrReadOnly:
         """GET for a private group allows members."""
         group = GroupFactory(is_public=False)
         user = UserFactory()
-        group.users.add(user)
+        group.users.add(user, through_defaults={"role": "keeper"})
         raw = self.factory.get("/api/v1/archive/", {"group": group.id})
         raw.user = user
         request = _drf_request(raw)
@@ -68,7 +68,7 @@ class TestIsArchiveCreateOrReadOnly:
         """POST (create) is allowed when user is a group member."""
         group = GroupFactory()
         user = UserFactory()
-        group.users.add(user)
+        group.users.add(user, through_defaults={"role": "keeper"})
         raw = self.factory.post(
             "/api/v1/archive/",
             data={"group": group.id},
@@ -164,7 +164,7 @@ class TestIsArchiveUpdateOrReadOnly:
         """PUT is allowed when user is a member of the media's group."""
         group = GroupFactory()
         user = UserFactory()
-        group.users.add(user)
+        group.users.add(user, through_defaults={"role": "keeper"})
         media = MediaStoreFactory(group=group)
         request = self.factory.put("/api/v1/archive/fake-uuid/")
         request.user = user

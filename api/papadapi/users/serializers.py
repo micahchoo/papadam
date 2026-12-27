@@ -4,7 +4,8 @@ from typing import Any
 from djoser.serializers import UserDeleteSerializer
 from rest_framework import serializers
 
-from papadapi.common.models import Group
+from papadapi.common.models import Group, Membership
+from papadapi.common.permissions import other_keepers
 from papadapi.users.models import User
 
 
@@ -59,8 +60,11 @@ class UserMEApiSerializer(serializers.ModelSerializer):
         return attrs
 
     def get_groups(self, obj: User) -> list[dict[str, object]]:
-        groups_user_in = Group.objects.filter(users__in=[obj])
-        return UsersAPIGroupSerializer(groups_user_in, many=True).data  # type: ignore[return-value]
+        """Every collection of this person, with their role in it."""
+        mine = obj.memberships.select_related("group").order_by("group_id")
+        return [
+            {**UsersAPIGroupSerializer(m.group).data, "role": m.role} for m in mine
+        ]
 
     def get_users_count(self, obj: User) -> int:
         """Count of distinct users across all groups this user belongs to."""
@@ -82,9 +86,11 @@ class DeleteAccountSerializer(UserDeleteSerializer):
         user = self.context["request"].user
         alone = [
             group.name
-            for group in Group.objects.filter(users=user)
-            if group.users.count() == 1
+            for group in Group.objects.filter(
+                memberships__user=user, memberships__role=Membership.Role.KEEPER
+            )
+            if not other_keepers(group, user).exists()
         ]
         if alone:
-            raise serializers.ValidationError({"only_member_of": alone})
+            raise serializers.ValidationError({"only_keeper_of": alone})
         return attrs

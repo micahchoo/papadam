@@ -3,23 +3,30 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/svelte';
 
-const { addUser, removeUser, search } = vi.hoisted(() => ({
+const { addUser, removeUser, setRole, search } = vi.hoisted(() => ({
+	setRole: vi.fn(),
 	addUser: vi.fn(),
 	removeUser: vi.fn(),
 	search: vi.fn()
 }));
-vi.mock('$lib/api', () => ({ groups: { addUser, removeUser }, users: { search } }));
+vi.mock('$lib/api', () => ({ groups: { addUser, removeUser, setRole }, users: { search } }));
 
-import type { Group, User } from '$lib/api';
+import type { Group, Member } from '$lib/api';
 import MembersPanel from './MembersPanel.svelte';
 
-const person = (id: string): User => ({ id, username: id, first_name: '', last_name: '' });
+const person = (id: string): Member => ({
+	id,
+	username: id,
+	first_name: '',
+	last_name: '',
+	role: id === 'me' ? 'keeper' : 'contributor'
+});
 const group = (...ids: string[]) => ({ id: 7, users: ids.map(person) }) as unknown as Group;
 
-function open(g: Group) {
+function open(g: Group, canManage = true) {
 	const onchange = vi.fn();
 	const onleave = vi.fn();
-	render(MembersPanel, { group: g, meId: 'me', onchange, onleave });
+	render(MembersPanel, { group: g, meId: 'me', canManage, onchange, onleave });
 	return { onchange, onleave };
 }
 
@@ -60,15 +67,38 @@ describe('MembersPanel', () => {
 		expect(onleave).not.toHaveBeenCalled();
 	});
 
-	it('tells the only member why they cannot leave', () => {
-		open(group('me'));
-		expect(screen.getByText(/only member/)).toBeInTheDocument();
+	it('tells the only keeper why they cannot leave', () => {
+		open(group('me', 'ravi'));
+		expect(screen.getByText(/only keeper/)).toBeInTheDocument();
 		expect(screen.queryByText('Leave this collection')).toBeNull();
+	});
+
+	it('shows a contributor the people but no way to change them', () => {
+		const g = group('ravi', 'asha');
+		g.users.push({ ...person('me'), role: 'contributor' });
+		open(g, false);
+		expect(screen.getByText('asha')).toBeInTheDocument();
+		expect(screen.queryByRole('combobox')).toBeNull();
+		expect(screen.queryByText('Remove')).toBeNull();
+		expect(screen.queryByText('Add a person')).toBeNull();
+		expect(screen.getByText('Leave this collection')).toBeInTheDocument();
+	});
+
+	it('puts the old role back when the change fails', async () => {
+		setRole.mockRejectedValue(new Error('offline'));
+		open(group('me', 'ravi'));
+		const select = screen.getByLabelText<HTMLSelectElement>('Role of ravi');
+		await fireEvent.change(select, { target: { value: 'keeper' } });
+		expect(setRole).toHaveBeenCalledWith(7, 'ravi', 'keeper');
+		expect(await screen.findByRole('alert')).toBeInTheDocument();
+		expect(select.value).toBe('contributor');
 	});
 
 	it('stays put and says so when leaving fails', async () => {
 		removeUser.mockRejectedValue(new Error('offline'));
-		const { onleave } = open(group('me', 'ravi'));
+		const g = group('ravi');
+		g.users.push({ ...person('me'), role: 'listener' });
+		const { onleave } = open(g, false);
 		await fireEvent.click(screen.getByText('Leave this collection'));
 		await fireEvent.click(screen.getByRole('button', { name: 'Leave this collection' }));
 		expect(await screen.findByRole('alert')).toBeInTheDocument();

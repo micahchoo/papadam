@@ -11,7 +11,7 @@ if TYPE_CHECKING:
     from rest_framework.views import APIView
 
 from papadapi.archive.models import MediaStore
-from papadapi.common.permissions import user_can_access_group
+from papadapi.common.permissions import user_can_access_group, user_can_change
 
 _MEMBERSHIP_MSG = "User does not belong to the group. Cannot modify any data."
 
@@ -77,7 +77,9 @@ class IsAnnotateCreateOrReadOnly(BasePermission):
         return False
 
 
-class IsAnnotateUpdateOrReadOnly(BasePermission):
+class IsAnnotateTaggerOrReadOnly(BasePermission):
+    """Tags are shared: any contributor may add or remove one."""
+
     message = "You are not a member of the group to perform this action"
 
     def has_object_permission(
@@ -101,4 +103,18 @@ class IsAnnotateUpdateOrReadOnly(BasePermission):
             self.message = _MEMBERSHIP_MSG
             return False
         self.message = "User or Group detail missing"
+        return False
+
+
+class IsAnnotateUpdateOrReadOnly(IsAnnotateTaggerOrReadOnly):
+    """Contributors change what they made; keepers change everything."""
+
+    def has_object_permission(self, request: Request, view: APIView, obj: Any) -> bool:
+        if not super().has_object_permission(request, view, obj):
+            return False
+        if request.method in SAFE_METHODS or user_can_change(
+            request.user, obj.group, obj.created_by_id
+        ):
+            return True
+        self.message = "Only its author or a keeper can change this"
         return False

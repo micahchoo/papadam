@@ -107,7 +107,7 @@ def group(db):
 @pytest.fixture
 def group_with_member(db, user):
     g = GroupFactory()
-    g.users.add(user)
+    g.users.add(user, through_defaults={"role": "keeper"})
     return g
 
 

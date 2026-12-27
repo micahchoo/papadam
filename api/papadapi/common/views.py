@@ -9,7 +9,7 @@ from django.db.models.functions import TruncDate
 from django.shortcuts import get_object_or_404, redirect
 from rest_framework import generics, mixins, status, viewsets
 from rest_framework.decorators import action
-from rest_framework.exceptions import ValidationError
+from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.permissions import (
     AllowAny,
     IsAuthenticated,
@@ -27,12 +27,17 @@ if TYPE_CHECKING:
 from papadapi.annotate.models import Annotation
 from papadapi.archive.models import MediaStore
 from papadapi.common.functions import get_final_tags_count, get_related_tags, is_truthy
-from papadapi.common.permissions import IsGroupOwnerMemberOrReadOnly, visible_groups
+from papadapi.common.permissions import (
+    IsGroupOwnerMemberOrReadOnly,
+    other_keepers,
+    role_in,
+    visible_groups,
+)
 from papadapi.common.serializers import CustomPageNumberPagination
 from papadapi.users.models import User
 from papadapi.users.permissions import IsSuperUser
 
-from .models import Group, Question, Tags
+from .models import Group, Membership, Question, Tags
 from .serializers import (
     GroupSerializer,
     GroupStatsSerializer,
@@ -44,9 +49,20 @@ from .serializers import (
 def _user_from(data: Mapping[str, Any]) -> User:
     """Return the person named in ``data["user"]``, or answer 400."""
     try:
-        return User.objects.get(id=data.get("user"))
+        return User.objects.get(id=str(data.get("user")))
     except (User.DoesNotExist, DjangoValidationError) as e:
         raise ValidationError({"user": "Unknown user."}) from e
+
+
+def _keep_one_keeper(group: Group, leaving: User) -> None:
+    """Refuse a change that would leave *group* with nobody to manage it."""
+    if role_in(leaving, group) != Membership.Role.KEEPER:
+        return
+    if not other_keepers(group, leaving).exists():
+        raise PermissionDenied(
+            "This is the only keeper of the collection. Make another member a "
+            "keeper first."
+        )
 
 
 class TagsViewSet(
@@ -98,16 +114,16 @@ class GroupViewSet(
         Anonymous users always get the public list.
         """
         user = self.request.user
+        public = Group.objects.filter(is_public=True, is_active=True)
         if user.is_anonymous:
-            return Group.objects.filter(is_public=True, is_active=True)
-
-        membership = self.request.query_params.get("membership", "available")
-        if membership == "joined":
+            found = public
+        elif self.request.query_params.get("membership") == "joined":
             # Includes private collections the user is a member of.
-            return Group.objects.filter(is_active=True, users=user)
-        return Group.objects.filter(is_public=True, is_active=True).exclude(
-            users=user
-        )
+            found = Group.objects.filter(is_active=True, users=user)
+        else:
+            found = public.exclude(users=user)
+        # Without an order, pages can repeat or skip a collection
+        return found.order_by("name", "id").prefetch_related("memberships__user")
 
     def create(self, request: Request, *args: Any, **kwargs: Any) -> Response:
         data = request.data
@@ -138,7 +154,10 @@ class GroupViewSet(
                 )
                 q.save()
                 g.extra_group_questions.add(q)
-        g.users.add(request.user)  # type: ignore[arg-type]  # TYPE_DEBT: view requires auth; user is always User
+        g.users.add(
+            cast("User", request.user),
+            through_defaults={"role": Membership.Role.KEEPER},
+        )
         if data.get("users"):
             users = data["users"].split(",")
             if len(data["users"]) > 0:
@@ -218,20 +237,28 @@ class GroupManagementViewSet(
         g = self.get_object()
 
         u = _user_from(data)
-        if g.users.count() > 1:
-            g.users.remove(u)
-            serializer = UpdateGroupSerializer(g)
-            return Response(serializer.data)
-        else:
-            return Response(
-                {
-                    "detail": (
-                        "Not allowed to remove the last user in the group. "
-                        "Add another user to the group and retry for this user."
-                    )
-                },
-                status=status.HTTP_403_FORBIDDEN,
-            )
+        if g.users.filter(pk=u.pk).exists():
+            _keep_one_keeper(g, u)
+        g.users.remove(u)
+        return Response(UpdateGroupSerializer(g).data)
+
+    @action(
+        detail=False, methods=["put"],
+        url_path=r"set_role/(?P<id>[^/.]+)", url_name="set-role",
+    )
+    def set_role(self, request: Request, *args: Any, **kwargs: Any) -> Response:
+        """Make a member a listener, a contributor or a keeper."""
+        self.kwargs["id"] = kwargs["id"]
+        g = self.get_object()
+        member = _user_from(request.data)
+        role = request.data.get("role")
+        if role not in Membership.Role.values:
+            raise ValidationError({"role": "Unknown role."})
+        if role != Membership.Role.KEEPER:
+            _keep_one_keeper(g, member)
+        get_object_or_404(g.memberships, user=member)
+        g.memberships.filter(user=member).update(role=role)
+        return Response(UpdateGroupSerializer(g).data)
 
     @action(
         detail=False, methods=["put"],

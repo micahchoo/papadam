@@ -299,7 +299,7 @@ class Command(BaseCommand):
             )
             UIConfig.objects.update_or_create(group=group, defaults=branding)
             if name in _JOINED_COLLECTIONS:
-                group.users.add(*members)
+                group.users.add(*members, through_defaults={"role": "keeper"})
             groups[name] = group
             joined = " (joined)" if name in _JOINED_COLLECTIONS else ""
             self.stdout.write(

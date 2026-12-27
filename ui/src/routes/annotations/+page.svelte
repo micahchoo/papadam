@@ -54,7 +54,7 @@
 			if (filterGroup) params['group'] = filterGroup;
 			if (filterSearch.trim()) params['search'] = filterSearch.trim();
 			if (filterType) params['annotation_type'] = filterType;
-			const resp = await annoApi.list(params as Parameters<typeof annoApi.list>[0]);
+			const resp = await annoApi.list(params);
 			if (reset) {
 				annotationList = resp.data.results;
 			} else {

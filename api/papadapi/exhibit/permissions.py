@@ -8,6 +8,8 @@ from typing import TYPE_CHECKING
 
 from rest_framework.permissions import SAFE_METHODS, BasePermission
 
+from papadapi.common.permissions import user_can_change
+
 if TYPE_CHECKING:
     from rest_framework.request import Request
     from rest_framework.views import APIView
@@ -16,9 +18,9 @@ if TYPE_CHECKING:
 
 
 class IsExhibitGroupMemberOrReadOnly(BasePermission):
-    """Allow read access to anyone; write access only to group members."""
+    """Allow read access to anyone; write access to its author and to keepers."""
 
-    message = "You must be a member of the exhibit's group to modify it."
+    message = "Only its author or a keeper of the collection can change this exhibit."
 
     def has_object_permission(
         self,
@@ -30,4 +32,4 @@ class IsExhibitGroupMemberOrReadOnly(BasePermission):
             return True
         if not obj.group:
             return False
-        return obj.group.users.filter(pk=request.user.pk).exists()
+        return user_can_change(request.user, obj.group, obj.created_by_id)

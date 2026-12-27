@@ -40,10 +40,10 @@ class World:
         self.member = UserFactory()
         self.outsider = UserFactory()
         self.private = GroupFactory(is_public=False)
-        self.private.users.add(self.member)
+        self.private.users.add(self.member, through_defaults={"role": "keeper"})
         self.public = GroupFactory(is_public=True)
         self.own = GroupFactory(is_public=False)
-        self.own.users.add(self.outsider)
+        self.own.users.add(self.outsider, through_defaults={"role": "keeper"})
         self.media = MediaStoreFactory(group=self.private, name=SECRET)
         self.public_media = MediaStoreFactory(group=self.public, name="open song")
         tag = Tags.objects.create(name=SECRET)
@@ -227,7 +227,7 @@ def test_media_cannot_be_copied_into_a_collection_of_others(world: World) -> Non
 
 
 def test_member_can_copy_private_media_between_own_collections(world: World) -> None:
-    world.own.users.add(world.member)
+    world.own.users.add(world.member, through_defaults={"role": "keeper"})
     r = client_for(world.member).put(
         f"/api/v1/archive/copy/{world.media.uuid}/",
         {"from_group": world.private.id, "to_group": world.own.id},
@@ -313,7 +313,7 @@ def test_new_annotation_gets_the_collection_of_its_media(world: World) -> None:
 
 def test_copied_annotations_move_to_the_new_collection(world: World) -> None:
     """A public note copied into a private collection must become private."""
-    world.own.users.add(world.member)
+    world.own.users.add(world.member, through_defaults={"role": "keeper"})
     AnnotationFactory(
         media_reference_id=str(world.public_media.uuid),
         group=world.public,

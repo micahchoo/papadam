@@ -21,6 +21,7 @@ if TYPE_CHECKING:
 from papadapi.archive.permissions import (
     IsArchiveCopyAllowed,
     IsArchiveCreateOrReadOnly,
+    IsArchiveTaggerOrReadOnly,
     IsArchiveUpdateOrReadOnly,
 )
 from papadapi.archive.signals import media_copied
@@ -58,7 +59,7 @@ class MediaStoreRemoveTag(
 
     queryset = MediaStore.objects.all()
     serializer_class = MediaStoreSerializer
-    permission_classes = [IsArchiveUpdateOrReadOnly]
+    permission_classes = [IsArchiveTaggerOrReadOnly]
     pagination_class = CustomPageNumberPagination
     lookup_field = "uuid"
     lookup_url_kwarg = "uuid"
@@ -74,7 +75,7 @@ class MediaStoreAddTag(
 
     queryset = MediaStore.objects.all()
     serializer_class = MediaStoreSerializer
-    permission_classes = [IsArchiveUpdateOrReadOnly]
+    permission_classes = [IsArchiveTaggerOrReadOnly]
     pagination_class = CustomPageNumberPagination
     lookup_field = "uuid"
     lookup_url_kwarg = "uuid"

@@ -21,7 +21,7 @@ export interface QueuedUpload {
 function openDb(): Promise<IDBDatabase> {
 	return new Promise((resolve, reject) => {
 		const request = indexedDB.open(DB_NAME);
-		request.onerror = () => reject(request.error);
+		request.onerror = () => reject(request.error ?? new Error('[dev] IndexedDB failed'));
 		request.onsuccess = () => resolve(request.result);
 	});
 }
@@ -34,7 +34,7 @@ export async function getQueuedUploads(): Promise<QueuedUpload[]> {
 			const tx = db.transaction(STORE_NAME, 'readonly');
 			const store = tx.objectStore(STORE_NAME);
 			const request = store.getAll();
-			request.onerror = () => reject(request.error);
+			request.onerror = () => reject(request.error ?? new Error('[dev] IndexedDB failed'));
 			request.onsuccess = () => {
 				const entries = (request.result as Array<Record<string, unknown>>).filter(
 					(entry) => entry['queueName'] === QUEUE_NAME
@@ -63,7 +63,7 @@ export async function discardUpload(id: number): Promise<void> {
 			const tx = db.transaction(STORE_NAME, 'readwrite');
 			const store = tx.objectStore(STORE_NAME);
 			const request = store.delete(id);
-			request.onerror = () => reject(request.error);
+			request.onerror = () => reject(request.error ?? new Error('[dev] IndexedDB failed'));
 			request.onsuccess = () => resolve();
 		});
 	} catch {
@@ -74,8 +74,10 @@ export async function discardUpload(id: number): Promise<void> {
 /** Request the service worker to re-trigger Background Sync for the upload queue. */
 export async function retryUploads(): Promise<void> {
 	if ('serviceWorker' in navigator && navigator.serviceWorker.controller) {
-		const reg = await navigator.serviceWorker.ready;
-		// @ts-expect-error — Background Sync API types not in lib.dom yet
+		// Background Sync is not in lib.dom yet
+		const reg = (await navigator.serviceWorker.ready) as ServiceWorkerRegistration & {
+			sync: { register(tag: string): Promise<void> };
+		};
 		await reg.sync.register('workbox-background-sync:upload-queue');
 	}
 }

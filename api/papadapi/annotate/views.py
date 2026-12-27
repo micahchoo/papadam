@@ -17,6 +17,7 @@ if TYPE_CHECKING:
 
 from papadapi.annotate.permissions import (
     IsAnnotateCreateOrReadOnly,
+    IsAnnotateTaggerOrReadOnly,
     IsAnnotateUpdateOrReadOnly,
     to_uuid,
 )
@@ -213,7 +214,7 @@ class AnnotationAddTag(
 
     queryset = Annotation.objects.filter(is_delete=False)
     serializer_class = AnnotationSerializer
-    permission_classes = [IsAnnotateUpdateOrReadOnly]
+    permission_classes = [IsAnnotateTaggerOrReadOnly]
     pagination_class = CustomPageNumberPagination
     lookup_field = "uuid"
     lookup_url_kwarg = "uuid"
@@ -229,7 +230,7 @@ class AnnotationRemoveTag(
 
     queryset = Annotation.objects.filter(is_delete=False)
     serializer_class = AnnotationSerializer
-    permission_classes = [IsAnnotateUpdateOrReadOnly]
+    permission_classes = [IsAnnotateTaggerOrReadOnly]
     pagination_class = CustomPageNumberPagination
     lookup_field = "uuid"
     lookup_url_kwarg = "uuid"

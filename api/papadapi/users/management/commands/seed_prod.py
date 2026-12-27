@@ -75,7 +75,7 @@ class Command(BaseCommand):
         else:
             self.stdout.write(f"  skip group '{group_name}' (already exists)")
 
-        group.users.add(admin)
+        group.users.add(admin, through_defaults={"role": "keeper"})
 
         # ── UIConfig ──────────────────────────────────────────────────────────
         # Group post_save signal auto-creates UIConfig with model defaults.

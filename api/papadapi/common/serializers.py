@@ -9,9 +9,8 @@ from rest_framework.pagination import PageNumberPagination
 from papadapi.annotate.models import Annotation
 from papadapi.archive.models import MediaStore
 from papadapi.common.functions import get_final_tags_count
-from papadapi.users.serializers import UserSerializer
 
-from .models import Group, Question, Tags
+from .models import Group, Membership, Question, Tags
 
 
 class CustomPageNumberPagination(PageNumberPagination):
@@ -67,8 +66,21 @@ def _get_group_tags(group_id: int) -> list[dict[str, Any]]:
     return GroupTagSerializer(tags_count, many=True).data  # type: ignore[return-value]
 
 
+class MemberSerializer(serializers.ModelSerializer):
+    """A person, as in UserSerializer, with their role in this collection."""
+
+    id = serializers.UUIDField(source="user.id")
+    username = serializers.CharField(source="user.username")
+    first_name = serializers.CharField(source="user.first_name")
+    last_name = serializers.CharField(source="user.last_name")
+
+    class Meta:
+        model = Membership
+        fields = ("id", "username", "first_name", "last_name", "role")
+
+
 class GroupSerializer(serializers.ModelSerializer):
-    users = UserSerializer(many=True, read_only=True)
+    users = MemberSerializer(source="memberships", many=True, read_only=True)
     extra_group_questions = QuestionsSerializer(many=True)
     tags = serializers.SerializerMethodField()
     media_count = serializers.SerializerMethodField()
@@ -107,7 +119,7 @@ class GroupSerializer(serializers.ModelSerializer):
 
 
 class UpdateGroupSerializer(serializers.ModelSerializer):
-    users = UserSerializer(many=True, read_only=True)
+    users = MemberSerializer(source="memberships", many=True, read_only=True)
     extra_group_questions = QuestionsSerializer(many=True)
     tags = serializers.SerializerMethodField()
 

@@ -2,10 +2,10 @@
 	import DOMPurify from 'dompurify';
 	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
-	import { groups } from '$lib/api';
+	import { auth, groups } from '$lib/api';
 	import type { Group } from '$lib/api';
 	import { base } from '$app/paths';
-	import { isAuthenticated } from '$lib/stores';
+	import { currentUser, isAuthenticated } from '$lib/stores';
 	import * as m from '$lib/i18n/messages';
 
 	const COLORS = [
@@ -83,6 +83,7 @@
 		joinFailed = null;
 		try {
 			await groups.join(id);
+			currentUser.set((await auth.me()).data);
 			await goto(`${base}/groups/${id}`);
 		} catch {
 			joinFailed = id;

@@ -8,6 +8,8 @@
 import { describe, it, expect, beforeEach, test } from 'vitest';
 import { get } from 'svelte/store';
 import {
+	canAdd,
+	canChange,
 	currentUser,
 	isAuthenticated,
 	groupMediaList,
@@ -32,6 +34,11 @@ const MOCK_USER: Me = {
 	email: 'someone@example.com',
 	is_superuser: false,
 	users_count: 1,
+	groups: [
+		{ id: 1, name: 'Songs', is_public: true, role: 'keeper' },
+		{ id: 2, name: 'Tools', is_public: true, role: 'contributor' },
+		{ id: 3, name: 'Rites', is_public: false, role: 'listener' }
+	],
 	id: '1',
 	username: 'alice',
 	first_name: 'Alice',
@@ -92,6 +99,28 @@ describe('auth stores', () => {
 		currentUser.set(MOCK_USER);
 		currentUser.set(null);
 		expect(get(isAuthenticated)).toBe(false);
+	});
+});
+
+describe('roles', () => {
+	const mine = MOCK_USER.id;
+
+	it('lets a keeper change everything, a contributor only their own, a listener nothing', () => {
+		currentUser.set(MOCK_USER);
+		const may = get(canChange);
+		expect([1, 2, 3].map((g) => may(g, 'somebody-else'))).toEqual([true, false, false]);
+		expect([1, 2, 3].map((g) => may(g, mine))).toEqual([true, true, false]);
+	});
+
+	it('lets nobody add outside their own collections', () => {
+		currentUser.set(MOCK_USER);
+		expect([1, 2, 3, 99].map(get(canAdd))).toEqual([true, true, false, false]);
+	});
+
+	it('gives a visitor no rights, even on work whose author left', () => {
+		currentUser.set(null);
+		expect(get(canChange)(1, null)).toBe(false);
+		expect(get(canAdd)(1)).toBe(false);
 	});
 });
 
