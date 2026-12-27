@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import secrets
+import uuid
 from typing import Any
 
 from django.db import models
@@ -115,6 +116,22 @@ class Membership(models.Model):
 
     def __str__(self) -> str:
         return f"{self.user} in {self.group}: {self.role}"
+
+
+class PartialUpload(models.Model):
+    """A file that is still arriving. See common/uploads.py."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4)
+    user = models.ForeignKey("users.User", on_delete=models.CASCADE)
+    name = models.CharField(max_length=300)
+    content_type = models.CharField(max_length=100, blank=True)
+    size = models.BigIntegerField()
+    created_at = models.DateTimeField(auto_now_add=True)
+    # The uuid of the recording that it became
+    finished_as = models.UUIDField(blank=True, null=True)
+
+    def __str__(self) -> str:
+        return self.name
 
 
 def new_token() -> str:

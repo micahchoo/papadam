@@ -12,6 +12,7 @@ from django.utils import timezone
 
 from papadapi.common.bin import Binnable, erase, erase_due
 from papadapi.common.models import Group
+from papadapi.common.uploads import forget_old_uploads
 
 if TYPE_CHECKING:
     from datetime import datetime
@@ -42,4 +43,5 @@ def erase_closed_collections(now: datetime | None = None) -> int:
 async def erase_daily(ctx: dict) -> int:
     """A daily look instead of one job for each: it survives a lost Redis."""
     erased = await sync_to_async(erase_closed_collections)()
+    erased += await sync_to_async(forget_old_uploads)()
     return erased + await sync_to_async(erase_due)()

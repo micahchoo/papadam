@@ -42,6 +42,13 @@ export interface Tag {
 	count: number;
 }
 
+export interface PartialUpload {
+	id: string;
+	part_size: number;
+	/** The numbers of the parts that the server has */
+	received: number[];
+}
+
 export type InviteRole = Exclude<Role, 'keeper'>;
 
 export interface Invite {
@@ -497,6 +504,21 @@ export function fieldError(err: unknown, field: string): string | null {
 }
 
 // ── Groups ────────────────────────────────────────────────────────────────────
+
+/** A file that is sent in parts; see upload-parts.ts */
+export const uploads = {
+	start: (about: { name: string; content_type: string; size: number }) => http.post<PartialUpload>('/api/v1/uploads/', about),
+
+	get: (id: string) => http.get<PartialUpload>(`/api/v1/uploads/${id}/`),
+
+	/** onsent gets the share of this part, from 0 to 1 */
+	sendPart: (id: string, number: number, part: Blob, signal: AbortSignal, onsent: (share: number) => void) =>
+		http.put<void>(`/api/v1/uploads/${id}/${number}/`, part, {
+			headers: { 'Content-Type': 'application/octet-stream' },
+			signal,
+			onUploadProgress: (event) => onsent(event.progress ?? 0)
+		})
+};
 
 export const invites = {
 	get: (token: string) => http.get<Invitation>(`/api/v1/invite/${encodeURIComponent(token)}/`),

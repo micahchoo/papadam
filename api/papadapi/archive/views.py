@@ -14,6 +14,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 if TYPE_CHECKING:
+    from django.core.files.uploadedfile import UploadedFile
     from django.db.models import QuerySet
     from rest_framework.request import Request
 
@@ -42,6 +43,7 @@ from papadapi.common.serializers import (
     CustomPageNumberPagination,
 )
 from papadapi.common.stats import daily_counts
+from papadapi.common.uploads import find_upload, finish, whole_file
 from papadapi.users.permissions import IsSuperUser
 
 from .conversion import conversion_failed, start_conversion
@@ -230,11 +232,19 @@ class MediaStoreCreateSet(
 
     def create(self, request: Request, *args: Any, **kwargs: Any) -> Response:
         data = request.data
-        if "upload" not in request.FILES:
+        partial = None
+        if "upload_id" in data:
+            partial = find_upload(request, data["upload_id"])
+            if partial.finished_as:
+                made = get_object_or_404(MediaStore, uuid=partial.finished_as)
+                return Response({**MediaStoreSerializer(made).data, "job_id": None})
+            files: UploadedFile = whole_file(partial)
+        elif "upload" in request.FILES:
+            files = request.FILES["upload"]
+        else:
             return Response(
                 {"detail": "Media missing"}, status=status.HTTP_400_BAD_REQUEST
             )
-        files = request.FILES["upload"]
         group = data.get("group")
         if group:
             if "name" not in data or data["name"] == "":
@@ -257,9 +267,9 @@ class MediaStoreCreateSet(
                     created_by=request.user,  # type: ignore[misc]  # TYPE_DEBT: view requires auth; user is always User
                 )
                 m.upload = files
-                m.orig_name = m.upload.name
-                m.orig_size = m.upload.file.size
-                m.file_extension = m.upload.file.content_type
+                m.orig_name = files.name or ""
+                m.orig_size = files.size or 0
+                m.file_extension = files.content_type or ""
                 m.save()
 
                 for tag in data.get("tags", "").split(","):
@@ -268,6 +278,8 @@ class MediaStoreCreateSet(
                         m.tags.add(tag_obj)
 
                 job_id = start_conversion(m)
+                if partial:
+                    finish(partial, m.uuid)
                 serializer = MediaStoreSerializer(m)
                 return Response({**serializer.data, "job_id": job_id})
 

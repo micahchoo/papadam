@@ -31,6 +31,11 @@ from papadapi.archive.views import (
 from papadapi.common.files import serve_file
 from papadapi.common.invites import GroupInviteView, InviteView
 from papadapi.common.uiconfig_views import UIConfigView
+from papadapi.common.uploads import (
+    PartialUploadsView,
+    PartialUploadView,
+    UploadPartView,
+)
 from papadapi.common.views import (
     GroupManagementViewSet,
     GroupTagGraphView,
@@ -131,6 +136,9 @@ urlpatterns = [
     path("api/v1/", include(router.urls)),
     path("api/v1/group/<int:group_id>/invite/", GroupInviteView.as_view()),
     path("api/v1/invite/<str:token>/", InviteView.as_view()),
+    path("api/v1/uploads/", PartialUploadsView.as_view()),
+    path("api/v1/uploads/<uuid:upload_id>/", PartialUploadView.as_view()),
+    path("api/v1/uploads/<uuid:upload_id>/<int:number>/", UploadPartView.as_view()),
     path("api/v1/crdt/", include("papadapi.crdt.urls")),
     path("api/v1/events/", include("papadapi.events.urls")),
     path("api/v1/exhibit/", include("papadapi.exhibit.urls")),

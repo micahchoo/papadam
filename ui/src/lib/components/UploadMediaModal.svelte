@@ -10,6 +10,8 @@
 	import * as m from '$lib/i18n/messages';
 	import { canRecord } from '$lib/recorder';
 	import { dateLocale, selectedGroupDetails, groupMediaList } from '$lib/stores';
+	import { forgetUpload, sendInParts, untilItWorks, WORTH_PARTS } from '$lib/upload-parts';
+	import type { Progress } from '$lib/upload-parts';
 	import { getQueuedUploads, discardUpload, retryUploads, type QueuedUpload } from '$lib/upload-queue';
 
 	interface Props {
@@ -25,6 +27,9 @@
 	let uploadState = $state<'idle' | 'uploading' | 'processing' | 'done' | 'error'>('idle');
 	let processingStatus = $state('');
 	let activePoller: JobPoller | null = null;
+	/** Only for a file that is sent in parts */
+	let progress = $state<Progress | null>(null);
+	let stopper: AbortController | null = null;
 
 	const selectedGroupId = $derived($selectedGroupDetails?.id ?? null);
 	const questions = $derived($selectedGroupDetails?.extra_group_questions ?? []);
@@ -55,6 +60,7 @@
 	});
 
 	onDestroy(() => {
+		stopper?.abort();
 		activePoller?.stop();
 	});
 
@@ -100,12 +106,25 @@
 		formData.append('description', mediaDescription);
 		formData.append('tags', tags);
 		formData.append('group', String(selectedGroupId));
-		formData.append('upload', mediaFile);
 		if (questions.length > 0) formData.append('extra_group_response', toFormField(answers));
 
 		uploadState = 'uploading';
+		progress = null;
 		try {
-			const { data: newMedia } = await archive.create(formData);
+			const file = mediaFile;
+			let newMedia;
+			if (file.size > WORTH_PARTS) {
+				stopper = new AbortController();
+				const { signal } = stopper;
+				formData.append('upload_id', await sendInParts(file, signal, (p) => (progress = { ...p })));
+				// Safe to repeat: the server makes one recording of one upload
+				const create = () => archive.create(formData);
+				newMedia = (await untilItWorks(create, signal, (waiting) => (progress = { share: 1, waiting }))).data;
+				forgetUpload(file);
+			} else {
+				formData.append('upload', file);
+				newMedia = (await archive.create(formData)).data;
+			}
 			groupMediaList.update((list) => [...list, newMedia]);
 
 			if (newMedia.job_id) {
@@ -127,6 +146,7 @@
 				closeUploadModal();
 			}
 		} catch (err) {
+			if (stopper?.signal.aborted) return;
 			console.error('Error uploading media:', err);
 			uploadState = 'error';
 			processingStatus = m.upload_failed();
@@ -143,7 +163,16 @@
 		{#if uploadState === 'uploading' || uploadState === 'processing' || uploadState === 'done'}
 			<div class="flex flex-col items-center gap-4 py-10">
 				{#if uploadState === 'uploading'}
-					<p class="text-gray-600">{m.upload_sending()}</p>
+					{#if progress}
+						<progress max="1" value={progress.share} aria-label={m.upload_sending()} class="h-3 w-full max-w-sm"></progress>
+						<p role="status" class="text-lg">
+							{progress.waiting ? m.upload_waiting_network() : m.upload_share({ percent: String(Math.floor(progress.share * 100)) })}
+						</p>
+						<p class="max-w-sm text-center text-sm text-gray-600">{m.upload_go_on_note()}</p>
+						<button class="border border-gray-900 px-6 py-3" onclick={closeUploadModal}>{m.upload_stop()}</button>
+					{:else}
+						<p class="text-gray-600">{m.upload_sending()}</p>
+					{/if}
 				{:else if uploadState === 'done'}
 					<p class="font-semibold text-green-600">{processingStatus}</p>
 				{:else}

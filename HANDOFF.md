@@ -42,7 +42,8 @@ Always pass those ports: Portainer uses 9000.
    Also built: custom questions (`common/answers.py`), a search page (`/search`), export and import (`importexport/bundle.py`, `importing.py`).
    The old import let any logged-in person copy a file of the server, such as its settings, into a recording. If the public site runs the old code: update it, then change the passwords and keys in its `service_config.env`.
    The old export left copies of recordings in `api/export/`. Nothing uses that folder now. Nobody has deleted it.
-   Also built: activity charts (`common/stats.py`), tags panel (`common/tag_graph.py`), change the file or kind of a note, record in the app (`ui/src/lib/recorder.ts`), hold to answer, undo and bin (`common/bin.py`, migrations `archive/0026` and `annotate/0018`), continue where I stopped (`ui/src/lib/resume.ts`), invite by link or QR (`common/invites.py`, `ui/src/lib/qr.ts`).
+   Also built: activity charts (`common/stats.py`), tags panel (`common/tag_graph.py`), change the file or kind of a note, record in the app (`ui/src/lib/recorder.ts`), hold to answer, undo and bin (`common/bin.py`, migrations `archive/0026` and `annotate/0018`), continue where I stopped (`ui/src/lib/resume.ts`), invite by link or QR (`common/invites.py`, `ui/src/lib/qr.ts`), upload in parts (`common/uploads.py`, `ui/src/lib/upload-parts.ts`).
+   Next ideas: 36 languages, 61 spoken consent, 81 keep a collection on the phone, 91 install with one command, 92 backup.
    All ffmpeg work is in `common/ffmpeg.py`. The player uses the converted streams (`stream_url`, main playlist `main.m3u8`).
    After the update run `manage.py convert_missing` once: it queues every recording without a main playlist, also those that failed before.
    Erasing for ever also deletes the stored files that nothing else uses (`common/bin.py`, approved by the owner).

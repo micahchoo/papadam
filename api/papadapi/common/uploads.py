@@ -1,0 +1,166 @@
+"""A file that arrives in parts, so that a broken connection loses only one part.
+
+The browser asks for an upload, sends the parts in any order, and then creates
+the recording with ``upload_id`` in place of the file. After a break it asks
+which parts are here and sends only the others.
+"""
+
+from __future__ import annotations
+
+from datetime import datetime, timedelta
+from typing import IO, TYPE_CHECKING, Any
+
+import structlog
+from django.core.files.base import ContentFile
+from django.core.files.storage import default_storage
+from django.core.files.uploadedfile import TemporaryUploadedFile
+from django.shortcuts import get_object_or_404
+from django.utils import timezone
+from rest_framework import serializers, status
+from rest_framework.parsers import BaseParser
+from rest_framework.permissions import IsAuthenticated
+from rest_framework.response import Response
+from rest_framework.views import APIView
+
+from papadapi.common.models import PartialUpload
+
+if TYPE_CHECKING:
+    import uuid
+    from collections.abc import Mapping
+
+    from rest_framework.request import Request
+
+log = structlog.get_logger(__name__)
+
+PART_SIZE = 2 * 1024 * 1024
+MAX_SIZE = 5 * 1024**3
+KEEP = timedelta(days=7)
+
+
+def find_upload(request: Request, upload_id: object) -> PartialUpload:
+    """The upload of this person, also a finished one; otherwise 400 or 404."""
+    pk = serializers.UUIDField().run_validation(upload_id)
+    return get_object_or_404(PartialUpload, pk=pk, user=request.user)
+
+
+def _folder(upload: PartialUpload) -> str:
+    return f"uploads/{upload.pk}/"
+
+
+def _parts(upload: PartialUpload) -> int:
+    return -(-upload.size // PART_SIZE)
+
+
+def _received(upload: PartialUpload) -> list[int]:
+    try:
+        return sorted(int(name) for name in default_storage.listdir(_folder(upload))[1])
+    except FileNotFoundError:  # a storage with real folders, before the first part
+        return []
+
+
+def _delete_parts(upload: PartialUpload) -> None:
+    for number in _received(upload):
+        default_storage.delete(f"{_folder(upload)}{number}")
+
+
+def whole_file(upload: PartialUpload) -> TemporaryUploadedFile:
+    """Join the parts to the same kind of object that a normal upload gives."""
+    if _received(upload) != list(range(_parts(upload))):
+        raise serializers.ValidationError({"upload_id": "Some parts are missing."})
+    whole = TemporaryUploadedFile(upload.name, upload.content_type, upload.size, None)
+    for number in range(_parts(upload)):
+        with default_storage.open(f"{_folder(upload)}{number}") as part:
+            whole.write(part.read())
+    whole.seek(0)
+    return whole
+
+
+def finish(upload: PartialUpload, made: uuid.UUID) -> None:
+    """Keep what it became: when the answer got lost, the browser asks again."""
+    upload.finished_as = made
+    upload.save(update_fields=["finished_as"])
+    _delete_parts(upload)
+
+
+def forget_old_uploads(now: datetime | None = None) -> int:
+    """Delete the parts that nobody came back for."""
+    old = PartialUpload.objects.filter(created_at__lt=(now or timezone.now()) - KEEP)
+    count = 0
+    for upload in old:
+        _delete_parts(upload)
+        upload.delete()
+        count += 1
+    if count:
+        log.info("old_uploads_forgotten", count=count)
+    return count
+
+
+class _RawParser(BaseParser):
+    media_type = "*/*"
+
+    def parse(  # type: ignore[override]  # TYPE_DEBT: the stubs know only parsers of forms
+        self,
+        stream: IO[Any],
+        media_type: str | None = None,
+        parser_context: Mapping[str, Any] | None = None,
+    ) -> bytes:
+        # One byte more than allowed is enough to see that it is too long
+        data: bytes = stream.read(PART_SIZE + 1)
+        return data
+
+
+class PartialUploadSerializer(serializers.ModelSerializer):
+    size = serializers.IntegerField(min_value=1, max_value=MAX_SIZE)
+
+    class Meta:
+        model = PartialUpload
+        fields = ("id", "name", "content_type", "size")
+        read_only_fields = ("id",)
+
+
+class PartialUploadsView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request: Request) -> Response:
+        wanted = PartialUploadSerializer(data=request.data)
+        wanted.is_valid(raise_exception=True)
+        upload = wanted.save(user=request.user)
+        return Response(
+            {"id": upload.pk, "part_size": PART_SIZE, "received": []},
+            status=status.HTTP_201_CREATED,
+        )
+
+
+class PartialUploadView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request: Request, upload_id: uuid.UUID) -> Response:
+        upload = find_upload(request, upload_id)
+        # A finished one has no parts any more; a new recording needs a new upload
+        if upload.finished_as:
+            return Response(status=status.HTTP_404_NOT_FOUND)
+        return Response(
+            {"id": upload.pk, "part_size": PART_SIZE, "received": _received(upload)}
+        )
+
+
+class UploadPartView(APIView):
+    permission_classes = [IsAuthenticated]
+    parser_classes = [_RawParser]
+
+    def put(self, request: Request, upload_id: uuid.UUID, number: int) -> Response:
+        upload = get_object_or_404(
+            PartialUpload, pk=upload_id, user=request.user, finished_as=None
+        )
+        left = upload.size - number * PART_SIZE
+        if len(request.data) != min(left, PART_SIZE):
+            # Also a part that the network cut: it must never count as received
+            return Response(
+                {"detail": "This part has the wrong length."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        name = f"{_folder(upload)}{number}"
+        # The storage never replaces a file: a second one would get another name
+        if not default_storage.exists(name):
+            default_storage.save(name, ContentFile(request.data))
+        return Response(status=status.HTTP_204_NO_CONTENT)

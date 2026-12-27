@@ -1,0 +1,142 @@
+"""A file that arrives in parts."""
+
+from datetime import timedelta
+from unittest.mock import patch
+
+import pytest
+from django.core.files.storage import default_storage
+from django.utils import timezone
+from rest_framework.test import APIClient
+
+from papadapi.archive.models import MediaStore
+from papadapi.common import uploads
+from papadapi.common.models import PartialUpload
+from papadapi.conftest import GroupFactory, UserFactory
+
+pytestmark = pytest.mark.django_db
+SOUND = bytes(range(25))
+URL = "/api/v1/uploads/"
+
+
+@pytest.fixture(autouse=True)
+def _small_parts():
+    with (
+        patch.object(uploads, "PART_SIZE", 10),
+        patch("papadapi.archive.conversion.enqueue_after", return_value="j1"),
+    ):
+        yield
+
+
+def client_for(user):
+    client = APIClient()
+    client.force_authenticate(user)
+    return client
+
+
+@pytest.fixture
+def user():
+    return UserFactory()
+
+
+@pytest.fixture
+def client(user):
+    return client_for(user)
+
+
+@pytest.fixture
+def group(user):
+    group = GroupFactory()
+    group.users.add(user)
+    return group
+
+
+@pytest.fixture
+def upload(client):
+    about = {"name": "song.mp3", "content_type": "audio/mpeg", "size": len(SOUND)}
+    return client.post(URL, about, format="json").data["id"]
+
+
+def send(client, upload, number, data=None):
+    data = SOUND[number * 10 : number * 10 + 10] if data is None else data
+    url = f"{URL}{upload}/{number}/"
+    return client.put(url, data, content_type="application/octet-stream").status_code
+
+
+def create(client, group, upload):
+    data = {"name": "Song", "group": group.id, "upload_id": upload}
+    return client.post("/api/v1/archive/", data)
+
+
+def test_the_parts_become_the_same_file(client, group, upload):
+    for number in (2, 0, 1):  # in any order
+        assert send(client, upload, number) == 204
+    answer = create(client, group, upload)
+    assert answer.status_code == 200, answer.data
+    media = MediaStore.objects.get(uuid=answer.data["uuid"])
+    with media.upload.open() as stored:
+        assert stored.read() == SOUND
+    assert (media.orig_size, media.file_extension) == (len(SOUND), "audio/mpeg")
+    assert answer.data["job_id"] == "j1"
+    assert not default_storage.exists(f"uploads/{upload}/0")
+
+
+def test_after_a_break_the_server_knows_what_is_missing(client, group, upload):
+    send(client, upload, 1)
+    assert client.get(f"{URL}{upload}/").data["received"] == [1]
+    assert create(client, group, upload).status_code == 400
+    assert not MediaStore.objects.exists()
+
+
+@pytest.mark.parametrize(
+    ("number", "data"),
+    [(0, b"cut"), (0, b"x" * 11), (2, b"x" * 10), (3, b"x"), (3, b""), (99, b"")],
+)
+def test_a_part_of_the_wrong_length_does_not_count(client, upload, number, data):
+    assert send(client, upload, number, data) == 400
+    assert client.get(f"{URL}{upload}/").data["received"] == []
+
+
+def test_a_part_that_comes_twice_does_no_harm(client, group, upload):
+    for number in (0, 0, 1, 2):
+        assert send(client, upload, number) == 204
+    assert create(client, group, upload).status_code == 200
+
+
+def test_when_the_answer_was_lost_a_second_try_makes_no_second_recording(
+    client, group, upload
+):
+    for number in range(3):
+        send(client, upload, number)
+    first = create(client, group, upload).data["uuid"]
+    assert create(client, group, upload).data["uuid"] == first
+    assert MediaStore.objects.count() == 1
+
+
+def test_nobody_else_can_see_fill_or_use_it(client, group, upload):
+    for number in range(3):
+        send(client, upload, number)
+    stranger = UserFactory()
+    group.users.add(stranger)
+    other = client_for(stranger)
+    assert other.get(f"{URL}{upload}/").status_code == 404
+    assert send(other, upload, 0) == 404
+    assert create(other, group, upload).status_code == 404
+
+
+def test_an_id_that_is_no_id_is_refused(client, group):
+    assert create(client, group, "../x").status_code == 400
+
+
+@pytest.mark.parametrize("size", [0, -1, uploads.MAX_SIZE + 1])
+def test_refuses_an_impossible_size(client, size):
+    about = {"name": "a", "content_type": "", "size": size}
+    assert client.post(URL, about, format="json").status_code == 400
+
+
+def test_what_nobody_came_back_for_is_deleted_after_a_week(client, upload):
+    send(client, upload, 0)
+    uploads.forget_old_uploads(timezone.now() + timedelta(days=6))
+    assert default_storage.exists(f"uploads/{upload}/0")
+    uploads.forget_old_uploads(timezone.now() + timedelta(days=8))
+    assert not default_storage.exists(f"uploads/{upload}/0")
+    assert not PartialUpload.objects.exists()

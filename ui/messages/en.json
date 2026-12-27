@@ -357,5 +357,9 @@
 	"register_failed": "The account was not made. Please try again.",
 	"register_known": "You have an account?",
 	"invite_they_listen": "They can only listen.",
-	"invite_they_add": "They can listen, record and add notes."
+	"invite_they_add": "They can listen, record and add notes.",
+	"upload_share": "{percent}% sent",
+	"upload_waiting_network": "No network. It goes on by itself when the network is back.",
+	"upload_stop": "Stop",
+	"upload_go_on_note": "You can stop now. Choose the same file again within 7 days, and it goes on from here."
 }
