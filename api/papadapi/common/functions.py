@@ -1,9 +1,12 @@
 from __future__ import annotations
 
+import re
+from html import unescape
 from typing import TYPE_CHECKING, Any
 
 from django.contrib.auth.models import AnonymousUser  # noqa: TCH002
 from django.db.models import Q
+from django.utils.html import strip_tags
 
 from papadapi.annotate.models import Annotation
 from papadapi.archive.models import MediaStore
@@ -12,6 +15,12 @@ from papadapi.common.permissions import visible_groups, visible_items
 
 if TYPE_CHECKING:
     from papadapi.users.models import User
+
+
+def plain(text: str | None) -> str:
+    """The words of a text that may hold HTML from the old editor."""
+    lines = re.sub(r"<br\s*/?>|</(?:p|li|div)>", "\n", text or "", flags=re.IGNORECASE)
+    return unescape(strip_tags(lines)).strip()
 
 
 def _parse_ids(raw: str) -> list[int]:

@@ -54,6 +54,7 @@ from papadapi.importexport.views import (
     ImportGroupCreateSet,
     UserImportExportViewer,
 )
+from papadapi.sharing import share_page, share_picture
 from papadapi.users.password_reset import PasswordResetRequestView
 from papadapi.users.views import InstanceUserStats, SearchUserView
 
@@ -148,6 +149,8 @@ urlpatterns = [
     path("api/v1/exhibit/", include("papadapi.exhibit.urls")),
     path("api/v1/media-relation/", include("papadapi.media_relation.urls")),
     path("api/v1/files/<str:token>/<path:name>", serve_file, name="file"),
+    path("api/v1/share/<str:kind>/<uuid:uuid>/", share_page),
+    path("api/v1/share/<str:kind>/<uuid:uuid>/picture/", share_picture),
     path("api/v1/uiconfig/", UIConfigView.as_view(), name="uiconfig"),
     path("api/v1/archive/<uuid:uuid>/consent/", ConsentView.as_view()),
     path(

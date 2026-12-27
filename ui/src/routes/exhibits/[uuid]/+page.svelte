@@ -1,4 +1,5 @@
 <script lang="ts">
+	import ShareLink from '$lib/components/ShareLink.svelte';
 	import * as m from '$lib/i18n/messages';
 	import { onMount } from 'svelte';
 	import { page } from '$app/stores';
@@ -99,6 +100,8 @@
 					<span class="mt-2 inline-block rounded bg-gray-200 px-2 py-0.5 text-xs text-gray-600"
 						>{m.exhibit_private()}</span
 					>
+				{:else}
+					<div class="mt-3"><ShareLink kind="exhibit" uuid={exhibitUuid} name={title} /></div>
 				{/if}
 			</div>
 			{#if mayEdit}

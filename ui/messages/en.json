@@ -481,5 +481,6 @@
 	"takeout_papad_note": "To bring the collection in on another site.",
 	"takeout_all": "Take out all my collections",
 	"files_remove": "Remove",
-	"files_remove_failed": "It was not removed. Please try again."
+	"files_remove_failed": "It was not removed. Please try again.",
+	"share_whatsapp": "Share on WhatsApp"
 }

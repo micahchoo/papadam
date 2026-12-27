@@ -12,16 +12,15 @@ from __future__ import annotations
 import csv
 import os
 import re
-from html import unescape
 from subprocess import CalledProcessError
 from tempfile import TemporaryDirectory
 from typing import TYPE_CHECKING, Any
 
 import structlog
-from django.utils.html import strip_tags
 
 from papadapi.annotate.models import Annotation
 from papadapi.archive.models import MediaStore
+from papadapi.common.functions import plain
 from papadapi.common.permissions import user_can_change
 from papadapi.importexport.bundle import NOTE_FILES, fetched
 
@@ -100,7 +99,7 @@ class _Writer:
         return {
             "Collection": group.name,
             "Name": media.name,
-            "Description": _plain(media.description),
+            "Description": plain(media.description),
             "Tags": ", ".join(t.name for t in media.tags.all()),
             "Answers": _answers(media.extra_group_response),
             "Added by": media.created_by.username if media.created_by else "",
@@ -140,7 +139,7 @@ class _Writer:
                     "Answers note": numbers.get(note.reply_to_id, ""),
                     "From": start,
                     "To": end,
-                    "Text": _plain(note.annotation_text),
+                    "Text": plain(note.annotation_text),
                     "Tags": ", ".join(t.name for t in note.tags.all()),
                     "Added by": note.created_by.username if note.created_by else "",
                     "Added on": f"{note.created_at:%Y-%m-%d}",
@@ -181,12 +180,6 @@ def _safe(name: str) -> str:
     name = re.sub(r'[\x00-\x1f\x7f\\/:*?"<>|]+', " ", name)
     # 50 letters of an Indian script are 150 bytes, and the limit is 255
     return re.sub(r"\s+", " ", name)[:50].strip(". ") or "no name"
-
-
-def _plain(text: str | None) -> str:
-    """The words of a text that may hold HTML from the old editor."""
-    lines = re.sub(r"<br\s*/?>|</(?:p|li|div)>", "\n", text or "", flags=re.IGNORECASE)
-    return unescape(strip_tags(lines)).strip()
 
 
 def _cell(value: object) -> object:

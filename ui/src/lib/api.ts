@@ -809,4 +809,10 @@ export const importexport = {
 	listRequests: () => http.get<PaginatedResponse<IERequest>>('/api/v1/myierequests/')
 };
 
+export type ShareKind = 'media' | 'exhibit';
+
+/** A link to something public that shows a picture and a name in a chat, then opens the item. */
+export const shareAddress = (kind: ShareKind, uuid: string): string =>
+	new URL(`${http.defaults.baseURL ?? ''}/api/v1/share/${kind}/${uuid}/`, window.location.origin).href;
+
 export const isAxiosError = axios.isAxiosError;

@@ -19,6 +19,7 @@
 	import HoldToAnswer from '$lib/components/HoldToAnswer.svelte';
 	import ImportNoteButton from '$lib/components/ImportNoteButton.svelte';
 	import ExportButton from '$lib/components/ExportButton.svelte';
+	import ShareLink from '$lib/components/ShareLink.svelte';
 	import TagEditor from '$lib/components/TagEditor.svelte';
 	import EditMediaModal from '$lib/components/EditMediaModal.svelte';
 
@@ -298,6 +299,9 @@
 					</p>
 					{#if !recording.is_public}
 						<p class="mt-2 inline-block bg-gray-900 px-2 py-1 font-body text-sm text-white">{m.media_private_badge()}</p>
+					{/if}
+					{#if recording.is_public && recording.group.is_public}
+						<div class="mt-3"><ShareLink kind="media" uuid={recording.uuid} name={recording.name} /></div>
 					{/if}
 					<TagEditor
 						tags={recording.tags}
