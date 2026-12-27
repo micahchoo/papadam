@@ -7,13 +7,13 @@
 
 import { vi, describe, it, expect, beforeEach } from 'vitest';
 import { render, screen } from '@testing-library/svelte';
-import { writable } from 'svelte/store';
 
-// ── Mock $app/stores (page store) ──────────────────────────────────────────────
-const mockPage = writable({ url: new URL('http://localhost/') });
-vi.mock('$app/stores', () => ({ page: mockPage }));
+// Mocks define writables inside their factories so vi.mock hoisting doesn't hit TDZ.
+vi.mock('$app/stores', async () => {
+	const { writable } = await import('svelte/store');
+	return { page: writable({ url: new URL('http://localhost/') }) };
+});
 
-// ── Mock i18n messages ─────────────────────────────────────────────────────────
 vi.mock('$lib/i18n/messages', () => ({
 	nav_home: () => 'Home',
 	nav_collections: () => 'Collections',
@@ -24,21 +24,28 @@ vi.mock('$lib/i18n/messages', () => ({
 	nav_login: () => 'Login'
 }));
 
-// ── Mock stores ────────────────────────────────────────────────────────────────
-const mockIsAuthenticated = writable(false);
-const mockUiConfig = writable<{
+vi.mock('$lib/stores', async () => {
+	const { writable } = await import('svelte/store');
+	return {
+		isAuthenticated: writable(false),
+		uiConfig: writable<{ brand_name?: string; brand_logo_url?: string } | null>(null),
+		exhibitEnabled: writable(true)
+	};
+});
+
+import { page } from '$app/stores';
+import { isAuthenticated, uiConfig, exhibitEnabled } from '$lib/stores';
+import type { Writable } from 'svelte/store';
+import NavBar from './NavBar.svelte';
+
+// Aliases retype the mocked stores as Writable so tests can call .set() without per-call casts.
+const mockPage = page as unknown as Writable<{ url: URL }>;
+const mockIsAuthenticated = isAuthenticated as unknown as Writable<boolean>;
+const mockUiConfig = uiConfig as unknown as Writable<{
 	brand_name?: string;
 	brand_logo_url?: string;
-} | null>(null);
-const mockExhibitEnabled = writable(true);
-
-vi.mock('$lib/stores', () => ({
-	isAuthenticated: mockIsAuthenticated,
-	uiConfig: mockUiConfig,
-	exhibitEnabled: mockExhibitEnabled
-}));
-
-import NavBar from './NavBar.svelte';
+} | null>;
+const mockExhibitEnabled = exhibitEnabled as unknown as Writable<boolean>;
 
 describe('NavBar', () => {
 	beforeEach(() => {
@@ -119,8 +126,10 @@ describe('NavBar', () => {
 			brand_name: 'Branded',
 			brand_logo_url: 'https://example.com/logo.png'
 		});
-		render(NavBar);
-		const img = screen.getByRole('img');
+		const { container } = render(NavBar);
+		// NavBar renders the logo with alt="" (decorative — brand text is the accessible name),
+		// so querySelector is more appropriate than getByRole('img').
+		const img = container.querySelector('img[src="https://example.com/logo.png"]');
 		expect(img).toBeInTheDocument();
 	});
 

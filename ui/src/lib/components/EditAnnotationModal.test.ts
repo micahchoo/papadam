@@ -51,7 +51,7 @@ vi.mock('$lib/api', () => ({
 
 import EditAnnotationModal from './EditAnnotationModal.svelte';
 
-const MOCK_USER: User = { id: 1, username: 'alice', first_name: 'Alice', last_name: 'A' };
+const MOCK_USER: User = { id: '1', username: 'alice', first_name: 'Alice', last_name: 'A' };
 
 function makeAnnotation(overrides: Partial<Annotation> = {}): Annotation {
 	return {
@@ -70,6 +70,7 @@ function makeAnnotation(overrides: Partial<Annotation> = {}): Annotation {
 		created_at: '2024-06-15T10:00:00Z',
 		updated_at: '2024-06-15T10:00:00Z',
 		created_by: MOCK_USER,
+		group: 1,
 		...overrides
 	};
 }

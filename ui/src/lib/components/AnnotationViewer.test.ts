@@ -78,7 +78,7 @@ vi.mock('$lib/components/EditAnnotationModal.svelte', () => ({
 
 import AnnotationViewer from './AnnotationViewer.svelte';
 
-const MOCK_USER: User = { id: 1, username: 'alice', first_name: 'Alice', last_name: 'A' };
+const MOCK_USER: User = { id: '1', username: 'alice', first_name: 'Alice', last_name: 'A' };
 
 function makeAnnotation(overrides: Partial<Annotation> = {}): Annotation {
 	return {
@@ -199,7 +199,7 @@ describe('AnnotationViewer', () => {
 	// ── Delete button visibility ─────────────────────────────────────────────
 
 	it('hides Delete button when user is not the annotation creator', () => {
-		mockCurrentUser.set({ id: 999, username: 'bob', first_name: 'Bob', last_name: 'B' });
+		mockCurrentUser.set({ id: '999', username: 'bob', first_name: 'Bob', last_name: 'B' });
 		const anno = makeAnnotation({ created_by: MOCK_USER });
 		render(AnnotationViewer, { props: { annotations: [anno] } });
 		expect(screen.queryByText('Delete')).not.toBeInTheDocument();
@@ -222,7 +222,7 @@ describe('AnnotationViewer', () => {
 	});
 
 	it('hides Edit button when user is not the annotation creator', () => {
-		mockCurrentUser.set({ id: 999, username: 'bob', first_name: 'Bob', last_name: 'B' });
+		mockCurrentUser.set({ id: '999', username: 'bob', first_name: 'Bob', last_name: 'B' });
 		const anno = makeAnnotation({ created_by: MOCK_USER });
 		render(AnnotationViewer, { props: { annotations: [anno] } });
 		expect(screen.queryByText('Edit')).not.toBeInTheDocument();
