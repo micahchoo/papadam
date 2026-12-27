@@ -19,13 +19,11 @@ import concurrent.futures
 from datetime import timedelta
 
 import structlog
-from arq.connections import ArqRedis, RedisSettings, create_pool
+from arq.connections import RedisSettings, create_pool
 from django.conf import settings
 
 log = structlog.get_logger(__name__)
 
-# Re-used across enqueue calls to avoid per-call TCP connection churn.
-_pool: ArqRedis | None = None
 _thread_executor = concurrent.futures.ThreadPoolExecutor(max_workers=1)
 
 
@@ -35,21 +33,23 @@ def _redis_settings() -> RedisSettings:
     )
 
 
-async def _get_pool() -> ArqRedis:
-    global _pool
-    if _pool is None:
-        _pool = await create_pool(_redis_settings())
-    return _pool
-
-
 async def _enqueue_async(
     function: str,
     *args: object,
     _defer_by: timedelta | None = None,
 ) -> str:
-    pool = await _get_pool()
-    job = await pool.enqueue_job(function, *args, _defer_by=_defer_by)
-    return job.job_id if job else ""
+    # Create and close the pool inside this coroutine so its Redis connections
+    # live and die on the SAME event loop that runs them. _run_async drives each
+    # call with a fresh asyncio.run() loop (closed on return), so a module-level
+    # cached pool would be bound to an already-closed loop on the 2nd+ call
+    # ("RuntimeError: Event loop is closed"). A short-lived pool per enqueue is
+    # correct and cheap for fire-and-forget jobs.
+    pool = await create_pool(_redis_settings())
+    try:
+        job = await pool.enqueue_job(function, *args, _defer_by=_defer_by)
+        return job.job_id if job else ""
+    finally:
+        await pool.aclose()
 
 
 def _run_async(coro: object) -> str:
