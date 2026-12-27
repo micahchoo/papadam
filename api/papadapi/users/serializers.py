@@ -33,7 +33,7 @@ class UserMEApiSerializer(serializers.ModelSerializer):
             "groups",
             "users_count",
         )
-        read_only_fields = ("username",)
+        read_only_fields = ("username", "is_superuser")
 
     def get_groups(self, obj: User) -> list[dict[str, object]]:
         groups_user_in = Group.objects.filter(users__in=[obj])
