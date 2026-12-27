@@ -68,3 +68,10 @@ htmlcov/
 coverage.xml
 playwright-report/
 test-results/
+
+# Local tool leftovers
+pytest-of-*/
+.foxhound/
+anti-pattern-report.txt
+*.bak.*
+.claude/.skill-invocation-log
