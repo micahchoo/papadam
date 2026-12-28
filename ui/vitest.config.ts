@@ -28,6 +28,8 @@ export default defineConfig({
 	resolve: {
 		conditions: ['browser'],
 		alias: {
+			'$app/env': '/tests/mocks/app/env.ts',
+			'$app/manifest': '/tests/mocks/app/manifest.ts',
 			'$app/state': '/tests/mocks/app/state.svelte.ts',
 			'$app/navigation': '/tests/mocks/app/navigation.ts',
 			'$app/paths': '/tests/mocks/app/paths.ts'

@@ -17,7 +17,16 @@ server {
     gzip on;
     gzip_types text/plain text/css application/javascript application/json image/svg+xml;
 
+    # The name of each file here holds a hash, so it never changes. A file of an
+    # older version is missing, and must not be answered with the page.
+    location /_app/immutable/ {
+        add_header Cache-Control "public, max-age=31536000, immutable";
+        try_files $uri =404;
+    }
+
+    # The rest keeps its name in a new version: the browser asks each time
     location / {
+        add_header Cache-Control "no-cache";
         try_files $uri /index.html;
     }
 }

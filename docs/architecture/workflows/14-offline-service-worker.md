@@ -4,7 +4,7 @@ What a person can do when the network is slow or away, and which file does it.
 
 | The person | What happens | Where |
 |---|---|---|
-| opens papadam | The page comes from the network within 5 seconds, else from this device, with the scripts that belong to it. | `ui/src/service-worker.ts` |
+| opens papadam | The page comes from the network within 5 seconds, else from this device, with the scripts that belong to it. | `ui/src/service-worker/index.ts` |
 | looks at a page they saw before | The last answer of the server, up to 30 days old. | `api-cache`, same file |
 | keeps a collection | The page saves each answer and each file. Files are stored by the uuid, because links expire. A stop halfway goes on later. | `ui/src/lib/keep.ts`, `KeepPanel.svelte` |
 | listens to a kept recording | The player looks for the copy first. | `MediaPlayer.svelte`, `AnnotationMedia.svelte` |
@@ -18,6 +18,11 @@ What a person can do when the network is slow or away, and which file does it.
 - Each new thing carries a `uuid` that the phone chose. The server makes it once, however
   often it arrives (`sent_before` in `api/papadapi/common/uploads.py`).
 - Nothing leaves the outbox unless the server has it or the person throws it away.
+- Files in `_app/immutable/` have a hash in their name. The server lets the browser keep them
+  for a year, the service worker takes from the browser what is already there, and a missing
+  one is a 404, never the page (`ui/Dockerfile`).
+- A picture in `ui/static/` is saved on the device unless `NOT_SAVED` in the service worker
+  names it. Name it there when no page shows it.
 - The page and the service worker share `outbox.ts`, so it must not import page code.
 
 ## Gotchas
