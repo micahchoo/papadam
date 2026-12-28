@@ -19,3 +19,12 @@ Is the text too small, or is the network expensive? Open **Me → This phone**.
 
 **Me → My lists** holds lists of recordings that you made. In a recording, open **More → Add to a list**.
 A list plays from start to end. You can send it as a link, or make one sound file of it for the radio.
+
+## Correct the words of the app
+
+A machine wrote the sentences in Hindi, Kannada and Tamil. Do you speak one of them, or another language?
+Open **Me → This phone → Correct the words of this app**. You see one sentence at a time:
+say that it is right, or write a better one.
+
+An administrator saves the file of a language there. It replaces `ui/messages/<language>.json`
+in the next version of the app.

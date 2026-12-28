@@ -41,3 +41,12 @@ give each person a role, and bring things back from the bin.
 
 To close a collection, open **Look after → Name and rules of this collection**.
 A deleted collection stays for at least seven days. Until then a keeper can open it again.
+
+## Papers for a land or forest claim
+
+1. Open **Look after → Choose many recordings**, and choose them.
+2. Touch **Papers for a claim**. Write what it is about, and who gives it.
+3. Touch **Print or save as PDF**.
+
+The paper has the words, places, dates and photos of each recording, and the fingerprint of its file.
+The fingerprint proves that the file did not change since the day beside it. It does not prove who speaks.

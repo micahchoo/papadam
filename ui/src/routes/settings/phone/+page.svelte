@@ -11,6 +11,7 @@
 	<h1 class="font-heading text-3xl font-bold">{m.phone_title()}</h1>
 	<PhoneChoices />
 	<PhoneTest />
+	<p class="mt-6"><a class="underline" href={resolve('settings/words')}>{m.own_title()}</a></p>
 	<p class="mt-10 border-t border-line pt-5">
 		<a class="underline" href={resolve('start')}>{m.guide_new()}</a>
 	</p>

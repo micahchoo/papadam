@@ -2,7 +2,8 @@
 
 The card holds a long secret. The server keeps only its fingerprint, so a copy
 of the database opens no account. A new password, or a new card, ends the old
-card. An administrator gets none: a lost card would open the whole site.
+card. An administrator gets none: a lost card would open the whole site. Nor does a
+person with a second step at login: the card would be a way around it.
 """
 
 from __future__ import annotations
@@ -23,6 +24,7 @@ from rest_framework_simplejwt.tokens import RefreshToken
 from papadapi.common.body import fields_of
 
 from .models import LoginCard, User
+from .second_step import has_second_step
 
 if TYPE_CHECKING:
     from rest_framework.request import Request
@@ -51,7 +53,7 @@ class MyCardView(APIView):
     def post(self, request: Request) -> Response:
         """A new card. The secret is in this answer and never again."""
         me = cast("User", request.user)
-        if me.is_superuser or me.is_staff:
+        if me.is_superuser or me.is_staff or has_second_step(me):
             self.permission_denied(request)
         # Else a phone that was left open would give a way in for ever
         if not me.check_password(str(fields_of(request).get("password", ""))):
@@ -77,6 +79,8 @@ class MyCardView(APIView):
 
 def _still_good(card: LoginCard) -> bool:
     user = card.user
+    if has_second_step(user):
+        return False
     same = constant_time_compare(card.password_was, user.get_session_auth_hash())
     return same and user.is_active and not (user.is_superuser or user.is_staff)
 

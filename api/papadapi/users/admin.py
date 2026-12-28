@@ -4,9 +4,25 @@ from django.db.models import QuerySet
 from django.http import HttpRequest
 
 from papadapi.common.admin import BaseAdmin
-from papadapi.users.models import User
+from papadapi.users.models import SecondStep, User
+from papadapi.users.second_step import AdministrationLogin
 
 admin.site.unregister(Group)
+admin.site.login_form = AdministrationLogin
+admin.site.login_template = "admin/login_with_code.html"
+
+
+@admin.register(SecondStep)
+class SecondStepAdmin(admin.ModelAdmin):
+    """Phone and paper are both lost: delete the row, and the password is enough."""
+
+    list_display = ("user", "on_since")
+    fields = ("user", "on_since")
+    readonly_fields = ("user", "on_since")
+
+    def has_add_permission(self, request: HttpRequest) -> bool:
+        return False
+
 
 
 @admin.register(User)

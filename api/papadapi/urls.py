@@ -5,7 +5,6 @@ from django.views.static import serve as serve_static
 from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
 from rest_framework.routers import DefaultRouter
 from rest_framework_simplejwt.views import (
-    TokenObtainPairView,
     TokenRefreshView,
     TokenVerifyView,
 )
@@ -74,6 +73,7 @@ from papadapi.common.asks import AskToJoinView, JoinRequestsView, JoinRequestVie
 from papadapi.common.files import serve_file
 from papadapi.common.invites import GroupInviteView, InviteView
 from papadapi.common.marks import MarkView
+from papadapi.common.own_words import LanguagesOfWordsView, OwnWordsView
 from papadapi.common.uiconfig_views import UIConfigView
 from papadapi.common.uploads import (
     PartialUploadsView,
@@ -112,6 +112,7 @@ from papadapi.update import UpdateView
 from papadapi.users.hello import HellosView, HelloView
 from papadapi.users.login_card import CardLoginView, MyCardView
 from papadapi.users.password_reset import PasswordResetRequestView
+from papadapi.users.second_step import LoginView, MySecondStepView
 from papadapi.users.views import InstanceUserStats, SearchUserView
 
 router = DefaultRouter(trailing_slash=True)
@@ -224,6 +225,9 @@ urlpatterns = [
     path("api/v1/join-requests/<int:pk>/", JoinRequestView.as_view()),
     path("api/v1/me/hello/", HelloView.as_view()),
     path("api/v1/me/card/", MyCardView.as_view()),
+    path("api/v1/me/second-step/", MySecondStepView.as_view()),
+    path("api/v1/own-words/", LanguagesOfWordsView.as_view()),
+    path("api/v1/own-words/<str:language>/", OwnWordsView.as_view()),
     path("api/v1/card-login/", CardLoginView.as_view()),
     path("api/v1/embed/<uuid:uuid>/", embed_page),
     path("api/v1/embed/note/<uuid:uuid>/", embed_note),
@@ -285,7 +289,7 @@ urlpatterns = [
         name="password-reset-request",
     ),
     re_path(r"^auth/", include("djoser.urls")),
-    path("auth/jwt/create/", TokenObtainPairView.as_view(), name="jwt-create"),
+    path("auth/jwt/create/", LoginView.as_view(), name="jwt-create"),
     path("auth/jwt/refresh/", TokenRefreshView.as_view(), name="jwt-refresh"),
     path("auth/jwt/verify/", TokenVerifyView.as_view(), name="jwt-verify"),
 

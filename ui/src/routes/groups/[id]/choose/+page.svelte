@@ -151,7 +151,12 @@
 			{m.choose_count({ count: String(chosen.length) })}
 		</p>
 		{#if chosen.length}
-			<div class="tools mt-3"><AddToList recordings={chosen} /></div>
+			<div class="tools mt-3">
+				<AddToList recordings={chosen} />
+				<p>
+					<a href={resolve(`groups/${groupId}/paper?of=${chosen.join(',')}`)}>{m.proof_paper()}</a>
+				</p>
+			</div>
 			<form class="card mt-3 p-5" onsubmit={(e: SubmitEvent) => void change(e)}>
 				<h2>{m.choose_same()}</h2>
 				<p class="mb-4 text-gray-600">{m.choose_empty()}</p>

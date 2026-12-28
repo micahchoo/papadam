@@ -4,13 +4,16 @@
 	import { page } from '$app/state';
 	import { nextPage, withNext } from '#lib/next.ts';
 	import axios from 'axios';
-	import { startSession } from '#lib/api.ts';
+	import { needsCode, startSession } from '#lib/api.ts';
 	import CardScanner from '#lib/components/CardScanner.svelte';
 	import * as m from '#lib/i18n/messages.js';
 	import { currentUser } from '#lib/stores.ts';
 
 	let username = $state('');
 	let password = $state('');
+	/** Asked for only when the account has a safer login */
+	let askCode = $state(false);
+	let code = $state('');
 	let error = $state('');
 	let loading = $state(false);
 
@@ -22,10 +25,14 @@
 		loading = true;
 		error = '';
 		try {
-			currentUser.set(await startSession(username, password));
+			currentUser.set(await startSession(username, password, code));
 			await goto(nextPage(page.url));
 		} catch (err: unknown) {
-			if (axios.isAxiosError(err)) {
+			if (needsCode(err)) {
+				if (askCode && code) error = m.login_code_wrong();
+				askCode = true;
+				code = '';
+			} else if (axios.isAxiosError(err)) {
 				if (!err.response) {
 					error = m.login_offline();
 				} else {
@@ -80,6 +87,22 @@
 				autocomplete="current-password"
 				class="field mb-6 w-full"
 			/>
+
+			{#if askCode}
+				<label class="mb-1 block" for="code">{m.login_code()}</label>
+				<!-- svelte-ignore a11y_autofocus (the person has just asked to log in) -->
+				<input
+					id="code"
+					bind:value={code}
+					required
+					autofocus
+					autocomplete="one-time-code"
+					autocapitalize="none"
+					aria-describedby="code-how"
+					class="field w-full"
+				/>
+				<p id="code-how" class="mb-6 mt-1 text-gray-600">{m.login_code_how()}</p>
+			{/if}
 
 			<button type="submit" disabled={loading} class="btn btn-main w-full">
 				{loading ? m.login_busy() : m.login_title()}

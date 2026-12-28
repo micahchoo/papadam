@@ -583,8 +583,8 @@ async function createOrWait<T>(
 // ── Auth ──────────────────────────────────────────────────────────────────────
 
 export const auth = {
-	login: (username: string, password: string) =>
-		http.post<TokenPair>('/auth/jwt/create/', { username, password }),
+	login: (username: string, password: string, code = '') =>
+		http.post<TokenPair>('/auth/jwt/create/', { username, password, ...(code && { code }) }),
 
 	// auth.refresh removed — token refresh is handled by the 401 interceptor above.
 
@@ -636,8 +636,12 @@ export const users = {
 };
 
 /** Log in and keep the tokens for the next requests and the service worker. */
-export const startSession = async (username: string, password: string): Promise<Me> =>
-	begin((await auth.login(username, password)).data);
+export const startSession = async (username: string, password: string, code = ''): Promise<Me> =>
+	begin((await auth.login(username, password, code)).data);
+
+/** The password was right, and the account also wants the code of the phone */
+export const needsCode = (err: unknown): boolean =>
+	isAxiosError(err) && (err.response?.data as { needs?: string } | undefined)?.needs === 'code';
 
 export const startCardSession = async (secret: string): Promise<Me> =>
 	begin((await http.post<TokenPair>('/api/v1/card-login/', { secret })).data);
@@ -753,6 +757,8 @@ export interface CardState {
 }
 
 /** What only the person has: their hello and their card */
+const SECOND_STEP = '/api/v1/me/second-step/';
+
 export const me = {
 	hello: () => http.get<{ url: string }>('/api/v1/me/hello/'),
 	setHello: (file: File) => {
@@ -764,6 +770,32 @@ export const me = {
 	card: () => http.get<CardState>('/api/v1/me/card/'),
 	makeCard: (password: string) => http.post<{ secret: string }>('/api/v1/me/card/', { password }),
 	stopCard: () => http.delete<void>('/api/v1/me/card/')
+};
+
+/** A code from the phone after the password. See users/second_step.py. */
+export const secondStep = {
+	isOn: () => http.get<{ on: boolean }>(SECOND_STEP),
+	begin: (password: string) =>
+		http.post<{ secret: string; address: string }>(SECOND_STEP, { password }),
+	/** The first right code turns it on. The answer has the spare codes, only once. */
+	turnOn: (code: string) => http.put<{ spare: string[] }>(SECOND_STEP, { code }),
+	turnOff: (password: string, code: string) =>
+		http.delete<void>(SECOND_STEP, { data: { password, code } })
+};
+
+/** One sentence of the screens, as a speaker of the language says it */
+export interface OwnSentence {
+	key: string;
+	english: string;
+	text: string;
+}
+
+export const ownWords = {
+	languages: () => http.get<{ language: string; count: number }[]>('/api/v1/own-words/'),
+	of: (language: string) =>
+		http.get<OwnSentence[]>(`/api/v1/own-words/${encodeURIComponent(language)}/`),
+	save: (language: string, sentence: OwnSentence) =>
+		http.put<OwnSentence>(`/api/v1/own-words/${encodeURIComponent(language)}/`, sentence)
 };
 
 export const groups = {

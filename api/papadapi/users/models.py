@@ -40,3 +40,21 @@ class LoginCard(models.Model):
 
     def __str__(self) -> str:
         return f"Card of {self.user}"
+
+
+class SecondStep(models.Model):
+    """The code of a phone, asked for after the password. See second_step.py."""
+
+    user = models.OneToOneField(User, on_delete=models.CASCADE, primary_key=True)
+    secret = models.CharField(max_length=64)
+    # Empty until the phone has shown its first right code
+    on_since = models.DateTimeField(blank=True, null=True)
+    # Fingerprints of the codes on paper
+    spare = models.JSONField(default=list, blank=True)
+    # A code that was used is not good a second time
+    last_turn = models.BigIntegerField(default=0)
+    wrong = models.PositiveSmallIntegerField(default=0)
+    wrong_at = models.DateTimeField(blank=True, null=True)
+
+    def __str__(self) -> str:
+        return f"Second step of {self.user}"

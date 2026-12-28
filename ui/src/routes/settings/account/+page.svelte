@@ -2,7 +2,14 @@
 	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
-	import { auth, clearSession, fieldError, isAxiosError, startSession } from '#lib/api.ts';
+	import {
+		auth,
+		clearSession,
+		fieldError,
+		isAxiosError,
+		needsCode,
+		startSession
+	} from '#lib/api.ts';
 	import { currentUser } from '#lib/stores.ts';
 	import HelloPanel from '#lib/components/HelloPanel.svelte';
 	import SharedPhone from '#lib/components/SharedPhone.svelte';
@@ -93,7 +100,15 @@
 		run('password', async () => {
 			await auth.setPassword(newPassword, current.password);
 			// The change ended this session too
-			if ($currentUser) currentUser.set(await startSession($currentUser.username, newPassword));
+			if ($currentUser)
+				try {
+					currentUser.set(await startSession($currentUser.username, newPassword));
+				} catch (err) {
+					if (!needsCode(err)) throw err;
+					await clearSession();
+					currentUser.set(null);
+					await goto(resolve('auth/login'));
+				}
 			newPassword = '';
 			return m.account_password_changed();
 		});
@@ -185,6 +200,11 @@
 			<a href={resolve('settings/card')} class="btn inline-block">
 				{m.card_title()}
 			</a>
+		</section>
+		<section class="mt-10 border-t border-line pt-5">
+			<h2 class="mb-2 font-heading text-2xl font-bold">{m.safer_title()}</h2>
+			<p class="mb-3 text-gray-700">{m.safer_note()}</p>
+			<a href={resolve('settings/safer')} class="btn inline-block">{m.safer_title()}</a>
 		</section>
 		<SharedPhone />
 		<p class="mt-4">

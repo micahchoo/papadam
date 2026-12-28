@@ -356,3 +356,26 @@ class FileProof(models.Model):
 @receiver(post_delete, sender=Group, dispatch_uid="common.map_goes_with_collection")
 def _erase_map(sender: type, instance: Group, **_: object) -> None:
     erase_at_once(instance.map_picture.name)
+
+
+class OwnWords(models.Model):
+    """One sentence of the screens as a speaker of the language says it."""
+
+    language = models.CharField(max_length=40)
+    # Its name in ui/messages/en.json, and the English words of that day
+    key = models.CharField(max_length=100)
+    english = models.TextField()
+    text = models.TextField()
+    changed_by = models.ForeignKey(
+        "users.User", on_delete=models.SET_NULL, null=True, blank=True
+    )
+    changed_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["language", "key"]
+        constraints = [
+            models.UniqueConstraint(fields=["language", "key"], name="one_sentence")
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.language}: {self.key}"

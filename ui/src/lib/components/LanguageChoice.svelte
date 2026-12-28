@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { resolve } from '$app/paths';
+	import { currentUser } from '#lib/stores.ts';
 	import * as m from '#lib/i18n/messages.js';
 	import { chooseLanguage, language, LANGUAGES, languages, unchecked } from '#lib/language.ts';
 </script>
@@ -19,5 +21,8 @@
 	{/each}
 	{#if unchecked($language)}<p class="w-full text-sm text-gray-600">
 			{m.language_unchecked()}
+			{#if $currentUser}
+				<a href={resolve('settings/words')} class="underline">{m.own_title()}</a>
+			{/if}
 		</p>{/if}
 </nav>
