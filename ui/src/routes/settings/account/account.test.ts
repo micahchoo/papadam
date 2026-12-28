@@ -17,7 +17,7 @@ const asha: Me = {
 	is_superuser: false,
 	users_count: 1,
 	groups: [],
-	id: 1,
+	id: '1',
 	username: 'asha',
 	first_name: 'Asha',
 	last_name: 'K',
