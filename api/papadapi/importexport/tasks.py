@@ -18,6 +18,7 @@ from django.db import transaction
 from papadapi.annotate.models import Annotation
 from papadapi.archive.conversion import start_conversion
 from papadapi.archive.models import MediaStore
+from papadapi.common.bin import erase_at_once
 from papadapi.common.models import Group
 from papadapi.common.permissions import role_in, user_can_access_group, user_can_read
 from papadapi.importexport.beside import describe_things, describe_to_do
@@ -70,6 +71,10 @@ def _finish(request_id: int, work: Callable[[IERequest], None]) -> bool:
         log.exception("import_export_failed", request_id=request_id)
         request.detail = FAILED
     request.is_complete = True
+    if not IERequest.objects.filter(pk=request.pk).exists():
+        # The account was deleted while the job ran, so nobody can find the file
+        erase_at_once(request.requested_file.name)
+        return False
     request.save()
     return request.is_authorized
 
