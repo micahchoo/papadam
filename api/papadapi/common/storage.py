@@ -118,13 +118,20 @@ async def upload_hls_folder(folder: str, remote_prefix: str) -> None:
     bucket: str = settings.AWS_STORAGE_BUCKET_NAME
 
     def _upload() -> None:
+        count = 0
         for root, _, files in os.walk(folder):
             for fname in files:
                 local_path = os.path.join(root, fname)
                 remote_path = remote_prefix + fname
-                client.fput_object(bucket, remote_path, local_path)
-                _log.info("hls_uploaded", remote=remote_path)
+                try:
+                    client.fput_object(bucket, remote_path, local_path)
+                except Exception as exc:
+                    _log.error("hls_upload_failed", remote=remote_path, error=str(exc))
+                    raise
                 os.remove(local_path)
+                count += 1
+        # One line for all: an hour of video has more than a thousand files
+        _log.info("hls_uploaded", prefix=remote_prefix, files=count)
 
     await asyncio.to_thread(_upload)
 

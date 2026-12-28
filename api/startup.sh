@@ -24,6 +24,8 @@ exec gunicorn \
   --threads=8 \
   --timeout=120 \
   --preload \
+  --logger-class=papadapi.access_log.AccessLog \
   --access-logfile=- \
+  --access-logformat='%(t)s "%(r)s" %(s)s %(b)s %(M)sms "%(a)s"' \
   --error-logfile=- \
   papadapi.wsgi:application

@@ -9,7 +9,15 @@
 #   minio          — MinIO object storage + its private bucket
 #   docs           — MkDocs documentation site
 
+# Docker keeps every line for ever if nobody sets an end
+x-logs: &logs
+  driver: json-file
+  options:
+    max-size: 10m
+    max-file: "3"
+
 x-api-base: &api-base
+  logging: *logs
   build:
     context: ../api
     target: api
@@ -34,6 +42,7 @@ services:
   # ── Data ────────────────────────────────────────────────────────────────
 
   postgres:
+    logging: *logs
     image: postgres:16-alpine
     restart: unless-stopped
     environment:
@@ -49,6 +58,7 @@ services:
       retries: 5
 
   redis:
+    logging: *logs
     image: redis:7-alpine
     restart: unless-stopped
     command: redis-server --save 60 1 --appendonly yes
@@ -61,6 +71,7 @@ services:
       retries: 5
 
   minio:
+    logging: *logs
     image: quay.io/minio/minio:RELEASE.2024-11-07T00-52-20Z
     profiles: [minio]
     restart: unless-stopped
@@ -78,6 +89,7 @@ services:
       start_period: 15s
 
   minio-init:
+    logging: *logs
     image: quay.io/minio/mc:RELEASE.2024-11-17T19-35-25Z
     profiles: [minio]
     depends_on:
@@ -120,6 +132,7 @@ services:
       retries: 3
 
   crdt:
+    logging: *logs
     build: ../crdt
     container_name: ${CONTAINER_PREFIX:-papadam}-crdt
     restart: unless-stopped
@@ -138,6 +151,7 @@ services:
       retries: 3
 
   ui:
+    logging: *logs
     build: ../ui
     container_name: ${CONTAINER_PREFIX:-papadam}-ui
     restart: unless-stopped
@@ -149,6 +163,7 @@ services:
 
   # The only door: everything comes in here, also behind another proxy
   web:
+    logging: *logs
     image: caddy:2-alpine
     container_name: ${CONTAINER_PREFIX:-papadam}-web
     restart: unless-stopped
@@ -191,6 +206,7 @@ services:
   #         memory: 2G
 
   docs:
+    logging: *logs
     build: ../docs
     profiles: [docs]
     restart: unless-stopped
