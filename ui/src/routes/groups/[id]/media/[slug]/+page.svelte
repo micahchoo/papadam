@@ -27,6 +27,7 @@
 	import HoldToAnswer from '$lib/components/HoldToAnswer.svelte';
 	import ImportNoteButton from '$lib/components/ImportNoteButton.svelte';
 	import Cover from '$lib/components/Cover.svelte';
+	import FileProof from '$lib/components/FileProof.svelte';
 	import TakeBackAsk from '$lib/components/TakeBackAsk.svelte';
 	import HardStory from '$lib/components/HardStory.svelte';
 	import CoverPanel from '$lib/components/CoverPanel.svelte';
@@ -385,6 +386,7 @@
 						{/each}
 					</dl>
 				{/if}
+				<FileProof uuid={recording.uuid} />
 				{#if !$canChange(recording.group.id, recording.created_by?.id)}<TakeBackAsk uuid={recording.uuid} kind="take_back" /><TakeBackAsk uuid={recording.uuid} kind="problem" />{/if}
 			</div>
 

@@ -38,6 +38,7 @@ from papadapi.archive.views import (
     MediaStoreRemoveTag,
     MediaStoreTranscriptView,
     MediaStoreUpdateSet,
+    ProofView,
     SpeakersView,
 )
 from papadapi.archive.when import YearsView
@@ -60,6 +61,7 @@ from papadapi.common.views import (
     TagsViewSet,
 )
 from papadapi.health import HealthReportView
+from papadapi.importexport.table import TableView
 from papadapi.importexport.views import (
     ExportGroupCreateListSet,
     ImportExportGroupViewSet,
@@ -180,6 +182,8 @@ urlpatterns = [
     path("api/v1/annotate/<uuid:uuid>/to-recording/", ToRecordingView.as_view()),
     path("api/v1/note-changes/", ChangesView.as_view()),
     path("api/v1/note-changes/<uuid:uuid>/", ChangeView.as_view()),
+    path("api/v1/archive/<uuid:uuid>/proof/", ProofView.as_view()),
+    path("api/v1/group/<int:id>/table/", TableView.as_view()),
     path("api/v1/archive/<uuid:uuid>/favourite/", FavouriteView.as_view()),
     path("api/v1/archive/<uuid:uuid>/consent/", ConsentView.as_view()),
     path("api/v1/archive/<uuid:uuid>/cover/", CoverView.as_view()),

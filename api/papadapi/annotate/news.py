@@ -17,6 +17,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from papadapi.archive.models import MediaStore, TakeBack
+from papadapi.common.disk import LEAST_FREE, free_share
 from papadapi.common.models import Membership
 from papadapi.common.permissions import managed_groups, visible_items
 
@@ -93,6 +94,7 @@ class NewsView(APIView):
         def shown(found: list[Annotation]) -> list[dict[str, Any]]:
             return [describe(n) for n in found if n.media_reference_id in names]
 
+        free = free_share() if me.is_superuser else 1
         waiting = TakeBack.objects.filter(decision="", group__in=managed_groups(me))
         return Response(
             {
@@ -100,6 +102,8 @@ class NewsView(APIView):
                 "new": to_me.filter(created_at__gt=me.news_seen_at).count(),
                 "take_back": waiting.count(),
                 "changes": changes_to_decide(me).count(),
+                # Percent, for an administrator, and only when it is too little
+                "disk_free": int(free * 100) if free < LEAST_FREE else None,
                 "questions": shown(questions),
                 "items": shown(notes),
             }

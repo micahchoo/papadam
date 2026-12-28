@@ -74,3 +74,18 @@ h3 { font-size: 1.125rem; font-weight: 600; }
 	background-color: #f0f4f8;
 	color: #0a1628;
 }
+
+/* Without this, an empty bar is dark and looks full */
+progress {
+	appearance: none;
+	background: #e5e7eb;
+}
+progress::-webkit-progress-bar {
+	background: #e5e7eb;
+}
+progress::-webkit-progress-value {
+	background: var(--brand-primary);
+}
+progress::-moz-progress-bar {
+	background: var(--brand-primary);
+}

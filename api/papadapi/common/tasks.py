@@ -15,6 +15,7 @@ from django.utils import timezone
 from papadapi.common.backup import back_up
 from papadapi.common.bin import Binnable, erase, erase_due
 from papadapi.common.models import Group
+from papadapi.common.proof import prove_files
 from papadapi.common.uploads import forget_old_uploads
 
 if TYPE_CHECKING:
@@ -47,6 +48,11 @@ async def back_up_nightly(ctx: dict) -> None:
     """Before the erasing, so that a mistake of yesterday is still in it."""
     if settings.BACKUP_DIR:
         await sync_to_async(back_up)(Path(settings.BACKUP_DIR))
+
+
+async def prove_nightly(ctx: dict) -> int:
+    """After the erasing, so that what was erased is not looked for."""
+    return await sync_to_async(prove_files)()
 
 
 async def erase_daily(ctx: dict) -> int:

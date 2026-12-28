@@ -38,7 +38,11 @@ from papadapi.archive.tasks import (  # noqa: E402
     open_hourly,
     upload_to_storage,
 )
-from papadapi.common.tasks import back_up_nightly, erase_daily  # noqa: E402
+from papadapi.common.tasks import (  # noqa: E402
+    back_up_nightly,
+    erase_daily,
+    prove_nightly,
+)
 from papadapi.importexport.tasks import (  # noqa: E402
     export_request_task,
     import_request_task,
@@ -74,6 +78,8 @@ class WorkerSettings:
         # The first backup copies every file, which can take hours
         cron(back_up_nightly, hour=1, minute=0, timeout=6 * 3600, max_tries=1),
         cron(erase_daily, hour=3, minute=0),
+        # The first night reads every file
+        cron(prove_nightly, hour=4, minute=0, timeout=6 * 3600, max_tries=1),
         cron(open_hourly, minute=5),
     ]
     on_startup = startup

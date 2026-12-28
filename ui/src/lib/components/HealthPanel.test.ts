@@ -24,6 +24,20 @@ describe('HealthPanel', () => {
 		expect(document.body.textContent).not.toMatch(/undefined|NaN|1970/);
 	});
 
+	it('shows what is largest, and keeps a closed collection closed', async () => {
+		stats.health.mockResolvedValue({
+			data: [{ name: 'disk', state: 'bad', number: 12, items: [
+				{ recording: 'Flood', collection: 'Songs', size: 2_500_000, link: '/groups/1/media/a' },
+				{ recording: '', collection: 'Private', size: 0, link: '' }
+			] }]
+		});
+		render(HealthPanel);
+		expect(await screen.findByRole('link', { name: 'Flood' })).toHaveAttribute('href', expect.stringMatching(/groups\/1\/media\/a$/));
+		expect(screen.getAllByRole('link')).toHaveLength(1);
+		expect(document.body.textContent).toMatch(/2\.5/);
+		expect(document.body.textContent).toMatch(/Private/);
+	});
+
 	it('does not look healthy when the server does not answer', async () => {
 		stats.health.mockRejectedValueOnce(new Error('offline')).mockResolvedValue({ data: [{ name: 'storage', state: 'good' }] });
 		render(HealthPanel);

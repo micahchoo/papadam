@@ -14,7 +14,11 @@ from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from rest_framework import mixins, status, viewsets
 from rest_framework.decorators import action
-from rest_framework.permissions import AllowAny, IsAuthenticated
+from rest_framework.permissions import (
+    AllowAny,
+    IsAuthenticated,
+    IsAuthenticatedOrReadOnly,
+)
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
@@ -43,7 +47,7 @@ from papadapi.common.functions import (
     is_truthy,
 )
 from papadapi.common.mixins import TagAddMixin, TagRemoveMixin
-from papadapi.common.models import Group
+from papadapi.common.models import FileProof, Group
 from papadapi.common.permissions import (
     IsGroupOwnerMemberOrReadOnly,
     user_can_change,
@@ -493,6 +497,22 @@ class FavouriteView(APIView):
         # Also when it is not readable any more
         Favourite.objects.filter(user=request.user.pk, recording__uuid=uuid).delete()
         return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class ProofView(APIView):
+    """The fingerprint of the file, and when it was last the same."""
+
+    permission_classes = [IsAuthenticatedOrReadOnly]
+
+    def get(self, request: Request, uuid: uuid.UUID) -> Response:
+        readable = MediaStore.objects.filter(
+            visible_items(request.user), is_delete=False
+        )
+        media = get_object_or_404(readable, uuid=uuid)
+        proof = FileProof.objects.filter(name=media.upload.name).values(
+            "size", "sha256", "since", "checked_at", "state"
+        )
+        return Response({"proof": proof.first()})
 
 
 class SpeakersView(APIView):

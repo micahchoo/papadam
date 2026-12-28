@@ -12,14 +12,14 @@ beforeEach(() => vi.clearAllMocks());
 
 describe('the number in the menu', () => {
 	it('counts notes, speakers and corrections that wait', async () => {
-		getNews.mockResolvedValue({ data: { new: 2, take_back: 1, changes: 1 } });
+		getNews.mockResolvedValue({ data: { new: 2, take_back: 1, changes: 1, disk_free: 12 } });
 		const { countNews, waiting } = await fresh();
 		await countNews(0);
-		expect(get(waiting)).toBe(4);
+		expect(get(waiting)).toBe(5);
 	});
 
 	it('does not ask again on every page', async () => {
-		getNews.mockResolvedValue({ data: { new: 0, take_back: 0, changes: 0 } });
+		getNews.mockResolvedValue({ data: { new: 0, take_back: 0, changes: 0, disk_free: null } });
 		const { countNews } = await fresh();
 		await countNews(0);
 		await countNews(59_000);

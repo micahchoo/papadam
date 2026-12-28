@@ -3,10 +3,9 @@
 from __future__ import annotations
 
 import json
-import shutil
 from datetime import datetime, timedelta
 from pathlib import Path
-from typing import TYPE_CHECKING, Literal, TypedDict
+from typing import TYPE_CHECKING, Literal, TypedDict, cast
 
 import redis.asyncio as aioredis
 import structlog
@@ -19,24 +18,41 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from papadapi.archive.conversion import failed_conversions
+from papadapi.archive.models import MediaStore
+from papadapi.common.disk import LEAST_FREE, free_share
+from papadapi.common.models import FileProof
+from papadapi.common.permissions import visible_items
 from papadapi.users.permissions import IsSuperUser
 
 if TYPE_CHECKING:
     from collections.abc import Callable
 
+    from django.db.models import QuerySet
     from rest_framework.request import Request
+
+    from papadapi.users.models import User
 
 log = structlog.get_logger(__name__)
 
-LEAST_FREE = 0.1
+# So many things are named when something is wrong
+NAMED = 5
 # One night can be late; two are a problem
 BACKUP_AGE = timedelta(hours=36)
+
+
+class Item(TypedDict):
+    # Empty when the administrator may not know it
+    recording: str
+    collection: str
+    size: int
+    link: str
 
 
 class Answer(TypedDict, total=False):
     state: Literal["good", "bad", "off"]  # off: nobody has set it up
     number: int
     at: str
+    items: list[Item]
 
 
 def _storage() -> Answer:
@@ -60,10 +76,50 @@ def _conversions() -> Answer:
 
 
 def _disk() -> Answer:
-    disk = shutil.disk_usage("/")
-    free = disk.free / disk.total
+    free = free_share()
     state: Literal["good", "bad"] = "good" if free >= LEAST_FREE else "bad"
     return {"state": state, "number": int(free * 100)}
+
+
+def _files() -> Answer:
+    if not FileProof.objects.exists():
+        return {"state": "off"}
+    bad = FileProof.objects.exclude(state=FileProof.State.GOOD).count()
+    count = bad or FileProof.objects.count()
+    return {"state": "bad" if bad else "good", "number": count}
+
+
+def _items(found: QuerySet[MediaStore], admin: User) -> list[Item]:
+    """A closed collection stays closed: of it, only its name and the size."""
+    seen = set(
+        MediaStore.objects.filter(visible_items(admin), pk__in=found.values("pk"))
+        .values_list("pk", flat=True)
+    )
+    return [
+        {
+            "recording": m.name if m.pk in seen else "",
+            "collection": m.group.name,
+            "size": m.orig_size,
+            "link": f"/groups/{m.group.pk}/media/{m.uuid}" if m.pk in seen else "",
+        }
+        for m in found.select_related("group")[:NAMED]
+    ]
+
+
+def _largest(admin: User) -> list[Item]:
+    return _items(MediaStore.objects.order_by("-orig_size"), admin)
+
+
+def _damaged(admin: User) -> list[Item]:
+    bad = FileProof.objects.exclude(state=FileProof.State.GOOD).values("name")
+    return _items(MediaStore.objects.filter(upload__in=bad).order_by("pk"), admin)
+
+
+# What to look at when it is bad
+_ITEMS: dict[str, Callable[[User], list[Item]]] = {
+    "disk": _largest,
+    "files": _damaged,
+}
 
 
 def _email() -> Answer:
@@ -86,14 +142,18 @@ _CHECKS: dict[str, Callable[[], Answer]] = {
     "worker": _worker,
     "conversions": _conversions,
     "disk": _disk,
+    "files": _files,
     "backup": _backup,
     "email": _email,
 }
 
 
-def _answer(name: str) -> Answer:
+def _answer(name: str, admin: User) -> Answer:
     try:
-        return _CHECKS[name]()
+        answer = _CHECKS[name]()
+        if answer["state"] == "bad" and name in _ITEMS:
+            answer["items"] = _ITEMS[name](admin)
+        return answer
     except Exception as exc:  # noqa: BLE001 — whatever is wrong with it, it does not work
         log.error("health_check_failed", check=name, error=str(exc))
         return {"state": "bad"}
@@ -103,4 +163,5 @@ class HealthReportView(APIView):
     permission_classes = [IsSuperUser]
 
     def get(self, request: Request) -> Response:
-        return Response([{"name": name, **_answer(name)} for name in _CHECKS])
+        admin = cast("User", request.user)
+        return Response([{"name": n, **_answer(n, admin)} for n in _CHECKS])

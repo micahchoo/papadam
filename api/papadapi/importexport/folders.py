@@ -181,7 +181,7 @@ class _Writer:
             table = csv.DictWriter(f, columns)
             table.writeheader()
             for row in rows:
-                table.writerow({k: _cell(v) for k, v in row.items()})
+                table.writerow({k: safe_cell(v) for k, v in row.items()})
         self._put(name, path)
 
 
@@ -192,7 +192,7 @@ def _safe(name: str) -> str:
     return re.sub(r"\s+", " ", name)[:50].strip(". ") or "no name"
 
 
-def _cell(value: object) -> object:
+def safe_cell(value: object) -> object:
     """A table program runs a text that starts like a formula. Stop that."""
     text = str(value)
     return f"'{text}" if text.startswith(("=", "+", "-", "@", "\t", "\r")) else value

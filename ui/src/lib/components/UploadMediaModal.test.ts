@@ -24,6 +24,9 @@ vi.mock('$lib/stores', async () => {
 	};
 });
 
+vi.mock('$lib/keep', () => ({ allRecordings: vi.fn().mockResolvedValue([]) }));
+
+import * as m from '$lib/i18n/messages';
 import UploadMediaModal from './UploadMediaModal.svelte';
 import { archive } from '$lib/api';
 import { selectedGroupDetails } from '$lib/stores';
@@ -105,6 +108,32 @@ describe('UploadMediaModal', () => {
 		await fireEvent.click(screen.getByText('Add'));
 		const sent = vi.mocked(archive.create).mock.calls[0]?.[0];
 		expect(sent?.get('extra_group_response')).toContain('"response":"1990"');
+	});
+
+	it('takes many files, names each after its file, and gives all the same tags', async () => {
+		render(UploadMediaModal, { props: { showUploadModal: true } });
+		const files = [file, new File(['yy'], 'Old_rain.wma'), new File(['z'], 'list.txt', { type: 'text/plain' }), new File(['z'], '._song.mp3')];
+		await fireEvent.change(screen.getByLabelText('Recording'), { target: { files } });
+		expect(screen.queryByLabelText('Name')).toBeNull();
+		expect(screen.getByText(m.many_left_out({ count: '2' }))).toBeInTheDocument();
+		await fireEvent.input(screen.getByLabelText(/^Tags/), { target: { value: 'old' } });
+		await fireEvent.click(screen.getByText('Add'));
+		await screen.findByText(m.many_progress({ done: '2', count: '2' }));
+		const sent = vi.mocked(archive.create).mock.calls.map(([form]) => [form.get('name'), form.get('tags'), form.get('group')]);
+		expect(sent).toEqual([['Old rain', 'old', '1'], ['song', 'old', '1']]);
+	});
+
+	it('goes back to one file when only one is a recording', async () => {
+		render(UploadMediaModal, { props: { showUploadModal: true } });
+		await fireEvent.change(screen.getByLabelText('Recording'), { target: { files: [new File(['z'], 'list.txt', { type: 'text/plain' }), file] } });
+		expect(screen.getByLabelText('Name')).toBeInTheDocument();
+	});
+
+	it('says that a folder without recordings has none', async () => {
+		render(UploadMediaModal, { props: { showUploadModal: true } });
+		const text = new File(['z'], 'a.txt', { type: 'text/plain' });
+		await fireEvent.change(screen.getByLabelText('Recording'), { target: { files: [text, text] } });
+		expect(screen.getByRole('alert')).toHaveTextContent(m.many_none());
 	});
 
 	it('says so when sending fails and keeps the name', async () => {

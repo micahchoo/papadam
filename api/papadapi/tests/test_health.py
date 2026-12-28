@@ -66,6 +66,6 @@ def test_no_backup_folder_is_off_and_not_good(report):
 
 
 def test_an_almost_full_disk_is_bad(report):
-    with patch("papadapi.health.shutil.disk_usage") as usage:
+    with patch("papadapi.common.disk.shutil.disk_usage") as usage:
         usage.return_value.total, usage.return_value.free = 100, 9
         assert report()["disk"]["state"] == "bad"

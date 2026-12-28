@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { stats } from '$lib/api';
 	import type { HealthRow } from '$lib/api';
+	import { base } from '$app/paths';
 	import { dateLocale } from '$lib/stores';
 	import * as m from '$lib/i18n/messages';
 
@@ -27,15 +28,18 @@
 		},
 		conversions: { name: m.health_conversions, good: m.health_conversions_good, bad: (r) => (r.number === undefined ? m.health_unknown() : m.health_conversions_bad({ count: String(r.number) })) },
 		disk: { name: m.health_disk, good: (r) => m.health_disk_free({ percent: String(r.number) }), bad: (r) => (r.number === undefined ? m.health_unknown() : m.health_disk_bad({ percent: String(r.number) })) },
+		files: { name: m.health_files, good: (r) => m.health_files_good({ count: String(r.number) }), bad: (r) => (r.number === undefined ? m.health_unknown() : m.health_files_bad({ count: String(r.number) })), off: m.health_files_off },
 		backup: { name: m.health_backup, good: (r) => m.health_backup_good({ date: when(r) }), bad: (r) => (r.at ? m.health_backup_bad({ date: when(r) }) : m.health_backup_never()), off: m.health_backup_off },
 		email: { name: m.health_email, good: m.health_email_good, bad: m.health_unknown, off: m.health_email_off }
 	};
 	const when = (r: HealthRow) => new Date(r.at ?? 0).toLocaleString($dateLocale, { dateStyle: 'medium', timeStyle: 'short' });
 	const words = (r: HealthRow) => (r.state === 'off' ? WORDS[r.name].off?.() : WORDS[r.name][r.state](r)) ?? '';
+	const size = (bytes: number) =>
+		new Intl.NumberFormat($dateLocale, { style: 'unit', unit: 'megabyte', maximumFractionDigits: 1 }).format(bytes / 1_000_000);
 	const MARK = { good: { sign: '✓', color: 'bg-green-700' }, bad: { sign: '!', color: 'bg-red-700' }, off: { sign: '–', color: 'bg-gray-500' } };
 </script>
 
-<section class="mb-8 font-body">
+<section id="health" class="mb-8 font-body">
 	<h2 class="font-heading text-2xl font-bold">{m.health_title()}</h2>
 	{#if failed}
 		<p role="alert" class="mt-3 text-red-700">{m.health_failed()} <button class="underline" onclick={() => void load()}>{m.activity_again()}</button></p>
@@ -46,7 +50,20 @@
 			{#each rows as row (row.name)}
 				<li class="flex items-start gap-3 py-3">
 					<span aria-hidden="true" class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full font-bold text-white {MARK[row.state].color}">{MARK[row.state].sign}</span>
-					<span><strong>{WORDS[row.name].name()}</strong><br />{words(row)}</span>
+					<div class="min-w-0">
+						<strong>{WORDS[row.name].name()}</strong><br />{words(row)}
+						{#if row.items?.length}
+							{#if row.name === 'disk'}<p class="mt-2 text-sm">{m.health_largest()}</p>{/if}
+							<ul class="mt-1 text-sm">
+								{#each row.items as item}
+									<li class="break-words">
+										{size(item.size)} ·
+										{#if item.link}<a class="underline" href="{base}{item.link}">{item.recording}</a>, {item.collection}{:else}{m.health_closed()}, {item.collection}{/if}
+									</li>
+								{/each}
+							</ul>
+						{/if}
+					</div>
 				</li>
 			{/each}
 		</ul>

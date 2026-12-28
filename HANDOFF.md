@@ -54,6 +54,7 @@ Always pass those ports: Portainer uses 9000.
    Listening (13, 15, 16, 48): `BottomPlayer.svelte` in the layout plays `queue.ts` on every page; the page player hands its sound over in `onleave`; repeat a part; `Favourite` is private (`/archive/<uuid>/favourite/`, `?favourite=1`).
    Talk (22, 26, 27, 28, 29): `annotate/{reactions,changes,to_recording}.py`; a question is open while it has no reply (nothing else is stored); an author decides on a correction, a keeper only when the author cannot; `/talk/<note>` plays all voices. A reply now needs the right to add, as a note does.
    Finding (43, 47, 49): `MediaStore.happened` is a year, a month or a day as text (`archive/when.py`); `SavedSearch` keeps the address of `/search`; a keeper joins double tags in one collection (`annotate/merge_tags.py`).
+   Many at once (6, 95, 96, 98): a folder in the upload window (`ManyUploads.svelte`, one after the other, skips what is here); a CSV table per collection (`importexport/table.py`, first a look, then store); a fingerprint for each file, a thirtieth read again each night at 4 (`common/proof.py`); under 20% free disk the administrator hears it in the news and sees the largest recordings.
    Keep large scratch trees out of /tmp: it has few file slots left (2026-12-27).
    After an update `convert_missing` also draws the shape of older recordings.
    All ffmpeg work is in `common/ffmpeg.py`. The player uses the converted streams (`stream_url`, main playlist `main.m3u8`).

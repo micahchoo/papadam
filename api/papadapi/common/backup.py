@@ -28,6 +28,7 @@ from django.utils import timezone
 
 from papadapi.common.bin import Binnable
 from papadapi.common.models import Group
+from papadapi.common.stored_files import file_names
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
@@ -101,18 +102,6 @@ def _counts(using: str) -> dict[str, int]:
 
 
 # ── Files ─────────────────────────────────────────────────────────────────────
-
-
-def _names(using: str) -> set[str]:
-    """Every file of the rows in this database, without the streams of recordings."""
-    names: set[str] = set()
-    for model in Binnable.__subclasses__():
-        for item in model._default_manager.using(using).iterator():
-            names |= {n for n in item.stored() if not n.startswith("stream/")}
-    single = {n for n in names if not n.endswith("/")}
-    for folder in names - single:
-        single |= {folder + part for part in default_storage.listdir(folder)[1]}
-    return single
 
 
 def _path(folder: Path, name: str) -> Path:
@@ -210,7 +199,7 @@ def _back_up(folder: Path, today: date) -> dict[str, Any]:
             low, high = sorted((before[kind], after[kind]))
             if not low <= count <= high:
                 raise BackupError(f"{kind}: {count} came back, not {before[kind]}")
-        files = _copy_files(folder, _names(copy), known, today)
+        files = _copy_files(folder, file_names(copy), known, today)
     (work / "files.json").write_text(json.dumps(files))
     night = folder / today.isoformat()
     shutil.rmtree(night, ignore_errors=True)

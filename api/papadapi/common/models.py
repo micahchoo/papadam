@@ -267,3 +267,22 @@ def create_group_uiconfig(
 ) -> None:
     if created:
         UIConfig.objects.get_or_create(group=instance)
+
+
+class FileProof(models.Model):
+    """The fingerprint of a stored file. See common/proof.py."""
+
+    class State(models.TextChoices):
+        GOOD = "good", _("The same as on the first day")
+        CHANGED = "changed", _("Changed")
+        MISSING = "missing", _("Gone")
+
+    name = models.CharField(max_length=500, unique=True)
+    size = models.BigIntegerField()
+    sha256 = models.CharField(max_length=64)
+    since = models.DateTimeField()
+    checked_at = models.DateTimeField()
+    state = models.CharField(max_length=7, choices=State.choices, default=State.GOOD)
+
+    def __str__(self) -> str:
+        return f"{self.name}: {self.state}"

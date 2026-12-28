@@ -1,8 +1,8 @@
 <script lang="ts">
 	import { onDestroy } from 'svelte';
-	import { archive } from '$lib/api';
 	import { pollJob } from '$lib/events';
 	import type { JobPoller } from '$lib/events';
+	import ManyUploads from '$lib/components/ManyUploads.svelte';
 	import WhenField from '$lib/components/WhenField.svelte';
 	import SpeakerField from '$lib/components/SpeakerField.svelte';
 	import TrimChoice from '$lib/components/TrimChoice.svelte';
@@ -14,7 +14,8 @@
 	import * as m from '$lib/i18n/messages';
 	import { canRecord } from '$lib/recorder';
 	import { dateLocale, selectedGroupDetails, groupMediaList } from '$lib/stores';
-	import { forgetUpload, sendInParts, untilItWorks, WORTH_PARTS } from '$lib/upload-parts';
+	import { isRecording } from '$lib/many-files';
+	import { sendRecording } from '$lib/send-recording';
 	import type { Progress } from '$lib/upload-parts';
 	import { WaitsInOutbox } from '$lib/outbox';
 
@@ -39,11 +40,17 @@
 	let progress = $state<Progress | null>(null);
 	let stopper: AbortController | null = null;
 
+	/** An iPhone may not give a whole folder; there one chooses many files */
+	const canChooseFolder = 'webkitdirectory' in HTMLInputElement.prototype;
 	const selectedGroupId = $derived($selectedGroupDetails?.id ?? null);
 	const questions = $derived($selectedGroupDetails?.extra_group_questions ?? []);
 	let answers = $state<Answers>(startAnswers($selectedGroupDetails?.extra_group_questions ?? []));
 	let problems = $state<Record<number, Problem>>({});
 	let missing = $state(false);
+	/** More than one file: each gets the name of its file */
+	let many = $state.raw<File[]>([]);
+	let leftOut = $state(0);
+	let sendingMany = $state(false);
 
 	// Auto-close a beat after processing completes
 	$effect(() => {
@@ -62,6 +69,8 @@
 		activePoller = null;
 		showUploadModal = false;
 		mediaFile = null;
+		many = [];
+		sendingMany = false;
 		mediaName = '';
 		mediaDescription = '';
 		speaker = '';
@@ -80,9 +89,27 @@
 		mediaFile = file;
 	}
 
+	function forgetFile() {
+		if (previewUrl) URL.revokeObjectURL(previewUrl);
+		previewUrl = '';
+		mediaFile = null;
+	}
+
 	function handleFileChange(event: Event) {
-		const file = (event.target as HTMLInputElement).files?.[0];
-		if (file) setFile(file);
+		const chosen = [...((event.target as HTMLInputElement).files ?? [])];
+		const [first] = chosen;
+		if (!first) return;
+		if (chosen.length === 1) {
+			many = [];
+			leftOut = 0;
+			setFile(first);
+			return;
+		}
+		const recordings = chosen.filter(isRecording).sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
+		leftOut = chosen.length - recordings.length;
+		many = recordings.length > 1 ? recordings : [];
+		if (recordings.length === 1 && recordings[0]) setFile(recordings[0]);
+		else forgetFile();
 	}
 
 	function handleRecorded(file: File) {
@@ -93,38 +120,37 @@
 		});
 	}
 
+	/** What one recording and many have in common */
+	function commonForm(): FormData {
+		const form = new FormData();
+		form.append('group', String(selectedGroupId));
+		form.append('speaker', speaker);
+		form.append('happened', happened);
+		form.append('tags', tags);
+		if (questions.length > 0) form.append('extra_group_response', toFormField(answers));
+		return form;
+	}
+
 	async function submitMedia() {
 		problems = findProblems(questions, answers);
-		missing = !mediaFile || !mediaName.trim();
-		if (!mediaFile || !selectedGroupId || missing || Object.keys(problems).length > 0) return;
-		const formData = new FormData();
+		missing = many.length === 0 && (!mediaFile || !mediaName.trim());
+		if (!selectedGroupId || missing || Object.keys(problems).length > 0) return;
+		if (many.length > 0) {
+			sendingMany = true;
+			return;
+		}
+		if (!mediaFile) return;
+		const formData = commonForm();
 		formData.append('name', mediaName);
 		formData.append('description', mediaDescription);
-		formData.append('speaker', speaker);
-		formData.append('happened', happened);
 		if (part.start !== null) formData.append('cut_start', String(part.start));
 		if (part.end !== null) formData.append('cut_end', String(part.end));
-		formData.append('tags', tags);
-		formData.append('group', String(selectedGroupId));
-		if (questions.length > 0) formData.append('extra_group_response', toFormField(answers));
 
 		uploadState = 'uploading';
 		progress = null;
 		try {
-			const file = mediaFile;
-			let newMedia;
-			if (file.size > WORTH_PARTS) {
-				stopper = new AbortController();
-				const { signal } = stopper;
-				formData.append('upload_id', await sendInParts(file, signal, (p) => (progress = { ...p })));
-				// Safe to repeat: the server makes one recording of one upload
-				const create = () => archive.create(formData);
-				newMedia = (await untilItWorks(create, signal, (waiting) => (progress = { share: 1, waiting }))).data;
-				forgetUpload(file);
-			} else {
-				formData.append('upload', file);
-				newMedia = (await archive.create(formData)).data;
-			}
+			stopper = new AbortController();
+			const newMedia = await sendRecording(mediaFile, formData, stopper.signal, (p) => (progress = p));
 			groupMediaList.update((list) => [...list, newMedia]);
 
 			if (newMedia.job_id) {
@@ -162,7 +188,9 @@
 			{m.upload_to({ name: $selectedGroupDetails?.name ?? '' })}
 		</h2>
 
-		{#if uploadState === 'uploading' || uploadState === 'processing' || uploadState === 'done'}
+		{#if sendingMany && selectedGroupId}
+			<ManyUploads files={many} groupId={selectedGroupId} form={commonForm} onclose={closeUploadModal} />
+		{:else if uploadState === 'uploading' || uploadState === 'processing' || uploadState === 'done'}
 			<div class="flex flex-col items-center gap-4 py-10">
 				{#if uploadState === 'uploading'}
 					{#if progress}
@@ -187,6 +215,7 @@
 		{:else}
 			<div class="grid grid-cols-1 gap-8 md:grid-cols-2">
 				<div>
+					{#if !many.length}
 					<label class="mb-2 block text-sm font-medium text-gray-600" for="upload-name"
 						>{m.upload_name()}</label
 					>
@@ -196,8 +225,10 @@
 						bind:value={mediaName}
 						class="mb-4 w-full rounded border border-gray-300 px-4 py-2 focus:outline-none focus:ring focus:ring-blue-200"
 					/>
+					{/if}
 					{#if selectedGroupId}<SpeakerField bind:value={speaker} groupId={selectedGroupId} />{/if}
 					<WhenField bind:value={happened} />
+					{#if !many.length}
 					<label class="mb-2 block text-sm font-medium text-gray-600" for="upload-desc"
 						>{m.upload_description()}</label
 					>
@@ -206,6 +237,7 @@
 						bind:value={mediaDescription}
 						class="mb-4 h-28 w-full rounded border border-gray-300 px-4 py-2 focus:outline-none focus:ring focus:ring-blue-200"
 					></textarea>
+					{/if}
 					<label class="mb-2 block text-sm font-medium text-gray-600" for="upload-tags"
 						>{m.upload_tags()}</label
 					>
@@ -231,10 +263,25 @@
 					<input
 						id="upload-file"
 						type="file"
+						multiple
 						onchange={handleFileChange}
 						class="mb-4 w-full rounded border border-gray-300 px-3 py-2 focus:outline-none"
 					/>
-					{#if previewUrl}
+					{#if canChooseFolder}
+						<label class="mb-4 w-full cursor-pointer border border-gray-400 px-3 py-3 text-center text-sm focus-within:ring-2 hover:bg-gray-100">
+							{m.many_choose()}
+							<input type="file" webkitdirectory class="sr-only" onchange={handleFileChange} />
+						</label>
+					{/if}
+					{#if leftOut && !many.length && !mediaFile}<p role="alert" class="text-red-700">{m.many_none()}</p>
+					{:else if leftOut}<p class="text-sm text-gray-700">{m.many_left_out({ count: String(leftOut) })}</p>{/if}
+					{#if many.length}
+						<p role="status" class="mt-2 self-start text-lg font-bold">{m.many_chosen({ count: String(many.length) })}</p>
+						<p class="self-start text-sm text-gray-700">{m.many_note()}</p>
+						<ul class="mt-2 max-h-48 w-full overflow-y-auto border-y border-gray-300 text-sm">
+							{#each many as file}<li class="break-words py-1">{file.name}</li>{/each}
+						</ul>
+					{:else if previewUrl}
 						<div class="mt-4">
 							<video bind:this={preview} controls src={previewUrl} class="w-full rounded-md shadow-md"
 								><track kind="captions" src="" label={m.upload_captions()} /></video

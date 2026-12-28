@@ -69,11 +69,31 @@ export interface Invitation {
 
 /** One part of the site, and whether it works; see health.py */
 export interface HealthRow {
-	name: 'storage' | 'worker' | 'conversions' | 'disk' | 'backup' | 'email';
+	name: 'storage' | 'worker' | 'conversions' | 'disk' | 'files' | 'backup' | 'email';
 	/** off: nobody has set it up */
 	state: 'good' | 'bad' | 'off';
 	number?: number;
 	at?: string;
+	/** What to look at first; without a name when it is in a closed collection */
+	items?: { recording: string; collection: string; size: number; link: string }[];
+}
+
+/** The fingerprint of a stored file; see common/proof.py */
+export interface FileProof {
+	size: number;
+	sha256: string;
+	since: string;
+	checked_at: string;
+	state: 'good' | 'changed' | 'missing';
+}
+
+export type TableProblem = 'not_found' | 'double' | 'twice' | 'bad_date' | 'too_long' | 'not_yours';
+
+/** What a table changes, or did change; see importexport/table.py */
+export interface TableAnswer {
+	changed: { uuid: string; name: string; changes: { what: string; old: string; new: string }[] }[];
+	problems: { row: number; name: string; problem: TableProblem }[];
+	stored: boolean;
 }
 
 export interface Bin {
@@ -567,6 +587,15 @@ export const groups = {
 
 	years: (id: number) => http.get<Year[]>(`/api/v1/group/${id}/years/`),
 
+	table: (id: number) => http.get<Blob>(`/api/v1/group/${id}/table/`, { responseType: 'blob' }),
+
+	sendTable: (id: number, file: File, store: boolean) => {
+		const form = new FormData();
+		form.append('file', file);
+		form.append('store', String(store));
+		return http.post<TableAnswer>(`/api/v1/group/${id}/table/`, form, { headers: { 'Content-Type': 'multipart/form-data' } });
+	},
+
 	mergeTags: (id: number, tags: number[], name: string) =>
 		http.post<void>(`/api/v1/group/${id}/merge-tags/`, { tags, name }),
 
@@ -652,6 +681,8 @@ export const archive = {
 	delete: (uuid: string) => http.delete<void>(`/api/v1/archive/${uuid}/`),
 
 	restore: (uuid: string) => http.post<MediaStore>(`/api/v1/archive/${uuid}/restore/`),
+
+	proof: (uuid: string) => http.get<{ proof: FileProof | null }>(`/api/v1/archive/${uuid}/proof/`),
 
 	setCover: (uuid: string, photo: File) => {
 		const form = new FormData();
@@ -764,6 +795,8 @@ export interface News {
 	take_back: number;
 	/** Corrections that wait for a yes or a no of this person */
 	changes: number;
+	/** Percent, only for an administrator and only when it is too little */
+	disk_free: number | null;
 	/** What the person's collections want to know */
 	questions: NewsItem[];
 	items: NewsItem[];

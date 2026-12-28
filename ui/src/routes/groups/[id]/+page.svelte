@@ -15,6 +15,7 @@
 	import ActivityPanel from '$lib/components/ActivityPanel.svelte';
 	import BinPanel from '$lib/components/BinPanel.svelte';
 	import Cover from '$lib/components/Cover.svelte';
+	import FillTable from '$lib/components/FillTable.svelte';
 	import TakeOut from '$lib/components/TakeOut.svelte';
 	import YearsPanel from '$lib/components/YearsPanel.svelte';
 	import SpeakersPanel from '$lib/components/SpeakersPanel.svelte';
@@ -198,6 +199,7 @@
 						<TakeOut {groupId} />
 						<p class="my-4 font-body"><a href="{base}/groups/{groupId}/labels" class="underline">{m.labels_title()}</a></p>
 					{/if}
+					{#if $canAdd($selectedGroup.id)}<FillTable {groupId} onstored={loadMedia} />{/if}
 					<YearsPanel {groupId} />
 					<SpeakersPanel {groupId} />
 					<TagsPanel {groupId} {canManage} pictures={$selectedGroup.tag_pictures ?? []} onchange={(g: Group) => selectedGroup.set(g)} />

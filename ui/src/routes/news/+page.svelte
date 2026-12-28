@@ -16,7 +16,7 @@
 	let changes = $state<NoteChange[]>([]);
 	let decided = $state<NoteChange[]>([]);
 	let failed = $state(false);
-	const toAnswer = $derived(asked.length + changes.length);
+	const toAnswer = $derived(asked.length + changes.length + (typeof list?.disk_free === 'number' ? 1 : 0));
 
 	async function load(): Promise<void> {
 		failed = false;
@@ -53,6 +53,11 @@
 	{:else if !list}
 		<p class="mt-4 text-gray-600">{m.activity_loading()}</p>
 	{:else}
+		{#if typeof list.disk_free === 'number'}
+			<p role="alert" class="mt-4 border-l-4 border-red-700 pl-3">
+				{m.news_disk({ percent: String(list.disk_free) })} <a class="underline" href="{base}/settings#health">{m.news_disk_see()}</a>
+			</p>
+		{/if}
 		{#each asked as request (request.uuid)}
 			<TakeBackAnswer {request} ondone={() => answered(request.uuid)} />
 		{/each}

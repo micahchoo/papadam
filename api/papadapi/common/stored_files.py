@@ -12,6 +12,8 @@ from typing import TYPE_CHECKING
 
 from django.core.files.storage import default_storage
 
+from papadapi.common.bin import Binnable
+
 if TYPE_CHECKING:
     from collections.abc import Iterator
 
@@ -46,3 +48,18 @@ def _join_stream(playlist: str, folder: str) -> str:
         check=True,
     )
     return path
+
+
+def file_names(using: str = "default") -> set[str]:
+    """Every file of the rows in a database, without the streams of recordings.
+
+    Those can be made again from the recordings.
+    """
+    names: set[str] = set()
+    for model in Binnable.__subclasses__():
+        for item in model._default_manager.using(using).iterator():
+            names |= {n for n in item.stored() if not n.startswith("stream/")}
+    single = {n for n in names if not n.endswith("/")}
+    for folder in names - single:
+        single |= {folder + part for part in default_storage.listdir(folder)[1]}
+    return single
