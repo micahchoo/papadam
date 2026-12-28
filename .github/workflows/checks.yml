@@ -1,0 +1,73 @@
+name: Checks
+
+# For pull requests only: a push to main brings what a pull request has proved.
+on:
+  pull_request:
+    paths-ignore:
+      - "**.md"
+      - "docs/**"
+      - ".mulch/**"
+      - ".seeds/**"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  server:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: test
+          POSTGRES_PASSWORD: test
+          POSTGRES_DB: test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U test" --health-interval 5s --health-retries 10
+      redis:
+        image: redis:7-alpine
+        ports: ["6379:6379"]
+    defaults:
+      run:
+        working-directory: api
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"  # the one in api/Dockerfile
+          cache: pip
+          cache-dependency-path: api/requirements/dev.lock
+      - run: sudo apt-get update -qq && sudo apt-get install -qq -y ffmpeg
+      - run: pip install -q --require-hashes -r requirements/dev.lock
+      - run: ruff check papadapi --output-format github
+      - run: mypy papadapi
+      - run: lint-imports
+      - run: pytest --no-cov -q -n auto
+        env:
+          TEST_DATABASE_URL: postgres://test:test@localhost:5432/test
+          REDIS_URL: redis://localhost:6379/0
+
+  app:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: ui
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: ui/package-lock.json
+      - run: npm ci --quiet
+      - run: npm run check
+      - run: npx eslint src/lib src/routes
+      - run: npx vitest run
+      - run: npx vite build
