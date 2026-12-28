@@ -61,6 +61,7 @@ class AnnotationSerializer(serializers.ModelSerializer):
             "annotation_video",
             "reply_to",
             "is_question",
+            "names_person",
             "media_ref_uuid",
             "uuid",
             "created_at",

@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { kindName } from '$lib/note-kinds';
 	import { partOf } from '$lib/note-time';
+	import { spotOf } from '$lib/spot';
 	import DOMPurify from 'dompurify';
 	import { annotations as annoApi, mediaRelation, MAX_REPLY_DEPTH } from '$lib/api';
 	import type { Annotation, Tag } from '$lib/api';
@@ -25,6 +26,8 @@
 		/** The player must be silent while a person speaks */
 		onSpeakStart?: () => void;
 		onSpeakEnd?: () => void;
+		/** For a page that has the picture */
+		onShowSpot?: ((note: Annotation) => void) | undefined;
 	}
 
 	const {
@@ -34,7 +37,8 @@
 		onAnnotationDeleted,
 		onAnnotationUpdated,
 		onSpeakStart = () => undefined,
-		onSpeakEnd = () => undefined
+		onSpeakEnd = () => undefined,
+		onShowSpot
 	}: Props = $props();
 
 	/** Map UIConfig quality to HLS.js startLevel for annotation media. */
@@ -235,7 +239,7 @@
 		<!-- Type badge + meta -->
 		<div class="flex items-baseline gap-2">
 			<span class="font-body text-xs font-medium uppercase tracking-wider text-gray-500">
-				{kindName(annotation.annotation_type)}
+				{annotation.names_person ? m.spot_named() : kindName(annotation.annotation_type)}
 			</span>
 			{#if annotation.is_question}
 				<span class="border-2 border-gray-900 px-2 py-0.5 font-body text-sm font-bold">
@@ -267,8 +271,11 @@
 					{formatTime(annotation.timeParts[0])}&ndash;{formatTime(annotation.timeParts[1])}
 				</span>
 			</p>
-		{:else if depth === 0}
+		{:else if depth === 0 && !spotOf(annotation.media_target)}
 			<p class="mt-1 font-body text-xs text-gray-400">{m.note_bad_time()}</p>
+		{/if}
+		{#if depth === 0 && onShowSpot && spotOf(annotation.media_target)}
+			<button class="mt-1 border border-gray-400 px-3 py-1 font-body text-sm hover:bg-gray-100" onclick={() => onShowSpot(annotation)}>◯ {m.spot_show()}</button>
 		{/if}
 
 		<!-- Media-type body -->

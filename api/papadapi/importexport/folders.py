@@ -44,7 +44,8 @@ RECORDING_COLUMNS = [
     "Who can listen", "Speaker said yes on", "File",
 ]  # fmt: skip
 NOTE_COLUMNS = [
-    "Collection", "Recording", "Note", "Answers note", "Is a question",
+    "Collection", "Recording", "Note", "Answers note",
+    "Is a question", "Is the name of a person",
     "From", "To", "Text", "Tags",
     "Added by", "Added on", "File", "Recording file",
 ]  # fmt: skip
@@ -147,6 +148,7 @@ class _Writer:
                     "Note": numbers[note.pk],
                     "Answers note": numbers.get(note.reply_to_id or 0, ""),
                     "Is a question": "yes" if note.is_question else "",
+                    "Is the name of a person": "yes" if note.names_person else "",
                     "From": start,
                     "To": end,
                     "Text": plain(note.annotation_text),
@@ -200,7 +202,8 @@ def safe_cell(value: object) -> object:
 
 def _part(target: str) -> tuple[str, str]:
     """``t=61,75.5`` as 1:01 and 1:15."""
-    match = re.fullmatch(r"t=(\d+(?:\.\d+)?),(\d+(?:\.\d+)?)", target or "")
+    # A place in the picture can follow the time: t=61,75&xywh=percent:10,20,5,5
+    match = re.fullmatch(r"t=(\d+(?:\.\d+)?),(\d+(?:\.\d+)?)(?:&.*)?", target or "")
     if not match:
         return "", ""
     start, end = (int(float(s)) for s in match.groups())

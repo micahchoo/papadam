@@ -31,6 +31,9 @@
 	import ClipMaker from '$lib/components/ClipMaker.svelte';
 	import SoundPanel from '$lib/components/SoundPanel.svelte';
 	import FileProof from '$lib/components/FileProof.svelte';
+	import SpotLayer from '$lib/components/SpotLayer.svelte';
+	import SpotPanel from '$lib/components/SpotPanel.svelte';
+	import type { Spot } from '$lib/spot';
 	import TakeBackAsk from '$lib/components/TakeBackAsk.svelte';
 	import HardStory from '$lib/components/HardStory.svelte';
 	import CoverPanel from '$lib/components/CoverPanel.svelte';
@@ -58,6 +61,26 @@
 	let showCopyModal = $state(false);
 	/** A picture or a document has no parts and no sound */
 	const plays = $derived(/^(audio|video)\//.test(recording?.file_extension ?? ''));
+	const seen = $derived(/^(image|video)\//.test(recording?.file_extension ?? ''));
+
+	// ── Places in the picture ────────────────────────────────────────────────
+	let pointing = $state(false);
+	let drawn = $state<Spot | null>(null);
+	let spotNote = $state('');
+
+	/** In a video, go to the moment first: elsewhere the circle would lie on something else */
+	function showSpot(uuid: string): void {
+		spotNote = uuid;
+		const part = partOf(annotations.find((a) => a.uuid === uuid)?.media_target ?? '');
+		if (!part || !plays) return;
+		mediaPlayerRef?.pause();
+		mediaPlayerRef?.seek(part[0]);
+	}
+	function showNote(note: Annotation): void {
+		showSpot(note.uuid);
+		document.querySelector('.media-player-container')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+	}
+
 	/** The second that a shared link names */
 	const startAt = Math.max(0, Number($page.url.searchParams.get('t')) || 0);
 
@@ -214,6 +237,10 @@
 	}
 </script>
 
+{#snippet spots()}
+	<SpotLayer notes={annotations} {pointing} bind:drawn bind:chosen={() => spotNote, showSpot} />
+{/snippet}
+
 {#if loading}
 	<div class="flex h-screen items-center justify-center">
 		<p class="font-body text-gray-500">{m.activity_loading()}</p>
@@ -292,8 +319,22 @@
 							transcriptUrl={recording.transcript_vtt_url}
 							resumeId={recording.uuid}
 							onleave={keepPlaying}
+							overlay={seen ? spots : undefined}
 						/>
-						<ReactionBar uuid={recording.uuid} onseek={(to: number) => mediaPlayerRef?.seek(to)} />
+						{#if seen}
+							<SpotPanel
+								recordingUuid={recording.uuid}
+								notes={annotations}
+								mayAdd={$canAdd(recording.group.id)}
+								timed={plays}
+								bind:pointing
+								bind:drawn
+								bind:chosen={() => spotNote, showSpot}
+								onpoint={() => mediaPlayerRef?.pause()}
+								onadd={(note: Annotation) => (annotations = [...annotations, note])}
+							/>
+						{/if}
+						{#if plays}<ReactionBar uuid={recording.uuid} onseek={(to: number) => mediaPlayerRef?.seek(to)} />{/if}
 						{#if plays}
 							<Chapters
 								{recording}
@@ -302,9 +343,10 @@
 								onchange={(changed: MediaStore) => (recording = changed)}
 							/>
 						{/if}
-						{#if $canAdd(recording.group.id) && $allowedAnnotationTypes.includes('audio')}
+						{#if !pointing && $canAdd(recording.group.id) && $allowedAnnotationTypes.includes('audio')}
 							<HoldToAnswer
 								recordingUuid={recording.uuid}
+								target={plays ? undefined : ''}
 								onstart={() => mediaPlayerRef?.pause()}
 								onend={() => mediaPlayerRef?.resume()}
 								onanswer={(note: Annotation) => (annotations = [...annotations, note])}
@@ -443,6 +485,7 @@
 							onAnnotationUpdated={handleAnnotationUpdated}
 							onSpeakStart={() => mediaPlayerRef?.pause()}
 							onSpeakEnd={() => mediaPlayerRef?.resume()}
+							onShowSpot={seen ? showNote : undefined}
 						/>
 					{/if}
 				</div>

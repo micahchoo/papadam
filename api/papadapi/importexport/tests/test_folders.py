@@ -85,7 +85,8 @@ def test_a_note_says_where_in_the_recording_it_belongs(keeper, songs):
         group=songs,
         annotation_text="Listen here",
         annotation_type="image",
-        media_target="t=61,75.5",
+        media_target="t=61,75.5&xywh=percent:10,20,5,5",
+        names_person=True,
     )
     first.annotation_image = ContentFile(b"picture", "p.png")
     first.save()
@@ -99,6 +100,7 @@ def test_a_note_says_where_in_the_recording_it_belongs(keeper, songs):
     files = take_out(keeper, id=songs.id)
     note, reply = table(files, "notes.csv")
     assert (note["From"], note["To"]) == ("1:01", "1:15")
+    assert note["Is the name of a person"] == "yes"
     assert (note["Recording"], note["Text"]) == ("Rain", "Listen here")
     assert files[note["File"]] == b"picture"
     assert reply["Answers note"] == note["Note"]

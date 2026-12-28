@@ -9,6 +9,7 @@ from django.utils.html import escape
 from PIL import Image
 from rest_framework.test import APIClient
 
+from papadapi.archive.models import MediaStore
 from papadapi.conftest import GroupFactory, MediaStoreFactory, UserFactory
 
 pytestmark = pytest.mark.django_db
@@ -96,3 +97,23 @@ def test_a_shared_link_shows_the_cover(author, media, settings):
     client_for(author).post(url(media), {"cover": photo()})
     page = APIClient().get(f"/api/v1/share/media/{media.uuid}/").content.decode()
     assert escape(f"/share/media/{media.uuid}/picture/") in page
+
+
+def test_a_photo_of_paper_shows_itself_in_lists(author, media):
+    large = io.BytesIO()
+    Image.new("RGB", (3000, 1000), "white").save(large, "PNG")
+    file = SimpleUploadedFile("letter.png", large.getvalue(), "image/png")
+    form = {"name": "A letter", "group": media.group.pk, "upload": file}
+    made = client_for(author).post("/api/v1/archive/", form)
+    assert made.status_code == 200
+    with Image.open(MediaStore.objects.get(uuid=made.data["uuid"]).cover) as cover:
+        assert max(cover.size) <= 1200
+    with Image.open(MediaStore.objects.get(uuid=made.data["uuid"]).upload) as whole:
+        assert whole.size == (3000, 1000)
+
+
+def test_a_broken_picture_is_kept_without_a_cover(author, media):
+    file = SimpleUploadedFile("letter.jpg", b"no picture", "image/jpeg")
+    form = {"name": "A letter", "group": media.group.pk, "upload": file}
+    made = client_for(author).post("/api/v1/archive/", form)
+    assert (made.status_code, bool(made.data["cover"])) == (200, False)

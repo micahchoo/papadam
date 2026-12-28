@@ -1,6 +1,9 @@
 /** The part of a recording that a note is about: "t=1.5,10", or "t=01:30,10:00" in old notes. */
 export function partOf(target: string): [number, number] | null {
-	const clean = target.replace(/\s+/g, '').replace(/^t=/, '');
+	// A place in the picture can follow: t=1.5,10&xywh=percent:10,20,5,5 (see spot.ts)
+	const time = target.replace(/\s+/g, '').split('&')[0] ?? '';
+	if (time.startsWith('xywh=')) return null;
+	const clean = time.replace(/^t=/, '');
 	const ends = clean.split(',').map((end) => {
 		const clock = /^(\d{1,2}):(\d{2})$/.exec(end);
 		if (clock) return Number(clock[1]) * 60 + Number(clock[2]);

@@ -75,7 +75,8 @@ def rain(songs):
         group=songs,
         annotation_text="Listen here",
         annotation_type="image",
-        media_target="t=1,2",
+        media_target="t=1,2&xywh=percent:10,20,5,5",
+        names_person=True,
     )
     note.annotation_image = ContentFile(b"picture", "p.png")
     note.save()
@@ -160,7 +161,9 @@ class TestRoundTrip:
 
         notes = Annotation.objects.filter(media_reference_id=str(copy.uuid))
         note, reply = notes.order_by("id")
-        assert (note.annotation_type, note.media_target) == ("image", "t=1,2")
+        assert note.annotation_type == "image"
+        assert note.media_target == "t=1,2&xywh=percent:10,20,5,5"
+        assert (note.names_person, reply.names_person) == (True, False)
         with note.annotation_image.open("rb") as f:
             assert f.read() == b"picture"
         assert reply.reply_to == note

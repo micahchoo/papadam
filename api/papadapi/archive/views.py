@@ -399,6 +399,11 @@ class MediaStoreCreateSet(
                 m.orig_name = files.name or ""
                 m.orig_size = files.size or 0
                 m.file_extension = files.content_type or ""
+                if m.file_extension.startswith("image/"):
+                    small = small_photo(files)
+                    if small:  # so that lists do not load the large one
+                        m.cover = ContentFile(small, "cover.jpg")
+                    files.seek(0)
                 m.save()
 
                 for tag in data.get("tags", "").split(","):

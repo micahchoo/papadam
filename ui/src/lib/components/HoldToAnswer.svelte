@@ -12,12 +12,16 @@
 		recordingUuid: string;
 		/** The note that is answered. The answer then has the place of that note. */
 		replyTo?: { id: number; media_target: string };
+		/** Where the answer belongs, when it is not the moment of the press */
+		target?: string | undefined;
+		/** Other fields of the note */
+		more?: Record<string, string>;
 		onanswer: (note: Annotation) => void;
 		/** The player must be silent while the person speaks */
 		onstart: () => void;
 		onend: () => void;
 	}
-	const { recordingUuid, replyTo, onanswer, onstart, onend }: Props = $props();
+	const { recordingUuid, replyTo, target, more = {}, onanswer, onstart, onend }: Props = $props();
 
 	/** A shorter press is a tap: the recording then runs until the next tap. */
 	const TAP = 500;
@@ -63,8 +67,9 @@
 		form.append('media_reference_id', recordingUuid);
 		form.append('annotation_type', 'audio');
 		form.append('annotation_text', '');
-		form.append('media_target', replyTo?.media_target ?? `t=${from.toFixed(1)},${to.toFixed(1)}`);
+		form.append('media_target', replyTo?.media_target ?? target ?? `t=${from.toFixed(1)},${to.toFixed(1)}`);
 		if (replyTo) form.append('reply_to', String(replyTo.id));
+		for (const [name, value] of Object.entries(more)) form.append(name, value);
 		form.append('annotation_audio', file);
 		await send(form);
 	}

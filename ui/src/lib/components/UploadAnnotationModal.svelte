@@ -28,6 +28,7 @@
 	let submitting = $state(false);
 	let submitError = $state<string | null>(null);
 
+	const plays = $derived(!recording.file_extension.startsWith('image/'));
 	const duration = $derived($selectedMediaDuration ?? 100);
 	const startPct = $derived((newAnnotation.start / duration) * 100);
 	const endPct = $derived((newAnnotation.end / duration) * 100);
@@ -68,7 +69,7 @@
 			submitting = false;
 			return;
 		}
-		if (newAnnotation.start === 0 && newAnnotation.end === 0) {
+		if (plays && newAnnotation.start === 0 && newAnnotation.end === 0) {
 			submitError = m.note_need_time();
 			submitting = false;
 			return;
@@ -79,7 +80,7 @@
 			formData.append('media_reference_id', recording.uuid);
 			formData.append('annotation_type', annotationType);
 			formData.append('annotation_text', newAnnotation.description);
-			formData.append('media_target', `t=${newAnnotation.start},${newAnnotation.end}`);
+			if (plays) formData.append('media_target', `t=${newAnnotation.start},${newAnnotation.end}`);
 			formData.append('tags', newAnnotation.tags);
 			if (isQuestion) formData.append('is_question', 'true');
 			if (annotationType === 'image' && imageFile) {
@@ -172,7 +173,9 @@
 		<h2 class="mb-4 text-xl font-bold">{m.note_new()}</h2>
 
 		<!-- Time range — slider or tap mode -->
-		{#if $timeRangeInputMode === 'tap'}
+		{#if !plays}
+			<!-- A picture has no time -->
+		{:else if $timeRangeInputMode === 'tap'}
 			<div class="mb-4">
 				<p class="mb-2 text-sm font-medium">{m.note_edit_time()}</p>
 				<div class="flex items-center gap-3">

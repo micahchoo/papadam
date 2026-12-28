@@ -153,6 +153,7 @@ def describe_note(note: Annotation, bundle: BundleWriter) -> dict[str, Any]:
         "annotation_text": note.annotation_text,
         "annotation_type": note.annotation_type,
         "is_question": note.is_question,
+        "names_person": note.names_person,
         "media_target": note.media_target,
         "tags": ",".join(t.name for t in note.tags.all()),
         "reply_to": str(note.reply_to.uuid) if note.reply_to else None,

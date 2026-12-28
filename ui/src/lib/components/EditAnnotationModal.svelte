@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { partOf } from '$lib/note-time';
+	import { spotOf, targetOf } from '$lib/spot';
 	import { annotations as annoApi } from '$lib/api';
 	import type { Annotation, AnnotationType } from '$lib/api';
 	import * as m from '$lib/i18n/messages';
@@ -100,7 +101,9 @@
 		try {
 			const formData = new FormData();
 			formData.append('annotation_text', editText);
-			formData.append('media_target', `t=${editStart},${editEnd}`);
+			// A note on a picture has no time, and its place stays
+			const { media_target } = freshAnnotation;
+			formData.append('media_target', targetOf(spotOf(media_target), partOf(media_target) || !spotOf(media_target) ? [editStart, editEnd] : null));
 			if (!sameKind) formData.append('annotation_type', kind);
 			if (file) formData.append(`annotation_${kind}`, file);
 			const { data: updated } = await annoApi.update(freshAnnotation.uuid, formData);

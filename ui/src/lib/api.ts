@@ -254,6 +254,8 @@ export interface Annotation {
 	annotation_type: AnnotationType;
 	reply_to: number | null;
 	/** It waits for an answer until somebody replies */
+	/** A person said or wrote who this is */
+	names_person?: boolean;
 	is_question?: boolean;
 	media_ref_uuid: string | null;
 	/** Only for a note in the bin: when it will be erased */

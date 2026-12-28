@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { onDestroy, untrack } from 'svelte';
+	import type { Snippet } from 'svelte';
 	import { canKeep, keptFile } from '$lib/keep';
 	import { clock } from '$lib/clock';
 	import * as m from '$lib/i18n/messages';
@@ -50,6 +51,8 @@
 		resumeId?: string;
 		/** The person leaves the page while it plays; it was at this second */
 		onleave?: (seconds: number) => void;
+		/** Lies on the picture, for places in it */
+		overlay?: Snippet | undefined;
 	}
 
 	const {
@@ -66,7 +69,8 @@
 		noteParts = [],
 		transcriptUrl = '',
 		resumeId = '',
-		onleave = () => undefined
+		onleave = () => undefined,
+		overlay
 	}: Props = $props();
 
 	let videoEl = $state<HTMLVideoElement | null>(null);
@@ -321,7 +325,10 @@
 <div class="media-player-container pb-5">
 	{#if src}
 		{#if isImage}
-			<img src={kept || src} alt={m.upload_file()} class="w-full rounded" />
+			<div class="relative">
+				<img src={kept || src} alt={m.upload_file()} class="w-full" />
+				{@render overlay?.()}
+			</div>
 		{:else}
 			<div class="relative">
 				{#if isAudio}
@@ -354,6 +361,7 @@
 						{m.player_cannot()}
 					</video>
 				{/if}
+				{#if !isAudio}{@render overlay?.()}{/if}
 				{#if activeOverlayImage}
 					<div
 						class="pointer-events-none absolute inset-0 flex items-center justify-center bg-black/60"

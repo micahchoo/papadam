@@ -14,6 +14,7 @@
 	import * as m from '$lib/i18n/messages';
 	import { canRecord } from '$lib/recorder';
 	import { dateLocale, selectedGroupDetails, groupMediaList } from '$lib/stores';
+	import { changePaper } from '$lib/paper';
 	import { isRecording } from '$lib/many-files';
 	import { sendRecording } from '$lib/send-recording';
 	import type { Progress } from '$lib/upload-parts';
@@ -82,7 +83,33 @@
 		processingStatus = '';
 	}
 
+	// ── A photo of paper ──────────────────────────────────────────────────────
+	let original: File | null = null;
+	let quarters = $state(0);
+	let clearer = $state(false);
+	let paperFailed = $state(false);
+
+	/** Always from the original, so that nothing is lost by trying */
+	async function changePicture(turn: number, clear: boolean): Promise<void> {
+		if (!original) return;
+		const from = original;
+		quarters = turn % 4;
+		clearer = clear;
+		const changed = quarters === 0 && !clear ? from : await changePaper(from, quarters, clear);
+		paperFailed = changed === null;
+		if (from !== original) return;
+		show(changed ?? from);
+	}
+
 	function setFile(file: File) {
+		original = file;
+		quarters = 0;
+		clearer = false;
+		paperFailed = false;
+		show(file);
+	}
+
+	function show(file: File) {
 		if (previewUrl) URL.revokeObjectURL(previewUrl);
 		previewUrl = URL.createObjectURL(file);
 		part = { start: null, end: null };
@@ -267,6 +294,10 @@
 						onchange={handleFileChange}
 						class="mb-4 w-full rounded border border-gray-300 px-3 py-2 focus:outline-none"
 					/>
+					<label class="mb-4 w-full cursor-pointer border border-gray-400 px-3 py-3 text-center text-sm focus-within:ring-2 hover:bg-gray-100">
+						{m.paper_take()}
+						<input type="file" accept="image/*" capture="environment" class="sr-only" onchange={handleFileChange} />
+					</label>
 					{#if canChooseFolder}
 						<label class="mb-4 w-full cursor-pointer border border-gray-400 px-3 py-3 text-center text-sm focus-within:ring-2 hover:bg-gray-100">
 							{m.many_choose()}
@@ -282,11 +313,20 @@
 							{#each many as file}<li class="break-words py-1">{file.name}</li>{/each}
 						</ul>
 					{:else if previewUrl}
+						{#if mediaFile?.type.startsWith('image/')}
+							<img src={previewUrl} alt={m.note_kind_image()} class="mt-4 max-h-96 max-w-full border border-gray-300" />
+							<div class="mt-2 flex flex-wrap items-center gap-4">
+								<button type="button" class="border border-gray-900 px-4 py-2" onclick={() => void changePicture(quarters + 1, clearer)}>↻ {m.paper_turn()}</button>
+								<label class="flex items-center gap-2 py-2"><input type="checkbox" class="h-5 w-5" checked={clearer} onchange={(e: Event) => void changePicture(quarters, (e.currentTarget as HTMLInputElement).checked)} /> {m.paper_clear()}</label>
+							</div>
+							{#if paperFailed}<p role="alert" class="text-sm text-red-700">{m.paper_failed()}</p>{/if}
+						{:else}
 						<div class="mt-4">
 							<video bind:this={preview} controls src={previewUrl} class="w-full rounded-md shadow-md"
 								><track kind="captions" src="" label={m.upload_captions()} /></video
 							>
 						</div>
+						{/if}
 						{#if /^(audio|video)\//.test(mediaFile?.type ?? '')}<TrimChoice player={preview} bind:part />{/if}
 					{:else}
 						<div

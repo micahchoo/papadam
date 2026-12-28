@@ -108,6 +108,8 @@ class Annotation(Binnable):
     )
     # It waits for an answer until somebody replies; nothing else is stored
     is_question = models.BooleanField(_("Is a question"), default=False)
+    # A person wrote or said who this is. No program ever guesses it.
+    names_person = models.BooleanField(_("Is the name of a person"), default=False)
     media_ref_uuid = models.UUIDField(
         _("Referenced media UUID"),
         null=True,
