@@ -1,12 +1,13 @@
 <script lang="ts">
+	import { onMount } from 'svelte';
 	import SavedSearches from '#lib/components/SavedSearches.svelte';
 	import RecordingRow from '#lib/components/RecordingRow.svelte';
 	import { clock } from '#lib/clock.ts';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
-	import { archive, groups } from '#lib/api.ts';
-	import type { MediaStore } from '#lib/api.ts';
+	import { archive, groups, languages } from '#lib/api.ts';
+	import type { MediaStore, Speaker } from '#lib/api.ts';
 	import { currentUser, exhibitEnabled } from '#lib/stores.ts';
 	import * as m from '#lib/i18n/messages.js';
 
@@ -17,19 +18,22 @@
 	const q = $derived(page.url.searchParams.get('q') ?? '');
 	/** Chosen by touch on another page: everything of one speaker, or with one tag */
 	const speaker = $derived(page.url.searchParams.get('speaker') ?? '');
+	const language = $derived(page.url.searchParams.get('language') ?? '');
 	const tag = $derived(page.url.searchParams.get('tag') ?? '');
 	const year = $derived(page.url.searchParams.get('year') ?? '');
 	const favourite = $derived(page.url.searchParams.has('favourite'));
-	const only = $derived({ speaker, tag, year, favourite });
+	const only = $derived({ speaker, language, tag, year, favourite });
 
 	type Only = {
 		speaker: string;
+		language: string;
 		tag: string;
 		year: string;
 		favourite: boolean;
 	};
 
-	const isOnly = (o: Only): boolean => Boolean(o.speaker || o.tag || o.year || o.favourite);
+	const isOnly = (o: Only): boolean =>
+		Boolean(o.speaker || o.language || o.tag || o.year || o.favourite);
 	const place = $derived(page.url.searchParams.get('in') ?? 'all');
 	const kind = $derived(KINDS.find((k) => k === page.url.searchParams.get('kind')));
 	let text = $state('');
@@ -41,6 +45,15 @@
 	/** Name of a chosen collection that the person is not in */
 	let otherName = $state('');
 	let latest = 0;
+
+	/** What is spoken here; without the list, the choice is simply not there */
+	let spoken = $state<Speaker[]>([]);
+	onMount(async () => {
+		spoken = await languages().then(
+			(r) => r.data,
+			() => []
+		);
+	});
 
 	const mine = $derived($currentUser?.groups ?? []);
 	const isOther = $derived(/^\d+$/.test(place) && !mine.some((g) => String(g.id) === place));
@@ -79,6 +92,7 @@
 			const { data } = await archive.list({
 				...(word ? { search: word } : {}),
 				...(only.speaker ? { speaker: only.speaker } : {}),
+				...(only.language ? { language: only.language } : {}),
 				...(only.tag ? { tag: only.tag } : {}),
 				...(only.year ? { year: only.year } : {}),
 				...(only.favourite ? { favourite: 1 as const } : {}),
@@ -109,6 +123,7 @@
 		if (next.in !== 'all') params.set('in', next.in);
 		if (next.kind) params.set('kind', next.kind);
 		if (next.speaker) params.set('speaker', next.speaker);
+		if (next.language) params.set('language', next.language);
 		if (next.tag) params.set('tag', next.tag);
 		if (next.year) params.set('year', next.year);
 		if (next.favourite) params.set('favourite', '1');
@@ -120,20 +135,22 @@
 
 <div class="mx-auto max-w-3xl px-4 py-6 font-body">
 	<h1 class="mb-4 font-heading text-3xl font-bold tracking-tight">
-		{speaker || tag || year || (favourite ? m.favourite_title() : m.nav_explore())}
+		{speaker || language || tag || year || (favourite ? m.favourite_title() : m.nav_explore())}
 	</h1>
 	{#if isOnly(only)}
 		<p class="mb-4">
 			{speaker
 				? m.search_only_speaker()
-				: tag
-					? m.search_only_tag()
-					: year
-						? m.search_only_year()
-						: m.favourite_note()}
+				: language
+					? m.search_only_language()
+					: tag
+						? m.search_only_tag()
+						: year
+							? m.search_only_year()
+							: m.favourite_note()}
 			<button
 				class="ml-2 underline"
-				onclick={() => search({ speaker: '', tag: '', year: '', favourite: false })}
+				onclick={() => search({ speaker: '', language: '', tag: '', year: '', favourite: false })}
 			>
 				{m.search_show_all()}
 			</button>
@@ -186,6 +203,20 @@
 					<option value="image">{m.search_kind_image()}</option>
 				</select>
 			</label>
+			{#if spoken.length > 1}
+				<label>
+					{m.search_language()}
+					<select
+						value={spoken.find((s) => s.name.toLowerCase() === language.toLowerCase())?.name ?? ''}
+						onchange={(e: Event) =>
+							search({ language: (e.currentTarget as HTMLSelectElement).value })}
+						class="field ml-1 max-w-56"
+					>
+						<option value="">{m.search_language_all()}</option>
+						{#each spoken as s (s.name)}<option>{s.name}</option>{/each}
+					</select>
+				</label>
+			{/if}
 		</div>
 	</form>
 

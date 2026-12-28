@@ -90,6 +90,14 @@ class ForKeeperSerializer(serializers.ModelSerializer):
         )
 
 
+def ask_for(media: MediaStore, request: Request) -> Response:
+    """Whoever calls this has made sure that the person may know *media*."""
+    form = AskSerializer(data=request.data)
+    form.is_valid(raise_exception=True)
+    form.save(recording=media, group=media.group, recording_name=media.name)
+    return Response(form.data, status=status.HTTP_201_CREATED)
+
+
 class AskView(APIView):
     permission_classes = [AllowAny]
 
@@ -98,10 +106,7 @@ class AskView(APIView):
             visible_items(request.user), is_delete=False
         )
         media = get_object_or_404(readable, uuid=uuid)
-        form = AskSerializer(data=request.data)
-        form.is_valid(raise_exception=True)
-        form.save(recording=media, group=media.group, recording_name=media.name)
-        return Response(form.data, status=status.HTTP_201_CREATED)
+        return ask_for(media, request)
 
 
 class TakeBackListView(APIView):

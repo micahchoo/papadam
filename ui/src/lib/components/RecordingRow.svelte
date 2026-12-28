@@ -25,6 +25,7 @@
 		'block break-words text-left text-lg font-semibold after:absolute after:inset-0 group-hover:underline';
 	const facts = $derived([
 		...(r.speaker ? [r.speaker] : []),
+		...(r.language ? [r.language] : []),
 		...(place ? [r.group.name] : []),
 		r.happened
 			? whenText(r.happened, $dateLocale)

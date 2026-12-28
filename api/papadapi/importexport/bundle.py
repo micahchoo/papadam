@@ -152,6 +152,7 @@ def describe_recording(
         "name": media.name,
         "description": media.description,
         "speaker": media.speaker,
+        "language": media.language,
         "happened": media.happened,
         "place": media.place,
         "map_x": media.map_x,

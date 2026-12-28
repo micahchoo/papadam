@@ -19,7 +19,7 @@ if TYPE_CHECKING:
     from papadapi.users.models import User
 
 # What the search page understands (ui/src/routes/search)
-_PARTS = {"q", "in", "kind", "speaker", "tag", "year", "favourite"}
+_PARTS = {"q", "in", "kind", "speaker", "language", "tag", "year", "favourite"}
 # One Hindi letter takes nine signs in an address
 _LONGEST = 4000
 

@@ -41,6 +41,7 @@
 	import WordsPanel from '#lib/components/WordsPanel.svelte';
 	import Cover from '#lib/components/Cover.svelte';
 	import Chapters from '#lib/components/Chapters.svelte';
+	import CitePanel from '#lib/components/CitePanel.svelte';
 	import ClipMaker from '#lib/components/ClipMaker.svelte';
 	import PlacePanel from '#lib/components/PlacePanel.svelte';
 	import FacePanel from '#lib/components/FacePanel.svelte';
@@ -85,7 +86,7 @@
 	const parts = $derived(partsOfRecording({ plays }));
 	const wanted = $derived(page.url.searchParams.get('part'));
 	// The tools are not a part: a listener does not need them
-	const more = $derived(wanted === 'more' && $currentUser !== null);
+	const more = $derived(wanted === 'more');
 	const part = $derived(more ? 'more' : partIn(parts, wanted));
 	const here = $derived(resolve(`groups/${page.params['id'] ?? ''}/media/${mediaUuid}`));
 	const mayChange = $derived(
@@ -381,23 +382,25 @@
 		>
 			{#if $currentUser}<FavouriteButton uuid={recording.uuid} />{/if}
 			{#if open}<ShareLink kind="media" uuid={recording.uuid} name={recording.name} />{/if}
-			{#if $currentUser}
-				<a
-					href={more ? here : `${here}?part=more`}
-					class={['btn large-hides', more && 'font-bold']}
-					aria-expanded={more}
-				>
-					{m.part_more()}
-				</a>
-			{/if}
+			<a
+				href={more ? here : `${here}?part=more`}
+				class={['btn large-hides', more && 'font-bold']}
+				aria-expanded={more}
+			>
+				{m.part_more()}
+			</a>
 		</div>
 
 		{#if more}
 			<section class="mt-6" aria-label={m.part_more()}>
 				<div class="flex flex-wrap gap-3">
 					{#if mayChange}<button class="btn" onclick={editMedia}>{m.media_menu_edit()}</button>{/if}
-					<button class="btn" onclick={() => (showCopyModal = true)}>{m.media_menu_copy()}</button>
-					<ExportButton kind="archive" id={recording.uuid} class="btn" />
+					{#if $currentUser}
+						<button class="btn" onclick={() => (showCopyModal = true)}>
+							{m.media_menu_copy()}
+						</button>
+						<ExportButton kind="archive" id={recording.uuid} class="btn" />
+					{/if}
 					{#if mayAdd}<ImportNoteButton recordingUuid={recording.uuid} />{/if}
 					{#if mayChange}
 						<button class="btn text-red-700" onclick={() => (showDeleteConfirmation = true)}>
@@ -420,6 +423,7 @@
 						<CoverPanel {recording} onchange={(changed: MediaStore) => (recording = changed)} />
 
 						<ConsentPanel {recording} onchange={(changed: MediaStore) => (recording = changed)} />
+						<p><a href={`${here}/receipt`}>{m.receipt_title()}</a></p>
 
 						{#if /^(image|video)\//.test(recording.file_extension) && recording.upload}
 							<FacePanel {recording} onchange={(changed: MediaStore) => (recording = changed)} />
@@ -430,6 +434,7 @@
 						{/if}
 					{/if}
 					{#if plays}<ClipMaker {recording} />{/if}
+					{#if open}<CitePanel {recording} />{/if}
 					{#if recording.is_public && recording.group.is_public}
 						<details class="mt-3 font-body">
 							<summary class="cursor-pointer text-sm underline">{m.embed_title()}</summary>
@@ -485,6 +490,19 @@
 							)}
 						>
 							{recording.speaker}
+						</a>
+					</p>
+				{/if}
+				{#if recording.language}
+					<p class="mt-1 font-body">
+						{m.language_is()}
+						<a
+							class="underline"
+							href={resolve(
+								`search?${new URLSearchParams({ language: recording.language }).toString()}`
+							)}
+						>
+							{recording.language}
 						</a>
 					</p>
 				{/if}

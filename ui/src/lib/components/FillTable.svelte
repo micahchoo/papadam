@@ -15,6 +15,7 @@
 	const COLUMN: Record<string, () => string> = {
 		Name: m.upload_name,
 		Speaker: m.table_speaker,
+		Language: m.table_language,
 		'When it was': m.table_when,
 		'Where it was': m.place_name,
 		Description: m.table_description,

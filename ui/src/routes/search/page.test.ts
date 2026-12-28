@@ -1,13 +1,19 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/svelte';
 
-const { list, get, goto, saved } = vi.hoisted(() => ({
+const { list, get, languages, goto, saved } = vi.hoisted(() => ({
 	list: vi.fn(),
 	get: vi.fn(),
+	languages: vi.fn(),
 	goto: vi.fn(),
 	saved: { list: vi.fn(), save: vi.fn(), remove: vi.fn() }
 }));
-vi.mock('#lib/api.ts', () => ({ archive: { list }, groups: { get }, savedSearches: saved }));
+vi.mock('#lib/api.ts', () => ({
+	archive: { list },
+	groups: { get },
+	savedSearches: saved,
+	languages
+}));
 vi.mock('$app/navigation', () => ({ goto }));
 vi.mock('#lib/stores.ts', async () => {
 	const { writable } = await import('svelte/store');
@@ -40,6 +46,7 @@ const answer = (names: string[], next: string | null = null) => ({
 });
 
 beforeEach(() => {
+	languages.mockResolvedValue({ data: [] });
 	vi.clearAllMocks();
 	list.mockResolvedValue(answer([]));
 	saved.list.mockResolvedValue({ data: [] });

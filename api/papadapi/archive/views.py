@@ -23,6 +23,8 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 if TYPE_CHECKING:
+    from collections.abc import Iterable
+
     from django.core.files.uploadedfile import UploadedFile
     from django.db.models import QuerySet
     from rest_framework.request import Request
@@ -180,7 +182,7 @@ class MediaStoreUpdateSet(
         return Response({**MediaStoreSerializer(media).data, "job_id": job_id})
 
 
-class _OfRecordingView(APIView):
+class OfRecordingView(APIView):
     """A file that belongs to a recording; for who may change the recording."""
 
     permission_classes = [IsAuthenticated]
@@ -192,7 +194,7 @@ class _OfRecordingView(APIView):
         return media
 
 
-class CoverView(_OfRecordingView):
+class CoverView(OfRecordingView):
     """The photo that shows a recording in a list."""
 
     def post(self, request: Request, uuid: uuid.UUID) -> Response:
@@ -220,7 +222,7 @@ class CoverView(_OfRecordingView):
             transaction.on_commit(lambda: erase_files({old}, soon))
 
 
-class ConsentView(_OfRecordingView):
+class ConsentView(OfRecordingView):
     """The voice of the speaker who says yes to a recording."""
 
     def get(self, request: Request, uuid: uuid.UUID) -> Response:
@@ -331,7 +333,11 @@ class MediaStoreCreateSet(
             final_query = query or group_query
 
         # The whole name, so that Asha does not give Ashas aunt
-        for param, field in (("speaker", "speaker"), ("tag", "tags__name")):
+        for param, field in (
+            ("speaker", "speaker"),
+            ("language", "language"),
+            ("tag", "tags__name"),
+        ):
             wanted = self.request.GET.get(param, "").strip()
             if wanted:
                 exact = Q(**{f"{field}__iexact": wanted})
@@ -411,6 +417,7 @@ class MediaStoreCreateSet(
                     name=name,
                     description=description,
                     speaker=care.validated_data.get("speaker", ""),
+                    language=care.validated_data.get("language", ""),
                     happened=care.validated_data.get("happened", ""),
                     group=group_instance,
                     extra_group_response=group_extra_response,
@@ -479,6 +486,7 @@ class MediaStoreCopySet(
             group_to, data.get("extra_group_response"), old=m.extra_group_response
         )
         m.uuid = uuid.uuid4()
+        m.receipt_key = ""  # the paper of the speaker is for the first one
         m.origin = None  # a copy is a new thing, also for other archives
         m.created_by = cast("User", request.user)
         m.save()
@@ -546,6 +554,17 @@ class ProofView(APIView):
         return Response({"proof": proof.first()})
 
 
+def _names(used: Iterable[str]) -> list[dict[str, object]]:
+    """Each name once, as most people spell it, with how often it is used."""
+    spelled: dict[str, Counter[str]] = defaultdict(Counter)
+    for name in used:
+        spelled[name.strip().lower()][name.strip()] += 1
+    return [
+        {"name": ways.most_common(1)[0][0], "count": ways.total()}
+        for _, ways in sorted(spelled.items())
+    ]
+
+
 class SpeakersView(APIView):
     """Who speaks in a collection, for who may read the recordings."""
 
@@ -556,15 +575,20 @@ class SpeakersView(APIView):
         spoken = MediaStore.objects.filter(
             visible_items(request.user), group=group, is_delete=False
         ).exclude(speaker="")
-        spelled: dict[str, Counter[str]] = defaultdict(Counter)
-        for name in spoken.values_list("speaker", flat=True):
-            spelled[name.strip().lower()][name.strip()] += 1
-        return Response(
-            [
-                {"name": ways.most_common(1)[0][0], "count": ways.total()}
-                for _, ways in sorted(spelled.items())
-            ]
-        )
+        return Response(_names(spoken.values_list("speaker", flat=True)))
+
+
+class LanguagesView(APIView):
+    """What is spoken in the recordings that this person may read."""
+
+    permission_classes = [AllowAny]
+
+    def get(self, request: Request) -> Response:
+        spoken = MediaStore.objects.filter(
+            build_group_filter(request.user, None, None, request.GET.get("group")),
+            is_delete=False,
+        ).exclude(language="")
+        return Response(_names(spoken.values_list("language", flat=True)))
 
 
 class GroupMediaStats(viewsets.GenericViewSet):

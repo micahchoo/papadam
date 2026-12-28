@@ -278,6 +278,8 @@ export interface MediaStore extends Partial<Place> {
 	consent_at: string | null;
 	/** Whose voice it is; empty when nobody wrote it */
 	speaker: string;
+	/** What is spoken; not in a copy that a phone kept from before it existed */
+	language?: string;
 	/** When it was: "1974", "1974-05" or "1974-05-12"; empty when nobody said it */
 	happened: string;
 	/** How others may use it; empty when nobody said it */
@@ -779,6 +781,9 @@ export const groups = {
 
 	speakers: (id: number) => http.get<Speaker[]>(`/api/v1/group/${id}/speakers/`),
 
+	changeMany: (id: number, recordings: string[], changes: SameForMany) =>
+		http.post<{ changed: number }>(`/api/v1/group/${id}/change-many/`, { recordings, ...changes }),
+
 	years: (id: number) => http.get<Year[]>(`/api/v1/group/${id}/years/`),
 
 	table: (id: number) => http.get<Blob>(`/api/v1/group/${id}/table/`, { responseType: 'blob' }),
@@ -887,6 +892,7 @@ export const archive = {
 		mediaType?: 'audio' | 'video' | 'image';
 		/** The whole name of a speaker, or of a tag */
 		speaker?: string;
+		language?: string;
 		tag?: string;
 		favourite?: 1;
 		year?: string;
@@ -1124,6 +1130,15 @@ export const noteChanges = {
 		http.post<void>(`/api/v1/note-changes/${uuid}/`, { accept })
 };
 
+/** What can be said about many recordings at once; what is absent stays as it is */
+export type SameForMany = Partial<
+	Record<'speaker' | 'language' | 'happened' | 'place' | 'licence' | 'tag', string>
+>;
+
+/** What is spoken in the recordings that this person may read */
+export const languages = (group?: number) =>
+	http.get<Speaker[]>('/api/v1/languages/', { params: group ? { group } : {} });
+
 export interface Year {
 	year: string;
 	count: number;
@@ -1170,6 +1185,30 @@ export interface TakeBackRequest extends TakeBackStatus {
 	group: number;
 	group_name: string;
 }
+
+/** What the paper of a speaker opens, also when the recording is closed */
+export interface OnPaper {
+	uuid: string;
+	name: string;
+	speaker: string;
+	happened: string;
+	upload: string;
+	stream_url: string;
+	file_extension: string;
+	sound_shape: number[];
+	warning: string;
+	created_at: string;
+	/** The name of the collection */
+	place: string;
+}
+
+export const receipts = {
+	make: (recording: string) => http.post<{ key: string }>(`/api/v1/archive/${recording}/receipt/`),
+	withdraw: (recording: string) => http.delete<void>(`/api/v1/archive/${recording}/receipt/`),
+	get: (key: string) => http.get<OnPaper>(`/api/v1/receipt/${key}/`),
+	ask: (key: string, kind: RequestKind, who: string, reason: string) =>
+		http.post<{ uuid: string }>(`/api/v1/receipt/${key}/`, { kind, who, reason })
+};
 
 /** A speaker asks for a recording to be taken away; they need no account */
 export const takeBack = {

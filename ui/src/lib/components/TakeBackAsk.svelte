@@ -1,10 +1,19 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
-	import { takeBack } from '#lib/api.ts';
+	import { receipts, takeBack } from '#lib/api.ts';
 	import type { RequestKind } from '#lib/api.ts';
 	import * as m from '#lib/i18n/messages.js';
 
-	const { uuid, kind }: { uuid: string; kind: RequestKind } = $props();
+	const {
+		uuid,
+		kind,
+		paper = ''
+	}: {
+		uuid: string;
+		kind: RequestKind;
+		/** The key on the paper of the speaker, who may not open the recording otherwise */
+		paper?: string;
+	} = $props();
 	const isProblem = $derived(kind === 'problem');
 
 	// svelte-ignore state_referenced_locally
@@ -23,7 +32,10 @@
 		busy = true;
 		failed = false;
 		try {
-			asked = (await takeBack.ask(uuid, kind, who, reason)).data.uuid;
+			const sent = paper
+				? receipts.ask(paper, kind, who, reason)
+				: takeBack.ask(uuid, kind, who, reason);
+			asked = (await sent).data.uuid;
 			localStorage.setItem(key, asked);
 		} catch {
 			failed = true;

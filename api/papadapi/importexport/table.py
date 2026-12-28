@@ -47,6 +47,7 @@ COLUMNS = {
     "File": {"file name", "filename"},
     "Name": {"title"},
     "Speaker": {"who speaks", "person"},
+    "Language": {"dialect"},
     "When it was": {"date", "when", "year"},
     "Where it was": {"place", "where", "location", "village"},
     "Description": {"text"},
@@ -54,9 +55,10 @@ COLUMNS = {
 }
 _KEYS = {w: name for name, more in COLUMNS.items() for w in {name.lower(), *more}}
 _COLUMNS_THAT_CHANGE = (
-    "Name", "Speaker", "When it was", "Where it was", "Description", "Tags",
+    "Name", "Speaker", "Language", "When it was", "Where it was", "Description",
+    "Tags",
 )  # fmt: skip
-_LONGEST = {"Name": 300, "Speaker": 200, "Where it was": 120}
+_LONGEST = {"Name": 300, "Speaker": 200, "Language": 80, "Where it was": 120}
 
 Row = dict[str, str]
 
@@ -71,6 +73,7 @@ def _values(media: MediaStore) -> Row:
         "File": media.orig_name,
         "Name": media.name,
         "Speaker": media.speaker,
+        "Language": media.language,
         "When it was": media.happened,
         "Where it was": media.place,
         "Description": plain(media.description),
@@ -188,6 +191,7 @@ def _store(media: MediaStore, changes: dict[str, tuple[str, str]]) -> None:
     fields = {
         "Name": "name",
         "Speaker": "speaker",
+        "Language": "language",
         "When it was": "happened",
         "Where it was": "place",
         "Description": "description",

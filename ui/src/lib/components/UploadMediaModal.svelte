@@ -5,6 +5,7 @@
 	import ManyUploads from '#lib/components/ManyUploads.svelte';
 	import WhenField from '#lib/components/WhenField.svelte';
 	import SpeakerField from '#lib/components/SpeakerField.svelte';
+	import LanguageField from '#lib/components/LanguageField.svelte';
 	import TrimChoice from '#lib/components/TrimChoice.svelte';
 	import type { Part } from '#lib/cut.ts';
 	import Recorder from '#lib/components/Recorder.svelte';
@@ -30,6 +31,7 @@
 	let mediaName = $state('');
 	let mediaDescription = $state('');
 	let speaker = $state('');
+	let language = $state('');
 	let happened = $state('');
 	let tags = $state('');
 	let previewUrl = $state('');
@@ -77,6 +79,7 @@
 		mediaName = '';
 		mediaDescription = '';
 		speaker = '';
+		language = '';
 		happened = '';
 		tags = '';
 		if (previewUrl) URL.revokeObjectURL(previewUrl);
@@ -156,6 +159,7 @@
 		const form = new FormData();
 		form.append('group', String(selectedGroupId));
 		form.append('speaker', speaker);
+		form.append('language', language);
 		form.append('happened', happened);
 		form.append('tags', tags);
 		if (questions.length > 0) form.append('extra_group_response', toFormField(answers));
@@ -274,7 +278,10 @@
 						</label>
 						<input id="upload-name" type="text" bind:value={mediaName} class="field mb-4 w-full" />
 					{/if}
-					{#if selectedGroupId}<SpeakerField bind:value={speaker} groupId={selectedGroupId} />{/if}
+					{#if selectedGroupId}
+						<SpeakerField bind:value={speaker} groupId={selectedGroupId} />
+						<LanguageField bind:value={language} groupId={selectedGroupId} />
+					{/if}
 					<WhenField bind:value={happened} />
 					{#if !many.length}
 						<label class="mb-2 block text-sm font-medium text-gray-600" for="upload-desc">

@@ -39,7 +39,7 @@ log = structlog.get_logger(__name__)
 MISSING = "MISSING"
 
 RECORDING_COLUMNS = [
-    "Collection", "Name", "Speaker", "When it was", "Where it was",
+    "Collection", "Name", "Speaker", "Language", "When it was", "Where it was",
     "How others may use it", "Warning",
     "Description", "Tags", "Answers", "Added by", "Added on",
     "Who can listen", "Speaker said yes on", "File",
@@ -107,6 +107,7 @@ class _Writer:
             "Collection": group.name,
             "Name": media.name,
             "Speaker": media.speaker,
+            "Language": media.language,
             "When it was": media.happened,
             "Where it was": media.place,
             "How others may use it": media.get_licence_display(),

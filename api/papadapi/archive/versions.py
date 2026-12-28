@@ -159,6 +159,7 @@ def _store_hidden(
             group=old.group,
             created_by_id=by,
             is_public=public,
+            language=old.language,
             happened=old.happened,
             licence=old.licence,
             warning=old.warning,

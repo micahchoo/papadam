@@ -24,6 +24,7 @@ from papadapi.annotate.views import (
     GroupAnnotationStats,
     InstanceAnnotationStats,
 )
+from papadapi.archive.change_many import ChangeManyView
 from papadapi.archive.from_link import FromLinkView
 from papadapi.archive.guests import (
     GroupGuestLinkView,
@@ -31,6 +32,7 @@ from papadapi.archive.guests import (
     GuestView,
 )
 from papadapi.archive.places import MapView, PlaceView
+from papadapi.archive.receipts import ReceiptOfRecordingView, ReceiptView
 from papadapi.archive.saved_searches import SavedSearchesView, SavedSearchView
 from papadapi.archive.similar import SimilarView
 from papadapi.archive.take_back import AskView, TakeBackListView, TakeBackView
@@ -47,6 +49,7 @@ from papadapi.archive.views import (
     FavouriteView,
     GroupMediaStats,
     InstanceMediaStats,
+    LanguagesView,
     MediaStoreAddTag,
     MediaStoreCopySet,
     MediaStoreCreateSet,
@@ -184,6 +187,10 @@ urlpatterns = [
     # ── API v1 ────────────────────────────────────────────────────────────────
     path("api/v1/", include(router.urls)),
     path("api/v1/group/<int:id>/speakers/", SpeakersView.as_view()),
+    path("api/v1/languages/", LanguagesView.as_view()),
+    path("api/v1/group/<int:id>/change-many/", ChangeManyView.as_view()),
+    path("api/v1/archive/<uuid:uuid>/receipt/", ReceiptOfRecordingView.as_view()),
+    path("api/v1/receipt/<str:key>/", ReceiptView.as_view()),
     path("api/v1/group/<int:id>/years/", YearsView.as_view()),
     path("api/v1/group/<int:id>/map/", MapView.as_view()),
     path("api/v1/archive/<uuid:uuid>/place/", PlaceView.as_view()),

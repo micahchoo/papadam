@@ -142,6 +142,11 @@ class MediaStore(Binnable):
         _("Who speaks"), max_length=200, blank=True, default="", db_index=True
     )
 
+    # What is spoken. A name and no code: many dialects have none.
+    language = models.CharField(
+        _("Language"), max_length=80, blank=True, default="", db_index=True
+    )
+
     # When it was: "1974", "1974-05" or "1974-05-12". Often only the year is known.
     happened = models.CharField(
         _("When it was"), max_length=10, blank=True, default="", db_index=True
@@ -168,6 +173,11 @@ class MediaStore(Binnable):
     warning = models.CharField(max_length=300, blank=True, default="")
     # Until this day is_public stays off, so that no other rule has to know it
     opens_on = models.DateField(null=True, blank=True)
+
+    # The paper of the speaker opens this recording with it; see receipts.py
+    receipt_key = models.CharField(
+        max_length=40, blank=True, default="", db_index=True, editable=False
+    )
 
     # How loud each part is, 0 to 100; see sound_shape in common/ffmpeg.py
     sound_shape = models.JSONField(default=list, blank=True, editable=False)

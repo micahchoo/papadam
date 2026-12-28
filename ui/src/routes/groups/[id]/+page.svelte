@@ -226,6 +226,7 @@
 				{/if}
 				{#if mayAdd}
 					<FillTable {groupId} onstored={loadMedia} />
+					<p><a href={resolve(`groups/${groupId}/choose`)}>{m.choose_title()}</a></p>
 					<ActivityList {groupId} />
 				{/if}
 				<ActivityPanel

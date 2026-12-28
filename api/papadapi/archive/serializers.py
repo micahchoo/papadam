@@ -41,7 +41,14 @@ class CareSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = MediaStore
-        fields = ("speaker", "happened", "licence", "warning", "opens_on")
+        fields = (
+            "speaker",
+            "language",
+            "happened",
+            "licence",
+            "warning",
+            "opens_on",
+        )
 
 
 class MediaStoreSerializer(serializers.ModelSerializer):
@@ -72,6 +79,7 @@ class MediaStoreSerializer(serializers.ModelSerializer):
             "name",
             "description",
             "speaker",
+            "language",
             "happened",
             "licence",
             "warning",

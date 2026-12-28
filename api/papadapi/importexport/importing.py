@@ -180,6 +180,7 @@ class Importer:
             name=name[:300],
             description=str(row.get("description") or ""),
             speaker=str(row.get("speaker") or "").strip()[:200],
+            language=str(row.get("language") or "").strip()[:80],
             happened=when if is_when(when) else "",
             place=str(row.get("place") or "")[:120],
             map_x=spot[0] if spot else None,
