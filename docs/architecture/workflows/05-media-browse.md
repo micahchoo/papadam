@@ -18,7 +18,7 @@ Browsing media within a group, filtering by tags / text / collection scope, pagi
 
 | Endpoint | View | Notes |
 |---|---|---|
-| `GET /api/v1/archive/` | `MediaStoreUpdateSet.list` | Paginated; query params: `searchFrom`, `searchWhere`, `searchCollections`, `searchTags`, `page`, `page_size` |
+| `GET /api/v1/archive/` | `MediaStoreUpdateSet.list` | Paginated; query params: `searchFrom`, `searchWhere`, `searchCollections`, `searchTags`, `order` (`newest`; without it the oldest come first), `page`, `page_size` |
 | `GET /api/v1/archive/<uuid>/` | `MediaStoreUpdateSet.retrieve` | Single media item |
 | `PATCH /api/v1/archive/<uuid>/` | `MediaStoreUpdateSet.update` | Edit metadata (name, description, tags) |
 | `DELETE /api/v1/archive/<uuid>/` | `MediaStoreUpdateSet.destroy` | Soft-delete via `is_delete=True` |

@@ -26,10 +26,14 @@
 		});
 		try {
 			const [recordings, places] = await Promise.all([
-				archive.list({ searchFrom: known ? 'my_collections' : 'public' }),
+				archive.list({
+					searchFrom: known ? 'my_collections' : 'public',
+					order: 'newest',
+					page_size: NEWEST
+				}),
 				groups.list({ membership: known ? 'joined' : 'available' })
 			]);
-			newest = recordings.data.results.slice(0, NEWEST);
+			newest = recordings.data.results;
 			collections = places.data.results.slice(0, 6);
 		} catch {
 			failed = true;

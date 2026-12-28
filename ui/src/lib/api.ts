@@ -1006,6 +1006,8 @@ export const archive = {
 		tag?: string;
 		favourite?: 1;
 		year?: string;
+		/** Without it, the oldest come first */
+		order?: 'newest';
 		page?: number;
 		page_size?: number;
 	}) => http.get<PaginatedResponse<MediaStore>>('/api/v1/archive/', { params }),

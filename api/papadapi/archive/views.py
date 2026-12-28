@@ -368,12 +368,15 @@ class MediaStoreCreateSet(
             media_type_q = Q(file_extension__startswith=media_type_param)
             final_query = final_query & media_type_q if final_query else media_type_q
 
+        # Without the id, pages can repeat or skip a recording
+        newest_first = self.request.GET.get("order") == "newest"
+        order = ("-created_at", "-id") if newest_first else ("created_at", "id")
+
         if final_query:
             return (
                 MediaStore.objects.filter(final_query & Q(is_delete=False))
                 .shown()
-                # Without the id, pages can repeat or skip a recording
-                .order_by("created_at", "id")
+                .order_by(*order)
             )
         else:
             return None
