@@ -26,7 +26,7 @@ from django.core.files.storage import default_storage
 from django.db import connection, connections
 from django.utils import timezone
 
-from papadapi.common.bin import Binnable
+from papadapi.common.bin import bin_models
 from papadapi.common.models import Group
 from papadapi.common.stored_files import file_names
 
@@ -99,7 +99,7 @@ def restored(source: Path) -> Iterator[str]:
 
 
 def _counts(using: str) -> dict[str, int]:
-    models: list[type[Model]] = [Group, *Binnable.__subclasses__()]
+    models: list[type[Model]] = [Group, *bin_models()]
     return {m.__name__: m._default_manager.using(using).count() for m in models}
 
 
@@ -233,7 +233,7 @@ def back_up(folder: Path, now: datetime | None = None) -> dict[str, Any]:
 
 def bring_back(folder: Path, night: Path) -> int:
     """Fill an empty site from a backup. It never touches a site with content."""
-    if any(m._default_manager.exists() for m in Binnable.__subclasses__()):
+    if any(m._default_manager.exists() for m in bin_models()):
         raise BackupError("This site has recordings or notes. Use an empty one.")
     files: Files = json.loads((night / "files.json").read_text())
     # Look at all files before the first change

@@ -6,9 +6,16 @@ export interface Part {
 	name: string;
 }
 
-export const partsOfCollection = (who: { member: boolean; keeper: boolean }): Part[] => [
+/** An empty part is only for who may put something in it. Look after is no part: it is a page
+    of tools behind a button, like More at a recording. */
+export const partsOfCollection = (has: {
+	things: number;
+	toDo: number;
+	mayAdd: boolean;
+}): Part[] => [
 	{ id: 'listen', name: m.part_listen() },
-	...(who.member || who.keeper ? [{ id: 'care', name: m.part_care() }] : [])
+	...(has.things || has.mayAdd ? [{ id: 'things', name: m.part_things() }] : []),
+	...(has.toDo || has.mayAdd ? [{ id: 'to-do', name: m.part_to_do() }] : [])
 ];
 
 export const partsOfRecording = (what: { plays: boolean }): Part[] => [

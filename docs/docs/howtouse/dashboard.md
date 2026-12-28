@@ -14,3 +14,8 @@ A person who is not logged in sees **Home**, **Explore** and **Login**.
 The keepers of the whole archive also find **This archive** under **Me**.
 
 Is the text too small, or is the network expensive? Open **Me → This phone**.
+
+## Your own lists
+
+**Me → My lists** holds lists of recordings that you made. In a recording, open **More → Add to a list**.
+A list plays from start to end. You can send it as a link, or make one sound file of it for the radio.

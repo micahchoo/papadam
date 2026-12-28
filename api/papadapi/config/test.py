@@ -98,6 +98,7 @@ INSTALLED_APPS = [
     "papadapi.crdt",
     "papadapi.exhibit",
     "papadapi.media_relation",
+    "papadapi.things",
 ]
 
 MIDDLEWARE = [

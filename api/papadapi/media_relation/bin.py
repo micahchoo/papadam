@@ -18,6 +18,7 @@ from papadapi.archive.serializers import MediaStoreSerializer
 from papadapi.common.bin import IN_BIN
 from papadapi.common.models import Group
 from papadapi.common.permissions import user_can_change
+from papadapi.things.models import Thing, ToDo
 
 if TYPE_CHECKING:
     from rest_framework.request import Request
@@ -52,8 +53,19 @@ class BinView(APIView):
             if to_uuid(n.media_reference_id) in present
             and user_can_change(request.user, group, n.created_by_id)
         ]
+        others = {
+            name: [
+                {"uuid": item.uuid, "name": str(item), "delete_at": item.delete_at}
+                for item in model._default_manager.filter(waiting).order_by(
+                    *newest_first
+                )
+                if user_can_change(request.user, group, item.created_by_id)
+            ]
+            for name, model in (("things", Thing), ("to_do", ToDo))
+        }
         return Response(
             {
+                **others,
                 "recordings": MediaStoreSerializer(recordings, many=True).data,
                 "notes": AnnotationSerializer(notes, many=True).data,
             }

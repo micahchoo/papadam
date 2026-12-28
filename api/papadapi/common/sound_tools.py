@@ -7,8 +7,12 @@ from __future__ import annotations
 
 import re
 import subprocess
+from typing import TYPE_CHECKING
 
 from papadapi.common.ffmpeg import ConversionError, output_of
+
+if TYPE_CHECKING:
+    from collections.abc import Iterable
 
 _HOUR = 3600
 # Nothing about the phone, the place or the person goes along
@@ -60,6 +64,28 @@ def _make(path: str, out: str, how: list[str]) -> None:
     command = ["ffmpeg", "-nostdin", "-v", "error", "-y", "-i", path]
     sound = ["-vn", "-map", "0:a:0", *how, *_SPEECH, *_WEB]
     output_of([*command, *sound, out], timeout=_HOUR)
+
+
+# As loud as a radio station wants it (EBU R 128), and a breath between two
+_ON_AIR = "loudnorm=I=-23:TP=-2:LRA=11,aresample=48000,apad=pad_dur=1"
+
+
+def join(paths: Iterable[str], folder: str, out: str) -> None:
+    """One MP3 file for a radio station; each part is equally loud.
+
+    *paths* can be a generator: it needs only one original on the disk at a time.
+    """
+    command = ["ffmpeg", "-nostdin", "-v", "error", "-y"]
+    parts = []
+    for number, path in enumerate(paths):
+        part = f"{number}.flac"
+        how = ["-vn", "-map", "0:a:0", "-af", _ON_AIR, "-ac", "2", "-sample_fmt", "s16"]
+        output_of([*command, "-i", path, *how, f"{folder}/{part}"], timeout=_HOUR)
+        parts.append(part)
+    with open(f"{folder}/parts.txt", "w") as table:
+        table.writelines(f"file '{part}'\n" for part in parts)
+    source = ["-f", "concat", "-i", f"{folder}/parts.txt", "-map_metadata", "-1"]
+    output_of([*command, *source, "-c:a", "libmp3lame", "-b:a", "192k", out], _HOUR)
 
 
 # At most 480 on the short side, and even, which the codec needs

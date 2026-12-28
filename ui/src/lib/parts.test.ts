@@ -5,17 +5,21 @@ const MOST = 3;
 
 describe('the parts of a page', () => {
 	it('are never more than three, for anybody', () => {
-		for (const member of [true, false])
-			for (const keeper of [true, false])
-				expect(partsOfCollection({ member, keeper }).length).toBeLessThanOrEqual(MOST);
+		for (const mayAdd of [true, false])
+			for (const many of [0, 9])
+				expect(partsOfCollection({ things: many, toDo: many, mayAdd }).length).toBeLessThanOrEqual(
+					MOST
+				);
 		for (const plays of [true, false])
 			expect(partsOfRecording({ plays }).length).toBeLessThanOrEqual(MOST);
 	});
 
-	it('offer no work to a person who may not do it', () => {
-		const visitor = partsOfCollection({ member: false, keeper: false });
-		expect(visitor.map((p) => p.id)).not.toContain('care');
-		expect(partIn(visitor, 'care')).toBe(visitor[0]?.id);
+	it('show an empty part only to a person who can put something in it', () => {
+		const ids = (mayAdd: boolean, things: number) =>
+			partsOfCollection({ things, toDo: 0, mayAdd }).map((p) => p.id);
+		expect(ids(false, 0)).toEqual(['listen']);
+		expect(ids(false, 1)).toEqual(['listen', 'things']);
+		expect(ids(true, 0)).toEqual(['listen', 'things', 'to-do']);
 	});
 
 	it('offer no words for a picture', () => {

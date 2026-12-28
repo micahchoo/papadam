@@ -34,7 +34,7 @@
 {#if $undoOffer}
 	<div
 		role="status"
-		class="fixed inset-x-4 bottom-4 z-50 mx-auto flex max-w-md items-center justify-between gap-4 bg-gray-900 px-4 py-3 font-body text-white shadow-lg"
+		class="fixed inset-x-4 bottom-20 z-50 mx-auto flex max-w-md items-center justify-between gap-4 rounded-card bg-gray-900 px-4 py-3 font-body text-white shadow-lg"
 		onpointerenter={() => (waiting = true)}
 		onpointerleave={() => (waiting = false)}
 		onfocusin={() => (waiting = true)}

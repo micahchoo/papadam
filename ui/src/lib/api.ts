@@ -128,7 +128,15 @@ export interface TableAnswer {
 	stored: boolean;
 }
 
+interface BinItem {
+	uuid: string;
+	name: string;
+	delete_at: string | null;
+}
+
 export interface Bin {
+	things: BinItem[];
+	to_do: BinItem[];
 	recordings: MediaStore[];
 	notes: Annotation[];
 }
@@ -681,7 +689,7 @@ export interface ActivityItem {
 	/** Empty for a guest */
 	who: string;
 	did: 'added' | 'changed' | 'removed' | 'restored';
-	kind: 'recording' | 'note' | 'person' | 'collection';
+	kind: 'recording' | 'note' | 'person' | 'collection' | 'thing' | 'to_do';
 	name: string;
 	recording: string | null;
 	at: string;
@@ -1156,6 +1164,157 @@ export const savedSearches = {
 	save: (name: string, query: string) =>
 		http.post<SavedSearch>('/api/v1/saved-searches/', { name, query }),
 	remove: (id: number) => http.delete<void>(`/api/v1/saved-searches/${id}/`)
+};
+
+// ── Things and to-dos of a collection ─────────────────────────────────────────
+
+export type ThingKind = 'word' | 'object' | 'recipe';
+
+export interface ShortThing {
+	uuid: string;
+	kind: ThingKind;
+	name: string;
+	/** The meaning of a word, the story of an object, or what a recipe needs */
+	text: string;
+	picture: string;
+	voice: string;
+	is_public: boolean;
+	group: number;
+}
+
+export interface ThingStep {
+	id: number;
+	text: string;
+	picture: string;
+	voice: string;
+}
+
+export interface Thing extends ShortThing {
+	group_name: string;
+	may_change: boolean;
+	recordings: MediaStore[];
+	steps: ThingStep[];
+}
+
+/** An empty text takes a file away; what is undefined stays as it is */
+export type Fields = Record<string, string | boolean | number | File | null | undefined>;
+
+function formOf(fields: Fields): FormData {
+	const form = new FormData();
+	for (const [name, value] of Object.entries(fields))
+		if (value !== undefined) form.append(name, value instanceof File ? value : String(value ?? ''));
+	return form;
+}
+const asForm = { headers: { 'Content-Type': 'multipart/form-data' } };
+
+/** How much is in each part of a collection */
+export interface PartCounts {
+	things: number;
+	to_do: number;
+	open: number;
+}
+
+export const things = {
+	parts: (group: number) => http.get<PartCounts>(`/api/v1/group/${group}/parts/`),
+	list: (group: number, find: { kind?: ThingKind; search?: string } = {}) =>
+		http.get<ShortThing[]>(`/api/v1/group/${group}/things/`, { params: find }),
+	ofRecording: (recording: string) =>
+		http.get<ShortThing[]>(`/api/v1/archive/${recording}/things/`),
+	get: (uuid: string) => http.get<Thing>(`/api/v1/things/${uuid}/`),
+	create: (group: number, fields: Fields) =>
+		http.post<Thing>(`/api/v1/group/${group}/things/`, formOf(fields), asForm),
+	change: (uuid: string, fields: Fields) =>
+		http.patch<Thing>(`/api/v1/things/${uuid}/`, formOf(fields), asForm),
+	setRecordings: (uuid: string, recordings: string[]) =>
+		http.patch<Thing>(`/api/v1/things/${uuid}/`, { recordings }),
+	remove: (uuid: string) => http.delete<void>(`/api/v1/things/${uuid}/`),
+	restore: (uuid: string) => http.post<Thing>(`/api/v1/things/${uuid}/restore/`),
+	addStep: (uuid: string, fields: Fields) =>
+		http.post<Thing>(`/api/v1/things/${uuid}/steps/`, formOf(fields), asForm),
+	changeStep: (uuid: string, step: number, fields: Fields) =>
+		http.patch<Thing>(`/api/v1/things/${uuid}/steps/${step}/`, formOf(fields), asForm),
+	removeStep: (uuid: string, step: number) =>
+		http.delete<Thing>(`/api/v1/things/${uuid}/steps/${step}/`),
+	orderSteps: (uuid: string, order: number[]) =>
+		http.put<Thing>(`/api/v1/things/${uuid}/steps/`, { order })
+};
+
+export type ToDoKind = 'promise' | 'problem';
+
+export interface ToDo {
+	uuid: string;
+	kind: ToDoKind;
+	text: string;
+	who: string;
+	/** 2027-01-31, or null when nobody named a day */
+	due: string | null;
+	place: string;
+	picture: string;
+	voice: string;
+	is_public: boolean;
+	/** Where it was said; null also when this person may not hear it */
+	recording: string | null;
+	recording_name: string;
+	at: number | null;
+	created_at: string;
+	by: string;
+	done_at: string | null;
+	done_by: string;
+	done_text: string;
+	done_picture: string;
+	may_change: boolean;
+}
+
+export const toDos = {
+	list: (group: number, recording?: string) =>
+		http.get<ToDo[]>(`/api/v1/group/${group}/to-do/`, { params: recording ? { recording } : {} }),
+	create: (group: number, fields: Fields) =>
+		http.post<ToDo>(`/api/v1/group/${group}/to-do/`, formOf(fields), asForm),
+	remove: (uuid: string) => http.delete<void>(`/api/v1/to-do/${uuid}/`),
+	restore: (uuid: string) => http.post<ToDo>(`/api/v1/to-do/${uuid}/restore/`),
+	done: (uuid: string, fields: Fields) =>
+		http.post<ToDo>(`/api/v1/to-do/${uuid}/done/`, formOf(fields), asForm),
+	notDone: (uuid: string) => http.delete<ToDo>(`/api/v1/to-do/${uuid}/done/`)
+};
+
+export interface ShortList {
+	uuid: string;
+	name: string;
+	is_shared: boolean;
+	count: number;
+}
+
+export interface PlayList extends ShortList {
+	mine: boolean;
+	/** The name of its owner */
+	by: string;
+	/** Only those that this person may hear */
+	recordings: MediaStore[];
+	/** Empty when there is none, and for others than the owner */
+	greeting: string;
+	programme: string;
+}
+
+/** Recordings in an order that one person chose */
+export const playLists = {
+	mine: () => http.get<ShortList[]>('/api/v1/lists/'),
+	get: (uuid: string) => http.get<PlayList>(`/api/v1/lists/${uuid}/`),
+	create: (name: string, recordings: string[] = []) =>
+		http.post<PlayList>('/api/v1/lists/', { name, recordings }),
+	change: (uuid: string, changes: { name?: string; is_shared?: boolean; recordings?: string[] }) =>
+		http.patch<PlayList>(`/api/v1/lists/${uuid}/`, changes),
+	add: (uuid: string, recordings: string[]) =>
+		http.post<ShortList>(`/api/v1/lists/${uuid}/add/`, { recordings }),
+	remove: (uuid: string) => http.delete<void>(`/api/v1/lists/${uuid}/`),
+	greet: (uuid: string, voice: File) => {
+		const form = new FormData();
+		form.append('greeting', voice);
+		return http.post<PlayList>(`/api/v1/lists/${uuid}/greeting/`, form, {
+			headers: { 'Content-Type': 'multipart/form-data' }
+		});
+	},
+	removeGreeting: (uuid: string) => http.delete<PlayList>(`/api/v1/lists/${uuid}/greeting/`),
+	makeProgramme: (uuid: string) => http.post<{ job_id: string }>(`/api/v1/lists/${uuid}/programme/`)
 };
 
 export type RequestKind = 'take_back' | 'problem';

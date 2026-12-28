@@ -32,6 +32,13 @@ from papadapi.archive.guests import (
     GuestView,
 )
 from papadapi.archive.places import MapView, PlaceView
+from papadapi.archive.play_lists import (
+    AddToListView,
+    GreetingView,
+    PlayListsView,
+    PlayListView,
+    ProgrammeView,
+)
 from papadapi.archive.receipts import ReceiptOfRecordingView, ReceiptView
 from papadapi.archive.saved_searches import SavedSearchesView, SavedSearchView
 from papadapi.archive.similar import SimilarView
@@ -187,6 +194,11 @@ urlpatterns = [
     # ── API v1 ────────────────────────────────────────────────────────────────
     path("api/v1/", include(router.urls)),
     path("api/v1/group/<int:id>/speakers/", SpeakersView.as_view()),
+    path("api/v1/lists/", PlayListsView.as_view()),
+    path("api/v1/lists/<uuid:uuid>/", PlayListView.as_view()),
+    path("api/v1/lists/<uuid:uuid>/add/", AddToListView.as_view()),
+    path("api/v1/lists/<uuid:uuid>/greeting/", GreetingView.as_view()),
+    path("api/v1/lists/<uuid:uuid>/programme/", ProgrammeView.as_view()),
     path("api/v1/languages/", LanguagesView.as_view()),
     path("api/v1/group/<int:id>/change-many/", ChangeManyView.as_view()),
     path("api/v1/archive/<uuid:uuid>/receipt/", ReceiptOfRecordingView.as_view()),
@@ -229,6 +241,7 @@ urlpatterns = [
     path("api/v1/crdt/", include("papadapi.crdt.urls")),
     path("api/v1/events/", include("papadapi.events.urls")),
     path("api/v1/exhibit/", include("papadapi.exhibit.urls")),
+    path("api/v1/", include("papadapi.things.urls")),
     path("api/v1/media-relation/", include("papadapi.media_relation.urls")),
     path("api/v1/files/<str:token>/<path:name>", serve_file, name="file"),
     path("api/v1/share/<str:kind>/<uuid:uuid>/", share_page),

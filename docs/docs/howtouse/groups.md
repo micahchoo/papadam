@@ -12,9 +12,30 @@ Touch **Explore → Collections**. **Play all** plays it like a radio station.
 2. Touch **Make a collection**, and give it a name.
 3. You are its keeper. Invite others under **Look after → Members**.
 
+## Things: words, objects and recipes
+
+Touch **Things → Add a thing**, and choose what it is.
+
+- A **word** has its meaning, and a voice that says it. Touch ▶ in the list to hear it.
+- An **object** has a picture, and all recordings that speak about it.
+- A **recipe** has steps. **Cook with this** shows one step on the whole screen and reads it aloud
+  if a voice is there. Touch anywhere for the next step, or let it go on by itself.
+
+A visitor sees **Things** as soon as there is one.
+
+## To do: promises and problems
+
+Touch **To do → Report a problem here** for what is broken: say it or write it, with a photo.
+**Write down a promise** keeps who will do what, and by which day. A late one turns red.
+
+In the recording of a meeting, open **More → Promises made here** when you hear the promise.
+The list then leads back to that second.
+
+Did somebody solve it? Touch **It is done** and add a photo as proof.
+
 ## Look after one
 
-Members find the part **Look after** beside **Listen**. What you see there depends on your role.
+Members find the button **Look after** under the name. What you see there depends on your role.
 A keeper can change the name and the rules, choose the questions for new recordings,
 give each person a role, and bring things back from the bin.
 

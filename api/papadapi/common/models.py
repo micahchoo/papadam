@@ -204,6 +204,8 @@ class Activity(models.Model):
         NOTE = "note", _("Note")
         PERSON = "person", _("Person")
         COLLECTION = "collection", _("Collection")
+        THING = "thing", _("Thing")
+        TO_DO = "to_do", _("To do")
 
     group = models.ForeignKey(Group, on_delete=models.CASCADE)
     # Empty for a guest, and for a person who deleted their account

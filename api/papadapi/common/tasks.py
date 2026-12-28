@@ -14,7 +14,7 @@ from django.utils import timezone
 
 from papadapi.common.activity import forget_old_activity
 from papadapi.common.backup import back_up
-from papadapi.common.bin import Binnable, erase, erase_due
+from papadapi.common.bin import bin_models, erase, erase_due
 from papadapi.common.models import Group
 from papadapi.common.proof import prove_files
 from papadapi.common.uploads import forget_old_uploads
@@ -36,7 +36,7 @@ def erase_closed_collections(now: datetime | None = None) -> int:
             erase(
                 [
                     model._default_manager.filter(Q(group=group))
-                    for model in Binnable.__subclasses__()
+                    for model in bin_models()
                 ],
                 now,
             )

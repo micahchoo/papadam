@@ -14,7 +14,7 @@ from django.urls import reverse
 from django.utils.translation import gettext as _
 from djrichtextfield.models import RichTextField
 
-from papadapi.common.bin import Binnable
+from papadapi.common.bin import Binnable, HoldsFiles
 from papadapi.common.models import new_token
 
 
@@ -282,6 +282,54 @@ class Favourite(models.Model):
 
     def __str__(self) -> str:
         return f"{self.user} {self.recording}"
+
+
+def list_path(instance: PlayList, filename: str) -> str:
+    return f"list/{uuid.uuid4().hex}{os.path.splitext(filename)[1][:10]}"
+
+
+class PlayList(HoldsFiles):
+    """Recordings in an order that one person chose, with a name."""
+
+    uuid = models.UUIDField(default=uuid.uuid4, editable=False, unique=True)
+    owner = models.ForeignKey("users.User", on_delete=models.CASCADE)
+    name = models.CharField(max_length=120)
+    # Who has the link can open it, and hears only what they may hear anyway
+    is_shared = models.BooleanField(default=False)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    # The voice that opens the radio programme; see play_lists.py
+    greeting = models.FileField(
+        max_length=100, upload_to=list_path, blank=True, default=""
+    )
+    programme = models.FileField(
+        max_length=100, upload_to=list_path, blank=True, default=""
+    )
+
+    class Meta:
+        ordering = ["name", "pk"]
+
+    def __str__(self) -> str:
+        return self.name
+
+
+class PlayListItem(models.Model):
+    play_list = models.ForeignKey(
+        PlayList, on_delete=models.CASCADE, related_name="items"
+    )
+    recording = models.ForeignKey(MediaStore, on_delete=models.CASCADE)
+    order = models.PositiveIntegerField()
+
+    class Meta:
+        ordering = ["order", "pk"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["play_list", "recording"], name="once_in_a_list"
+            )
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.play_list} {self.order}"
 
 
 class SavedSearch(models.Model):

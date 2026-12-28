@@ -12,8 +12,10 @@
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
-	import { auth, groups, isAxiosError, stats } from '#lib/api.ts';
-	import type { Group, MediaStore } from '#lib/api.ts';
+	import { auth, groups, isAxiosError, stats, things } from '#lib/api.ts';
+	import type { Group, MediaStore, PartCounts } from '#lib/api.ts';
+	import ThingsPart from '#lib/components/ThingsPart.svelte';
+	import ToDoList from '#lib/components/ToDoList.svelte';
 	import { selectedGroup, groupMediaList, canAdd, currentUser } from '#lib/stores.ts';
 
 	import { allRecordings, recordingsPage } from '#lib/keep.ts';
@@ -58,8 +60,14 @@
 	);
 
 	const mayAdd = $derived($selectedGroup ? $canAdd($selectedGroup.id) : false);
-	const parts = $derived(partsOfCollection({ member: isMember, keeper: canManage }));
-	const part = $derived(partIn(parts, page.url.searchParams.get('part')));
+	/** Without the counts the page still works: the parts are then only for who may add */
+	let counts = $state<PartCounts>({ things: 0, to_do: 0, open: 0 });
+	const parts = $derived(
+		partsOfCollection({ things: counts.things, toDo: counts.to_do, mayAdd: isMember && mayAdd })
+	);
+	const wanted = $derived(page.url.searchParams.get('part'));
+	const care = $derived(wanted === 'care' && (isMember || canManage));
+	const part = $derived(care ? 'care' : partIn(parts, wanted));
 
 	/** Show the new list of people, and give this person the rights of their new role. */
 	async function membersChanged(group: Group): Promise<void> {
@@ -90,6 +98,10 @@
 	}
 
 	onMount(async () => {
+		void things.parts(groupId).then(
+			({ data }) => (counts = data),
+			() => undefined
+		);
 		try {
 			const [groupResp] = await Promise.all([groups.get(groupId), loadMedia()]);
 			selectedGroup.set(groupResp.data);
@@ -165,8 +177,8 @@
 			<p class="mt-2 max-w-2xl font-body text-gray-600">
 				{@html DOMPurify.sanitize($selectedGroup.description)}
 			</p>
-			{#if $groupMediaList.length || (isMember && mayAdd)}
-				<div class="mt-4 flex flex-wrap gap-3">
+			{#if $groupMediaList.length || isMember || canManage}
+				<div class="mt-4 flex flex-wrap gap-3" data-sveltekit-replacestate data-sveltekit-noscroll>
 					{#if $groupMediaList.length}
 						<button class="btn btn-main" disabled={gathering} onclick={() => void playAll()}>
 							▶ {m.queue_play_all()}
@@ -178,6 +190,15 @@
 							{m.nav_record()}
 						</a>
 						<button class="btn" onclick={() => (showUploadModal = true)}>{m.upload_title()}</button>
+					{/if}
+					{#if isMember || canManage}
+						<a
+							href={resolve(`groups/${groupId}${care ? '' : '?part=care'}`)}
+							class={['btn large-hides', care && 'font-bold']}
+							aria-expanded={care}
+						>
+							{m.part_care()}
+						</a>
 					{/if}
 				</div>
 				{#if playAllFailed}<p role="alert" class="mt-1 font-body text-red-700">
@@ -248,6 +269,10 @@
 				{/if}
 				{#if mayAdd}<BinPanel {groupId} onrestored={loadMedia} />{/if}
 			</div>
+		{:else if part === 'things'}
+			<ThingsPart {groupId} mayAdd={isMember && mayAdd} />
+		{:else if part === 'to-do'}
+			<ToDoList {groupId} mayAdd={isMember && mayAdd} />
 		{:else}
 			{#if $groupMediaList.length === 0}
 				<p class="py-12 text-center font-body text-sm text-gray-400">{m.collection_empty()}</p>

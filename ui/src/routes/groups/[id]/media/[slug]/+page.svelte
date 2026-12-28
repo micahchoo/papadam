@@ -24,7 +24,8 @@
 		canAdd,
 		canChange,
 		currentUser,
-		dateLocale
+		dateLocale,
+		playbackPosition
 	} from '#lib/stores.ts';
 	import AnnotationViewer from '#lib/components/AnnotationViewer.svelte';
 	import * as m from '#lib/i18n/messages.js';
@@ -42,6 +43,9 @@
 	import Cover from '#lib/components/Cover.svelte';
 	import Chapters from '#lib/components/Chapters.svelte';
 	import CitePanel from '#lib/components/CitePanel.svelte';
+	import AddToList from '#lib/components/AddToList.svelte';
+	import ThingsOfRecording from '#lib/components/ThingsOfRecording.svelte';
+	import ToDoList from '#lib/components/ToDoList.svelte';
 	import ClipMaker from '#lib/components/ClipMaker.svelte';
 	import PlacePanel from '#lib/components/PlacePanel.svelte';
 	import FacePanel from '#lib/components/FacePanel.svelte';
@@ -409,6 +413,7 @@
 					{/if}
 				</div>
 				<div class="tools mt-4">
+					{#if $currentUser}<AddToList recordings={[recording.uuid]} />{/if}
 					{#if mayChange}
 						{#if plays}
 							<Chapters
@@ -432,6 +437,17 @@
 						{#if plays}
 							<SoundPanel {recording} onchange={(changed: MediaStore) => (recording = changed)} />
 						{/if}
+					{/if}
+					{#if plays && mayAdd}
+						<details>
+							<summary>{m.todo_here()}</summary>
+							<ToDoList
+								groupId={recording.group.id}
+								{mayAdd}
+								recording={recording.uuid}
+								now={() => $playbackPosition}
+							/>
+						</details>
 					{/if}
 					{#if plays}<ClipMaker {recording} />{/if}
 					{#if open}<CitePanel {recording} />{/if}
@@ -569,6 +585,7 @@
 						{/each}
 					</dl>
 				{/if}
+				<ThingsOfRecording uuid={recording.uuid} />
 				<SimilarRecordings uuid={recording.uuid} />
 			</section>
 			{#if mediaRefs.length > 0}

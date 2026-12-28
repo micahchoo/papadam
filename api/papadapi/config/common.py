@@ -63,6 +63,7 @@ class Common(Configuration):
         "papadapi.crdt",
         "papadapi.exhibit",
         "papadapi.media_relation",
+        "papadapi.things",
     ]
 
     MIDDLEWARE = [

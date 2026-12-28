@@ -20,6 +20,7 @@ if TYPE_CHECKING:
 
 from papadapi.archive.from_link import fetch_link
 from papadapi.archive.models import MediaStore
+from papadapi.archive.play_lists import make_programme
 from papadapi.archive.versions import make_clean, make_faceless, make_hidden
 from papadapi.common.ffmpeg import (
     MAIN_PLAYLIST,
@@ -151,6 +152,11 @@ async def upload_to_storage(ctx: dict, media_id: int, folder_path: str) -> None:
 async def clean_sound_task(ctx: dict, media_id: int) -> None:
     """ARQ task: a second version of the sound with less wind and hum."""
     await sync_to_async(make_clean)(media_id)
+
+
+async def programme_task(ctx: dict, list_id: int) -> None:
+    """ARQ task: a list of recordings as one file for a radio station."""
+    await sync_to_async(make_programme)(list_id)
 
 
 async def fetch_link_task(

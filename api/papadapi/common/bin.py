@@ -69,9 +69,18 @@ class HoldsFiles(models.Model):
 
 def file_holders() -> list[type[HoldsFiles]]:
     """Every model with files, also one that does not go through the bin."""
-    every: list[type[HoldsFiles]] = [*HoldsFiles.__subclasses__()]
-    every += Binnable.__subclasses__()
-    return [model for model in every if not model._meta.abstract]
+    return _stored_models(HoldsFiles)  # type: ignore[type-abstract]  # TYPE_DEBT: abstract only for Django
+
+
+def bin_models() -> list[type[Binnable]]:
+    """Every model that waits in the bin before it is erased."""
+    return _stored_models(Binnable)  # type: ignore[type-abstract]  # TYPE_DEBT: abstract only for Django
+
+
+def _stored_models[M: models.Model](base: type[M]) -> list[type[M]]:
+    """Every model below *base* that has a table, however deep it is."""
+    found = [m for child in base.__subclasses__() for m in _stored_models(child)]
+    return found if base._meta.abstract else [base, *found]
 
 
 class Binnable(HoldsFiles):
@@ -170,8 +179,7 @@ def erase_due(now: datetime | None = None) -> int:
     """Erase everything whose waiting time is over."""
     now = now or timezone.now()
     due = Q(**IN_BIN, delete_at__lte=now)
-    models = Binnable.__subclasses__()
-    count = erase([model._default_manager.filter(due) for model in models], now)
+    count = erase([m._default_manager.filter(due) for m in bin_models()], now)
     if count:
         log.info("bin_erased", rows=count)
     return count

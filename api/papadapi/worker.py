@@ -40,6 +40,7 @@ from papadapi.archive.tasks import (  # noqa: E402
     hide_faces_task,
     hide_voice_task,
     open_hourly,
+    programme_task,
     upload_to_storage,
 )
 from papadapi.common.tasks import (  # noqa: E402
@@ -76,6 +77,7 @@ class WorkerSettings:
         upload_to_storage,
         draw_sound,
         func(clean_sound_task, timeout=3 * 3600, max_tries=1),
+        func(programme_task, timeout=3 * 3600, max_tries=1),
         func(fetch_link_task, timeout=3600, max_tries=1),
         func(hide_faces_task, timeout=4 * 3600, max_tries=1),
         func(hide_voice_task, timeout=3 * 3600, max_tries=1),

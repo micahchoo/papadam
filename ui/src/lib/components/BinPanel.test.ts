@@ -4,6 +4,8 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/svelte';
 const api = vi.hoisted(() => ({
 	archive: { restore: vi.fn() },
 	annotations: { restore: vi.fn() },
+	things: { restore: vi.fn() },
+	toDos: { restore: vi.fn() },
 	mediaRelation: { bin: vi.fn() }
 }));
 vi.mock('#lib/api.ts', () => api);
@@ -31,7 +33,14 @@ async function open() {
 
 beforeEach(() => {
 	vi.resetAllMocks();
-	api.mediaRelation.bin.mockResolvedValue({ data: { recordings: [recording], notes: [note] } });
+	api.mediaRelation.bin.mockResolvedValue({
+		data: {
+			recordings: [recording],
+			notes: [note],
+			things: [{ uuid: 't1', name: 'Clay pot', delete_at: null }],
+			to_do: [{ uuid: 'd1', name: 'Dry well', delete_at: null }]
+		}
+	});
 });
 
 describe('BinPanel', () => {
@@ -46,6 +55,15 @@ describe('BinPanel', () => {
 		await waitFor(() => expect(onrestored).toHaveBeenCalled());
 		expect(api.annotations.restore).toHaveBeenCalledWith('n1');
 		expect(api.archive.restore).not.toHaveBeenCalled();
+	});
+
+	it('gives a thing and a to-do back to their own part', async () => {
+		await open();
+		const buttons = await screen.findAllByText('Put back');
+		await fireEvent.click(buttons[2] as HTMLElement);
+		await waitFor(() => expect(api.things.restore).toHaveBeenCalledWith('t1'));
+		await fireEvent.click(screen.getAllByText('Put back')[3] as HTMLElement);
+		await waitFor(() => expect(api.toDos.restore).toHaveBeenCalledWith('d1'));
 	});
 
 	it('keeps the list and says so when it did not work', async () => {

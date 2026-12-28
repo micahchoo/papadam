@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { annotations, archive, mediaRelation } from '#lib/api.ts';
+	import { annotations, archive, mediaRelation, things, toDos } from '#lib/api.ts';
 	import type { Bin } from '#lib/api.ts';
 	import { dateLocale } from '#lib/stores.ts';
 	import * as m from '#lib/i18n/messages.js';
@@ -25,7 +25,9 @@
 			}),
 			until: n.delete_at,
 			restore: annotations.restore
-		})) ?? [])
+		})) ?? []),
+		...(bin?.things.map((t) => ({ ...t, until: t.delete_at, restore: things.restore })) ?? []),
+		...(bin?.to_do.map((t) => ({ ...t, until: t.delete_at, restore: toDos.restore })) ?? [])
 	]);
 
 	/** Notes are stored as HTML */

@@ -4,6 +4,7 @@
 	import { page } from '$app/state';
 	import { groups } from '#lib/api.ts';
 	import type { Group, Licence, MediaStore, SameForMany } from '#lib/api.ts';
+	import AddToList from '#lib/components/AddToList.svelte';
 	import LanguageField from '#lib/components/LanguageField.svelte';
 	import SpeakerField from '#lib/components/SpeakerField.svelte';
 	import WhenField from '#lib/components/WhenField.svelte';
@@ -150,6 +151,7 @@
 			{m.choose_count({ count: String(chosen.length) })}
 		</p>
 		{#if chosen.length}
+			<div class="tools mt-3"><AddToList recordings={chosen} /></div>
 			<form class="card mt-3 p-5" onsubmit={(e: SubmitEvent) => void change(e)}>
 				<h2>{m.choose_same()}</h2>
 				<p class="mb-4 text-gray-600">{m.choose_empty()}</p>

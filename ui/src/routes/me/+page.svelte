@@ -5,6 +5,7 @@
 
 	const places = $derived([
 		{ to: resolve('search?favourite=1'), name: m.favourite_title() },
+		{ to: resolve('lists'), name: m.lists_title() },
 		{ to: resolve('annotations'), name: m.me_notes() },
 		{ to: resolve('me/files'), name: m.files_title() },
 		{ to: resolve('settings/account'), name: m.account_title() },

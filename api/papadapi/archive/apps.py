@@ -8,4 +8,5 @@ class ArchiveConfig(AppConfig):
     name = "papadapi.archive"
 
     def ready(self) -> None:
+        import papadapi.archive.play_lists  # its signal receivers
         import papadapi.archive.signals  # noqa: F401

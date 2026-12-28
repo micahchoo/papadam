@@ -47,7 +47,7 @@ ignore = [
 [tool.ruff.lint.isort]
 known-first-party = [
     "users", "archive", "annotate", "common",
-    "importexport", "crdt", "events", "exhibit", "media_relation",
+    "importexport", "crdt", "events", "exhibit", "media_relation", "things",
 ]
 
 # ── mypy ──────────────────────────────────────────────────────────────────────
@@ -72,6 +72,7 @@ module = [
     "papadapi.events.*",
     "papadapi.exhibit.*",
     "papadapi.media_relation.*",
+    "papadapi.things.*",
     "papadapi.queue",
 ]
 disallow_untyped_defs = true
@@ -101,6 +102,7 @@ module = [
     "papadapi.events.tests.*",
     "papadapi.exhibit.tests.*",
     "papadapi.media_relation.tests.*",
+    "papadapi.things.tests.*",
     "papadapi.users.test.*",
     "papadapi.importexport.tests.*",
     "papadapi.common.tests",
@@ -209,6 +211,7 @@ name = "common is a leaf — legacy upward imports exempted"
 type = "forbidden"
 source_modules = ["papadapi.common"]
 forbidden_modules = [
+    "papadapi.things",
     # Upward imports (legacy debt — all exempted below, no new violations allowed)
     "papadapi.users",
     "papadapi.archive",
@@ -241,6 +244,7 @@ name = "users may not import from apps above it"
 type = "forbidden"
 source_modules = ["papadapi.users"]
 forbidden_modules = [
+    "papadapi.things",
     "papadapi.archive",
     "papadapi.annotate",
     "papadapi.importexport",
@@ -266,6 +270,7 @@ name = "archive may not import from importexport or new apps"
 type = "forbidden"
 source_modules = ["papadapi.archive"]
 forbidden_modules = [
+    "papadapi.things",
     "papadapi.annotate",
     "papadapi.importexport",
     "papadapi.exhibit",
@@ -289,6 +294,7 @@ name = "annotate may only import from common, users, archive"
 type = "forbidden"
 source_modules = ["papadapi.annotate"]
 forbidden_modules = [
+    "papadapi.things",
     "papadapi.importexport",
     "papadapi.exhibit",
     "papadapi.media_relation",
@@ -316,6 +322,18 @@ forbidden_modules = [
     "papadapi.media_relation",
     "papadapi.crdt",
     "papadapi.importexport",
+]
+
+[[tool.importlinter.contracts]]
+name = "things may only import from common, users, archive"
+type = "forbidden"
+source_modules = ["papadapi.things"]
+forbidden_modules = [
+    "papadapi.importexport",
+    "papadapi.exhibit",
+    "papadapi.media_relation",
+    "papadapi.crdt",
+    "papadapi.events",
 ]
 
 [[tool.importlinter.contracts]]

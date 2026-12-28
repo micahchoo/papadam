@@ -33,7 +33,9 @@
 		recording: m.did_recording,
 		note: m.did_note,
 		person: m.did_person,
-		collection: m.did_collection
+		collection: m.did_collection,
+		thing: m.did_thing,
+		to_do: m.did_to_do
 	};
 	const when = (at: string): string =>
 		new Date(at).toLocaleString($dateLocale, {
