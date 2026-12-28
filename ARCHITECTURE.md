@@ -475,7 +475,7 @@ Run all checks: `npm run lint && npm run check && npm run test:all`
 | `bg-app` | build: ../api | always | ARQ worker; also the nightly backup (`common/backup.py`) |
 | `crdt` | build: ../crdt | always | y-websocket; healthcheck: /health; container: papadam-crdt |
 | `ui` | build: ../ui | always | nginx with the SPA; container: papadam-ui |
-| `web` | caddy:2-alpine | always | the only door; HTTPS via Let's Encrypt; security headers |
+| `web` | caddy:2.11.9-alpine | always | the only door; HTTPS via Let's Encrypt; security headers |
 | `docs` | build: ../docs | `docs` | MkDocs; healthcheck |
 
 ### The door
@@ -484,6 +484,13 @@ Everything comes in through `web` (`deploy/Caddyfile`): the API paths go to `api
 `crdt` without the prefix, the rest to `ui`. With an address in `DOMAIN` it gets its own
 certificate. Behind another proxy `DOMAIN` is `:80`, and that proxy sends everything to
 `papadam-web:80`, so the routes exist in one place only.
+
+A file goes past Django. Django checks the signed link and answers without bytes: the path
+in the storage, and a signature that opens only that file, for 15 minutes. The door fetches
+the file from MinIO with that, and keeps both from the visitor. This happens only when
+`FILES_THROUGH_PROXY` is on (`docker-compose.yml` does that) and the door names the storage
+that Django uses. In every other case Django sends the bytes itself, and one slow download
+then holds one of its 32 threads. See `api/papadapi/common/files.py`.
 
 ### Runtime config injection
 

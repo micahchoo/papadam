@@ -11,6 +11,7 @@ from django.core.files.base import ContentFile
 from django.core.files.storage import default_storage
 from django.test import Client
 
+from papadapi.common.storage import PrivateS3Storage
 from papadapi.conftest import MediaStoreFactory
 
 CONTENT = bytes(range(256)) * 4
@@ -129,6 +130,69 @@ def test_file_that_could_run_a_script_is_only_downloaded(name: str) -> None:
 def test_missing_and_empty_files() -> None:
     assert get(default_storage.url("archive/none.mp3")).status_code == 404
     assert body(get(default_storage.url(save("archive/empty.mp3", b"")))) == b""
+
+
+STORAGE = "http://minio:9000"
+
+
+@pytest.fixture
+def behind_the_door(settings, monkeypatch):
+    settings.FILES_THROUGH_PROXY = True
+    settings.AWS_S3_ENDPOINT_URL = STORAGE + "/"
+    storage = PrivateS3Storage(
+        endpoint_url=STORAGE, bucket_name="b", access_key="user", secret_key="secret"
+    )
+    # The files stay in memory; only the key for the door is of the real storage
+    monkeypatch.setattr(
+        type(default_storage), "signed_request",
+        lambda _, method, name: storage.signed_request(method, name), raising=False,
+    )  # fmt: skip
+
+
+@pytest.mark.usefixtures("behind_the_door")
+def test_the_door_gets_a_key_for_the_file_and_no_bytes() -> None:
+    url = default_storage.url(save("archive/song.mp3"))
+    r = get(url, **{"X-Files-From": STORAGE, "Range": "bytes=9-"})
+    assert r.content == b""
+    assert r["X-File-Path"] == "/b/archive/song.mp3"
+    assert r["X-File-Range"] == f"bytes=9-{len(CONTENT) - 1}"
+    assert r["Content-Type"] == "audio/mpeg"
+    head = Client().head(url, headers={"X-Files-From": STORAGE})
+    # A key to look does not open, and the other way round
+    assert head["X-File-Authorization"] != r["X-File-Authorization"]
+
+
+@pytest.mark.usefixtures("behind_the_door")
+def test_the_door_gets_no_key_without_a_good_link(monkeypatch, settings) -> None:
+    url = default_storage.url(save("archive/song.mp3"))
+    door = {"X-Files-From": STORAGE}
+    save("archive/other.mp3")
+    refused = [
+        (get(url.replace("song", "other"), **door), 403),
+        (get(default_storage.url("archive/gone.mp3"), **door), 404),
+        (get(url, **door, Range="bytes=5000-"), 416),
+    ]
+    late = time.time() + 2 * settings.FILE_LINK_SECONDS + 1
+    monkeypatch.setattr(time, "time", lambda: late)
+    refused.append((get(url, **door), 403))
+    for r, status in refused:
+        assert r.status_code == status
+        assert not [name for name in r.headers if name.startswith("X-File")]
+
+
+@pytest.mark.usefixtures("behind_the_door")
+@pytest.mark.parametrize(
+    ("switched_on", "door"),
+    [(False, STORAGE), (True, None), (True, "http://another:9000")],
+)
+def test_without_a_door_that_can_fetch_it_the_file_comes_from_here(
+    settings, switched_on, door
+) -> None:
+    settings.FILES_THROUGH_PROXY = switched_on
+    url = default_storage.url(save("archive/song.mp3"))
+    r = get(url, **({"X-Files-From": door} if door else {}))
+    assert body(r) == CONTENT
+    assert not [name for name in r.headers if name.startswith("X-File")]
 
 
 def test_name_with_spaces_and_accents() -> None:

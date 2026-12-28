@@ -101,6 +101,27 @@ def _content_type(name: str) -> str:
     return _TYPES.get(suffix) or mimetypes.guess_type(name)[0] or ""
 
 
+def _past_django(request: HttpRequest, name: str) -> dict[str, str] | None:
+    """What the door needs to fetch the file itself, or None to stream it here.
+
+    A download holds a thread for as long as the slowest phone needs, and there are
+    32. The door (deploy/Caddyfile) says from which storage it can fetch; an older
+    door says nothing. It keeps these headers from the visitor.
+    """
+    door = request.headers.get("X-Files-From", "")
+    if not settings.FILES_THROUGH_PROXY or not door:
+        return None
+    if door != settings.AWS_S3_ENDPOINT_URL.rstrip("/"):
+        return None
+    path, signed = default_storage.signed_request(request.method, name)  # type: ignore[attr-defined]  # TYPE_DEBT: PrivateS3Storage method, unknown to Django's stubs
+    return {
+        "X-File-Path": path,
+        "X-File-Authorization": signed["Authorization"],
+        "X-File-Date": signed["X-Amz-Date"],
+        "X-File-Sha256": signed["X-Amz-Content-SHA256"],
+    }
+
+
 @require_safe
 def serve_file(request: HttpRequest, token: str, name: str) -> HttpResponseBase:
     if not link_is_valid(token, name):
@@ -119,18 +140,23 @@ def serve_file(request: HttpRequest, token: str, name: str) -> HttpResponseBase:
         return HttpResponse(status=416, headers={"Content-Range": f"bytes */{size}"})
 
     start, end = part or (0, size - 1)
-    body = (
-        default_storage.stream(name, start, end)  # type: ignore[attr-defined]  # TYPE_DEBT: LinkedStorage method, unknown to Django's stubs
-        if request.method == "GET" and size
-        else ()
-    )
-    response = StreamingHttpResponse(body, status=206 if part else 200)
-    response["Content-Length"] = str(end - start + 1)
+    response: HttpResponseBase
+    if past := _past_django(request, name):
+        response = HttpResponse(headers=past)
+        response["X-File-Range"] = f"bytes={start}-{end}" if part else ""
+    else:
+        body = (
+            default_storage.stream(name, start, end)  # type: ignore[attr-defined]  # TYPE_DEBT: LinkedStorage method, unknown to Django's stubs
+            if request.method == "GET" and size
+            else ()
+        )
+        response = StreamingHttpResponse(body, status=206 if part else 200)
+        response["Content-Length"] = str(end - start + 1)
+        if part:
+            response["Content-Range"] = f"bytes {start}-{end}/{size}"
     response["Accept-Ranges"] = "bytes"
     response["Cache-Control"] = "private, max-age=3600"
     response["X-Content-Type-Options"] = "nosniff"
-    if part:
-        response["Content-Range"] = f"bytes {start}-{end}/{size}"
     content_type = _content_type(name)
     if content_type in _TYPES.values() or _INLINE_TYPES.fullmatch(content_type):
         response["Content-Type"] = content_type
