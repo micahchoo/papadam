@@ -1,6 +1,7 @@
 import { version } from '$app/env';
 import { assets, immutable } from '$app/manifest';
 import { resolve } from '$app/paths';
+import type { AssetPath } from '$app/types';
 import { ExpirationPlugin } from 'workbox-expiration';
 import { matchPrecache, precacheAndRoute } from 'workbox-precaching';
 import { NavigationRoute, registerRoute } from 'workbox-routing';
@@ -34,12 +35,23 @@ registerRoute(
 	)
 );
 
-precacheAndRoute(
-	[PAGE, ...[...immutable, ...assets].map(({ path }) => PAGE + path)].map((url) => ({
-		url,
-		revision: version
-	}))
-);
+// No page shows these; the test of the network fetches the cover past every
+// cache. A new picture is saved unless it is named here.
+const NOT_SAVED: AssetPath[] = [
+	'img/Frame 4.png',
+	'img/cover.jpg',
+	'img/illust.png',
+	'img/logo.jpg'
+];
+
+precacheAndRoute([
+	// The hash in the name is the revision: what the browser already has is used
+	...immutable.map(({ path }) => ({ url: PAGE + path, revision: null })),
+	{ url: PAGE, revision: version },
+	...assets
+		.filter(({ path }) => !NOT_SAVED.includes(path))
+		.map(({ path }) => ({ url: PAGE + path, revision: version }))
+]);
 
 // The browser wakes this worker when the network is back, also when papadam is
 // closed (Chromium only; elsewhere the page sends when it opens).
