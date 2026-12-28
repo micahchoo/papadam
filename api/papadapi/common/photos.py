@@ -17,11 +17,15 @@ from PIL import Image, ImageOps
 from papadapi.common.place_tools import place_changes
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
+
     from django.core.files import File
 
     from papadapi.common.place_tools import Change
 
 _WIDEST = 1200
+# A list shows a photo at most 80 wide, and a good phone has 3 points for each
+_SQUARE = 240
 _ORIENTATION = 0x0112
 # What a program needs to show the picture correctly. Nothing else stays.
 _NEEDED = ("icc_profile", "transparency", "gamma", "dpi")
@@ -67,13 +71,32 @@ def small_photo(file: File, widest: int = _WIDEST) -> bytes | None:
 
     WhatsApp leaves out a picture of more than about 600 KB.
     """
+
+    def fit(photo: Image.Image) -> Image.Image:
+        photo.thumbnail((widest, widest))
+        return photo
+
+    return _jpeg(file, fit)
+
+
+def square_photo(file: File) -> bytes | None:
+    """The middle of a photo, for a list; None if it is no photo."""
+
+    def cut(photo: Image.Image) -> Image.Image:
+        side = min(_SQUARE, *photo.size)
+        return ImageOps.fit(photo, (side, side))
+
+    return _jpeg(file, cut)
+
+
+def _jpeg(file: File, change: Callable[[Image.Image], Image.Image]) -> bytes | None:
+    """Upright and with no details."""
     out = io.BytesIO()
     try:
         file.seek(0)
         with Image.open(file) as photo:
-            small = ImageOps.exif_transpose(photo).convert("RGB")
-            small.thumbnail((widest, widest))
-            small.save(out, "JPEG", quality=80)
+            upright = ImageOps.exif_transpose(photo).convert("RGB")
+            change(upright).save(out, "JPEG", quality=80)
     except (OSError, ValueError, SyntaxError, Image.DecompressionBombError):
         return None
     return out.getvalue()

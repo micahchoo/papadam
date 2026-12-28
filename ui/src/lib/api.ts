@@ -307,6 +307,8 @@ export interface MediaStore extends Partial<Place> {
 	opens_on: string | null;
 	/** A photo to recognise the recording in a list */
 	cover: string | null;
+	/** The same photo for a list; not there for a photo that was stored before it existed */
+	cover_small?: string | null;
 	/** How loud each part is, 0 to 100; empty until the conversion is finished */
 	sound_shape: number[];
 	/** Only for a recording in the bin: when it will be erased */

@@ -20,7 +20,7 @@
 </script>
 
 {#if r.cover}
-	<Cover src={r.cover} class={look} />
+	<Cover src={r.cover_small ?? r.cover} class={look} />
 {:else}
 	<span
 		class="flex items-center justify-center {look}"

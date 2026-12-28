@@ -214,12 +214,12 @@ class CoverView(OfRecordingView):
 
     @staticmethod
     def _change(media: MediaStore, cover: ContentFile | str) -> None:
-        old = media.cover.name
+        old = {name for f in (media.cover, media.cover_small) if (name := f.name)}
         media.cover = cover
-        media.save(update_fields=["cover"])
+        media.save(update_fields=["cover", "cover_small"])
         if old:
             soon = timezone.now() + timedelta(days=2)
-            transaction.on_commit(lambda: erase_files({old}, soon))
+            transaction.on_commit(lambda: erase_files(old, soon))
 
 
 class ConsentView(OfRecordingView):
