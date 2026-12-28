@@ -1,6 +1,7 @@
 import adapter from '@sveltejs/adapter-static';
 import { sveltekit } from '@sveltejs/kit/vite';
 import { paraglideVitePlugin } from '@inlang/paraglide-js';
+import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vite';
 
 // Dev proxy target: reads VITE_API_URL from the environment (set in .env.local
@@ -9,7 +10,12 @@ import { defineConfig } from 'vite';
 const API_TARGET = process.env['VITE_API_URL'] ?? 'http://localhost:8000';
 const PROXY_OPTS = { target: API_TARGET, changeOrigin: true };
 
-export default defineConfig({
+// A build writes the texts for itself, one module for each text, so that a page
+// carries only its own. Not in the folder of the dev server and the tests: they
+// want one module for each language, and cannot read the other form.
+const TEXTS_OF_BUILD = fileURLToPath(new URL('.svelte-kit/i18n', import.meta.url));
+
+export default defineConfig(({ command }) => ({
 	plugins: [
 		sveltekit({
 			adapter: adapter({ fallback: 'index.html' }),
@@ -25,14 +31,24 @@ export default defineConfig({
 		// Reads messages/{locale}.json, writes the runtime. language.ts chooses the language.
 		paraglideVitePlugin({
 			project: './project.inlang',
-			outdir: './src/lib/i18n',
-			// The same as in the "i18n" script: both write into this folder
-			outputStructure: 'locale-modules',
+			outdir: command === 'build' ? TEXTS_OF_BUILD : './src/lib/i18n',
 			strategy: ['globalVariable', 'baseLocale']
 		})
 	],
+	resolve: { alias: command === 'build' ? { '#lib/i18n': TEXTS_OF_BUILD } : {} },
 	// Old phones are the phones of our people. Newer defaults of Vite leave them out.
-	build: { target: ['es2020', 'chrome87', 'edge88', 'firefox78', 'safari14'] },
+	build: {
+		target: ['es2020', 'chrome87', 'edge88', 'firefox78', 'safari14'],
+		rolldownOptions: {
+			output: {
+				// The texts that pages share go in one file. Else they become some 50 small
+				// files, and to ask for those takes longer than the smaller size saves.
+				codeSplitting: {
+					groups: [{ name: 'texts', test: /virtual:paraglide/, minShareCount: 2 }]
+				}
+			}
+		}
+	},
 	server: {
 		proxy: {
 			'/api': PROXY_OPTS,
@@ -43,4 +59,4 @@ export default defineConfig({
 			'/config.json': PROXY_OPTS
 		}
 	}
-});
+}));
