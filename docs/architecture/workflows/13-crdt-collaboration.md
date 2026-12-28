@@ -9,7 +9,7 @@ Real-time multi-user annotation editing and presence over a Y.js document keyed 
                             │   crdt/ container (Node)      │
 [browser A] ─── ws ────────►│   y-websocket server.js       │
 [browser B] ─── ws ────────►│                               │
-                            │   on doc dirty / on shutdown: │
+                            │   when the last person leaves:│
                             │   PUT /api/v1/crdt/<uuid>/    │
                             │   (Bearer CRDT_SERVER_TOKEN)  │
                             └────────────┬──────────────────┘
@@ -39,8 +39,9 @@ Real-time multi-user annotation editing and presence over a Y.js document keyed 
 
 | File | Role |
 |---|---|
-| `crdt/server.js` | y-websocket Node server; verifies JWT against Django on connect; loads doc state from Django on first client; flushes back periodically + on shutdown |
+| `crdt/src/index.ts` | y-websocket Node server; asks Django at each connection if the person may edit the recording; loads doc state from Django on first client; saves it when the last client leaves |
 | `crdt/Dockerfile` | Container image (always-on per `deploy/docker-compose.yml`) |
+| Who may enter | One question with the person's own token: `GET /api/v1/crdt/<uuid>/may-edit/`. 204 opens the document; every other answer refuses. Asked **once, at connection**: a person who loses their role keeps reading and writing until they disconnect |
 | Auth | Server holds `CRDT_SERVER_TOKEN` (shared secret) for its calls back to Django |
 
 ## Backend — Django persistence bridge
@@ -49,6 +50,8 @@ Real-time multi-user annotation editing and presence over a Y.js document keyed 
 |---|---|---|
 | `GET /api/v1/crdt/<media_uuid>/` | `papadapi.crdt.views.YDocStateView.get` | Returns base64-encoded `state_vector`; 404 if no row yet |
 | `PUT /api/v1/crdt/<media_uuid>/` | `YDocStateView.put` | Upserts; body `{ state_vector: <base64> }` |
+| `GET /api/v1/crdt/<media_uuid>/may-edit/` | `MayEditView.get` | 204 for a contributor or keeper of the recording's collection (`user_can_access_group`, not safe). 403 for a listener or an outsider, also when the recording is public; 404 if it is removed or unknown. User JWT only |
+| Rule for a person | `_check_person` | Read: `user_can_read`. Write: the same rule as `may-edit`. The CRDT server passes with its token |
 | Auth | `CrdtServerTokenAuthentication` then `JWTAuthentication` | Static shared-secret first; if not the CRDT server, falls through to normal JWT |
 | Model | `papadapi.crdt.models.YDocState` | `media_uuid` (unique, indexed), `state_vector` (BinaryField), timestamps |
 
@@ -66,7 +69,7 @@ Real-time multi-user annotation editing and presence over a Y.js document keyed 
 
 | User sees / does | Wire / server |
 |---|---|
-| (continues editing — no visible signal) | `crdt container` fires dirty-bit / shutdown / N-minute interval: `encodeStateAsUpdate(doc)` → base64 |
+| Last person leaves the document (no visible signal) | `crdt container` sees the last client leave: `encodeStateAsUpdate(doc)` → base64 |
 | (no visible signal) | `PUT /api/v1/crdt/<uuid>/` with `Authorization: Bearer <CRDT_SERVER_TOKEN>` |
 | (no visible signal) | Django `YDocStateView.put` → `get_or_create` + update `state_vector` |
 
@@ -100,7 +103,7 @@ Implications: a user can edit annotations during a disconnect and not realize th
 - **State is binary; do NOT diff or partially merge in SQL** — the `state_vector` is opaque; CRDT semantics live in Y.js.
 - **Edit-flow mismatch**: `addAnnotation` and `deleteAnnotation` both write to the doc AND the DB (separate code paths). Edits today only write to the DB — see `07-annotation-crud.md` gotchas.
 - **Document registry is module-level** — tests must `destroy()` to avoid cross-test cache pollution (see `crdt.test.ts`).
-- **CRDT container restart loses in-memory rooms** — relies on `state_vector` durability for recovery. If Django is unreachable when the container shuts down, the last delta window is lost.
+- **CRDT container restart loses in-memory rooms** — the server saves only when the last person leaves, not on shutdown. A restart loses what was written since the document was opened, unless a client still has it in IndexedDB.
 - **`y-websocket` does NO server-side validation of doc contents** — a malicious authed user can corrupt the doc. Acceptable while all writers are trusted; revisit before allowing untrusted collaborators.
 - **Awareness layer is wired, not surfaced** — `crdt.ts` exposes `setAwarenessCursor` and `getAwarenessStates`, but no route or component calls them. There is no peer-cursor, presence-indicator, or shared-playhead UI today. Any design that assumes presence ships needs an implementation task first.
 - **i18n:** none — no user-visible CRDT status strings exist today. There are no entries in `ui/messages/en.json` for reconnect/offline/connection/disconnected, and no `m.*()` callsites for connection-state copy. Any future connection-state indicator must add paraglide messages before being wired.

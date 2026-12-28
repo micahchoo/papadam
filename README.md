@@ -119,6 +119,7 @@ npm run test:all      # unit + e2e
 cd crdt
 npm ci
 npm run dev
+npm test              # starts the real server on a free port, with a small copy of the API
 ```
 
 ---
