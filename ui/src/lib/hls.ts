@@ -4,6 +4,9 @@ import { lowData } from '#lib/this-phone.ts';
 
 /** Seconds of sound that a phone with little data fetches before they are played */
 const LITTLE = 30;
+/** The same before a person presses play: one piece. Pieces last 10 s, some a little
+ * less, and the library fetches another one when it has less than this. */
+const ONE_PIECE = 5;
 
 export interface HlsHandle {
 	destroy: () => void;
@@ -45,6 +48,10 @@ export function attachHls(
 		}
 		const hls = new Hls({
 			enableWorker: false,
+			// In bytes: about half a minute of a large picture, and minutes of sound
+			maxBufferSize: 8e6,
+			// The test fetches the first piece a second time, in a larger size
+			testBandwidth: false,
 			startLevel: get(lowData) ? 0 : (startLevel ?? -1)
 		});
 		hls.on(Hls.Events.ERROR, (_event, data) => {
@@ -53,14 +60,25 @@ export function attachHls(
 			}
 		});
 		hls.loadSource(url);
+		// play() can come before the library
+		let played = !el.paused;
+		const limit = (): void => {
+			const low = get(lowData);
+			const most = low ? LITTLE : Hls.DefaultConfig.maxMaxBufferLength;
+			hls.autoLevelCapping = low ? 0 : -1;
+			hls.config.maxMaxBufferLength = played ? most : ONE_PIECE;
+		};
+		const onPlay = (): void => {
+			played = true;
+			limit();
+		};
+		el.addEventListener('play', onPlay, { once: true });
 		// Only now, because loadSource() takes the limit away. 0 is always the smallest:
 		// the library sorts the streams. Also reaches what plays when the choice changes.
-		const forget = lowData.subscribe((low) => {
-			hls.autoLevelCapping = low ? 0 : -1;
-			hls.config.maxMaxBufferLength = low ? LITTLE : Hls.DefaultConfig.maxMaxBufferLength;
-		});
+		const forget = lowData.subscribe(limit);
 		stop = () => {
 			forget();
+			el.removeEventListener('play', onPlay);
 			hls.destroy();
 		};
 		hls.attachMedia(el);
