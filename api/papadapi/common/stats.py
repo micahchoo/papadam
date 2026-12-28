@@ -6,11 +6,15 @@ from typing import TYPE_CHECKING, Any
 
 from django.db.models import Count
 from django.db.models.functions import TruncDate
-
-from papadapi.common.serializers import DailyStatsSerializer
+from rest_framework import serializers
 
 if TYPE_CHECKING:
     from django.db.models import QuerySet
+
+
+class DailyStatsSerializer(serializers.Serializer):
+    created_date = serializers.DateField()
+    total = serializers.IntegerField()
 
 
 def daily_counts(items: QuerySet[Any], field: str = "created_at") -> Any:

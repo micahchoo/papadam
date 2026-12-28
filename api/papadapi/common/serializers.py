@@ -137,12 +137,3 @@ class GroupSerializer(serializers.ModelSerializer):
             {"id": row.tag_id, "name": row.tag.name, "picture": row.picture}
             for row in rows.select_related("tag")
         ]
-
-
-class DailyStatsSerializer(serializers.Serializer):
-    created_date = serializers.DateField()
-    total = serializers.IntegerField()
-
-
-# Backward-compatible alias
-GroupStatsSerializer = DailyStatsSerializer

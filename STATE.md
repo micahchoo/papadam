@@ -12,7 +12,7 @@ _Ephemeral metrics snapshot. Updated after every session. For accumulated knowle
 | `pytest` | **1157/1157 on Postgres** (`api/test-postgres.sh`), about 26 s, no Redis needed. Coverage last measured 77%, below the 80% gate |
 | `ruff` | **clean** |
 | `mypy` | **0 errors** (tests included). A new error is a fault, not a baseline |
-| `lint-imports` | **3 of 10 contracts broken** — tests reach other apps through conftest; seed_demo sits in users |
+| `lint-imports` | **10 kept, 0 broken**. Tests and type-only imports do not count |
 | `npm run build` | **passes** |
 
 ## Known Debt

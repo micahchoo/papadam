@@ -90,7 +90,7 @@ Always pass those ports: Portainer uses 9000.
    Erasing for ever also deletes the stored files that nothing else uses (`common/bin.py`, approved by the owner).
    The worker must restart after an update: its daily job has a new name (`erase_daily`).
    Request limits (`common/throttling.py`): reads 6000 an hour, visitor writes (password attempts too) 100 an hour. Not fixed: `NUM_PROXIES` is not set, so a caller can escape the limit with a false X-Forwarded-For header. The right number depends on the proxies in front of the server.
-2. import contracts 3, coverage 77% to 80%, 21 eslint warnings.
+2. coverage 77% to 80%, 21 eslint warnings.
 3. The other approved tickets (`sd list`): the design of live editing, then the ideas with label `idea`, priority 2 first.
    After those: the ideas the user checks in the decision inbox (`answers/ideas`, https://claude.ai/artifact/Qtvp7uJgPqNQfy2rARzYAk).
 4. Seen in the browser, not fixed: the site name is dark on dark blue; internal links ignore the subfolder base.

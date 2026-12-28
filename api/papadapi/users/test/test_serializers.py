@@ -1,16 +1,12 @@
 """Tests for users.serializers — UserSerializer, UserMEApiSerializer,
-UserStatsSerializer, GroupTagSerializer, UsersAPIGroupSerializer."""
+DailyStatsSerializer, GroupTagSerializer, UsersAPIGroupSerializer."""
 
 import datetime
 
 import pytest
 
-from papadapi.common.serializers import (
-    DailyStatsSerializer as UserStatsSerializer,
-)
-from papadapi.common.serializers import (
-    GroupTagSerializer,
-)
+from papadapi.common.serializers import GroupTagSerializer
+from papadapi.common.stats import DailyStatsSerializer
 from papadapi.conftest import GroupFactory, UserFactory
 from papadapi.users.serializers import (
     UserMEApiSerializer,
@@ -134,17 +130,17 @@ class TestGroupTagSerializer:
         assert data["name"] == "culture"
 
 
-class TestUserStatsSerializer:
-    """UserStatsSerializer — plain Serializer with created_date + total."""
+class TestDailyStatsSerializer:
+    """DailyStatsSerializer — plain Serializer with created_date + total."""
 
     def test_valid_data(self):
         raw = {"created_date": datetime.date(2024, 6, 15), "total": 7}
-        ser = UserStatsSerializer(raw)
+        ser = DailyStatsSerializer(raw)
         assert ser.data["created_date"] == "2024-06-15"
         assert ser.data["total"] == 7
 
     def test_rejects_missing_fields(self):
-        ser = UserStatsSerializer(data={})
+        ser = DailyStatsSerializer(data={})
         assert not ser.is_valid()
         assert "created_date" in ser.errors
         assert "total" in ser.errors
@@ -164,7 +160,7 @@ class TestAdversarial:
 
     def test_user_stats_serializer_rejects_negative_total(self):
         """Serializer has no min-value validation, so -1 passes (document behavior)."""
-        ser = UserStatsSerializer(data={"created_date": "2024-01-01", "total": -1})
+        ser = DailyStatsSerializer(data={"created_date": "2024-01-01", "total": -1})
         assert ser.is_valid()
 
     def test_group_tag_serializer_zero_count(self):

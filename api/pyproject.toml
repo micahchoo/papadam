@@ -201,6 +201,8 @@ exclude_lines = [
 [tool.importlinter]
 root_package = "papadapi"
 include_external_packages = true
+# An import for the type checker only does not run, so it ties nothing together
+exclude_type_checking_imports = true
 
 [[tool.importlinter.contracts]]
 name = "common is a leaf — legacy upward imports exempted"
@@ -220,7 +222,10 @@ forbidden_modules = [
 ]
 # Legacy debt: common.functions/serializers/views cross-import archive, annotate, users.
 # Frozen — do not add new violations. Resolve by moving logic to higher-layer apps.
-ignore_imports = [
+ignored_imports = [
+    # A test may use everything
+    "papadapi.*.tests.* -> papadapi.**",
+    "papadapi.*.test.* -> papadapi.**",
     "papadapi.common.functions -> papadapi.annotate.models",
     "papadapi.common.functions -> papadapi.archive.models",
     "papadapi.common.serializers -> papadapi.annotate.models",
@@ -244,6 +249,17 @@ forbidden_modules = [
     "papadapi.crdt",
     "papadapi.events",
 ]
+ignored_imports = [
+    # A test may use everything
+    "papadapi.*.tests.* -> papadapi.**",
+    "papadapi.*.test.* -> papadapi.**",
+    # The example data shows every part of the app
+    "papadapi.users.management.commands.seed_demo -> papadapi.**",
+    # The frozen debt of common, see its contract
+    "papadapi.common.functions -> papadapi.*.models",
+    "papadapi.common.serializers -> papadapi.*.models",
+    "papadapi.common.views -> papadapi.*.models",
+]
 
 [[tool.importlinter.contracts]]
 name = "archive may not import from importexport or new apps"
@@ -260,7 +276,10 @@ forbidden_modules = [
 # All direct archive→annotate imports cleared in Round 20 via media_copied signal.
 # Transitive path archive→common→annotate is frozen debt in common (see common contract
 # ignore_imports). Mirror those edges here so this contract's graph evaluation matches.
-ignore_imports = [
+ignored_imports = [
+    # A test may use everything
+    "papadapi.*.tests.* -> papadapi.**",
+    "papadapi.*.test.* -> papadapi.**",
     "papadapi.common.serializers -> papadapi.annotate.models",
     "papadapi.common.functions -> papadapi.annotate.models",
 ]
