@@ -49,6 +49,8 @@
 	let loadingMore = $state(false);
 	let loadMoreError = $state<string | null>(null);
 
+	let takeOpen = $state(false);
+
 	let joining = $state(false);
 	let joinError = $state('');
 
@@ -320,8 +322,8 @@
 					/>
 				</Drawer>
 				{#if $currentUser !== null || $selectedGroup.is_public}
-					<Drawer title={m.drawer_take()}>
-						{#if $currentUser}<KeepPanel {groupId} />{/if}
+					<Drawer title={m.drawer_take()} bind:open={takeOpen}>
+						{#if $currentUser}<KeepPanel {groupId} open={takeOpen} />{/if}
 						{#if isMember}
 							<TakeOut {groupId} />
 							<p class="my-4">
