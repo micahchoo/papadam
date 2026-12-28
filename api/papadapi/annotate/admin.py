@@ -35,8 +35,10 @@ class AnnotationAdmin(BaseAdmin):
         self, request: HttpRequest, queryset: QuerySet[Annotation],
     ) -> None:
 
-        queryset.update(is_instance_admin_withheld=True)
-        queryset.update(is_delete=True)
+        # Without a time nothing else brings it back: not the bin, not its recording
+        queryset.update(
+            is_instance_admin_withheld=True, is_delete=True, delete_at=None
+        )
         self.message_user(
             request, "selected annotation successfully withheld", messages.SUCCESS
         )

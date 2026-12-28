@@ -1,7 +1,9 @@
 """A note is seen only by who can open its recording, also in lists and sums."""
 
+import ast
 from datetime import timedelta
 from importlib import import_module
+from pathlib import Path
 
 import pytest
 from django.apps import apps
@@ -9,6 +11,7 @@ from django.test import Client
 from django.utils import timezone
 from rest_framework.test import APIClient
 
+import papadapi
 from papadapi.annotate.models import Annotation
 from papadapi.common.bin import erase_due
 from papadapi.common.models import NumbersLink
@@ -209,3 +212,100 @@ def test_what_was_withheld_before_this_rule_is_put_right(note, song):
     assert can_open(kept, client_for())
     by_admin("admin_unblock_media", song)
     assert can_open(note, client_for())
+
+
+def bin_of(song, keeper):
+    path = f"{A}/media-relation/bin/{song.group_id}/"
+    found = client_for(keeper).get(path).data
+    return {str(item["uuid"]) for kind in found.values() for item in kind}
+
+
+def restore(kind, item, keeper):
+    return client_for(keeper).post(f"{A}/{kind}/{item.uuid}/restore/").status_code
+
+
+def test_only_an_administrator_brings_back_a_recording_withheld_in_the_bin(
+    note, song, keeper
+):
+    put_in_bin(song, keeper)
+    withhold(song, keeper)
+    assert restore("archive", song, keeper) == 404
+    assert restore("annotate", note, keeper) in (403, 404)
+    assert bin_of(song, keeper) == set()
+    # Nor does time erase what an administrator may still need
+    erase_due(timezone.now() + timedelta(days=999))
+    by_admin("admin_unblock_media", song)
+    assert client_for().get(f"{A}/archive/{song.uuid}/").status_code == 200
+    assert can_open(note, client_for())
+
+
+def test_only_an_administrator_brings_back_a_note_withheld_in_the_bin(
+    note, song, keeper
+):
+    client_for(keeper).delete(f"{A}/annotate/{note.uuid}/")
+    by_admin("admin_withhold_annotation", note)
+    assert restore("annotate", note, keeper) == 404
+    assert bin_of(song, keeper) == set()
+    erase_due(timezone.now() + timedelta(days=999))
+    by_admin("admin_unblock_annotation", note)
+    assert can_open(note, client_for())
+
+
+@pytest.mark.parametrize("hide", [put_in_bin, withhold])
+def test_a_note_withheld_after_its_recording_does_not_come_back_with_it(
+    note, song, keeper, hide
+):
+    hide(song, keeper)
+    by_admin("admin_withhold_annotation", note)
+    if hide is put_in_bin:
+        assert restore("archive", song, keeper) == 200
+    else:
+        by_admin("admin_unblock_media", song)
+    assert client_for().get(f"{A}/archive/{song.uuid}/").status_code == 200
+    assert not can_open(note, client_for())
+
+
+def test_a_filter_on_the_page_does_not_leave_a_withheld_note_in_sight(note):
+    page = "?is_instance_admin_withheld__exact=0"
+    by_admin("admin_withhold_annotation", note, page=page)
+    assert not can_open(note, client_for())
+
+
+def test_what_was_withheld_in_the_bin_before_this_rule_is_put_right(
+    note, song, keeper
+):
+    alone = AnnotationFactory(
+        media_reference_id=str(song.uuid), group=song.group, created_by=keeper
+    )
+    put_in_bin(song, keeper)
+    for item in (song, alone):
+        type(item).objects.filter(pk=item.pk).update(is_instance_admin_withheld=True)
+    heal = import_module("papadapi.annotate.migrations.0025_withheld_in_the_bin")
+    heal.keep(apps, None)
+    assert restore("archive", song, keeper) == 404
+    erase_due(timezone.now() + timedelta(days=999))
+    by_admin("admin_unblock_media", song)
+    assert can_open(note, client_for())
+    assert not can_open(alone, client_for())
+
+
+# Each of these files takes the notes along by itself
+_MAY_UPDATE = {"annotate/admin.py", "annotate/signals.py", "archive/admin.py"}
+
+
+def test_no_other_code_hides_or_shows_with_update():
+    """update() sends no signal, so the notes of a recording would stay in the lists.
+
+    Use put_in_bin(), take_from_bin() or save(). Migrations and tests are free.
+    """
+    root = Path(papadapi.__file__).parent
+    found = {
+        file.relative_to(root).as_posix()
+        for file in root.rglob("*.py")
+        if not {"migrations", "tests", "test"} & set(file.relative_to(root).parts)
+        for call in ast.walk(ast.parse(file.read_text()))
+        if isinstance(call, ast.Call)
+        and getattr(call.func, "attr", "") == "update"
+        and {"is_delete", "is_public"} & {word.arg for word in call.keywords}
+    }
+    assert found == _MAY_UPDATE
