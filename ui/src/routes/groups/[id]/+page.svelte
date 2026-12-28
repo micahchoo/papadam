@@ -12,13 +12,13 @@
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
-	import { auth, groups, isAxiosError, stats, things } from '#lib/api.ts';
-	import type { Group, MediaStore, PartCounts } from '#lib/api.ts';
+	import { archive, auth, groups, isAxiosError, stats, things } from '#lib/api.ts';
+	import type { Group, ListOrder, MediaStore, PaginatedResponse, PartCounts } from '#lib/api.ts';
 	import ThingsPart from '#lib/components/ThingsPart.svelte';
 	import ToDoList from '#lib/components/ToDoList.svelte';
 	import { selectedGroup, groupMediaList, canAdd, currentUser } from '#lib/stores.ts';
 
-	import { allRecordings, recordingsPage } from '#lib/keep.ts';
+	import { allRecordings, keptCollection, recordingsPage } from '#lib/keep.ts';
 	import { playInRow } from '#lib/queue.ts';
 	import * as m from '#lib/i18n/messages.js';
 	import KeepPanel from '#lib/components/KeepPanel.svelte';
@@ -91,12 +91,60 @@
 
 	const groupId = $derived(parseInt(page.params['id'] ?? '0', 10));
 
+	/** The order of the menu, and that of the pages we have. The server knows two of the four. */
+	let order = $state<ListOrder>('newest');
+	let pagesFrom: 'newest' | 'oldest' = 'newest';
+	let turn = 0;
+
+	async function askPage(nr: number): Promise<{ results: MediaStore[]; more: boolean }> {
+		// Without the order it is the address that keep.ts saves
+		if (pagesFrom === 'oldest') return pageOf((await recordingsPage(groupId, nr)).data);
+		try {
+			const { data } = await archive.list({
+				searchFrom: 'selected_collections',
+				searchCollections: String(groupId),
+				order: 'newest',
+				...(nr > 1 ? { page: nr } : {})
+			});
+			return pageOf(data);
+		} catch (err) {
+			// No network: a kept collection is whole, but the oldest come first
+			if ((isAxiosError(err) && err.response) || !(await keptCollection(groupId))) throw err;
+			return { results: await allRecordings(groupId), more: false };
+		}
+	}
+	const pageOf = (data: PaginatedResponse<MediaStore>) => ({
+		results: data.results,
+		more: data.next !== null
+	});
+
+	/** Puts a page in the list, unless a later question has made it old */
+	async function show(nr: number): Promise<void> {
+		const mine = ++turn;
+		const { results, more } = await askPage(nr).finally(() => {
+			if (mine === turn) loadingMore = false;
+		});
+		if (mine !== turn) return;
+		groupMediaList.update((list) => {
+			if (nr === 1) return results;
+			// Each new recording moves the pages: the last of one is the first of the next
+			const here = new Set(list.map((r) => r.uuid));
+			return [...list, ...results.filter((r) => !here.has(r.uuid))];
+		});
+		hasMore = more;
+		currentPage = nr;
+	}
+
 	/** The first page, from the start */
-	async function loadMedia(): Promise<void> {
-		const { data } = await recordingsPage(groupId);
-		groupMediaList.set(data.results);
-		hasMore = data.next !== null;
-		currentPage = 1;
+	const loadMedia = (): Promise<void> => show(1);
+
+	/** When all recordings are here, or for a name, SearchSort puts what is here in order */
+	function orderChanged(wanted: ListOrder): void {
+		if (wanted === 'ascending' || wanted === 'descending') return;
+		if (!hasMore || wanted === pagesFrom) return;
+		pagesFrom = wanted;
+		currentPage = 0;
+		void loadMore();
 	}
 
 	onMount(async () => {
@@ -141,16 +189,11 @@
 	async function loadMore(): Promise<void> {
 		loadingMore = true;
 		loadMoreError = null;
+		const mine = turn + 1;
 		try {
-			currentPage += 1;
-			const { data } = await recordingsPage(groupId, currentPage);
-			groupMediaList.update((list) => [...list, ...data.results]);
-			hasMore = data.next !== null;
+			await show(currentPage + 1);
 		} catch {
-			currentPage -= 1;
-			loadMoreError = m.collections_load_more_error();
-		} finally {
-			loadingMore = false;
+			if (mine === turn) loadMoreError = m.collections_load_more_error();
 		}
 	}
 
@@ -310,7 +353,13 @@
 			{/if}
 			<div class="tools large-hides mb-6 mt-8">
 				<Drawer title={m.drawer_find_here()}>
-					<SearchSort bind:sortedRecordings bind:filteredRecordings {groupId} />
+					<SearchSort
+						bind:sortedRecordings
+						bind:filteredRecordings
+						{groupId}
+						bind:sortOrder={order}
+						onorder={orderChanged}
+					/>
 
 					<YearsPanel {groupId} />
 					<SpeakersPanel {groupId} />
