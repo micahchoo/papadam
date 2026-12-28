@@ -14,7 +14,7 @@ about what runs, and about the backup.
 |---|---|
 | `web` | Caddy. The only door: it gets the certificate and sends each address to the right service (`Caddyfile`). |
 | `ui` | The pages, as plain files (`../ui`). |
-| `api` | Django (`../api`). It also hands out the recordings, by links that expire. |
+| `api` | Django (`../api`). It also checks the links to the recordings, which expire; `web` then fetches the file from `minio`. |
 | `bg-app` | Work in the background: converts recordings, empties the bin, makes the backup. |
 | `crdt` | Live editing (`../crdt`). |
 | `postgres`, `redis` | The database, and the list of waiting work. |

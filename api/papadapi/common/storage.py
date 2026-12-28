@@ -10,9 +10,12 @@ from __future__ import annotations
 import asyncio
 import os
 from typing import TYPE_CHECKING
-from urllib.parse import urlparse
+from urllib.parse import quote, urlparse
 
 import structlog as _structlog
+from botocore.auth import S3SigV4Auth
+from botocore.awsrequest import AWSRequest
+from botocore.credentials import Credentials
 from django.conf import settings
 from django.core.files.storage import Storage
 from minio import Minio
@@ -59,6 +62,18 @@ class PrivateS3Storage(LinkedStorage, S3Storage):
             ExpiresIn=6 * 60 * 60,  # a long video can take hours to convert
         )
         return url
+
+    def signed_request(self, method: str, name: str) -> tuple[str, dict[str, str]]:
+        """The path of a file in the storage, and headers that open only that file.
+
+        They work for this method and for 15 minutes. The host is part of what is
+        signed, so whoever sends them must call the storage by the same name.
+        """
+        path = f"/{self.bucket_name}/{quote(name, safe='/~')}"
+        asked = AWSRequest(method, f"{self.endpoint_url.rstrip('/')}{path}")
+        key = Credentials(self.access_key, self.secret_key)
+        S3SigV4Auth(key, "s3", self.region_name or "us-east-1").add_auth(asked)
+        return path, dict(asked.headers.items())
 
     def stream(self, name: str, start: int, end: int) -> Iterator[bytes]:
         # S3File.open would first copy the whole object to local disk.
