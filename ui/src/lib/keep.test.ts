@@ -24,13 +24,26 @@ const store = new Map<string, Response>();
 const cache = {
 	match: (k: string) => Promise.resolve(store.get(k)?.clone()),
 	put: (k: string, r: Response) => Promise.resolve(void store.set(k, r)),
-	delete: (k: string) => Promise.resolve(store.delete(k)),
+	// By name, or by a request that keys() gave
+	delete: (k: string | Request) => {
+		const names = [...store.keys()].filter(
+			(n) => n === k || (typeof k !== 'string' && new URL(n, location.href).href === k.url)
+		);
+		names.forEach((n) => store.delete(n));
+		return Promise.resolve(names.length > 0);
+	},
+	add: async (k: string) => void store.set(k, await (download(k) as Promise<Response>)),
 	keys: () => Promise.resolve([...store.keys()].map((k) => new Request(new URL(k, location.href))))
 };
-vi.stubGlobal('caches', { open: () => Promise.resolve(cache), match: cache.match });
+vi.stubGlobal('caches', {
+	has: () => Promise.resolve(store.size > 0),
+	open: () => Promise.resolve(cache),
+	match: cache.match
+});
 const download = vi.fn();
 vi.stubGlobal('fetch', download);
 
+import { bringPlayer, dropOldPlayers } from './late-scripts';
 import { keepCollection, keptCollection, keptFile, removeKept } from './keep';
 
 const recordings = (...uuids: string[]) =>
@@ -92,7 +105,7 @@ describe('keeping a collection', () => {
 
 describe('a spoken note that the server has converted', () => {
 	const folder = (sign: string) => `http://f/api/v1/files/${sign}/annotate/audio/5`;
-	const HLS = 'http://localhost/_app/immutable/chunks/hls.js';
+	const HLS = 'http://localhost/_app/immutable/chunks/player.old.js';
 	const scripts = vi.spyOn(performance, 'getEntriesByType');
 	let sound = 'one';
 	let sign = 'signed-1';
@@ -192,5 +205,36 @@ describe('a spoken note that the server has converted', () => {
 		expect(store.has(HLS)).toBe(true);
 		await removeKept(8);
 		expect(store.size).toBe(0);
+	});
+
+	describe('after a new version of papadam, with a player of another name', () => {
+		const NEW = '/_app/immutable/chunks/player.new.js';
+
+		it('has that player too, and the old one goes when nothing uses it', async () => {
+			await keep();
+			await bringPlayer('kept', NEW);
+			expect([store.has(HLS), store.has(NEW)]).toEqual([true, true]);
+			await dropOldPlayers('kept', NEW);
+			expect([store.has(HLS), store.has(NEW)]).toEqual([false, true]);
+		});
+
+		it('keeps it while another collection has spoken notes', async () => {
+			await keep();
+			await keepCollection(8, new AbortController().signal, () => undefined);
+			await bringPlayer('kept', NEW);
+			await removeKept(8);
+			expect(store.has(NEW)).toBe(true);
+			await removeKept(7);
+			expect(store.size).toBe(0);
+		});
+
+		it('fetches nothing when no kept note needs a player', async () => {
+			await bringPlayer('kept', NEW);
+			api.annotations.byMedia.mockImplementation((u: string) => api.answer(`/notes/${u}/`, []));
+			await keep();
+			download.mockClear();
+			await bringPlayer('kept', NEW);
+			expect(asked()).toEqual([]);
+		});
 	});
 });

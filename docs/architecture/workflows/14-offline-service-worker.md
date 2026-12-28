@@ -21,6 +21,10 @@ What a person can do when the network is slow or away, and which file does it.
 - Files in `_app/immutable/` have a hash in their name. The server lets the browser keep them
   for a year, the service worker takes from the browser what is already there, and a missing
   one is a 404, never the page (`ui/Dockerfile`).
+- Two kinds of large scripts are not saved in advance: the player of streams (hls.js) and the
+  language files that only `/settings/words` reads. `ui/src/lib/late-scripts.ts` names them. A
+  kept collection with spoken notes brings the player, and so does each new version while such
+  notes are kept. `ui/tests/late-in-build.ts` fails when a build names them in another way.
 - A picture in `ui/static/` is saved on the device unless `NOT_SAVED` in the service worker
   names it. Name it there when no page shows it.
 - The page and the service worker share `outbox.ts`, so it must not import page code.

@@ -9,6 +9,7 @@ import axios from 'axios';
 import type { AxiosResponse } from 'axios';
 import { annotations, archive, groups, KEPT_CACHE, mediaRelation } from '#lib/api.ts';
 import type { MediaStore } from '#lib/api.ts';
+import { hasStream, isPlayer } from '#lib/late-scripts.ts';
 
 export interface Kept {
 	at: string;
@@ -84,7 +85,10 @@ export async function sizeOf(groupId: number): Promise<number> {
 	return (await allRecordings(groupId)).reduce((sum, r) => sum + r.orig_size, 0);
 }
 
-/** Take these away, but not what another kept collection needs too: the script that plays */
+/**
+ * Take these away, but not what another kept collection needs too. The script that
+ * plays goes with the last stream: a new version brings its own, which is in no list.
+ */
 async function forget(cache: Cache, groupId: number, keys: Iterable<string>): Promise<void> {
 	const needed = new Set<string>();
 	for (const { url } of await cache.keys()) {
@@ -92,7 +96,10 @@ async function forget(cache: Cache, groupId: number, keys: Iterable<string>): Pr
 		if (!id || id === groupId) continue;
 		for (const entry of (await keptCollection(id))?.entries ?? []) needed.add(entry);
 	}
-	for (const key of keys) if (!needed.has(key)) await cache.delete(key);
+	for (const key of keys) if (!needed.has(key) && !isPlayer(key)) await cache.delete(key);
+	const left = await cache.keys();
+	if (hasStream(left)) return;
+	for (const request of left) if (isPlayer(request.url)) await cache.delete(request);
 }
 
 /**
@@ -135,15 +142,12 @@ export async function keepCollection(
 		now.add(key);
 		bytes += (await file?.blob())?.size ?? 0;
 	};
-	/** hls.js, unless the service worker has it already. Only the build knows its address. */
+	/** hls.js. Only the build knows its address, which is new when hls.js is new. */
 	const savePlayer = async (): Promise<void> => {
 		await import('hls.js');
 		// A script that was asked for twice is there twice
 		const loaded = new Set(performance.getEntriesByType('resource').map((r) => r.name));
-		for (const name of loaded) {
-			if (!name.includes('/_app/immutable/')) continue;
-			if ((await cache.match(name)) || !(await caches.match(name))) await saveFile(name, name);
-		}
+		for (const name of loaded) if (isPlayer(name)) await saveFile(name, name);
 	};
 	let player: Promise<void> | undefined;
 	/** The server makes one quality of a note, small enough for a phone, so all of it is kept */

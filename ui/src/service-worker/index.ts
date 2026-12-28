@@ -6,6 +6,7 @@ import { ExpirationPlugin } from 'workbox-expiration';
 import { matchPrecache, precacheAndRoute } from 'workbox-precaching';
 import { NavigationRoute, registerRoute } from 'workbox-routing';
 import { NetworkFirst } from 'workbox-strategies';
+import { bringPlayer, dropOldPlayers, isLate, isPlayer } from '#lib/late-scripts.ts';
 import { sendWaiting, SYNC_TAG } from '#lib/outbox.ts';
 
 // Every page is the same document. The newest one when the network answers in
@@ -45,8 +46,11 @@ const NOT_SAVED: AssetPath[] = [
 ];
 
 precacheAndRoute([
-	// The hash in the name is the revision: what the browser already has is used
-	...immutable.map(({ path }) => ({ url: PAGE + path, revision: null })),
+	// The hash in the name is the revision: what the browser already has is used.
+	// The browser itself keeps the late ones after their first use.
+	...immutable
+		.filter(({ path }) => !isLate(path))
+		.map(({ path }) => ({ url: PAGE + path, revision: null })),
 	{ url: PAGE, revision: version },
 	...assets
 		.filter(({ path }) => !NOT_SAVED.includes(path))
@@ -54,7 +58,7 @@ precacheAndRoute([
 ]);
 
 // A kept collection; see keep.ts. Its streams, because a player asks for each piece
-// itself, and the script that plays them when it is not among those above.
+// itself, and the script that plays them.
 registerRoute(
 	({ url }) =>
 		url.pathname.startsWith(`${PAGE}kept/file/`) ||
@@ -63,10 +67,24 @@ registerRoute(
 		(await caches.match(request, { cacheName: 'kept', ignoreVary: true })) ?? fetch(request)
 );
 
-// The browser wakes this worker when the network is back, also when papadam is
-// closed (Chromium only; elsewhere the page sends when it opens).
 declare const self: ServiceWorkerGlobalScope;
 
+// A kept spoken note plays only with the player of the version that is in use.
+const player = immutable.find(({ path }) => isPlayer(path));
+if (player) {
+	const address = PAGE + player.path;
+	// Without it the older version, which can play the note, stays in use
+	self.addEventListener('install', (event) => {
+		event.waitUntil(bringPlayer('kept', address));
+	});
+	// Again, for what the older version kept while this one waited
+	self.addEventListener('activate', (event) => {
+		event.waitUntil(bringPlayer('kept', address).then(() => dropOldPlayers('kept', address)));
+	});
+}
+
+// The browser wakes this worker when the network is back, also when papadam is
+// closed (Chromium only; elsewhere the page sends when it opens).
 self.addEventListener('sync', (event) => {
 	const sync = event as ExtendableEvent & { tag: string };
 	if (sync.tag === SYNC_TAG) sync.waitUntil(sendWaiting());

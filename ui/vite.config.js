@@ -3,6 +3,7 @@ import { sveltekit } from '@sveltejs/kit/vite';
 import { paraglideVitePlugin } from '@inlang/paraglide-js';
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vite';
+import { PLAYER, SENTENCES } from './src/lib/late-scripts.ts';
 
 // Dev proxy target: reads VITE_API_URL from the environment (set in .env.local
 // from .env.example). Falls back to the standard Django dev port.
@@ -15,8 +16,27 @@ const PROXY_OPTS = { target: API_TARGET, changeOrigin: true };
 // want one module for each language, and cannot read the other form.
 const TEXTS_OF_BUILD = fileURLToPath(new URL('.svelte-kit/i18n', import.meta.url));
 
+// SvelteKit names a script by its hash alone. The service worker must know these.
+/** @type {import('vite').Plugin} */
+const nameLateScripts = {
+	name: 'name-late-scripts',
+	applyToEnvironment: ({ name }) => name === 'client',
+	outputOptions(options) {
+		const names = options.chunkFileNames;
+		if (typeof names !== 'function') throw new Error('SvelteKit names its scripts in a new way');
+		return {
+			...options,
+			chunkFileNames: (chunk) =>
+				chunk.name === PLAYER || chunk.name.startsWith(`${SENTENCES}-`)
+					? names(chunk).replace('[hash]', `${chunk.name}.[hash]`)
+					: names(chunk)
+		};
+	}
+};
+
 export default defineConfig(({ command }) => ({
 	plugins: [
+		nameLateScripts,
 		sveltekit({
 			adapter: adapter({ fallback: 'index.html' }),
 			// The layout does it, in the way that old phones accept
@@ -44,7 +64,14 @@ export default defineConfig(({ command }) => ({
 				// The texts that pages share go in one file. Else they become some 50 small
 				// files, and to ask for those takes longer than the smaller size saves.
 				codeSplitting: {
-					groups: [{ name: 'texts', test: /virtual:paraglide/, minShareCount: 2 }]
+					groups: [
+						{ name: 'texts', test: /virtual:paraglide/, minShareCount: 2 },
+						{ name: PLAYER, test: /node_modules\/hls\.js\// },
+						{
+							name: (id) => `${SENTENCES}-${id.split('/').pop()?.replace('.json', '')}`,
+							test: /\/messages\/[\w-]+\.json$/
+						}
+					]
 				}
 			}
 		}
