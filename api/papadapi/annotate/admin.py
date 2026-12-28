@@ -27,7 +27,9 @@ class AnnotationAdmin(BaseAdmin):
         "updated_at",
         "is_instance_admin_withheld",
     )
-    list_filter = ("media_reference_id", "is_delete", "is_instance_admin_withheld")
+    # Not the recording: the page would hold a link for each one that has a note
+    list_filter = ("is_delete", "is_instance_admin_withheld")
+    search_fields = ("=media_reference_id", "=uuid", "annotation_text")
     actions = ["admin_withhold_annotation", "admin_unblock_annotation"]
 
     @admin.action(description="Withhold selected annotation")
