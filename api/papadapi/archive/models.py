@@ -51,8 +51,8 @@ class MediaStoreQuerySet(models.QuerySet["MediaStore"]):
     def shown(self) -> Self:
         """With all that MediaStoreSerializer reads, so that a list of many
         recordings does not go to the database for each of them."""
-        # No join for the collection and the maker: a search sorts whole rows to
-        # find doubles, and wider rows made it slower
+        # No join for the collection and the maker: it saves two trips, but the
+        # wider rows made no list faster, and the similar recordings slower
         return self.prefetch_related(
             "tags", "created_by", "group__extra_group_questions"
         )
