@@ -37,6 +37,14 @@ def size_of(playlist):
     return tuple(map(int, out.split("x")))
 
 
+def about(playlist):
+    return subprocess.run(
+        ["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries",
+         "stream=profile,height", "-of", "json", str(playlist)],
+        check=True, capture_output=True, text=True, timeout=30,
+    ).stdout  # fmt: skip
+
+
 def first_stream(playlist):
     """What ffmpeg, as a player, finds first in the playlist"""
     return subprocess.run(
@@ -88,10 +96,26 @@ async def test_a_video_keeps_its_shape(tmp_path, size, largest):
     assert all(abs(w / h - shape) < 0.02 for w, h in sizes)
 
 
+async def test_the_smallest_video_suits_an_old_phone(tmp_path):
+    source = make(tmp_path, "v.mp4", f"{picture('size=1280x720')} -r 60")
+    out = tmp_path / "out"
+    out.mkdir()
+    await ffmpeg.video_streams(source, str(out))
+    main = (out / ffmpeg.MAIN_PLAYLIST).read_text().splitlines()
+    rates = [int(line.split("BANDWIDTH=")[1]) for line in main if "BANDWIDTH" in line]
+    # A player takes the first one while it does not know the network yet
+    assert rates == sorted(rates)
+    assert rates[0] < 400_000
+    smallest = next(line for line in main if not line.startswith("#"))
+    said = about(out / smallest)
+    assert "Baseline" in said
+    assert '"height": 240' in said
+
+
 async def test_an_upright_video_answer_keeps_its_shape(tmp_path):
     source = make(tmp_path, "v.mp4", picture("size=1080x1920"))
     await ffmpeg.one_video_stream(source, str(tmp_path / "stream.m3u8"))
-    assert size_of(tmp_path / "stream.m3u8") == (720, 1280)
+    assert size_of(tmp_path / "stream.m3u8") == (480, 854)
 
 
 @pytest.mark.django_db(transaction=True)

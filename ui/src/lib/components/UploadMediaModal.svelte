@@ -223,7 +223,7 @@
 					{#if progress}
 						<progress max="1" value={progress.share} aria-label={m.upload_sending()} class="h-3 w-full max-w-sm"></progress>
 						<p role="status" class="text-lg">
-							{progress.waiting ? m.upload_waiting_network() : m.upload_share({ percent: String(Math.floor(progress.share * 100)) })}
+							{progress.wifi ? m.outbox_wifi() : progress.waiting ? m.upload_waiting_network() : m.upload_share({ percent: String(Math.floor(progress.share * 100)) })}
 						</p>
 						<p class="max-w-sm text-center text-sm text-gray-600">{m.upload_go_on_note()}</p>
 						<button class="border border-gray-900 px-6 py-3" onclick={closeUploadModal}>{m.upload_stop()}</button>

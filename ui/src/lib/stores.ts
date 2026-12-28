@@ -4,11 +4,13 @@
  * Single source of truth for reactive UI state.
  * Used by components via the $store shorthand and by lib/crdt.ts.
  *
- * Architecture boundary: may import from $lib/config, $lib/crdt and $lib/language.
+ * Architecture boundary: may import from $lib/config, $lib/crdt, $lib/language
+ * and $lib/this-phone.
  * Components should never import axios or api.ts directly for state.
  */
 
 import { language } from '$lib/language';
+import { lowData } from '$lib/this-phone';
 import { writable, derived } from 'svelte/store';
 import type {
 	UIConfig,
@@ -132,10 +134,10 @@ export const showWaveform = derived(
 	($c): boolean => $c?.player_controls.show_waveform ?? false
 );
 
-/** Default HLS quality from UIConfig.player_controls; default 'auto'. */
+/** What this phone needs, else what the site says; default 'auto'. */
 export const defaultQuality = derived(
-	uiConfig,
-	($c): MediaQuality => $c?.player_controls.default_quality ?? 'auto'
+	[uiConfig, lowData],
+	([$c, $low]): MediaQuality => ($low ? 'low' : ($c?.player_controls.default_quality ?? 'auto'))
 );
 
 /** BCP-47 locale for dates and numbers: the language of the screens; default 'en-GB'. */

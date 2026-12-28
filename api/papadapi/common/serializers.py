@@ -113,6 +113,7 @@ class GroupSerializer(serializers.ModelSerializer):
             "delete_at",
             "tags",
             "tag_pictures",
+            "mark",
             "created_at",
             "updated_at",
             "media_count",

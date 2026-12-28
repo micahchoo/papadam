@@ -24,6 +24,7 @@ vi.mock('hls.js', () => {
 });
 
 import { attachHls } from '$lib/hls';
+import { lowData } from '$lib/this-phone';
 
 function makeMockElement(): HTMLMediaElement {
 	return { src: '' } as unknown as HTMLMediaElement;
@@ -126,6 +127,15 @@ describe('attachHls', () => {
 		)?.[1];
 		errorHandler!('hlsError', { fatal: false, type: 'networkError' });
 		expect(onError).not.toHaveBeenCalled();
+	});
+
+	it('stays at the smallest stream when the phone uses little data', () => {
+		lowData.set(true);
+		const { hls } = attachHls(makeMockElement(), 'https://cdn.example.com/main.m3u8', Infinity);
+		lowData.set(false);
+		expect(lastConstructorConfig).toMatchObject({ startLevel: 0 });
+		expect(hls?.autoLevelCapping).toBe(0);
+		expect(attachHls(makeMockElement(), 'https://cdn.example.com/main.m3u8').hls?.autoLevelCapping).toBeUndefined();
 	});
 
 	// Adversarial: empty string URL

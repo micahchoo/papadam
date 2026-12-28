@@ -1,4 +1,6 @@
 <script lang="ts">
+	import Picture from '$lib/components/Picture.svelte';
+
 	/** The photo of a recording in a list. The name stands beside it, so it needs no words. */
 	const { src, class: look = '' }: { src: string | null; class?: string } = $props();
 
@@ -7,5 +9,5 @@
 </script>
 
 {#if src && src !== broken}
-	<img {src} alt="" loading="lazy" class="object-cover {look}" onerror={() => (broken = src)} />
+	<Picture {src} alt="" class="object-cover {look}" onerror={() => (broken = src)} />
 {/if}

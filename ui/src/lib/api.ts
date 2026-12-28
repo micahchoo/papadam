@@ -8,10 +8,11 @@
  * falling back to the VITE_API_URL env variable for local dev.
  */
 
+import type { GroupMark } from '$lib/mark';
 import { base } from '$app/paths';
 import axios from 'axios';
 import type { AxiosResponse, InternalAxiosRequestConfig } from 'axios';
-import { comesBack, forgetTokens, newId, putInOutbox, saveTokens, WaitsInOutbox } from '$lib/outbox';
+import { comesBack, forgetTokens, newId, putInOutbox, saveTokens, onMobileData, WaitsInOutbox, waitsForWifi } from '$lib/outbox';
 import type { Waiting } from '$lib/outbox';
 
 // ── Types ─────────────────────────────────────────────────────────────────────
@@ -162,6 +163,8 @@ export interface Group {
 	tags?: Tag[];
 	/** Only tags that a keeper gave a picture */
 	tag_pictures?: TagPicture[];
+	/** Empty while no keeper chose it; read it with markOf() */
+	mark?: Partial<GroupMark>;
 	users_count?: number;
 	media_count?: number;
 	created_at: string;
@@ -474,14 +477,18 @@ http.interceptors.response.use(
 async function createOrWait<T>(kind: Waiting['kind'], url: string, form: FormData): Promise<AxiosResponse<T>> {
 	// The server makes one thing of one id, however often it arrives
 	if (!form.has('uuid')) form.append('uuid', newId());
+	const wait = async (): Promise<never> => {
+		await putInOutbox(kind, `${baseURL}${url}`, form);
+		throw new WaitsInOutbox();
+	};
+	if (kind === 'recording' && !form.has('upload_id') && onMobileData() && (await waitsForWifi())) return wait();
 	try {
 		return await http.post<T>(url, form, { headers: { 'Content-Type': 'multipart/form-data' } });
 	} catch (err) {
 		// A file that was sent in parts has its own way to go on
 		if (!axios.isAxiosError(err) || form.has('upload_id')) throw err;
 		if (err.response && !comesBack(err.response.status)) throw err;
-		await putInOutbox(kind, `${baseURL}${url}`, form);
-		throw new WaitsInOutbox();
+		return wait();
 	}
 }
 
@@ -699,6 +706,8 @@ export const groups = {
 	/** An empty picture takes it away */
 	setTagPicture: (id: number, tag: number, picture: string) =>
 		http.put<Group>(`/api/v1/group/${id}/tag-picture/`, { tag, picture }),
+
+	setMark: (id: number, mark: GroupMark) => http.put<Group>(`/api/v1/group/${id}/mark/`, mark),
 
 	join: (id: number) => http.post<Group>(`/api/v1/group/${id}/join/`),
 

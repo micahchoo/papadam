@@ -14,6 +14,8 @@
 	import KeepPanel from '$lib/components/KeepPanel.svelte';
 	import ActivityList from '$lib/components/ActivityList.svelte';
 	import ActivityPanel from '$lib/components/ActivityPanel.svelte';
+	import Mark from '$lib/components/Mark.svelte';
+	import MarkPanel from '$lib/components/MarkPanel.svelte';
 	import AskToJoin from '$lib/components/AskToJoin.svelte';
 	import BinPanel from '$lib/components/BinPanel.svelte';
 	import Cover from '$lib/components/Cover.svelte';
@@ -144,7 +146,10 @@
 	{:else if $selectedGroup}
 		<!-- Masthead-style collection header -->
 		<header class="mb-6 border-b-2 border-gray-900 pb-4">
-			<h1 class="font-heading text-4xl font-black tracking-tight">{$selectedGroup.name}</h1>
+			<div class="flex items-center gap-4">
+				<Mark group={$selectedGroup} class="h-16 w-16 shrink-0" />
+				<h1 class="min-w-0 break-words font-heading text-4xl font-black tracking-tight">{$selectedGroup.name}</h1>
+			</div>
 			<p class="mt-2 max-w-2xl font-body text-gray-600">
 				{@html DOMPurify.sanitize($selectedGroup.description)}
 			</p>
@@ -182,7 +187,7 @@
 				<button class="mt-4 border border-gray-900 px-5 py-3 font-body disabled:opacity-50" disabled={gathering} onclick={() => void playAll()}>▶ {m.queue_play_all()}</button>
 				{#if playAllFailed}<p role="alert" class="mt-1 font-body text-red-700">{m.queue_failed()}</p>{/if}
 			{/if}
-			<details class="mt-4 font-body">
+			<details class="large-hides mt-4 font-body">
 				<summary class="cursor-pointer py-2">{m.collection_more()}</summary>
 				<div class="border-l-2 border-gray-300 pl-4">
 					{#if $currentUser && (isMember || canManage)}
@@ -201,6 +206,7 @@
 							]}
 						/>
 					{/if}
+					{#if canManage}<MarkPanel group={$selectedGroup} onchange={(g: Group) => selectedGroup.set(g)} />{/if}
 					{#if canManage || $canAdd($selectedGroup.id)}<ActivityList {groupId} />{/if}
 					{#if $currentUser}<KeepPanel {groupId} />{/if}
 					{#if isMember}

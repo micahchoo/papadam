@@ -15,6 +15,8 @@ export interface Progress {
 	share: number;
 	/** The network is away; it tries again by itself */
 	waiting: boolean;
+	/** The person wants to send it on Wi-Fi, and this is not */
+	wifi?: boolean;
 }
 
 /** The same file gives the same key, also after the page was closed */

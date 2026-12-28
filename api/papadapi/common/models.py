@@ -76,6 +76,9 @@ class Group(models.Model):
     extra_group_questions = models.ManyToManyField(
         "common.Question", verbose_name=_("Questions")
     )
+    # {"colour": 0-7, "shape": "...", "picture": "🥁"}; see marks.py.
+    # Empty: the pages choose a colour and a shape from the id.
+    mark = models.JSONField(default=dict, blank=True)
     delete_wait_for = models.IntegerField(_("Wait before delete"), default=0)
     # Set when a keeper asks to erase the collection; see common/tasks.py
     delete_at = models.DateTimeField(_("Erase after"), blank=True, null=True)

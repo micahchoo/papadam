@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Picture from '$lib/components/Picture.svelte';
 	import { onMount, tick } from 'svelte';
 	import DOMPurify from 'dompurify';
 	import { base } from '$app/paths';
@@ -64,7 +65,7 @@
 				{@const src = voice(note)}
 				<li id={note.uuid} aria-current={speaks === note.uuid || undefined} class="border-l-4 py-3 pl-4 {speaks === note.uuid ? 'border-brand-primary bg-gray-100' : 'border-gray-300'}">
 					<p class="font-bold">{note.created_by?.username ?? m.person_unknown()}</p>
-					{#if note.annotation_image}<img src={note.annotation_image} alt={m.note_kind_image()} class="mt-2 max-w-full" />{/if}
+					{#if note.annotation_image}<Picture src={note.annotation_image} alt={m.note_kind_image()} class="mt-2 max-w-full" />{/if}
 					{#if note.annotation_text}
 						<!-- eslint-disable-next-line svelte/no-at-html-tags -->
 						<div class="mt-1 break-words text-lg">{@html DOMPurify.sanitize(note.annotation_text)}</div>

@@ -426,9 +426,11 @@
 						onremove={async (tag: Tag) => { recording = (await archive.removeTag(mediaUuid, tag.id)).data; }}
 					/>
 					{#if $canChange(recording.group.id, recording.created_by?.id)}
+						<div class="large-hides">
 						<CoverPanel {recording} onchange={(changed: MediaStore) => (recording = changed)} />
 						<ConsentPanel {recording} onchange={(changed: MediaStore) => (recording = changed)} />
 						{#if plays}<SoundPanel {recording} onchange={(changed: MediaStore) => (recording = changed)} />{/if}
+						</div>
 					{/if}
 				</header>
 				<!-- eslint-disable-next-line svelte/no-at-html-tags -->
@@ -446,8 +448,10 @@
 						{/each}
 					</dl>
 				{/if}
-				{#if plays}<ClipMaker {recording} />{/if}
-				<FileProof uuid={recording.uuid} />
+				<div class="large-hides">
+					{#if plays}<ClipMaker {recording} />{/if}
+					<FileProof uuid={recording.uuid} />
+				</div>
 				{#if !$canChange(recording.group.id, recording.created_by?.id)}<TakeBackAsk uuid={recording.uuid} kind="take_back" /><TakeBackAsk uuid={recording.uuid} kind="problem" />{/if}
 			</div>
 

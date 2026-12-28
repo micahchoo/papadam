@@ -44,7 +44,12 @@ def client(keeper):
 
 @pytest.fixture
 def songs(keeper):
-    group = GroupFactory(name="Songs", description="Old ones", is_public=True)
+    group = GroupFactory(
+        name="Songs",
+        description="Old ones",
+        is_public=True,
+        mark={"colour": 2, "shape": "star", "picture": ""},
+    )
     group.users.add(keeper, through_defaults={"role": "keeper"})
     return group
 
@@ -147,6 +152,7 @@ class TestRoundTrip:
 
         group = Group.objects.get(name="Songs again")
         assert (group.description, group.is_public) == ("Old ones", True)
+        assert group.mark == songs.mark != {}
         copy = MediaStore.objects.get(group=group)
         assert (copy.name, copy.is_public, copy.created_by) == ("Rain", False, keeper)
         assert [t.name for t in copy.tags.all()] == ["monsoon"]

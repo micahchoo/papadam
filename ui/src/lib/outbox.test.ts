@@ -1,6 +1,6 @@
 import 'fake-indexeddb/auto';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { newId, putInOutbox, saveTokens, sendWaiting, throwAway, waitingThings, WaitsInOutbox } from './outbox';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { forgetTokens, newId, onlyOnWifi, putInOutbox, saveTokens, setOnlyOnWifi, sendWaiting, throwAway, waitingThings, WaitsInOutbox } from './outbox';
 
 const tokenOf = (user: string): string => `x.${btoa(JSON.stringify({ user_id: user }))}.y`;
 const server = vi.fn<(url: string | URL, init: RequestInit) => Promise<Response>>();
@@ -110,5 +110,51 @@ describe('without a network', () => {
 		status = 400;
 		await expect(annotations.create(new FormData())).rejects.not.toThrow(WaitsInOutbox);
 		expect(await texts()).toEqual(['hello']);
+	});
+});
+
+describe('only on Wi-Fi', () => {
+	const network = (type: string | undefined): void => {
+		Object.defineProperty(navigator, 'connection', { configurable: true, value: type === undefined ? undefined : Object.assign(new EventTarget(), { type }) });
+	};
+	async function recording(name: string): Promise<void> {
+		const form = new FormData();
+		form.append('uuid', newId());
+		form.append('name', name);
+		await putInOutbox('recording', '/api/v1/archive/', form);
+	}
+	beforeEach(async () => {
+		await setOnlyOnWifi(true);
+		server.mockImplementation(() => says(201));
+		await recording('a song');
+		await note('a word');
+	});
+	afterEach(async () => {
+		await setOnlyOnWifi(false);
+		network(undefined);
+	});
+
+	it('keeps the recordings on mobile data, and sends the notes', async () => {
+		network('cellular');
+		await sendWaiting();
+		expect(await texts()).toEqual(['a song']);
+	});
+
+	it('sends all when the person asks', async () => {
+		network('cellular');
+		await sendWaiting(true);
+		expect(await texts()).toEqual([]);
+	});
+
+	it.each(['wifi', undefined])('sends all when the network is %s', async (type) => {
+		network(type);
+		await sendWaiting();
+		expect(await texts()).toEqual([]);
+	});
+
+	it('stays the choice of the phone when a person logs out', async () => {
+		await forgetTokens();
+		expect(await onlyOnWifi()).toBe(true);
+		expect(await waitingThings()).toEqual([]);
 	});
 });

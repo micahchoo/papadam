@@ -16,7 +16,7 @@
 	}
 	const { files, groupId, form, onclose }: Props = $props();
 
-	type State = 'waiting' | 'sending' | 'offline' | 'here' | 'already' | 'kept' | 'failed';
+	type State = 'waiting' | 'sending' | 'offline' | 'wifi' | 'here' | 'already' | 'kept' | 'failed';
 	interface Row {
 		name: string;
 		state: State;
@@ -34,6 +34,7 @@
 		waiting: m.upload_waiting,
 		sending: m.upload_sending,
 		offline: m.upload_waiting_network,
+		wifi: m.outbox_wifi,
 		here: m.many_here,
 		already: m.many_already,
 		kept: m.many_kept,
@@ -67,7 +68,7 @@
 			try {
 				const made = await sendRecording(file, data, stopper.signal, (p) => {
 					row.share = p.share;
-					row.state = p.waiting ? 'offline' : 'sending';
+					row.state = p.wifi ? 'wifi' : p.waiting ? 'offline' : 'sending';
 				});
 				row.state = 'here';
 				groupMediaList.update((list) => [...list, made]);

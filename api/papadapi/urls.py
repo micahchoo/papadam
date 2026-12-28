@@ -57,6 +57,7 @@ from papadapi.common.activity import ActivityView
 from papadapi.common.asks import AskToJoinView, JoinRequestsView, JoinRequestView
 from papadapi.common.files import serve_file
 from papadapi.common.invites import GroupInviteView, InviteView
+from papadapi.common.marks import MarkView
 from papadapi.common.uiconfig_views import UIConfigView
 from papadapi.common.uploads import (
     PartialUploadsView,
@@ -173,6 +174,7 @@ urlpatterns = [
     path("api/v1/saved-searches/", SavedSearchesView.as_view()),
     path("api/v1/saved-searches/<int:pk>/", SavedSearchView.as_view()),
     path("api/v1/group/<int:id>/tag-picture/", TagPictureView.as_view()),
+    path("api/v1/group/<int:id>/mark/", MarkView.as_view()),
     path("api/v1/group/<int:group_id>/invite/", GroupInviteView.as_view()),
     path("api/v1/invite/<str:token>/", InviteView.as_view()),
     path("api/v1/group/<int:group_id>/activity/", ActivityView.as_view()),

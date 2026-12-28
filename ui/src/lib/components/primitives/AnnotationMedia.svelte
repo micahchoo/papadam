@@ -3,6 +3,7 @@
 	import { onDestroy } from 'svelte';
 	import { keptFile } from '$lib/keep';
 	import { attachHls } from '$lib/hls';
+	import { lowData } from '$lib/this-phone';
 	import type { HlsHandle } from '$lib/hls';
 
 	interface Props {
@@ -18,6 +19,9 @@
 
 	const { src, mediaType, noteId = '', hlsStartLevel = -1, autoplay = false, onended }: Props = $props();
 
+	// A page with many notes would fetch the start of each
+	// svelte-ignore state_referenced_locally
+	let wanted = $state(autoplay || !$lowData);
 	let mediaEl = $state<HTMLMediaElement | null>(null);
 	let hlsHandle: HlsHandle | null = null;
 
@@ -46,12 +50,14 @@
 	});
 </script>
 
-{#if mediaType === 'audio'}
-	<audio bind:this={mediaEl} onerror={() => void useKept()} {autoplay} {onended} controls class="mt-2 w-full">
+{#if !wanted}
+	<button type="button" class="mt-2 border border-gray-900 px-4 py-3 font-body" onclick={() => (wanted = true)}>▶ {m.guide_play()}</button>
+{:else if mediaType === 'audio'}
+	<audio bind:this={mediaEl} onerror={() => void useKept()} autoplay={autoplay || $lowData} {onended} controls class="mt-2 w-full">
 		{m.player_cannot()}
 	</audio>
 {:else}
-	<video bind:this={mediaEl} onerror={() => void useKept()} {autoplay} {onended} controls class="mt-2 w-full bg-black">
+	<video bind:this={mediaEl} onerror={() => void useKept()} autoplay={autoplay || $lowData} {onended} controls class="mt-2 w-full bg-black">
 		<track kind="captions" />
 		{m.player_cannot()}
 	</video>

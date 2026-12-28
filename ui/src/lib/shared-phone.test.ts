@@ -5,6 +5,7 @@ vi.mock('$lib/api', () => ({ clearSession }));
 
 import { DEVICE_LANGUAGE } from './language';
 import { forgetPerson, setShared, watchQuiet, whileWorking } from './shared-phone';
+import { large } from './this-phone';
 
 const QUIET = 10_000;
 
@@ -18,11 +19,13 @@ afterEach(() => vi.useRealTimers());
 describe('forgetPerson', () => {
 	it('takes away what belongs to the person, and leaves what belongs to the phone', async () => {
 		localStorage.setItem(DEVICE_LANGUAGE, 'kn');
+		large.set(true);
+		localStorage.setItem('papadam:guide-seen', '1');
 		localStorage.setItem('papadam:stopped-at', '[["uuid",40]]');
 		localStorage.setItem('something new that nobody thought of', 'x');
 		await forgetPerson();
 		expect(clearSession).toHaveBeenCalled();
-		expect(Object.keys(localStorage).sort()).toEqual([DEVICE_LANGUAGE, 'papadam:shared-phone'].sort());
+		expect(Object.keys(localStorage).sort()).toEqual([DEVICE_LANGUAGE, 'papadam:large', 'papadam:shared-phone'].sort());
 	});
 });
 

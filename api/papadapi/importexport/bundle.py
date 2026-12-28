@@ -103,6 +103,7 @@ def describe_group(group: Group) -> dict[str, Any]:
     return {
         "group_name": group.name,
         "group_visibility": group.is_public,
+        "group_mark": group.mark,
         "group_description": group.description,
         "questions": [
             {

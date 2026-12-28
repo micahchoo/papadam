@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { onOutboxChange, sendWaiting, SYNC_TAG, throwAway, waitingThings } from '$lib/outbox';
+	import { connection, onOutboxChange, sendWaiting, SYNC_TAG, throwAway, waitingThings, waitsForWifi } from '$lib/outbox';
 	import type { Waiting } from '$lib/outbox';
 	import { dateLocale } from '$lib/stores';
 	import * as m from '$lib/i18n/messages';
@@ -12,9 +12,11 @@
 	/** The person asked, and it did not work */
 	let away = $state(false);
 	let asking = $state<string | null>(null);
+	let forWifi = $state(false);
 
 	async function look(): Promise<void> {
 		things = await waitingThings();
+		forWifi = things.some((w) => w.kind === 'recording') && (await waitsForWifi());
 		if (things.length === 0) return;
 		// The browser then sends also when papadam is closed; not in every browser
 		const worker = (await navigator.serviceWorker?.getRegistration()) as (ServiceWorkerRegistration & { sync?: { register(tag: string): Promise<void> } }) | undefined;
@@ -30,7 +32,7 @@
 		} catch {
 			away = asked;
 		}
-		things = await waitingThings();
+		await look();
 		sending = false;
 	}
 
@@ -39,11 +41,13 @@
 		const forget = onOutboxChange(() => void look());
 		const online = () => void send(false);
 		window.addEventListener('online', online);
+		connection()?.addEventListener('change', online);
 		const timer = setInterval(online, EVERY);
 		return () => {
 			forget();
 			clearInterval(timer);
 			window.removeEventListener('online', online);
+			connection()?.removeEventListener('change', online);
 		};
 	});
 
@@ -56,6 +60,7 @@
 	<details class="border-b-2 border-gray-900 bg-amber-100 px-4 py-3 font-body text-gray-900">
 		<summary class="mx-auto max-w-6xl cursor-pointer font-bold"><span role="status">{sending ? m.outbox_sending() : m.outbox_title({ count: String(things.length) })}</span></summary>
 		<div class="mx-auto max-w-6xl">
+			{#if forWifi}<p class="mt-2 font-bold">{m.outbox_wifi()}</p>{/if}
 			<p class="mt-2">{m.outbox_safe()}</p>
 			<ul class="my-3 divide-y divide-gray-400 border-y border-gray-400">
 				{#each things as thing (thing.id)}

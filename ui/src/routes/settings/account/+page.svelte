@@ -146,6 +146,7 @@
 			<a href="{base}/settings/card" class="inline-block border border-gray-900 px-5 py-2.5 hover:bg-gray-900 hover:text-white">{m.card_title()}</a>
 		</section>
 		<SharedPhone />
+		<p class="mt-4"><a href="{base}/settings/phone" class="underline">{m.phone_title()}: {m.phone_large()}, {m.phone_low()}</a></p>
 
 		<form class="mt-10 border-t-2 border-gray-900 pt-5" onsubmit={(e) => { e.preventDefault(); void saveUsername(); }}>
 			<h2 class="mb-4 font-heading text-2xl font-bold">{m.account_username()}</h2>

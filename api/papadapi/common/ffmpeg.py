@@ -16,7 +16,9 @@ if TYPE_CHECKING:
 
 _AUDIO_RATES = (64_000, 128_000, 256_000)
 # Short side of the picture, and the bit rate for it
-_VIDEO_SIZES = ((360, "800k"), (480, "1400k"), (720, "2800k"))
+_VIDEO_SIZES = ((240, "250k"), (360, "800k"), (480, "1400k"), (720, "2800k"))
+# For this side and below, every phone of the last fifteen years can keep up
+_OLD_PHONE = 240
 
 
 MAIN_PLAYLIST = "main.m3u8"
@@ -168,13 +170,17 @@ def _audio_output(rate: int) -> list[str]:
 
 
 def _video_output(short_side: int, rate: str) -> list[str]:
+    small = short_side <= _OLD_PHONE
+    # "baseline" is the simplest way to store a picture: a weak chip can draw it
+    simple = ["-profile:v", "baseline", "-level", "3.0", "-fpsmax", "25"]
     return [
         "-vf", _scale(short_side - short_side % 2),
+        *(simple if small else []),
         # Old phones cannot show the 10-bit colours of new ones
         "-c:v", "libx264", "-pix_fmt", "yuv420p", "-b:v", rate,
         # The same cuts in every size, so that the player can change between them
         "-sc_threshold", "0", "-force_key_frames", "expr:gte(t,n_forced*2)",
-        "-c:a", "aac", "-b:a", "128k",
+        "-c:a", "aac", "-b:a", "64k" if small else "128k",
     ]  # fmt: skip
 
 
@@ -207,7 +213,8 @@ async def video_streams(url: str, folder: str) -> None:
             *_video_output(short_side, rate),
             *_hls(os.path.join(folder, playlist)),
         ]
-        streams.append((playlist, int(rate.rstrip("k")) * 1000 + 128_000, ""))
+        sound = 64_000 if short_side <= _OLD_PHONE else 128_000
+        streams.append((playlist, int(rate.rstrip("k")) * 1000 + sound, ""))
     await _run(url, outputs)
     _write_main(folder, streams)
 
@@ -223,5 +230,6 @@ async def one_video_stream(url: str, playlist: str) -> None:
     source = await probe(url)
     if not source.has_video:
         raise ConversionError("no picture in this file")
-    size = min(source.short_side, 720)
-    await _run(url, [*_video_output(size, "1400k"), *_hls(playlist)])
+    # One size only, so it must suit an old phone too
+    size = min(source.short_side, 480)
+    await _run(url, [*_video_output(size, "900k"), *_hls(playlist)])

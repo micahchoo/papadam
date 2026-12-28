@@ -23,8 +23,8 @@ export interface Waiting {
 
 interface Store extends DBSchema {
 	waiting: { key: string; value: Waiting };
-	/** The service worker cannot read localStorage */
-	tokens: { key: 'access' | 'refresh'; value: string };
+	/** The service worker cannot read localStorage. 'wifi' is a choice of this phone. */
+	tokens: { key: 'access' | 'refresh' | 'wifi'; value: string };
 }
 
 export const SYNC_TAG = 'outbox';
@@ -61,7 +61,7 @@ export async function saveTokens(access: string, refresh?: string): Promise<void
 
 export async function forgetTokens(): Promise<void> {
 	try {
-		await (await db()).clear('tokens');
+		for (const key of ['access', 'refresh'] as const) await (await db()).delete('tokens', key);
 		indexedDB.deleteDatabase('papadam-auth'); // where they were before December 2026
 	} catch {
 		// Nothing was saved
@@ -78,6 +78,31 @@ function ownerOf(token: string | undefined): string | null {
 		return null;
 	}
 }
+
+// ── Only on Wi-Fi ─────────────────────────────────────────────────────────────
+
+type Connection = EventTarget & { type?: string };
+/** Only Chromium on a phone tells what kind of network it is */
+export const connection = (): Connection | undefined => (navigator as Navigator & { connection?: Connection }).connection;
+export const knowsWifi = (): boolean => connection()?.type !== undefined;
+
+export async function onlyOnWifi(): Promise<boolean> {
+	try {
+		return (await (await db()).get('tokens', 'wifi')) === '1';
+	} catch {
+		return false;
+	}
+}
+
+export async function setOnlyOnWifi(on: boolean): Promise<void> {
+	if (on) await (await db()).put('tokens', '1', 'wifi');
+	else await (await db()).delete('tokens', 'wifi');
+	tellAll();
+}
+
+export const onMobileData = (): boolean => connection()?.type === 'cellular';
+/** A recording must not go out now */
+export const waitsForWifi = async (): Promise<boolean> => onMobileData() && (await onlyOnWifi());
 
 // ── The list ──────────────────────────────────────────────────────────────────
 
@@ -178,6 +203,8 @@ async function send(thing: Waiting): Promise<Response> {
 async function sendAll(again: boolean): Promise<void> {
 	for (const thing of await waitingThings()) {
 		if (thing.refused && !again) continue;
+		// Asked again at each thing: a person walks out of the Wi-Fi meanwhile
+		if (thing.kind === 'recording' && !again && (await waitsForWifi())) continue;
 		const answer = await send(thing);
 		if (answer.ok) {
 			await (await db()).delete('waiting', thing.id);
@@ -194,8 +221,8 @@ async function sendAll(again: boolean): Promise<void> {
 let busy: Promise<void> | null = null;
 
 /**
- * Sends everything that waits; throws when it has to wait longer. again: also try
- * what the server refused before. Only one page or worker sends at a time.
+ * Sends everything that waits; throws when it has to wait longer. again: the person
+ * asked, so also try what the server refused before, and do not wait for Wi-Fi. Only one page or worker sends at a time.
  */
 export function sendWaiting(again = false): Promise<void> {
 	busy ??= (

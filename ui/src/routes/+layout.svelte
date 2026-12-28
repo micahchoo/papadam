@@ -15,6 +15,7 @@
 	import { auth } from '$lib/api';
 	import { base } from '$app/paths';
 	import { saveTokens } from '$lib/outbox';
+	import { large } from '$lib/this-phone';
 	import { watchQuiet } from '$lib/shared-phone';
 
 	const { children }: { children: Snippet } = $props();
@@ -53,6 +54,9 @@
 		layoutReady = true;
 	});
 
+	$effect(() => {
+		document.documentElement.classList.toggle('large', $large);
+	});
 	onMount(watchInstall);
 	onMount(() => watchQuiet(() => $currentUser !== null, () => window.location.assign(`${base}/auth/logout`)));
 </script>
@@ -78,6 +82,7 @@
 
 	<footer class="w-full bg-gray-900 p-10 text-gray-400 print:hidden">
 		<LanguageChoice />
+		<p class="mx-auto mb-8 max-w-6xl font-body"><a href="{base}/settings/phone" class="inline-block py-2 text-base text-white underline">{m.phone_title()}: {m.phone_large()}, {m.phone_low()}, {m.test_title()}</a></p>
 		<div
 			class="mx-auto flex max-w-6xl flex-col items-center justify-between gap-6 text-sm lg:flex-row lg:items-start"
 		>

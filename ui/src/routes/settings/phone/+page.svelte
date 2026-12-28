@@ -1,0 +1,15 @@
+<script lang="ts">
+	import PhoneChoices from '$lib/components/PhoneChoices.svelte';
+	import PhoneTest from '$lib/components/PhoneTest.svelte';
+	import { base } from '$app/paths';
+	import * as m from '$lib/i18n/messages';
+</script>
+
+<svelte:head><title>{m.phone_title()}</title></svelte:head>
+
+<div class="mx-auto max-w-xl px-4 py-8 font-body">
+	<h1 class="font-heading text-3xl font-black">{m.phone_title()}</h1>
+	<PhoneChoices />
+	<PhoneTest />
+	<p class="mt-10 border-t-2 border-gray-900 pt-5"><a class="underline" href="{base}/start">{m.guide_new()}</a></p>
+</div>

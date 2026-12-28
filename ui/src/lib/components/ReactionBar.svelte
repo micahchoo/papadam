@@ -79,9 +79,9 @@
 			</div>
 		{/if}
 		{#if $isAuthenticated}
-			<div class="grid grid-cols-3 gap-2">
+			<div class="grid grid-cols-[repeat(auto-fit,minmax(7rem,1fr))] gap-2">
 				{#each KINDS as kind (kind)}
-					<button class="border border-gray-400 px-2 py-3 text-lg" onclick={() => void touch(kind)}>
+					<button class="border border-gray-400 px-1 py-3 text-lg" onclick={() => void touch(kind)}>
 						<span aria-hidden="true">{SIGNS[kind]}</span> <span class="text-sm">{NAMES[kind]()}</span>
 					</button>
 				{/each}

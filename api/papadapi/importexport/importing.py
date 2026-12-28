@@ -14,6 +14,7 @@ from papadapi.archive.models import MediaStore
 from papadapi.archive.when import is_when
 from papadapi.common.activity import Did, Kind, write_down
 from papadapi.common.functions import create_or_update_tag
+from papadapi.common.marks import MarkForm
 from papadapi.common.models import Group, Question
 from papadapi.common.permissions import visible_items
 from papadapi.common.serializers import QuestionsSerializer
@@ -51,7 +52,9 @@ class Importer:
         if not name:
             # One recording has no collection in its bundle
             name = next((str(r.get("name", "")) for r in rows.values()), "") or "Import"
+        mark = MarkForm(data=said.get("group_mark") or {})
         group = Group.objects.create(
+            mark=mark.validated_data if mark.is_valid() else {},
             name=str(name)[:100],
             description=changes.get("description", said.get("group_description", "")),
             is_public=bool(

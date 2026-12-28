@@ -4,10 +4,11 @@ import { get, writable } from 'svelte/store';
 import { clearSession } from '$lib/api';
 import { DEVICE_LANGUAGE } from '$lib/language';
 import { INSTALL_REFUSED } from '$lib/install';
+import { PHONE_CHOICES } from '$lib/this-phone';
 
 const SHARED = 'papadam:shared-phone';
 /** What belongs to the phone. All the rest belongs to the person, and goes with them. */
-const OF_THE_PHONE = new Set([SHARED, DEVICE_LANGUAGE, INSTALL_REFUSED]);
+const OF_THE_PHONE = new Set([SHARED, DEVICE_LANGUAGE, INSTALL_REFUSED, ...PHONE_CHOICES]);
 export const QUIET_MS = 10 * 60_000;
 
 function stored(): boolean {

@@ -5,6 +5,7 @@
 	import DOMPurify from 'dompurify';
 	import { annotations as annoApi, mediaRelation, MAX_REPLY_DEPTH } from '$lib/api';
 	import type { Annotation, Tag } from '$lib/api';
+	import Picture from '$lib/components/Picture.svelte';
 	import { isAuthenticated, canAdd, canChange, defaultQuality, dateLocale } from '$lib/stores';
 	import AnnotationMedia from '$lib/components/primitives/AnnotationMedia.svelte';
 	import * as m from '$lib/i18n/messages';
@@ -280,7 +281,7 @@
 
 		<!-- Media-type body -->
 		{#if annotation.annotation_type === 'image' && annotation.annotation_image}
-			<img
+			<Picture
 				src={annotation.annotation_image}
 				alt={m.note_kind_image()}
 				class="mt-2 max-w-full border border-gray-200"

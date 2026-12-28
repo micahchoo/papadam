@@ -133,3 +133,27 @@ def test_only_a_keeper_chooses_pictures(group, music):
     group.users.add(member)
     assert picture(group, member, music, "🥁").status_code == 403
     assert picture(group, None, music, "🥁").status_code in (401, 403)
+
+
+def mark(group, person, **changes):
+    said = {"colour": 3, "shape": "star", "picture": "🥁", **changes}
+    url = f"/api/v1/group/{group.pk}/mark/"
+    return client_for(person).put(url, said, format="json")
+
+
+def test_a_keeper_gives_a_collection_its_mark(group, keeper):
+    assert mark(group, keeper).status_code == 200
+    seen = client_for().get(f"/api/v1/group/{group.pk}/").data["mark"]
+    assert seen == {"colour": 3, "shape": "star", "picture": "🥁"}
+    assert mark(group, keeper, picture="").status_code == 200
+
+
+@pytest.mark.parametrize(
+    "wrong", [{"colour": 99}, {"shape": "<svg>"}, {"picture": "drum"}, {"colour": ""}]
+)
+def test_a_senseless_mark_is_refused(group, keeper, wrong):
+    assert mark(group, keeper, **wrong).status_code == 400
+
+
+def test_who_does_not_keep_the_collection_cannot_mark_it(group):
+    assert mark(group, UserFactory()).status_code == 403
