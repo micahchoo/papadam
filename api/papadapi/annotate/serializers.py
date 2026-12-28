@@ -62,6 +62,8 @@ class AnnotationSerializer(serializers.ModelSerializer):
             "reply_to",
             "is_question",
             "names_person",
+            "said_again",
+            "said_in",
             "media_ref_uuid",
             "uuid",
             "created_at",
@@ -113,8 +115,22 @@ class AnnotationSerializer(serializers.ModelSerializer):
             )
         return value
 
+    def _check_said_again(self, attrs: dict[str, Any]) -> None:
+        def now(field: str) -> str:
+            return str(attrs.get(field, getattr(self.instance, field, "")))
+
+        if not now("said_again"):
+            return
+        if now("annotation_type") != Annotation.AnnotationType.AUDIO:
+            raise serializers.ValidationError({"said_again": "A voice is needed."})
+        if not now("media_target"):
+            raise serializers.ValidationError({"media_target": "Which part is it?"})
+        if now("said_again") == "translation" and not now("said_in"):
+            raise serializers.ValidationError({"said_in": "Which language is it?"})
+
     def validate(self, attrs: dict[str, Any]) -> dict[str, Any]:
         """Cross-field: reply_to must be in the same group as the target media."""
+        self._check_said_again(attrs)
         reply_to = attrs.get("reply_to")
         media_ref_id = attrs.get("media_reference_id")
         if reply_to and media_ref_id:

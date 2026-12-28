@@ -12,6 +12,7 @@
 		replyTo?: { id: number; media_target: string };
 		/** Where the answer belongs, when it is not the moment of the press */
 		target?: string | undefined;
+		label?: string;
 		/** Other fields of the note */
 		more?: Record<string, string>;
 		onanswer: (note: Annotation) => void;
@@ -19,7 +20,16 @@
 		onstart: () => void;
 		onend: () => void;
 	}
-	const { recordingUuid, replyTo, target, more = {}, onanswer, onstart, onend }: Props = $props();
+	const {
+		recordingUuid,
+		replyTo,
+		target,
+		label,
+		more = {},
+		onanswer,
+		onstart,
+		onend
+	}: Props = $props();
 
 	/** The answer belongs to this many seconds from the moment of the press */
 	const SPAN = 10;
@@ -63,7 +73,7 @@
 </script>
 
 <HoldButton
-	label={replyTo ? m.answer_hold_reply() : m.answer_hold()}
+	label={label ?? (replyTo ? m.answer_hold_reply() : m.answer_hold())}
 	{sending}
 	onstart={begin}
 	{onend}

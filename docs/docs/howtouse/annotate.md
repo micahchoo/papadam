@@ -36,3 +36,24 @@ You can change your own notes. A keeper can change every note in the collection.
 ## I see no button to add
 
 You can listen to this collection but not add to it. Ask a keeper to change your role.
+
+## You did not understand a word
+
+Touch **What was said here?** The question marks the last ten seconds, and the sound plays on.
+Somebody who knows can hold **Hold to answer with your voice** at your question.
+
+## Say it again, slowly or in another language
+
+Open **More → Say it again**. Choose **Slowly and clearly**, or another language.
+
+1. Touch **Listen**. After one sentence, touch **That was one sentence**.
+2. Hold the button and say it.
+3. The next sentence waits. You can stop, and go on tomorrow.
+
+A listener then finds **Which voice?** under the player.
+A translation is heard in place of the recording. The slow voice comes after each sentence.
+
+## Many people speak in one recording
+
+Open **More → Who speaks now?** and add each person once. Let the recording play,
+and touch a person each time they begin. A listener can then hear one person only.

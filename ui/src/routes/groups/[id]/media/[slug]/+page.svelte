@@ -5,8 +5,8 @@
 	import CopyText from '#lib/components/CopyText.svelte';
 	import { embedLine } from '#lib/api.ts';
 	import { kindName } from '#lib/note-kinds.ts';
-	import { partOf, targetText } from '#lib/note-time.ts';
-	import type { SpokenAnswer, TimePart } from '#lib/note-time.ts';
+	import { partOf, targetText, partsOfPerson } from '#lib/note-time.ts';
+	import type { OtherVoice, SpokenAnswer, TimePart } from '#lib/note-time.ts';
 	import { onMount } from 'svelte';
 	import { whenText } from '#lib/when.ts';
 	import { playInRow } from '#lib/queue.ts';
@@ -44,6 +44,9 @@
 	import Chapters from '#lib/components/Chapters.svelte';
 	import CitePanel from '#lib/components/CitePanel.svelte';
 	import AddToList from '#lib/components/AddToList.svelte';
+	import PeopleSpeaking from '#lib/components/PeopleSpeaking.svelte';
+	import SayAgain from '#lib/components/SayAgain.svelte';
+	import WhoSpeaks from '#lib/components/WhoSpeaks.svelte';
 	import ThingsOfRecording from '#lib/components/ThingsOfRecording.svelte';
 	import ToDoList from '#lib/components/ToDoList.svelte';
 	import ClipMaker from '#lib/components/ClipMaker.svelte';
@@ -126,6 +129,7 @@
 	let mediaPlayerRef = $state<{
 		playSnippet: (start: number, end: number) => void;
 		pause: () => void;
+		play: () => void;
 		resume: () => void;
 		seek: (seconds: number) => void;
 	} | null>(null);
@@ -156,13 +160,13 @@
 	/** Image annotations whose annotation_image is set — passed to MediaPlayer for overlay. */
 	const noteParts = $derived(
 		annotations.flatMap((a): [number, number][] => {
-			const part = partOf(a.media_target);
+			const part = a.said_again ? null : partOf(a.media_target);
 			return part ? [part] : [];
 		})
 	);
 	const spokenAnswers = $derived(
 		annotations.flatMap((a): SpokenAnswer[] =>
-			a.annotation_audio
+			a.annotation_audio && !a.said_again
 				? [
 						{
 							uuid: a.uuid,
@@ -174,6 +178,23 @@
 				: []
 		)
 	);
+	const otherVoices = $derived(
+		annotations.flatMap((a): OtherVoice[] =>
+			a.annotation_audio && a.said_again
+				? [
+						{
+							uuid: a.uuid,
+							media_target: a.media_target,
+							src: a.annotation_audio,
+							author: a.created_by?.username ?? '',
+							language: a.said_again === 'slow' ? '' : (a.said_in ?? '')
+						}
+					]
+				: []
+		)
+	);
+	/** Hear only this person */
+	let onlyPerson = $state('');
 	const imageAnnotations = $derived(
 		annotations
 			.filter(
@@ -266,6 +287,19 @@
 	}
 </script>
 
+{#snippet noteList(shown: Annotation[])}
+	<AnnotationViewer
+		annotations={shown}
+		onPlaySnippet={handlePlaySnippet}
+		{formatTime}
+		onAnnotationDeleted={handleAnnotationDeleted}
+		onAnnotationUpdated={handleAnnotationUpdated}
+		onSpeakStart={() => mediaPlayerRef?.pause()}
+		onSpeakEnd={() => mediaPlayerRef?.resume()}
+		onShowSpot={seen ? showNote : undefined}
+	/>
+{/snippet}
+
 {#snippet spots()}
 	<SpotLayer notes={annotations} {pointing} bind:drawn bind:chosen={() => spotNote, showSpot} />
 {/snippet}
@@ -318,6 +352,8 @@
 					controls={true}
 					{imageAnnotations}
 					{spokenAnswers}
+					{otherVoices}
+					only={onlyPerson ? partsOfPerson(recording.turns ?? [], onlyPerson) : []}
 					soundShape={recording.sound_shape}
 					{noteParts}
 					{marked}
@@ -343,6 +379,10 @@
 				{#if plays}<ReactionBar
 						uuid={recording.uuid}
 						onseek={(to: number) => mediaPlayerRef?.seek(to)}
+					/>{/if}
+				{#if plays && recording.turns?.length}<PeopleSpeaking
+						turns={recording.turns}
+						bind:only={onlyPerson}
 					/>{/if}
 				{#if plays && !more}
 					<Chapters
@@ -412,51 +452,81 @@
 						</button>
 					{/if}
 				</div>
-				<div class="tools mt-4">
-					{#if $currentUser}<AddToList recordings={[recording.uuid]} />{/if}
-					{#if mayChange}
-						{#if plays}
-							<Chapters
+				{#if mayChange || (mayAdd && plays)}
+					<h2 class="mb-2 mt-6 text-lg">{m.more_work()}</h2>
+					<div class="tools">
+						{#if mayChange}
+							{#if plays}
+								<WhoSpeaks {recording} onchange={(changed: MediaStore) => (recording = changed)} />
+							{/if}
+							{#if plays}
+								<Chapters
+									{recording}
+									canEdit
+									onseek={(to: number) => mediaPlayerRef?.seek(to)}
+									onchange={(changed: MediaStore) => (recording = changed)}
+								/>
+							{/if}
+						{/if}
+						{#if plays && mayAdd && $allowedAnnotationTypes.includes('audio')}
+							<SayAgain
 								{recording}
-								canEdit
-								onseek={(to: number) => mediaPlayerRef?.seek(to)}
-								onchange={(changed: MediaStore) => (recording = changed)}
+								notes={annotations}
+								onadd={addNote}
+								onlisten={(from: number) => {
+									mediaPlayerRef?.seek(from);
+									mediaPlayerRef?.play();
+								}}
+								onstop={() => mediaPlayerRef?.pause()}
+								onhear={([from, to]: TimePart) => mediaPlayerRef?.playSnippet(from, to)}
 							/>
 						{/if}
-						<PlacePanel {recording} onchange={(changed: MediaStore) => (recording = changed)} />
-
-						<CoverPanel {recording} onchange={(changed: MediaStore) => (recording = changed)} />
-
+						{#if plays && mayAdd}
+							<details>
+								<summary>{m.todo_here()}</summary>
+								<ToDoList
+									groupId={recording.group.id}
+									{mayAdd}
+									recording={recording.uuid}
+									now={() => $playbackPosition}
+								/>
+							</details>
+						{/if}
+						{#if mayChange}
+							<PlacePanel {recording} onchange={(changed: MediaStore) => (recording = changed)} />
+							<CoverPanel {recording} onchange={(changed: MediaStore) => (recording = changed)} />
+						{/if}
+					</div>
+				{/if}
+				{#if plays || open || $currentUser !== null}
+					<h2 class="mb-2 mt-6 text-lg">{m.more_share()}</h2>
+					<div class="tools">
+						{#if $currentUser}<AddToList recordings={[recording.uuid]} />{/if}
+						{#if plays}<ClipMaker {recording} />{/if}
+						{#if open}<CitePanel {recording} />{/if}
+						{#if recording.is_public && recording.group.is_public}
+							<details class="mt-3 font-body">
+								<summary class="cursor-pointer text-sm underline">{m.embed_title()}</summary>
+								<p class="my-2 text-sm">{m.embed_note()}</p>
+								<CopyText
+									text={embedLine(recording.uuid, recording.name)}
+									label={m.embed_title()}
+								/>
+							</details>
+						{/if}
+					</div>
+				{/if}
+				<h2 class="mb-2 mt-6 text-lg">{m.more_care()}</h2>
+				<div class="tools">
+					{#if mayChange}
 						<ConsentPanel {recording} onchange={(changed: MediaStore) => (recording = changed)} />
 						<p><a href={`${here}/receipt`}>{m.receipt_title()}</a></p>
-
 						{#if /^(image|video)\//.test(recording.file_extension) && recording.upload}
 							<FacePanel {recording} onchange={(changed: MediaStore) => (recording = changed)} />
 						{/if}
-
 						{#if plays}
 							<SoundPanel {recording} onchange={(changed: MediaStore) => (recording = changed)} />
 						{/if}
-					{/if}
-					{#if plays && mayAdd}
-						<details>
-							<summary>{m.todo_here()}</summary>
-							<ToDoList
-								groupId={recording.group.id}
-								{mayAdd}
-								recording={recording.uuid}
-								now={() => $playbackPosition}
-							/>
-						</details>
-					{/if}
-					{#if plays}<ClipMaker {recording} />{/if}
-					{#if open}<CitePanel {recording} />{/if}
-					{#if recording.is_public && recording.group.is_public}
-						<details class="mt-3 font-body">
-							<summary class="cursor-pointer text-sm underline">{m.embed_title()}</summary>
-							<p class="my-2 text-sm">{m.embed_note()}</p>
-							<CopyText text={embedLine(recording.uuid, recording.name)} label={m.embed_title()} />
-						</details>
 					{/if}
 					<FileProof uuid={recording.uuid} />
 					{#if !mayChange}
@@ -632,16 +702,15 @@
 						</button>
 					</div>
 				{:else}
-					<AnnotationViewer
-						{annotations}
-						onPlaySnippet={handlePlaySnippet}
-						{formatTime}
-						onAnnotationDeleted={handleAnnotationDeleted}
-						onAnnotationUpdated={handleAnnotationUpdated}
-						onSpeakStart={() => mediaPlayerRef?.pause()}
-						onSpeakEnd={() => mediaPlayerRef?.resume()}
-						onShowSpot={seen ? showNote : undefined}
-					/>
+					{@render noteList(annotations.filter((a) => !a.said_again))}
+					{#if otherVoices.length}
+						<details class="mt-4">
+							<summary class="cursor-pointer py-3 text-lg">
+								{m.again_voices({ count: String(otherVoices.length) })}
+							</summary>
+							{@render noteList(annotations.filter((a) => a.said_again))}
+						</details>
+					{/if}
 				{/if}
 			</section>
 		{/if}

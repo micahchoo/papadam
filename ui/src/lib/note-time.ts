@@ -78,3 +78,34 @@ export function answersDue(
 		.sort((a, b) => a.end - b.end)
 		.map(({ answer }) => answer);
 }
+
+/** The words of a part, said once more by a person */
+export interface OtherVoice extends SpokenAnswer {
+	/** Empty for the same language, said slowly */
+	language: string;
+}
+
+/** Shorter is a slip of the finger, and would send the player back to the same second */
+const SHORTEST_PART = 0.5;
+
+/** The translation that begins now. It is heard in place of the recording. */
+export const translationDue = (voices: OtherVoice[], before: number, now: number) =>
+	voices.find(({ media_target }) => {
+		const part = partOf(media_target);
+		if (!part || part[1] - part[0] < SHORTEST_PART) return false;
+		// The end of one sentence is the start of the next, but not to the last digit
+		return now - before <= 3 && part[0] >= before - 0.3 && part[0] < now;
+	});
+
+/** Where the parts of one person are, when each turn lasts until the next one */
+export const partsOfPerson = (turns: { start: number; name: string }[], name: string): TimePart[] =>
+	turns.flatMap((turn, i): TimePart[] =>
+		turn.name === name ? [[turn.start, turns[i + 1]?.start ?? Infinity]] : []
+	);
+
+/** Only these parts are heard: where to go on from here. null when no more comes. */
+export function goOnAt(parts: TimePart[], now: number): number | null {
+	if (parts.some(([from, to]) => now >= from && now < to)) return now;
+	const next = parts.filter(([from]) => from > now).map(([from]) => from);
+	return next.length ? Math.min(...next) : null;
+}

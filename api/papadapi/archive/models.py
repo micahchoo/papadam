@@ -209,6 +209,8 @@ class MediaStore(Binnable):
 
     # [{"start": 12.5, "name": "The flood", "picture": "🌧️"}]; see chapters.py
     chapters = models.JSONField(default=list, blank=True, editable=False)
+    # The same shape: from here on this person speaks
+    turns = models.JSONField(default=list, blank=True, editable=False)
 
     more_file_fields = ("transcript_name", "stream_name")
 

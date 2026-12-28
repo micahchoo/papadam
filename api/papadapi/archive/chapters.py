@@ -1,4 +1,4 @@
-"""Named parts of a long recording."""
+"""Named parts of a long recording, and who speaks when: both are names in time."""
 
 from __future__ import annotations
 
@@ -6,6 +6,7 @@ import math
 from typing import Any
 
 MOST = 100
+MOST_TURNS = 1000
 
 
 def _time(value: object) -> float | None:
@@ -28,9 +29,14 @@ def _is_picture(value: object) -> bool:
     )
 
 
-def read_chapters(value: object) -> list[dict[str, Any]] | None:
+def read_turns(value: object) -> list[dict[str, Any]] | None:
+    """A turn is a part with the name of the person who speaks from there on."""
+    return read_chapters(value, MOST_TURNS)
+
+
+def read_chapters(value: object, most: int = MOST) -> list[dict[str, Any]] | None:
     """The chapters in their order, or None when something is wrong with them."""
-    if not isinstance(value, list) or len(value) > MOST:
+    if not isinstance(value, list) or len(value) > most:
         return None
     chapters: dict[float, dict[str, Any]] = {}
     for row in value:

@@ -49,6 +49,7 @@ from papadapi.archive.versions import (
     ClipView,
     HideFacesView,
     HideVoiceView,
+    TurnsView,
 )
 from papadapi.archive.views import (
     ConsentView,
@@ -266,6 +267,7 @@ urlpatterns = [
     path("api/v1/archive/<uuid:uuid>/hide-faces/", HideFacesView.as_view()),
     path("api/v1/archive/<uuid:uuid>/clip/", ClipView.as_view()),
     path("api/v1/archive/<uuid:uuid>/chapters/", ChaptersView.as_view()),
+    path("api/v1/archive/<uuid:uuid>/turns/", TurnsView.as_view()),
     path("api/v1/group/<int:id>/table/", TableView.as_view()),
     path("api/v1/archive/<uuid:uuid>/favourite/", FavouriteView.as_view()),
     path("api/v1/archive/<uuid:uuid>/consent/", ConsentView.as_view()),

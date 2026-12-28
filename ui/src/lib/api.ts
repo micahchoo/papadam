@@ -267,6 +267,7 @@ export interface MediaStore extends Partial<Place> {
 	clean_sound?: string | null;
 	/** Not in a copy that a phone kept from before parts existed */
 	chapters?: Chapter[];
+	turns?: Chapter[];
 	orig_size: number;
 	file_extension: string;
 	media_processing_status: MediaProcessingStatus;
@@ -324,6 +325,10 @@ export interface Annotation {
 	/** It waits for an answer until somebody replies */
 	/** A person said or wrote who this is */
 	names_person?: boolean;
+	/** The words of this part, said once more */
+	said_again?: '' | 'slow' | 'translation';
+	/** The language of a translation */
+	said_in?: string;
 	is_question?: boolean;
 	media_ref_uuid: string | null;
 	/** Only for a note in the bin: when it will be erased */
@@ -922,6 +927,10 @@ export const archive = {
 	delete: (uuid: string) => http.delete<void>(`/api/v1/archive/${uuid}/`),
 
 	restore: (uuid: string) => http.post<MediaStore>(`/api/v1/archive/${uuid}/restore/`),
+
+	/** From each of these seconds on, this person speaks */
+	setTurns: (uuid: string, turns: Chapter[]) =>
+		http.put<MediaStore>(`/api/v1/archive/${uuid}/turns/`, { turns }),
 
 	setChapters: (uuid: string, chapters: Chapter[]) =>
 		http.put<MediaStore>(`/api/v1/archive/${uuid}/chapters/`, { chapters }),

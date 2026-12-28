@@ -46,7 +46,7 @@ RECORDING_COLUMNS = [
 ]  # fmt: skip
 NOTE_COLUMNS = [
     "Collection", "Recording", "Note", "Answers note",
-    "Is a question", "Is the name of a person",
+    "Is a question", "Is the name of a person", "Said again",
     "From", "To", "Text", "Tags",
     "Added by", "Added on", "File", "Recording file",
 ]  # fmt: skip
@@ -152,6 +152,7 @@ class _Writer:
                     "Answers note": numbers.get(note.reply_to_id or 0, ""),
                     "Is a question": "yes" if note.is_question else "",
                     "Is the name of a person": "yes" if note.names_person else "",
+                    "Said again": note.said_in or note.said_again,
                     "From": start,
                     "To": end,
                     "Text": plain(note.annotation_text),

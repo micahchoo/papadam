@@ -109,6 +109,7 @@ class MediaStoreSerializer(serializers.ModelSerializer):
             "sound_shape",
             "clean_sound",
             "chapters",
+            "turns",
             "from_guest",
         )
         read_only_fields = (
@@ -118,6 +119,7 @@ class MediaStoreSerializer(serializers.ModelSerializer):
             "from_guest",
             "clean_sound",
             "chapters",
+            "turns",
             "sound_shape",
             "cover",
             "uuid",

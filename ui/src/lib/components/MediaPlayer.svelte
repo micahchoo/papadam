@@ -7,8 +7,8 @@
 	import { placeIn, rememberPlace } from '#lib/resume.ts';
 	import { attachHls } from '#lib/hls.ts';
 	import type { HlsHandle } from '#lib/hls.ts';
-	import { answersDue, partOf } from '#lib/note-time.ts';
-	import type { SpokenAnswer, TimePart } from '#lib/note-time.ts';
+	import { answersDue, goOnAt, partOf, translationDue } from '#lib/note-time.ts';
+	import type { OtherVoice, SpokenAnswer, TimePart } from '#lib/note-time.ts';
 	import SoundShape from '#lib/components/SoundShape.svelte';
 	import AnnotationMedia from '#lib/components/primitives/AnnotationMedia.svelte';
 	import {
@@ -42,6 +42,10 @@
 		imageAnnotations?: ImageAnnotation[];
 		/** Spoken notes, to play between the parts of the recording */
 		spokenAnswers?: SpokenAnswer[];
+		/** The same words slowly, or in other languages */
+		otherVoices?: OtherVoice[];
+		/** Skip everything outside these parts */
+		only?: TimePart[];
 		/** How loud each part is, 0 to 100, and where the notes are */
 		soundShape?: number[];
 		noteParts?: [number, number][];
@@ -67,6 +71,8 @@
 		controls = true,
 		imageAnnotations = [],
 		spokenAnswers = [],
+		otherVoices = [],
+		only = [],
 		soundShape = [],
 		noteParts = [],
 		marked = null,
@@ -207,6 +213,15 @@
 		el.playbackRate = speed;
 	});
 
+	/** '' as it was recorded, 'slow', or a language */
+	let voice = $state('');
+	const slow = $derived(otherVoices.filter((v) => !v.language));
+	const spokenLanguages = $derived([
+		...new Set(otherVoices.map((v) => v.language).filter(Boolean))
+	]);
+	/** After a translation the recording goes on behind the part that was translated */
+	let goOnFrom: number | null = null;
+
 	let withAnswers = $state(false);
 	/** The answers that play now, one after the other, while the recording waits */
 	let answers = $state<SpokenAnswer[]>([]);
@@ -215,17 +230,51 @@
 	function playAnswers(el: HTMLMediaElement, ended = false): void {
 		const before = heardUntil;
 		heardUntil = el.currentTime;
-		if (!withAnswers || inSnippet || el.seeking || (el.paused && !ended)) return;
-		const due = answersDue(spokenAnswers, before, el.currentTime, ended);
+		if (inSnippet || el.seeking || (el.paused && !ended)) return;
+		const translated = translationDue(
+			otherVoices.filter((v) => v.language && v.language === voice),
+			before,
+			el.currentTime
+		);
+		if (translated) {
+			goOnFrom = partOf(translated.media_target)?.[1] ?? null;
+			answers = [translated];
+			el.pause();
+			return;
+		}
+		const after = [...(voice === 'slow' ? slow : []), ...(withAnswers ? spokenAnswers : [])];
+		const due = answersDue(after, before, el.currentTime, ended);
 		if (!due.length) return;
 		answers = due;
 		el.pause();
 	}
 
+	function started(): void {
+		answers = [];
+		goOnFrom = null;
+		toThePerson();
+	}
+
+	/** Behind the last words of the person who is chosen, play means: from the first ones */
+	function toThePerson(): void {
+		const el = isAudio ? audioEl : videoEl;
+		const first = only[0]?.[0];
+		if (el && first !== undefined && goOnAt(only, el.currentTime) === null) el.currentTime = first;
+	}
+	$effect(() => {
+		if (only.length) untrack(toThePerson);
+	});
+
 	function nextAnswer(): void {
 		answers = answers.slice(1);
 		const el = isAudio ? audioEl : videoEl;
-		if (!answers.length && el && !el.ended) void el.play();
+		if (answers.length || !el) return;
+		if (goOnFrom !== null) {
+			heardUntil = el.currentTime = goOnFrom;
+			goOnFrom = null;
+			if (heardUntil >= el.duration) return;
+		}
+		if (!el.ended) void el.play();
 	}
 
 	let paused = $state(true);
@@ -278,6 +327,11 @@
 			el.currentTime = loop.from;
 			return;
 		}
+		if (only.length && !inSnippet && !el.paused && !el.seeking) {
+			const next = goOnAt(only, el.currentTime);
+			if (next === null) el.pause();
+			else if (next !== el.currentTime) el.currentTime = next;
+		}
 		playAnswers(el);
 		if (resumeId && !el.paused && !inSnippet && Math.abs(el.currentTime - savedAt) >= 5) {
 			savedAt = el.currentTime;
@@ -309,6 +363,10 @@
 		const el = isAudio ? audioEl : videoEl;
 		resumeLater = !!el && !el.paused;
 		el?.pause();
+	}
+
+	export function play(): void {
+		void (isAudio ? audioEl : videoEl)?.play();
 	}
 
 	export function resume(): void {
@@ -358,7 +416,7 @@
 						{autoplay}
 						class="hidden"
 						bind:paused
-						onplay={() => (answers = [])}
+						onplay={started}
 						onended={(e) => playAnswers(e.currentTarget, true)}
 						onloadedmetadata={onLoadedMetadata}
 						ondurationchange={showLength}
@@ -374,7 +432,7 @@
 						{controls}
 						{autoplay}
 						class="h-full w-full bg-black"
-						onplay={() => (answers = [])}
+						onplay={started}
 						onended={(e) => playAnswers(e.currentTarget, true)}
 						onloadedmetadata={onLoadedMetadata}
 						ondurationchange={showLength}
@@ -508,6 +566,18 @@
 					{/if}
 				</div>
 			</details>
+			{#if otherVoices.length}
+				<label class="mt-3 flex flex-wrap items-center justify-center gap-2 font-body">
+					{m.voice_which()}
+					<select bind:value={voice} class="field">
+						<option value="">{m.voice_first()}</option>
+						{#if slow.length}<option value="slow">{m.voice_slow()}</option>{/if}
+						{#each spokenLanguages as language (language)}
+							<option value={language}>{language}</option>
+						{/each}
+					</select>
+				</label>
+			{/if}
 			{#if cleanUrl}
 				<label class="mt-3 flex items-center justify-center gap-2 font-body text-sm">
 					<input type="checkbox" bind:checked={clearer} class="h-5 w-5" />

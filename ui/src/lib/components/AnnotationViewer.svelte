@@ -251,7 +251,11 @@
 			<span class="text-sm text-gray-600">
 				{annotation.names_person
 					? m.spot_named()
-					: kindName(annotation.annotation_type)}{#if depth > 0}
+					: annotation.said_again === 'slow'
+						? m.again_slow()
+						: annotation.said_in
+							? annotation.said_in
+							: kindName(annotation.annotation_type)}{#if depth > 0}
 					&middot; {formatDate(annotation.created_at)}{/if}
 			</span>
 			{#if annotation.is_question}

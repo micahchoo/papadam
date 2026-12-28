@@ -13,7 +13,7 @@ from django.utils.dateparse import parse_date, parse_datetime
 
 from papadapi.annotate.models import Annotation
 from papadapi.annotate.serializers import AnnotationSerializer
-from papadapi.archive.chapters import read_chapters
+from papadapi.archive.chapters import read_chapters, read_turns
 from papadapi.archive.models import MediaStore
 from papadapi.archive.places import read_spot
 from papadapi.archive.when import is_when
@@ -189,6 +189,7 @@ class Importer:
             warning=str(row.get("warning") or "")[:300],
             opens_on=_day(row.get("opens_on")),
             chapters=read_chapters(row.get("chapters")) or [],
+            turns=read_turns(row.get("turns")) or [],
             is_public=bool(row.get("is_public", True)) and not row.get("opens_on"),
             group=group,
             created_by=self.person,
@@ -243,6 +244,8 @@ class Importer:
                 "annotation_type": kind,
                 "is_question": row.get("is_question") is True,
                 "names_person": row.get("names_person") is True,
+                "said_again": row.get("said_again") or "",
+                "said_in": str(row.get("said_in") or "")[:80],
                 "media_target": row.get("media_target") or "",
                 "media_reference_id": str(media.uuid),
                 "reply_to": parent.pk if parent else None,

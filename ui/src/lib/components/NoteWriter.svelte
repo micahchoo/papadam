@@ -92,6 +92,26 @@
 			sending = false;
 		}
 	}
+	/** One touch: the words of the last seconds were not clear. A voice can answer. */
+	const HEARD = 10;
+	let asked = $state<'' | 'busy' | 'done' | 'failed'>('');
+	async function ask(): Promise<void> {
+		const now = $playbackPosition;
+		const form = new FormData();
+		form.append('media_reference_id', recording.uuid);
+		form.append('annotation_type', 'text');
+		form.append('annotation_text', m.asked_what());
+		form.append('media_target', targetText(part ?? [Math.max(0, now - HEARD), now]));
+		form.append('is_question', 'true');
+		asked = 'busy';
+		try {
+			onadd((await annoApi.create(form)).data);
+			asked = 'done';
+		} catch (err) {
+			asked = err instanceof WaitsInOutbox ? 'done' : 'failed';
+		}
+	}
+
 	/** The keyboard takes half of a phone: bring the note above it */
 	const focus = (field: HTMLElement): void => {
 		field.focus({ preventScroll: true });
@@ -109,12 +129,27 @@
 			<span aria-hidden="true">✎</span>
 			{label}
 		</button>
+		{#if timed}
+			<button
+				type="button"
+				class="flex min-w-0 flex-1 items-center justify-center gap-3 rounded-card border border-line bg-surface px-4 py-4 text-lg font-semibold hover:bg-gray-100"
+				disabled={asked === 'busy'}
+				onclick={() => void ask()}
+			>
+				<span aria-hidden="true">?</span>
+				{m.asked_what()}
+			</button>
+		{/if}
 		{#if part}
 			<button type="button" class="btn" aria-label={m.note_part_forget()} onclick={forget}>
 				✕
 			</button>
 		{/if}
 	</div>
+	{#if asked === 'done'}<p role="status" class="mb-3 font-body">{m.asked_sent()}</p>{/if}
+	{#if asked === 'failed'}<p role="alert" class="mb-3 font-body text-red-700">
+			{m.note_failed()}
+		</p>{/if}
 {:else}
 	<section class="card my-3 p-4 font-body" aria-label={m.note_new()}>
 		<label class="block font-semibold">

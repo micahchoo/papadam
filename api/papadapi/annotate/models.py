@@ -63,6 +63,10 @@ class Annotation(Binnable):
         VIDEO = "video", _("Video")
         MEDIA_REF = "media_ref", _("Media Reference")
 
+    class SaidAgain(models.TextChoices):
+        SLOW = "slow", _("Slowly and clearly")
+        TRANSLATION = "translation", _("In another language")
+
     media_reference_id = models.CharField(_("Media Reference ID"), max_length=500)
     media_target = models.CharField(
         _("Media Target(Time start and end)"), max_length=100
@@ -110,6 +114,13 @@ class Annotation(Binnable):
     is_question = models.BooleanField(_("Is a question"), default=False)
     # A person wrote or said who this is. No program ever guesses it.
     names_person = models.BooleanField(_("Is the name of a person"), default=False)
+    # The words of this part of the recording, said once more by a person
+    said_again = models.CharField(
+        max_length=12, choices=SaidAgain.choices, blank=True, default=""
+    )
+    said_in = models.CharField(
+        _("Language of the translation"), max_length=80, blank=True, default=""
+    )
     media_ref_uuid = models.UUIDField(
         _("Referenced media UUID"),
         null=True,

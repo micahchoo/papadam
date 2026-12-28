@@ -18,7 +18,7 @@ from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from papadapi.archive.chapters import read_chapters
+from papadapi.archive.chapters import read_chapters, read_turns
 from papadapi.archive.conversion import start_conversion
 from papadapi.archive.models import MediaStore
 from papadapi.archive.serializers import MediaStoreSerializer
@@ -268,4 +268,19 @@ class ChaptersView(_ChangeView):
             )
         media.chapters = chapters
         media.save(update_fields=["chapters"])
+        return Response(MediaStoreSerializer(media).data)
+
+
+class TurnsView(_ChangeView):
+    """Who speaks when. A person says it; no program listens for it."""
+
+    def put(self, request: Request, uuid: uuid.UUID) -> Response:
+        media = self._media(request, uuid)
+        turns = read_turns(fields_of(request).get("turns"))
+        if turns is None:
+            raise serializers.ValidationError(
+                {"turns": "Each needs its own time and a name."}
+            )
+        media.turns = turns
+        media.save(update_fields=["turns"])
         return Response(MediaStoreSerializer(media).data)
