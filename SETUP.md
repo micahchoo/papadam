@@ -22,6 +22,30 @@ working?** to see what is missing. On a new site that is the email, and the firs
 **Keep a copy of `deploy/service_config.env` in a safe place.** It holds the passwords that
 the script made. Without it your data cannot be opened.
 
+## A box for a village, without internet
+
+A small computer (a Raspberry Pi 4 or 5 with 4 GB, or an old laptop) can hold the whole
+archive and make its own Wi-Fi. People join it with a phone and open the archive.
+
+1. At a place with internet, connect the computer with a cable. Install Docker and papadam
+   as above, but start `sudo ./scripts/village-box.sh` instead. It asks for the name and
+   the password of the Wi-Fi.
+2. Log in as `admin` at `http://10.42.0.1`. Print **Settings → Sheet for the wall**: one
+   code joins the Wi-Fi, the other opens the archive.
+3. Carry the box to the village and give it power. It starts by itself.
+
+Good to know:
+
+- Browsers give the microphone only to an https address, and a box without internet cannot
+  have one. The button to record then opens the recorder of the phone itself; some phones
+  show their files instead. Try it with the phones that people have.
+- For the same reason, nothing can be kept on the phone for later.
+- A phone can say "no internet on this Wi-Fi". Choose to stay connected.
+- To bring new recordings to an archive on the internet, use a USB stick, or give the box a
+  cable now and then: in a collection, **More → Share new items with another archive**.
+- A computer without its own clock battery shows a wrong time until it has internet once.
+- Pull the plug only after `sudo poweroff`, or the last recording can be lost.
+
 ## Behind another web server
 
 Choose `proxy`, then send all of the address to the port that the script shows. In Nginx
@@ -40,10 +64,17 @@ cd deploy && docker compose exec api python manage-prod.py sendtestemail you@exa
 ## Update
 
 ```bash
-git pull && ./scripts/deploy-setup.sh
+./scripts/update.sh
 ```
 
-Your settings and data stay. After an update from a version before December 2026:
+It makes a backup first, then gets the new version and starts it. When the backup fails, it
+changes nothing. When the new version does not start, it goes back to the old one, unless
+the database was changed already; then it stops and says so. Your settings and data stay.
+
+**With a button on the site**: run `./scripts/update.sh --button` once. It adds one line to
+your crontab. The administrator then sees what is new under **Settings → New version**, and
+updates with one click. The site cannot change its own programs: it only leaves a wish, and
+that line in your crontab does the work. `./scripts/update.sh --no-button` takes it away. After an update from a version before December 2026:
 
 1. Everybody logs in once more.
 2. Prepare the old recordings once: `docker compose exec bg-app python manage-prod.py convert_missing`

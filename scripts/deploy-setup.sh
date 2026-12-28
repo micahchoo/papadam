@@ -172,3 +172,7 @@ if [[ $PUBLIC == http://* && $PUBLIC != http://localhost* ]]; then
   echo "  Browsers allow a microphone only at an https address, or at localhost."
 fi
 echo "  Keep a copy of deploy/$CONFIG in a safe place."
+if [ "$ADMINS" = 0 ] && [ -t 0 ] && command -v crontab > /dev/null && git rev-parse '@{upstream}' > /dev/null 2>&1; then
+  ask BUTTON "May the administrator update papadam with a button on the site? This adds a line to your crontab:" yes
+  if [ "$BUTTON" = yes ]; then ../scripts/update.sh --button; fi
+fi

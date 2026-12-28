@@ -27,6 +27,11 @@ export function canRecord(): boolean {
 	);
 }
 
+/** A phone on a page without https: its own recorder and camera can still give a file */
+export function canAskPhone(): boolean {
+	return !canRecord() && typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
+}
+
 export function problemOf(error: unknown): RecordingProblem {
 	const name = error instanceof Error || error instanceof DOMException ? error.name : '';
 	if (name === 'NotAllowedError' || name === 'SecurityError') return 'not_allowed';

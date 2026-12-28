@@ -97,6 +97,7 @@ from papadapi.importexport.views import (
 from papadapi.oai import oai
 from papadapi.podcast import podcast_feed
 from papadapi.sharing import open_file, share_page, share_picture
+from papadapi.update import UpdateView
 from papadapi.users.hello import HellosView, HelloView
 from papadapi.users.login_card import CardLoginView, MyCardView
 from papadapi.users.password_reset import PasswordResetRequestView
@@ -214,6 +215,7 @@ urlpatterns = [
     path("api/v1/group/<int:group_id>/sync/door/", GroupSyncDoorView.as_view()),
     path("api/v1/group/<int:group_id>/sync/partner/", GroupSyncPartnerView.as_view()),
     path("api/v1/health-report/", HealthReportView.as_view()),
+    path("api/v1/update/", UpdateView.as_view()),
     path("api/v1/uploads/", PartialUploadsView.as_view()),
     path("api/v1/uploads/<uuid:upload_id>/", PartialUploadView.as_view()),
     path("api/v1/uploads/<uuid:upload_id>/<int:number>/", UploadPartView.as_view()),

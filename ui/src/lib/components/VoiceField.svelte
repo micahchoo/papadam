@@ -1,6 +1,6 @@
 <script lang="ts">
 	import * as m from '$lib/i18n/messages';
-	import { canRecord } from '$lib/recorder';
+	import { canAskPhone, canRecord } from '$lib/recorder';
 	import Recorder from './Recorder.svelte';
 
 	interface Props {
@@ -36,7 +36,7 @@
 	<button type="button" disabled={busy} class="mb-3 py-2 text-red-700 underline" onclick={() => void run(remove)}>{removeLabel}</button>
 {/if}
 {#if busy}<p role="status">{m.activity_loading()}</p>
-{:else if canRecord()}<Recorder soundOnly onrecorded={(file: File) => void run(() => save(file))} />
+{:else if canRecord() || canAskPhone()}<Recorder soundOnly onrecorded={(file: File) => void run(() => save(file))} />
 {:else}
 	<input type="file" accept="audio/*" aria-label={label} onchange={(e: Event) => {
 		const file = (e.currentTarget as HTMLInputElement).files?.[0];

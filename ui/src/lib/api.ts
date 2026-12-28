@@ -68,6 +68,19 @@ export interface Invitation {
 	is_member: boolean;
 }
 
+/** See scripts/update.sh, which writes it */
+export interface UpdateState {
+	/** Nobody listens to a wish while this is false */
+	ready: boolean;
+	wish: '' | 'look' | 'update';
+	state: '' | 'backup' | 'updating' | 'done' | 'no_source' | 'no_network' | 'changed_here' | 'backup_failed' | 'went_back' | 'failed';
+	/** Seconds since 1970 */
+	at: number;
+	version: string;
+	count: number;
+	news: string[];
+}
+
 /** One part of the site, and whether it works; see health.py */
 export interface HealthRow {
 	name: 'storage' | 'worker' | 'conversions' | 'disk' | 'files' | 'backup' | 'email';
@@ -1098,6 +1111,9 @@ export const takeBack = {
 export const stats = {
 	/** Only for administrators */
 	health: () => http.get<HealthRow[]>('/api/v1/health-report/'),
+	update: () => http.get<UpdateState>('/api/v1/update/'),
+	/** Only a wish: a script outside of the site does it within a minute */
+	wishUpdate: (wish: 'look' | 'update') => http.post<UpdateState>('/api/v1/update/', { wish }),
 
 	groupMedia: (id: number) => http.get<DailyStat[]>(`/api/v1/groupmediastats/${id}/`),
 	groupNotes: (id: number) => http.get<DailyStat[]>(`/api/v1/groupannotationstats/${id}/`),

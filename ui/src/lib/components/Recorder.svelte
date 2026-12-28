@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { onDestroy } from 'svelte';
-	import { adviceFor, canRecord, problemOf, startRecording } from '$lib/recorder';
+	import { adviceFor, canAskPhone, canRecord, problemOf, startRecording } from '$lib/recorder';
 	import type { Recording, RecordingKind, RecordingProblem } from '$lib/recorder';
 	import * as m from '$lib/i18n/messages';
 	import { whileWorking } from '$lib/shared-phone';
@@ -18,6 +18,13 @@
 	const advice = $derived(adviceFor(peaks));
 	let problem = $state<RecordingProblem | null>(null);
 	let gone = false;
+
+	function fromPhone(e: Event): void {
+		const input = e.currentTarget as HTMLInputElement;
+		const file = input.files?.[0];
+		input.value = '';
+		if (file) onrecorded(file);
+	}
 
 	async function start(wanted: RecordingKind): Promise<void> {
 		problem = null;
@@ -116,5 +123,16 @@
 			</div>
 		{/if}
 		{#if problem}<p role="alert" class="mt-2 text-sm text-red-700">{PROBLEMS[problem]()}</p>{/if}
+	</div>
+{:else if canAskPhone()}
+	<div class="mb-4 flex w-full gap-2">
+		<label class="flex flex-1 cursor-pointer items-center justify-center gap-3 rounded border-2 border-red-700 px-3 py-5 text-lg focus-within:ring">
+			<span class="h-5 w-5 rounded-full bg-red-700" aria-hidden="true"></span>{m.record_audio()}
+			<input type="file" accept="audio/*" capture class="sr-only" onchange={fromPhone} />
+		</label>
+		{#if !soundOnly}<label class="cursor-pointer rounded border-2 border-gray-400 px-3 py-5 focus-within:ring">
+			{m.record_video()}
+			<input type="file" accept="video/*" capture="environment" class="sr-only" onchange={fromPhone} />
+		</label>{/if}
 	</div>
 {/if}

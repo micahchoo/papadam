@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { base } from '$app/paths';
 	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { uiconfig, groups, stats } from '$lib/api';
@@ -18,6 +19,7 @@
 	import ActivityPanel from '$lib/components/ActivityPanel.svelte';
 	import FilesPanel from '$lib/components/FilesPanel.svelte';
 	import HealthPanel from '$lib/components/HealthPanel.svelte';
+	import UpdatePanel from '$lib/components/UpdatePanel.svelte';
 	import QuestionsPanel from '$lib/components/QuestionsPanel.svelte';
 
 	let saving = $state(false);
@@ -745,6 +747,8 @@
 	{#if $currentUser?.is_superuser}
 		<section class="mt-12 border-t-2 border-gray-900 pt-6">
 			<HealthPanel />
+			<UpdatePanel />
+			<p class="mb-8 font-body"><a href="{base}/settings/wall" class="underline">{m.wall_title()}</a></p>
 			<ActivityPanel
 				title={m.activity_site_title()}
 				sources={[
