@@ -1,5 +1,6 @@
 """Conversion of real files with the real ffmpeg."""
 
+import asyncio
 import contextlib
 import subprocess
 from pathlib import Path
@@ -158,6 +159,39 @@ async def test_when_the_job_ends_the_recording_is_ready_or_failed(tmp_path, stor
     await media.arefresh_from_db()
     assert (media.stream_name in sent) is stored
     assert conversion_failed(media) is not stored
+
+
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.parametrize(
+    "fails", [None, "conversion", "time is over", "storage"]
+)
+async def test_a_conversion_leaves_nothing_on_the_disk(tmp_path, fails):
+    from asgiref.sync import sync_to_async
+
+    source = make(tmp_path, "a.mp3", TONE)
+    media = await sync_to_async(MediaStoreFactory)(file_extension="audio/mpeg")
+    parts = []
+
+    async def streams(url, folder):
+        await ffmpeg.audio_streams(url, folder)
+        parts.extend(Path(folder).iterdir())  # noqa: ASYNC240
+        if fails == "conversion":
+            raise ffmpeg.ConversionError("the disk is full")
+        if fails == "time is over":
+            raise asyncio.CancelledError
+
+    with (
+        patch("papadapi.archive.tasks.internal_url", return_value=source),
+        patch("papadapi.archive.tasks.audio_streams", streams),
+        patch(
+            "papadapi.archive.tasks.upload_hls_folder",
+            AsyncMock(side_effect=OSError if fails == "storage" else None),
+        ),
+        contextlib.suppress(ffmpeg.ConversionError, asyncio.CancelledError, OSError),
+    ):
+        await convert_to_hls_audio({}, media.id, str(tmp_path / "out"))
+    assert parts
+    assert list((tmp_path / "out").iterdir()) == []
 
 
 @pytest.mark.parametrize(
