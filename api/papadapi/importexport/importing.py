@@ -12,6 +12,7 @@ from papadapi.annotate.serializers import AnnotationSerializer
 from papadapi.archive.chapters import read_chapters
 from papadapi.archive.models import MediaStore
 from papadapi.archive.when import is_when
+from papadapi.common.activity import Did, Kind, write_down
 from papadapi.common.functions import create_or_update_tag
 from papadapi.common.models import Group, Question
 from papadapi.common.permissions import visible_items
@@ -69,6 +70,7 @@ class Importer:
         return group
 
     def recordings_into(self, group: Group) -> None:
+        write_down(self.person, group, Did.ADDED, Kind.COLLECTION, group.name)
         rows = self._rows("archive")
         questions = {
             (q.question, q.question_type): q for q in group.extra_group_questions.all()

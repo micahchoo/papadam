@@ -37,6 +37,7 @@ from papadapi.archive.permissions import (
 )
 from papadapi.archive.signals import media_copied
 from papadapi.archive.when import in_year
+from papadapi.common.activity import Did, Kind, write_down
 from papadapi.common.answers import read_answers
 from papadapi.common.authentication import InternalServiceKeyAuthentication
 from papadapi.common.bin import IN_BIN, erase_files
@@ -67,6 +68,11 @@ from .models import Favourite, MediaStore
 from .serializers import CareSerializer, MediaStoreSerializer
 
 log = structlog.get_logger(__name__)
+
+
+def _write_down(request: Request, did: str, media: MediaStore) -> None:
+    write_down(request.user, media.group, did, Kind.RECORDING, media.name, media.uuid)
+
 
 class MediaStoreRemoveTag(
     TagRemoveMixin,
@@ -135,12 +141,14 @@ class MediaStoreUpdateSet(
         if m.opens_on:
             m.is_public = False
         m.save()
+        _write_down(request, Did.CHANGED, m)
         serializer = MediaStoreSerializer(m)
         return Response(serializer.data)
 
     def destroy(self, request: Request, *args: Any, **kwargs: Any) -> Response:
         instance = self.get_object()
         self.perform_destroy(instance)
+        _write_down(request, Did.REMOVED, instance)
         return Response(status=status.HTTP_204_NO_CONTENT)
 
     def perform_destroy(self, instance: MediaStore) -> None:
@@ -154,6 +162,7 @@ class MediaStoreUpdateSet(
         )
         self.check_object_permissions(request, item)
         item.take_from_bin()
+        _write_down(request, Did.RESTORED, item)
         return Response(MediaStoreSerializer(item).data)
 
 
@@ -414,6 +423,7 @@ class MediaStoreCreateSet(
                 job_id = start_conversion(m)
                 if partial:
                     finish(partial, m.uuid)
+                _write_down(request, Did.ADDED, m)
                 serializer = MediaStoreSerializer(m)
                 return Response({**serializer.data, "job_id": job_id})
 
@@ -459,6 +469,7 @@ class MediaStoreCopySet(
         m.uuid = uuid.uuid4()
         m.created_by = cast("User", request.user)
         m.save()
+        _write_down(request, Did.ADDED, m)
         if is_truthy(data.get("copy_tags", False)):
             for tag in old_media.tags.all():
                 tag_obj = create_or_update_tag(tag.name)

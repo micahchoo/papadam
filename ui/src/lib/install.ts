@@ -8,7 +8,7 @@ interface InstallEvent extends Event {
 	userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
 }
 
-const REFUSED = 'papadam:install-refused';
+export const INSTALL_REFUSED = 'papadam:install-refused';
 
 /** button: the browser can ask. steps: an iPhone, where only the person can do it. */
 export const invitation = writable<'button' | 'steps' | null>(null);
@@ -16,7 +16,7 @@ let saved: InstallEvent | null = null;
 
 /** Call it early: the browser says only once that it can install. */
 export function watchInstall(): void {
-	if (localStorage.getItem(REFUSED) || window.matchMedia?.('(display-mode: standalone)').matches) return;
+	if (localStorage.getItem(INSTALL_REFUSED) || window.matchMedia?.('(display-mode: standalone)').matches) return;
 	window.addEventListener('beforeinstallprompt', (event) => {
 		event.preventDefault();
 		saved = event as InstallEvent;
@@ -36,6 +36,6 @@ export async function install(): Promise<void> {
 
 /** Do not ask again on this device */
 export function refuseInstall(): void {
-	localStorage.setItem(REFUSED, '1');
+	localStorage.setItem(INSTALL_REFUSED, '1');
 	invitation.set(null);
 }

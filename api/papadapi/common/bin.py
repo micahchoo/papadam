@@ -38,16 +38,8 @@ def erase_time(group: Group) -> datetime:
     )
 
 
-class Binnable(models.Model):
-    """For a model with ``is_delete`` and ``group``.
-
-    Without ``delete_at`` an item with ``is_delete`` was removed by an
-    administrator: nobody can take it back, and it is never erased.
-    """
-
-    delete_at = models.DateTimeField(
-        _("Erase after"), blank=True, null=True, editable=False
-    )
+class HoldsFiles(models.Model):
+    """For a model with stored files: backup, proof and erasing know them."""
 
     class Meta:
         abstract = True
@@ -71,6 +63,29 @@ class Binnable(models.Model):
         """Its files; a name that ends in / is a folder with an HLS stream."""
         names = {str(getattr(self, field) or "") for field in self.file_fields()}
         return {hls_folder(name) or name for name in names if name}
+
+
+def file_holders() -> list[type[HoldsFiles]]:
+    """Every model with files, also one that does not go through the bin."""
+    # TYPE_DEBT: mypy forbids abstract models here; the last line leaves them out
+    every: list[type[HoldsFiles]] = [*HoldsFiles.__subclasses__()]  # type: ignore[type-abstract]
+    every += Binnable.__subclasses__()
+    return [model for model in every if not model._meta.abstract]
+
+
+class Binnable(HoldsFiles):
+    """For a model with ``is_delete`` and ``group``.
+
+    Without ``delete_at`` an item with ``is_delete`` was removed by an
+    administrator: nobody can take it back, and it is never erased.
+    """
+
+    delete_at = models.DateTimeField(
+        _("Erase after"), blank=True, null=True, editable=False
+    )
+
+    class Meta:
+        abstract = True
 
     # update() and not save(): saving a note or a recording has side effects
     def _mark(self, **changes: Any) -> None:
@@ -97,7 +112,7 @@ def _in_use(name: str) -> bool:
     how = "startswith" if name.endswith("/") else "exact"
     return any(
         model._default_manager.filter(**{f"{field}__{how}": name}).exists()
-        for model in Binnable.__subclasses__()
+        for model in file_holders()
         for field in model.file_fields()
     )
 

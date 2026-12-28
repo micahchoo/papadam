@@ -7,7 +7,7 @@ import { writable } from 'svelte/store';
 import { availableLanguageTags, isAvailableLanguageTag, setLanguageTag } from '$lib/i18n/runtime';
 import type { AvailableLanguageTag } from '$lib/i18n/runtime';
 
-const CHOSEN = 'papadam:language';
+export const DEVICE_LANGUAGE = 'papadam:language';
 
 /** Each name in its own language, for a person who cannot read the present one */
 export const LANGUAGES: Record<AvailableLanguageTag, string> = { en: 'English', hi: 'हिन्दी', kn: 'ಕನ್ನಡ', ta: 'தமிழ்' };
@@ -20,7 +20,7 @@ function known(tag: string | null | undefined): AvailableLanguageTag | undefined
 
 function chosen(): AvailableLanguageTag | undefined {
 	try {
-		return known(localStorage.getItem(CHOSEN));
+		return known(localStorage.getItem(DEVICE_LANGUAGE));
 	} catch {
 		return undefined;
 	}
@@ -47,7 +47,7 @@ export function siteLanguage(tag: string): void {
 
 export function chooseLanguage(tag: AvailableLanguageTag): void {
 	try {
-		localStorage.setItem(CHOSEN, tag);
+		localStorage.setItem(DEVICE_LANGUAGE, tag);
 	} catch {
 		// Then it is for this visit only
 	}

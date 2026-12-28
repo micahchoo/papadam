@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { groups, users } from '$lib/api';
 	import type { Group, Role, User } from '$lib/api';
+	import GuestLink from './GuestLink.svelte';
 	import InviteLink from './InviteLink.svelte';
 	import * as m from '$lib/i18n/messages';
 
@@ -16,6 +17,14 @@
 
 	let adding = $state(false);
 	let inviting = $state(false);
+	let hosting = $state(false);
+	let hellos = $state<Record<string, string>>({});
+
+	function opened(e: Event): void {
+		if (!(e.currentTarget as HTMLDetailsElement).open || !isMember) return;
+		// Without them the list is still useful
+		groups.hellos(group.id).then(({ data }) => (hellos = data)).catch(() => undefined);
+	}
 	let text = $state('');
 	let found = $state<User[] | null>(null);
 	let confirming = $state<string | null>(null);
@@ -84,7 +93,7 @@
 	}
 </script>
 
-<details class="mt-4 border border-gray-300 bg-white font-body">
+<details class="mt-4 border border-gray-300 bg-white font-body" ontoggle={opened}>
 	<summary class="cursor-pointer px-4 py-3 font-medium">{m.members_title()} ({group.users.length})</summary>
 	<div class="border-t border-gray-200 px-4 py-3">
 		<p class="mb-2 text-sm text-gray-600">{m.role_help()}</p>
@@ -120,6 +129,7 @@
 							<button onclick={() => (confirming = member.id)} class="px-3 py-2 text-sm text-red-700 underline">{m.members_remove()}</button>
 						{/if}
 					{/if}
+				{#if hellos[member.id]}<audio controls preload="none" src={hellos[member.id]} aria-label={m.hello_of({ name: member.username })} class="w-full"></audio>{/if}
 				</li>
 			{/each}
 		</ul>
@@ -151,6 +161,7 @@
 		{/if}
 
 		{#if inviting}<InviteLink groupId={group.id} name={group.name} />{/if}
+		{#if hosting}<GuestLink groupId={group.id} name={group.name} />{/if}
 
 		<div class="mt-4 flex flex-wrap gap-3">
 			{#if canManage && !adding}
@@ -158,6 +169,9 @@
 			{/if}
 			{#if canManage && !inviting}
 				<button onclick={() => (inviting = true)} class="border border-gray-900 px-5 py-2.5 hover:bg-gray-900 hover:text-white">{m.invite_button()}</button>
+			{/if}
+			{#if canManage && !hosting}
+				<button onclick={() => (hosting = true)} class="border border-gray-900 px-5 py-2.5 hover:bg-gray-900 hover:text-white">{m.guest_button()}</button>
 			{/if}
 			{#if !isMember}
 				<!-- An administrator from outside has nothing to leave -->

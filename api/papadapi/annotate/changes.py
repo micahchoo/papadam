@@ -19,6 +19,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from papadapi.archive.models import MediaStore
+from papadapi.common.activity import Did
 from papadapi.common.models import Membership
 from papadapi.common.permissions import (
     managed_groups,
@@ -28,6 +29,7 @@ from papadapi.common.permissions import (
 )
 
 from .models import Annotation, NoteChange
+from .views import write_down_note
 
 if TYPE_CHECKING:
     import uuid
@@ -158,6 +160,7 @@ class ChangeView(APIView):
         if accept:
             note.annotation_text = change.text
             note.save()
+            write_down_note(request, Did.CHANGED, note)
         kind = NoteChange.Decision
         change.decision = kind.ACCEPTED if accept else kind.DECLINED
         change.decided_at = timezone.now()

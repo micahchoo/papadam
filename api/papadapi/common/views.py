@@ -26,6 +26,7 @@ if TYPE_CHECKING:
 
 from papadapi.annotate.models import Annotation
 from papadapi.archive.models import MediaStore
+from papadapi.common.activity import Did, Kind, write_down
 from papadapi.common.answers import Answers, answer_to
 from papadapi.common.bin import erase_time
 from papadapi.common.functions import is_truthy
@@ -198,7 +199,10 @@ class GroupViewSet(
         """Join a public collection. A private one answers as if it did not exist."""
         public = Group.objects.filter(is_public=True, is_active=True)
         group = get_object_or_404(public, pk=pk)
-        group.users.add(cast("User", request.user))
+        if role_in(request.user, group) is None:
+            group.users.add(cast("User", request.user))
+            me = request.user.get_username()
+            write_down(request.user, group, Did.ADDED, Kind.PERSON, me)
         return Response(GroupSerializer(group).data)
 
 
@@ -241,6 +245,7 @@ class GroupManagementViewSet(
                         status=status.HTTP_400_BAD_REQUEST,
                     )
                 g.users.add(u)
+        write_down(request.user, g, Did.CHANGED, Kind.COLLECTION, g.name)
         serializer = GroupSerializer(g)
         return Response(serializer.data)
 
@@ -262,7 +267,9 @@ class GroupManagementViewSet(
         g = self.get_object()
 
         u = _user_from(data)
-        g.users.add(u)
+        if role_in(u, g) is None:
+            g.users.add(u)
+            write_down(request.user, g, Did.ADDED, Kind.PERSON, u.username)
         serializer = GroupSerializer(g)
         return Response(serializer.data)
 
@@ -278,6 +285,7 @@ class GroupManagementViewSet(
         u = _user_from(data)
         if g.users.filter(pk=u.pk).exists():
             _keep_one_keeper(g, u)
+            write_down(request.user, g, Did.REMOVED, Kind.PERSON, u.username)
         g.users.remove(u)
         return Response(GroupSerializer(g).data)
 
@@ -297,6 +305,7 @@ class GroupManagementViewSet(
             _keep_one_keeper(g, member)
         get_object_or_404(g.memberships, user=member)
         g.memberships.filter(user=member).update(role=role)
+        write_down(request.user, g, Did.CHANGED, Kind.PERSON, member.username)
         return Response(GroupSerializer(g).data)
 
     @action(

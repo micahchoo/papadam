@@ -2,6 +2,7 @@
 	import { page } from '$app/stores';
 	import * as m from '$lib/i18n/messages';
 	import { countNews, waiting } from '$lib/news';
+	import { sharedPhone } from '$lib/shared-phone';
 	import { isAuthenticated, uiConfig, exhibitEnabled } from '$lib/stores';
 
 	let open = $state(false);
@@ -27,16 +28,19 @@
 >
 	<div class="mx-auto flex max-w-6xl flex-wrap items-center justify-between px-4 py-3">
 		<!-- Brand / Masthead -->
-		<a href="/" class="flex items-center gap-2 text-white">
+		<a href="/" class="flex min-w-0 flex-1 items-center gap-2 text-white">
 			{#if $uiConfig?.brand_logo_url}
 				<img src={$uiConfig.brand_logo_url} alt="" class="h-8" />
 			{/if}
-			<h1 class="font-heading text-2xl font-black tracking-tight text-white">
+			<h1 class="truncate font-heading text-2xl font-black tracking-tight text-white">
 				{$uiConfig?.brand_name ?? 'Papad.alt'}
 			</h1>
 		</a>
 
 		<!-- Navigation links -->
+		{#if $sharedPhone && $isAuthenticated}
+			<a href="/auth/logout" class="mx-2 shrink-0 border-2 border-white px-3 py-2 font-body text-sm font-bold text-white">{m.shared_change()}</a>
+		{/if}
 		<button
 			class="border border-white px-3 py-2 font-body text-sm text-white md:hidden"
 			aria-expanded={open}

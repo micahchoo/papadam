@@ -12,7 +12,7 @@ from typing import TYPE_CHECKING
 
 from django.core.files.storage import default_storage
 
-from papadapi.common.bin import Binnable
+from papadapi.common.bin import file_holders
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
@@ -56,7 +56,7 @@ def file_names(using: str = "default") -> set[str]:
     Those can be made again from the recordings.
     """
     names: set[str] = set()
-    for model in Binnable.__subclasses__():
+    for model in file_holders():
         for item in model._default_manager.using(using).iterator():
             names |= {n for n in item.stored() if not n.startswith("stream/")}
     single = {n for n in names if not n.endswith("/")}

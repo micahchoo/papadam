@@ -210,6 +210,8 @@ export interface MediaStore {
 	updated_at: string;
 	/** Nested User object — MediaStoreSerializer uses UserSerializer */
 	created_by: User | null;
+	/** A visitor without an account sent it */
+	from_guest?: boolean;
 	/** WebVTT caption URL — set by transcribe worker after Whisper finishes, empty string if not yet transcribed. */
 	transcript_vtt_url: string;
 	/** The converted streams, for every phone and network. Empty: play the upload. */
@@ -539,8 +541,11 @@ export const users = {
 };
 
 /** Log in and keep the tokens for the next requests and the service worker. */
-export async function startSession(username: string, password: string): Promise<Me> {
-	const { data: tokens } = await auth.login(username, password);
+export const startSession = async (username: string, password: string): Promise<Me> => begin((await auth.login(username, password)).data);
+
+export const startCardSession = async (secret: string): Promise<Me> => begin((await http.post<TokenPair>('/auth/card/', { secret })).data);
+
+async function begin(tokens: TokenPair): Promise<Me> {
 	localStorage.setItem('access_token', tokens.access);
 	localStorage.setItem('refresh_token', tokens.refresh);
 	void saveTokens(tokens.access, tokens.refresh);
@@ -579,7 +584,85 @@ export const invites = {
 	join: (token: string) => http.post<{ group: number }>(`/api/v1/invite/${encodeURIComponent(token)}/`)
 };
 
+export interface ActivityItem {
+	id: number;
+	/** Empty for a guest */
+	who: string;
+	did: 'added' | 'changed' | 'removed' | 'restored';
+	kind: 'recording' | 'note' | 'person' | 'collection';
+	name: string;
+	recording: string | null;
+	at: string;
+}
+
+/** Empty: this person did not ask yet */
+export type AskState = '' | 'waiting' | 'no';
+
+export interface AskRequest {
+	id: number;
+	who: string;
+	full_name: string;
+	hello: string | null;
+	words: string;
+	group: number;
+	group_name: string;
+	created_at: string;
+}
+
+/** A place in a private collection; see common/asks.py */
+export const asks = {
+	state: (group: number) => http.get<{ state: AskState }>(`/api/v1/group/${group}/ask/`),
+	ask: (group: number, words: string) => http.post<{ state: AskState }>(`/api/v1/group/${group}/ask/`, { words }),
+	list: () => http.get<AskRequest[]>('/api/v1/join-requests/'),
+	answer: (id: number, answer: 'no' | InviteRole) => http.post<void>(`/api/v1/join-requests/${id}/`, { answer })
+};
+
+export interface GuestLink {
+	token: string;
+	/** How many people can still use it */
+	left: number;
+	expires_at: string;
+}
+
+type GuestLinkAnswer = { link: GuestLink | null };
+
+/** Recording without an account; see archive/guests.py */
+export const guests = {
+	link: (group: number) => http.get<GuestLinkAnswer>(`/api/v1/group/${group}/guest-link/`),
+	makeLink: (group: number, people: 1 | 30) => http.post<GuestLinkAnswer>(`/api/v1/group/${group}/guest-link/`, { people }),
+	stopLink: (group: number) => http.delete<GuestLinkAnswer>(`/api/v1/group/${group}/guest-link/`),
+	open: (token: string) => http.get<{ group_name: string }>(`/api/v1/guest/${encodeURIComponent(token)}/`),
+	send: (token: string, form: FormData) => http.post<{ undo: string }>(`/api/v1/guest/${encodeURIComponent(token)}/`, form),
+	undo: (undo: string) => http.post<void>('/api/v1/guest/undo/', { undo })
+};
+
+export interface CardState {
+	exists: boolean;
+	created_at: string | null;
+	used_at: string | null;
+}
+
+/** What only the person has: their hello and their card */
+export const me = {
+	hello: () => http.get<{ url: string }>('/api/v1/me/hello/'),
+	setHello: (file: File) => {
+		const form = new FormData();
+		form.append('hello', file);
+		return http.post<{ url: string }>('/api/v1/me/hello/', form);
+	},
+	removeHello: () => http.delete<void>('/api/v1/me/hello/'),
+	card: () => http.get<CardState>('/api/v1/me/card/'),
+	makeCard: (password: string) => http.post<{ secret: string }>('/api/v1/me/card/', { password }),
+	stopCard: () => http.delete<void>('/api/v1/me/card/')
+};
+
 export const groups = {
+	activity: (id: number, before?: number) =>
+		http.get<{ items: ActivityItem[]; more: boolean }>(`/api/v1/group/${id}/activity/`, { params: before ? { before } : {} }),
+
+	/** The spoken hello of each member who has one; only for members */
+	hellos: (id: number) => http.get<Record<string, string>>(`/api/v1/group/${id}/hellos/`),
+
 	tagGraph: (id: number) => http.get<TagGraph>(`/api/v1/group/taggraph/${id}/`),
 
 	/** membership: 'joined' → collections the user belongs to;
@@ -820,6 +903,10 @@ export interface News {
 	new: number;
 	/** Speakers who wait for an answer of this keeper */
 	take_back: number;
+	/** People who want to come into a private collection of this keeper */
+	asks: number;
+	/** What guests recorded and nobody opened yet */
+	guests: { uuid: string; name: string; who: string; group: number }[];
 	/** Corrections that wait for a yes or a no of this person */
 	changes: number;
 	/** Percent, only for an administrator and only when it is too little */

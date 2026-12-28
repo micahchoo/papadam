@@ -14,6 +14,7 @@ from rest_framework.views import APIView
 
 from papadapi.archive.conversion import start_conversion
 from papadapi.archive.models import MediaStore
+from papadapi.common.activity import Did, Kind, write_down
 from papadapi.common.stored_files import fetched
 
 from .models import Annotation
@@ -63,6 +64,9 @@ class ToRecordingView(APIView):
             made.upload = File(sound, name=name)
             made.save()
         start_conversion(made)
+        write_down(
+            request.user, made.group, Did.ADDED, Kind.RECORDING, made.name, made.uuid
+        )
         return Response(
             {"uuid": str(made.uuid), "group": made.group.pk},
             status=status.HTTP_201_CREATED,

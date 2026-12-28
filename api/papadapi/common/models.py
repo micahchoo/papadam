@@ -6,6 +6,7 @@ from typing import Any
 
 from django.db import models
 from django.urls import reverse
+from django.utils import timezone
 from django.utils.translation import gettext as _
 from djrichtextfield.models import RichTextField
 
@@ -156,6 +157,53 @@ class Invite(models.Model):
 
     def __str__(self) -> str:
         return f"Invitation to {self.group}"
+
+
+class JoinRequest(models.Model):
+    """A person asks to come into a private collection. See common/asks.py."""
+
+    group = models.ForeignKey(Group, on_delete=models.CASCADE)
+    user = models.ForeignKey("users.User", on_delete=models.CASCADE)
+    words = models.CharField(max_length=300, blank=True, default="")
+    created_at = models.DateTimeField(auto_now_add=True)
+    refused = models.BooleanField(default=False)
+
+    class Meta:
+        unique_together = (("group", "user"),)
+
+    def __str__(self) -> str:
+        return f"{self.user} asks for {self.group}"
+
+
+class Activity(models.Model):
+    """One thing that somebody did in a collection. See common/activity.py."""
+
+    class Did(models.TextChoices):
+        ADDED = "added", _("Added")
+        CHANGED = "changed", _("Changed")
+        REMOVED = "removed", _("Removed")
+        RESTORED = "restored", _("Took back")
+
+    class Kind(models.TextChoices):
+        RECORDING = "recording", _("Recording")
+        NOTE = "note", _("Note")
+        PERSON = "person", _("Person")
+        COLLECTION = "collection", _("Collection")
+
+    group = models.ForeignKey(Group, on_delete=models.CASCADE)
+    # Empty for a guest, and for a person who deleted their account
+    who = models.ForeignKey(
+        "users.User", on_delete=models.SET_NULL, blank=True, null=True
+    )
+    did = models.CharField(max_length=8, choices=Did.choices)
+    kind = models.CharField(max_length=10, choices=Kind.choices)
+    # Of the recording, also for a note. It stays when the recording is erased.
+    name = models.CharField(max_length=200)
+    recording = models.UUIDField(blank=True, null=True)
+    at = models.DateTimeField(default=timezone.now)
+
+    def __str__(self) -> str:
+        return f"{self.did} {self.kind}: {self.name}"
 
 
 # ── UIConfig defaults ─────────────────────────────────────────────────────────

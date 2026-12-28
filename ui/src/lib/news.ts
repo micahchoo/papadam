@@ -14,7 +14,7 @@ export async function countNews(now = performance.now()): Promise<void> {
 	asked = now;
 	try {
 		const { data } = await api.get();
-		waiting.set(data.new + data.take_back + data.changes + (data.disk_free === null ? 0 : 1));
+		waiting.set(data.new + data.take_back + data.asks + data.guests.length + data.changes + (data.disk_free === null ? 0 : 1));
 	} catch {
 		// A number in the menu is not worth an error message
 	}

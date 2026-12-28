@@ -15,6 +15,7 @@ from django.utils.translation import gettext as _
 from djrichtextfield.models import RichTextField
 
 from papadapi.common.bin import Binnable
+from papadapi.common.models import new_token
 
 
 def hash_file(file: IO[bytes], block_size: int = 65536) -> str:
@@ -132,6 +133,9 @@ class MediaStore(Binnable):
         default="",
         editable=False,
     )
+
+    # A visitor without an account sent it; see guests.py
+    from_guest = models.BooleanField(default=False, editable=False)
 
     # Whose voice it is. A name and not an account: most speakers have none.
     speaker = models.CharField(
@@ -279,3 +283,18 @@ class SavedSearch(models.Model):
 
     def __str__(self) -> str:
         return self.name
+
+
+class GuestLink(models.Model):
+    """The link that lets visitors record without an account. See guests.py."""
+
+    group = models.OneToOneField(
+        "common.Group", on_delete=models.CASCADE, primary_key=True
+    )
+    token = models.CharField(max_length=40, unique=True, default=new_token)
+    # How many people can still use it
+    left = models.PositiveSmallIntegerField()
+    expires_at = models.DateTimeField()
+
+    def __str__(self) -> str:
+        return f"Guests of {self.group}"

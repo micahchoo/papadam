@@ -1,8 +1,9 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { base } from '$app/paths';
-	import { news, noteChanges, takeBack } from '$lib/api';
-	import type { News, NewsItem, NoteChange, TakeBackRequest } from '$lib/api';
+	import { asks, news, noteChanges, takeBack } from '$lib/api';
+	import type { AskRequest, News, NewsItem, NoteChange, TakeBackRequest } from '$lib/api';
+	import AskAnswer from '$lib/components/AskAnswer.svelte';
 	import TakeBackAnswer from '$lib/components/TakeBackAnswer.svelte';
 	import NoteChangeAnswer from '$lib/components/NoteChangeAnswer.svelte';
 	import { plainWords } from '$lib/plain-words';
@@ -14,14 +15,16 @@
 	let list = $state<News | null>(null);
 	let asked = $state<TakeBackRequest[]>([]);
 	let changes = $state<NoteChange[]>([]);
+	let wanting = $state<AskRequest[]>([]);
 	let decided = $state<NoteChange[]>([]);
 	let failed = $state(false);
-	const toAnswer = $derived(asked.length + changes.length + (typeof list?.disk_free === 'number' ? 1 : 0));
+	const toAnswer = $derived(asked.length + wanting.length + (list?.guests.length ?? 0) + changes.length + (typeof list?.disk_free === 'number' ? 1 : 0));
 
 	async function load(): Promise<void> {
 		failed = false;
 		try {
-			const [seen, requests, proposed] = await Promise.all([news.get(), takeBack.list(), noteChanges.list()]);
+			const [seen, requests, proposed, people] = await Promise.all([news.get(), takeBack.list(), noteChanges.list(), asks.list()]);
+			wanting = people.data;
 			list = seen.data;
 			asked = requests.data;
 			changes = proposed.data.waiting;
@@ -58,6 +61,19 @@
 				{m.news_disk({ percent: String(list.disk_free) })} <a class="underline" href="{base}/settings#health">{m.news_disk_see()}</a>
 			</p>
 		{/if}
+		{#each wanting as request (request.id)}
+			<AskAnswer {request} ondone={() => {
+				wanting = wanting.filter((w) => w.id !== request.id);
+				waiting.set(toAnswer);
+			}} />
+		{/each}
+		{#each list.guests as guest (guest.uuid)}
+			<a href="{base}/groups/{guest.group}/media/{guest.uuid}" class="mt-4 block border-2 border-gray-900 p-4 hover:bg-gray-100">
+				<span class="font-heading text-xl font-bold">{m.guest_news({ name: guest.who })}</span>
+				<span class="block">{guest.name}</span>
+				<span class="block text-sm text-gray-600">{m.guest_news_note()}</span>
+			</a>
+		{/each}
 		{#each asked as request (request.uuid)}
 			<TakeBackAnswer {request} ondone={() => answered(request.uuid)} />
 		{/each}

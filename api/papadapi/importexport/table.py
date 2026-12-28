@@ -23,6 +23,7 @@ from rest_framework.views import APIView
 
 from papadapi.archive.models import MediaStore
 from papadapi.archive.when import is_when
+from papadapi.common.activity import Did, Kind, write_down
 from papadapi.common.functions import (
     create_or_update_tag,
     plain,
@@ -268,6 +269,9 @@ class TableView(APIView):
             )
             if form.validated_data["store"]:
                 _store(media, changes)
+                write_down(
+                    me, group, Did.CHANGED, Kind.RECORDING, media.name, media.uuid
+                )
         return Response(
             {
                 "changed": changed,

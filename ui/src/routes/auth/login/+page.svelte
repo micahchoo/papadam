@@ -5,6 +5,7 @@
 	import { nextPage, withNext } from '$lib/next';
 	import axios from 'axios';
 	import { startSession } from '$lib/api';
+	import CardScanner from '$lib/components/CardScanner.svelte';
 	import * as m from '$lib/i18n/messages';
 	import { currentUser } from '$lib/stores';
 
@@ -46,6 +47,8 @@
 		{#if error}
 			<p role="alert" class="mb-4 rounded bg-red-100 px-3 py-2 text-sm text-red-700">{error}</p>
 		{/if}
+
+		<div class="mb-6"><CardScanner onsecret={(secret: string) => void goto(`${base}/auth/card#${secret}`)} /></div>
 
 		<form onsubmit={(e) => { e.preventDefault(); void handleLogin(); }}>
 			<label class="mb-1 block text-sm font-medium text-gray-600" for="username">{m.login_username()}</label>

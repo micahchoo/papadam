@@ -17,6 +17,8 @@ from rest_framework.views import APIView
 
 from papadapi.annotate.models import Annotation
 from papadapi.annotate.serializers import AnnotationSerializer
+from papadapi.annotate.views import write_down_note
+from papadapi.common.activity import Did
 from papadapi.common.permissions import user_can_access_group, visible_items
 
 if TYPE_CHECKING:
@@ -99,6 +101,7 @@ class AnnotationRepliesView(APIView):
             parent_uuid=str(parent.uuid),
             reply_uuid=str(reply.uuid),
         )
+        write_down_note(request, Did.ADDED, reply)
         serializer = AnnotationSerializer(reply)
         return Response(serializer.data, status=status.HTTP_201_CREATED)
 

@@ -12,6 +12,7 @@ from rest_framework.permissions import SAFE_METHODS, AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from papadapi.common.activity import Did, Kind, write_down
 from papadapi.common.models import Group, Invite
 from papadapi.common.permissions import role_in, user_can_manage
 
@@ -92,7 +93,8 @@ class InviteView(APIView):
     def post(self, request: Request, token: str) -> Response:
         """Join. A person who is a member already keeps their role."""
         invite = self._invite(token)
-        invite.group.users.add(
-            cast("User", request.user), through_defaults={"role": invite.role}
-        )
+        me = cast("User", request.user)
+        if role_in(me, invite.group) is None:
+            invite.group.users.add(me, through_defaults={"role": invite.role})
+            write_down(me, invite.group, Did.ADDED, Kind.PERSON, me.username)
         return Response({"group": invite.group_id}, status=status.HTTP_200_OK)

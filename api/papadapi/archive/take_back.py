@@ -12,6 +12,7 @@ from rest_framework.permissions import SAFE_METHODS, AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from papadapi.common.activity import Did, Kind, write_down
 from papadapi.common.permissions import (
     managed_groups,
     user_can_manage,
@@ -139,4 +140,12 @@ class TakeBackView(APIView):
         gone = asked.decision == TakeBack.Decision.REMOVED
         if gone and recording and not recording.is_delete:
             recording.put_in_bin()
+            write_down(
+                request.user,
+                asked.group,
+                Did.REMOVED,
+                Kind.RECORDING,
+                recording.name,
+                recording.uuid,
+            )
         return Response(ForSpeakerSerializer(asked).data)

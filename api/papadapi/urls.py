@@ -24,6 +24,11 @@ from papadapi.annotate.views import (
     GroupAnnotationStats,
     InstanceAnnotationStats,
 )
+from papadapi.archive.guests import (
+    GroupGuestLinkView,
+    GuestUndoView,
+    GuestView,
+)
 from papadapi.archive.saved_searches import SavedSearchesView, SavedSearchView
 from papadapi.archive.take_back import AskView, TakeBackListView, TakeBackView
 from papadapi.archive.versions import (
@@ -48,6 +53,8 @@ from papadapi.archive.views import (
     SpeakersView,
 )
 from papadapi.archive.when import YearsView
+from papadapi.common.activity import ActivityView
+from papadapi.common.asks import AskToJoinView, JoinRequestsView, JoinRequestView
 from papadapi.common.files import serve_file
 from papadapi.common.invites import GroupInviteView, InviteView
 from papadapi.common.uiconfig_views import UIConfigView
@@ -75,6 +82,8 @@ from papadapi.importexport.views import (
     UserImportExportViewer,
 )
 from papadapi.sharing import share_page, share_picture
+from papadapi.users.hello import HellosView, HelloView
+from papadapi.users.login_card import CardLoginView, MyCardView
 from papadapi.users.password_reset import PasswordResetRequestView
 from papadapi.users.views import InstanceUserStats, SearchUserView
 
@@ -166,6 +175,17 @@ urlpatterns = [
     path("api/v1/group/<int:id>/tag-picture/", TagPictureView.as_view()),
     path("api/v1/group/<int:group_id>/invite/", GroupInviteView.as_view()),
     path("api/v1/invite/<str:token>/", InviteView.as_view()),
+    path("api/v1/group/<int:group_id>/activity/", ActivityView.as_view()),
+    path("api/v1/group/<int:group_id>/ask/", AskToJoinView.as_view()),
+    path("api/v1/group/<int:group_id>/hellos/", HellosView.as_view()),
+    path("api/v1/group/<int:group_id>/guest-link/", GroupGuestLinkView.as_view()),
+    path("api/v1/guest/undo/", GuestUndoView.as_view()),
+    path("api/v1/guest/<str:token>/", GuestView.as_view()),
+    path("api/v1/join-requests/", JoinRequestsView.as_view()),
+    path("api/v1/join-requests/<int:pk>/", JoinRequestView.as_view()),
+    path("api/v1/me/hello/", HelloView.as_view()),
+    path("api/v1/me/card/", MyCardView.as_view()),
+    path("auth/card/", CardLoginView.as_view()),
     path("api/v1/health-report/", HealthReportView.as_view()),
     path("api/v1/uploads/", PartialUploadsView.as_view()),
     path("api/v1/uploads/<uuid:upload_id>/", PartialUploadView.as_view()),

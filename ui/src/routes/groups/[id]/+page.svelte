@@ -4,7 +4,7 @@
 	import { goto } from '$app/navigation';
 	import { base } from '$app/paths';
 	import { page } from '$app/stores';
-	import { auth, groups, stats } from '$lib/api';
+	import { auth, groups, isAxiosError, stats } from '$lib/api';
 	import type { Group, MediaStore } from '$lib/api';
 	import { selectedGroup, groupMediaList, dateLocale, canAdd, currentUser } from '$lib/stores';
 
@@ -12,7 +12,9 @@
 	import { playInRow } from '$lib/queue';
 	import * as m from '$lib/i18n/messages';
 	import KeepPanel from '$lib/components/KeepPanel.svelte';
+	import ActivityList from '$lib/components/ActivityList.svelte';
 	import ActivityPanel from '$lib/components/ActivityPanel.svelte';
+	import AskToJoin from '$lib/components/AskToJoin.svelte';
 	import BinPanel from '$lib/components/BinPanel.svelte';
 	import Cover from '$lib/components/Cover.svelte';
 	import FillTable from '$lib/components/FillTable.svelte';
@@ -26,6 +28,7 @@
 	import SearchSort from '$lib/components/SearchSort.svelte';
 
 	let error = $state('');
+	let isPrivate = $state(false);
 	let loading = $state(true);
 	let showUploadModal = $state(false);
 	let sortedRecordings = $state<MediaStore[]>([]);
@@ -79,7 +82,9 @@
 		try {
 			const [groupResp] = await Promise.all([groups.get(groupId), loadMedia()]);
 			selectedGroup.set(groupResp.data);
-		} catch {
+		} catch (err) {
+			// The server says no to a person it knows: it is private
+			isPrivate = $currentUser !== null && isAxiosError(err) && err.response?.status === 403;
 			error = m.collection_failed();
 		} finally {
 			loading = false;
@@ -130,7 +135,9 @@
 </script>
 
 <div class="mx-auto max-w-6xl px-4 py-6">
-	{#if error}
+	{#if isPrivate}
+		<AskToJoin {groupId} />
+	{:else if error}
 		<p class="text-red-700">{error}</p>
 	{:else if loading}
 		<p class="text-gray-500">{m.activity_loading()}</p>
@@ -194,6 +201,7 @@
 							]}
 						/>
 					{/if}
+					{#if canManage || $canAdd($selectedGroup.id)}<ActivityList {groupId} />{/if}
 					{#if $currentUser}<KeepPanel {groupId} />{/if}
 					{#if isMember}
 						<TakeOut {groupId} />

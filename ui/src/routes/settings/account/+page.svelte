@@ -4,6 +4,8 @@
 	import { base } from '$app/paths';
 	import { auth, clearSession, fieldError, isAxiosError, startSession } from '$lib/api';
 	import { currentUser } from '$lib/stores';
+	import HelloPanel from '$lib/components/HelloPanel.svelte';
+	import SharedPhone from '$lib/components/SharedPhone.svelte';
 	import * as m from '$lib/i18n/messages';
 
 	type Part = 'profile' | 'username' | 'password' | 'delete';
@@ -136,6 +138,14 @@
 				{busy === 'profile' ? m.account_saving() : m.account_save()}
 			</button>
 		</form>
+
+		<HelloPanel />
+		<section class="mt-10 border-t-2 border-gray-900 pt-5">
+			<h2 class="mb-2 font-heading text-2xl font-bold">{m.card_title()}</h2>
+			<p class="mb-3 text-gray-700">{m.card_note()}</p>
+			<a href="{base}/settings/card" class="inline-block border border-gray-900 px-5 py-2.5 hover:bg-gray-900 hover:text-white">{m.card_title()}</a>
+		</section>
+		<SharedPhone />
 
 		<form class="mt-10 border-t-2 border-gray-900 pt-5" onsubmit={(e) => { e.preventDefault(); void saveUsername(); }}>
 			<h2 class="mb-4 font-heading text-2xl font-bold">{m.account_username()}</h2>

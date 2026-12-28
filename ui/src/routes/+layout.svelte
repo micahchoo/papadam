@@ -13,7 +13,9 @@
 	import { watchInstall } from '$lib/install';
 	import { currentUser, uiConfig } from '$lib/stores';
 	import { auth } from '$lib/api';
+	import { base } from '$app/paths';
 	import { saveTokens } from '$lib/outbox';
+	import { watchQuiet } from '$lib/shared-phone';
 
 	const { children }: { children: Snippet } = $props();
 	let layoutReady = $state(false);
@@ -52,6 +54,7 @@
 	});
 
 	onMount(watchInstall);
+	onMount(() => watchQuiet(() => $currentUser !== null, () => window.location.assign(`${base}/auth/logout`)));
 </script>
 
 <!-- Another language draws everything again -->

@@ -22,6 +22,7 @@ from papadapi.annotate.permissions import (
     to_uuid,
 )
 from papadapi.archive.models import MediaStore
+from papadapi.common.activity import Did, Kind, write_down
 from papadapi.common.bin import IN_BIN
 from papadapi.common.functions import (
     build_group_filter,
@@ -63,6 +64,14 @@ def _only_the_file_of(note: Annotation, changes: dict[str, Any]) -> dict[str, No
     return {field: None for field in _FILE_OF.values() if field != needed}
 
 
+def write_down_note(request: Request, did: str, note: Annotation) -> None:
+    """Under the name of its recording: a note has no name."""
+    uuid = to_uuid(note.media_reference_id)
+    on = MediaStore.objects.filter(uuid=uuid).first() if uuid else None
+    if on:
+        write_down(request.user, note.group, did, Kind.NOTE, on.name, on.uuid)
+
+
 class AnnotationCreateSet(
     mixins.CreateModelMixin, mixins.ListModelMixin, viewsets.GenericViewSet
 ):
@@ -74,7 +83,7 @@ class AnnotationCreateSet(
     serializer_class = AnnotationSerializer
     permission_classes = [IsAnnotateCreateOrReadOnly]
 
-    def get_queryset(self) -> QuerySet[Annotation]:  # type: ignore[override]
+    def get_queryset(self) -> QuerySet[Annotation]:
         query = None
         search_query = self.request.GET.get("search")
         search_where = self.request.GET.get("searchWhere", None)
@@ -150,6 +159,7 @@ class AnnotationCreateSet(
                 if tag_obj:
                     m.tags.add(tag_obj)
 
+        write_down_note(request, Did.ADDED, m)
         return Response(AnnotationSerializer(m).data, status=status.HTTP_201_CREATED)
 
 class AnnotationRetreiveSet(
@@ -208,11 +218,13 @@ class AnnotationRetreiveSet(
         if request.FILES.get("annotation_video"):
             enqueue("transcode_annotation_video", m.id)
 
+        write_down_note(request, Did.CHANGED, m)
         return Response(AnnotationSerializer(m).data, status=status.HTTP_200_OK)
 
     def destroy(self, request: Request, *args: Any, **kwargs: Any) -> Response:
         instance = self.get_object()
         self.perform_destroy(instance)
+        write_down_note(request, Did.REMOVED, instance)
         return Response(status=status.HTTP_204_NO_CONTENT)
 
     def perform_destroy(self, instance: Annotation) -> None:
@@ -226,6 +238,7 @@ class AnnotationRetreiveSet(
         )
         self.check_object_permissions(request, item)
         item.take_from_bin()
+        write_down_note(request, Did.RESTORED, item)
         return Response(AnnotationSerializer(item).data)
 
 

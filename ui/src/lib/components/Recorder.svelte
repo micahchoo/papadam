@@ -3,8 +3,9 @@
 	import { adviceFor, canRecord, problemOf, startRecording } from '$lib/recorder';
 	import type { Recording, RecordingKind, RecordingProblem } from '$lib/recorder';
 	import * as m from '$lib/i18n/messages';
+	import { whileWorking } from '$lib/shared-phone';
 
-	const { onrecorded }: { onrecorded: (file: File) => void } = $props();
+	const { onrecorded, soundOnly = false }: { onrecorded: (file: File) => void; soundOnly?: boolean } = $props();
 
 	let recording = $state.raw<Recording | null>(null);
 	let kind = $state<RecordingKind>('audio');
@@ -46,7 +47,7 @@
 			loud = paused ? null : (recording?.peak() ?? null);
 			if (loud !== null) peaks = [...peaks.slice(-40), loud];
 		}, 200);
-		const file = await recording.finished;
+		const file = await whileWorking(recording.finished);
 		clearInterval(clock);
 		recording = null;
 		if (file) onrecorded(file);
@@ -106,12 +107,12 @@
 				>
 					<span class="h-5 w-5 rounded-full bg-red-700" aria-hidden="true"></span>{m.record_audio()}
 				</button>
-				<button
+				{#if !soundOnly}<button
 					type="button"
 					class="rounded border-2 border-gray-400 px-3 py-5 disabled:opacity-50"
 					disabled={starting}
 					onclick={() => void start('video')}
-				>{m.record_video()}</button>
+				>{m.record_video()}</button>{/if}
 			</div>
 		{/if}
 		{#if problem}<p role="alert" class="mt-2 text-sm text-red-700">{PROBLEMS[problem]()}</p>{/if}

@@ -12,6 +12,7 @@ from django.db import transaction
 from django.db.models import Q
 from django.utils import timezone
 
+from papadapi.common.activity import forget_old_activity
 from papadapi.common.backup import back_up
 from papadapi.common.bin import Binnable, erase, erase_due
 from papadapi.common.models import Group
@@ -59,4 +60,5 @@ async def erase_daily(ctx: dict) -> int:
     """A daily look instead of one job for each: it survives a lost Redis."""
     erased = await sync_to_async(erase_closed_collections)()
     erased += await sync_to_async(forget_old_uploads)()
+    erased += await sync_to_async(forget_old_activity)()
     return erased + await sync_to_async(erase_due)()

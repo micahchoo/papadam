@@ -16,7 +16,9 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from papadapi.archive.guests import new_from_guests
 from papadapi.archive.models import MediaStore, TakeBack
+from papadapi.common.asks import waiting_requests
 from papadapi.common.disk import LEAST_FREE, free_share
 from papadapi.common.models import Membership
 from papadapi.common.permissions import managed_groups, visible_items
@@ -101,6 +103,16 @@ class NewsView(APIView):
                 "at": at,
                 "new": to_me.filter(created_at__gt=me.news_seen_at).count(),
                 "take_back": waiting.count(),
+                "asks": waiting_requests(me).count(),
+                "guests": [
+                    {
+                        "uuid": m.uuid,
+                        "name": m.name,
+                        "who": m.speaker,
+                        "group": m.group_id,
+                    }
+                    for m in new_from_guests(me)[:SHOWN]
+                ],
                 "changes": changes_to_decide(me).count(),
                 # Percent, for an administrator, and only when it is too little
                 "disk_free": int(free * 100) if free < LEAST_FREE else None,
