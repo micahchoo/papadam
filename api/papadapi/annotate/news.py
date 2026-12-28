@@ -24,7 +24,7 @@ from papadapi.common.disk import LEAST_FREE, free_share
 from papadapi.common.models import Membership
 from papadapi.common.permissions import managed_groups, visible_items
 
-from .changes import changes_to_decide
+from .changes import changes_to_decide, recordings_of
 from .models import Annotation
 
 if TYPE_CHECKING:
@@ -83,19 +83,14 @@ class NewsView(APIView):
         # A note can be deleted between the two reads
         notes = [whole[pk] for pk in latest if pk in whole]
         questions = list(open_questions(me)[:SHOWN])
-        uuids = {n.media_reference_id for n in [*notes, *questions]}
-        names = {
-            str(uuid): name
-            for uuid, name in MediaStore.objects.filter(
-                uuid__in=uuids, is_delete=False
-            ).values_list("uuid", "name")
-        }
+        recordings = recordings_of([*notes, *questions])
 
         def describe(n: Annotation) -> dict[str, Any]:
+            recording, name = recordings[n.media_reference_id]
             return {
                 "uuid": str(n.uuid),
-                "recording": n.media_reference_id,
-                "recording_name": names[n.media_reference_id],
+                "recording": recording,
+                "recording_name": name,
                 "group": n.group_id,
                 "who": n.created_by.username if n.created_by else "",
                 "kind": n.annotation_type,
@@ -106,7 +101,7 @@ class NewsView(APIView):
             }
 
         def shown(found: list[Annotation]) -> list[dict[str, Any]]:
-            return [describe(n) for n in found if n.media_reference_id in names]
+            return [describe(n) for n in found if n.media_reference_id in recordings]
 
         free = free_share() if me.is_superuser else 1
         waiting = TakeBack.objects.filter(decision="", group__in=managed_groups(me))
