@@ -11,8 +11,12 @@ from rest_framework.response import Response
 
 from papadapi.common.activity import Did
 from papadapi.common.bin import erase_at_once
-from papadapi.common.models import Activity
-from papadapi.common.permissions import user_can_access_group, user_can_change
+from papadapi.common.models import Activity, Group
+from papadapi.common.permissions import (
+    role_can_change,
+    role_in,
+    user_can_access_group,
+)
 
 from .base import CollectionItemView, SentFieldsMixin, readable_recordings, take_files
 from .models import OfCollection, ToDo
@@ -85,19 +89,29 @@ class _ToDoView(CollectionItemView):
         return found
 
     def show(self, request: Request, item: OfCollection) -> dict[str, Any]:
-        return self.rows(request, [cast("ToDo", item)])[0]
+        return self.rows(request, item.group, [cast("ToDo", item)])[0]
 
-    def rows(self, request: Request, items: list[ToDo]) -> list[dict[str, Any]]:
+    def rows(
+        self, request: Request, group: Group, items: list[ToDo]
+    ) -> list[dict[str, Any]]:
+        """All *items* are of *group*."""
+        role = role_in(request.user, group)
         linked = [t.recording_id for t in items if t.recording_id]
         names = dict(
             readable_recordings(request.user)
             .filter(pk__in=linked)
             .values_list("pk", "name")
         )
-        return [self._row(request, t, names) for t in items]
+        return [
+            {
+                **self._row(t, names),
+                "may_change": role_can_change(role, request.user, t.created_by_id),
+            }
+            for t in items
+        ]
 
     @staticmethod
-    def _row(request: Request, t: ToDo, names: dict[int, str]) -> dict[str, Any]:
+    def _row(t: ToDo, names: dict[int, str]) -> dict[str, Any]:
         def url(file: Any) -> str:
             return file.url if file else ""
 
@@ -121,7 +135,6 @@ class _ToDoView(CollectionItemView):
             "done_by": t.done_by.username if t.done_by else "",
             "done_text": t.done_text,
             "done_picture": url(t.done_picture),
-            "may_change": user_can_change(request.user, t.group, t.created_by_id),
         }
 
 
@@ -132,8 +145,8 @@ class ToDoOfCollectionView(_ToDoView):
         if (of := request.GET.get("recording")) is not None:
             uuid = serializers.UUIDField().run_validation(of)
             found = found.filter(recording__uuid=uuid)
-        found = found.select_related("recording", "created_by", "done_by", "group")
-        return Response(self.rows(request, list(found)))
+        found = found.select_related("recording", "created_by", "done_by")
+        return Response(self.rows(request, group, list(found)))
 
     def post(self, request: Request, id: int) -> Response:
         return self.make(request, id)
