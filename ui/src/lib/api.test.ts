@@ -648,7 +648,7 @@ describe('clearSession', () => {
 	it('leaves nothing of the person on the device', async () => {
 		localStorage.setItem('access_token', 'a');
 		localStorage.setItem('refresh_token', 'r');
-		const saved = new Set(['api-cache', 'kept', 'media-cache', 'app-shell']);
+		const saved = new Set(['api-cache', 'kept', 'kept-by-person', 'media-cache', 'app-shell']);
 		vi.stubGlobal('caches', { delete: (name: string) => Promise.resolve(saved.delete(name)) });
 		const { clearSession } = await import('./api');
 

@@ -7,6 +7,7 @@
 	import { needsCode, startSession } from '#lib/api.ts';
 	import CardScanner from '#lib/components/CardScanner.svelte';
 	import * as m from '#lib/i18n/messages.js';
+	import { keptWaits } from '#lib/kept-lock.ts';
 	import { currentUser } from '#lib/stores.ts';
 
 	let username = $state('');
@@ -50,6 +51,10 @@
 <div class="flex min-h-[70vh] items-center justify-center px-4 py-6">
 	<div class="card w-full max-w-sm p-6">
 		<h1 class="mb-6 text-center text-2xl font-bold text-gray-700">{m.login_title()}</h1>
+
+		{#await keptWaits().catch(() => false) then waits}
+			{#if waits}<p class="mb-4">{m.login_kept_waits()}</p>{/if}
+		{/await}
 
 		{#if error}
 			<p role="alert" class="mb-4 rounded bg-red-100 px-3 py-2 text-sm text-red-700">{error}</p>

@@ -1,10 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { fakeCaches } from '../../tests/mocks/caches';
 
 const api = vi.hoisted(() => {
 	const answer = (url: string, data: unknown) => Promise.resolve({ data, config: { url } });
 	return {
 		answer,
-		KEPT_CACHE: 'kept',
 		groups: { get: vi.fn((id: number) => answer(`/group/${id}/`, { id })) },
 		archive: { list: vi.fn(), get: vi.fn((u: string) => answer(`/archive/${u}/`, { uuid: u })) },
 		annotations: {
@@ -18,33 +18,18 @@ const api = vi.hoisted(() => {
 	};
 });
 vi.mock('#lib/api.ts', () => api);
+vi.mock('#lib/outbox.ts', () => ({ personHere: () => Promise.resolve('ann') }));
 vi.mock('hls.js', () => ({ default: class {} }));
 
-const store = new Map<string, Response>();
-const cache = {
-	match: (k: string) => Promise.resolve(store.get(k)?.clone()),
-	put: (k: string, r: Response) => Promise.resolve(void store.set(k, r)),
-	// By name, or by a request that keys() gave
-	delete: (k: string | Request) => {
-		const names = [...store.keys()].filter(
-			(n) => n === k || (typeof k !== 'string' && new URL(n, location.href).href === k.url)
-		);
-		names.forEach((n) => store.delete(n));
-		return Promise.resolve(names.length > 0);
-	},
-	add: async (k: string) => void store.set(k, await (download(k) as Promise<Response>)),
-	keys: () => Promise.resolve([...store.keys()].map((k) => new Request(new URL(k, location.href))))
-};
-vi.stubGlobal('caches', {
-	has: () => Promise.resolve(store.size > 0),
-	open: () => Promise.resolve(cache),
-	match: cache.match
-});
+const phone = fakeCaches();
+vi.stubGlobal('caches', phone);
+const store = phone.of(KEPT_CACHE);
 const download = vi.fn();
 vi.stubGlobal('fetch', download);
 
 import { bringPlayer, dropOldPlayers } from './late-scripts';
 import { keepCollection, keptCollection, keptFile, removeKept } from './keep';
+import { KEPT_CACHE, OWNERLESS_CACHE } from './kept-lock';
 
 const recordings = (...uuids: string[]) =>
 	api.archive.list.mockImplementation(() =>
@@ -57,6 +42,7 @@ const keep = (signal = new AbortController().signal) => keepCollection(7, signal
 
 beforeEach(() => {
 	store.clear();
+	phone.of(OWNERLESS_CACHE).clear();
 	download.mockReset().mockImplementation(() => Promise.resolve(new Response('sound')));
 });
 
@@ -90,6 +76,20 @@ describe('keeping a collection', () => {
 		download.mockImplementation(() => Promise.resolve(new Response('gone', { status: 404 })));
 		await expect(keep()).rejects.toThrow();
 		expect([...store.keys()].some((k) => k.includes('/file/'))).toBe(false);
+	});
+
+	it('takes over files from before collections had an owner, but does not open them', async () => {
+		recordings('a');
+		const before = phone.of(OWNERLESS_CACHE);
+		before.set('/kept/file/a', new Response('sound'));
+		before.set('/kept/collection/7', new Response('{"complete":true,"entries":[]}'));
+		expect(await keptCollection(7)).toBeNull();
+		expect(await keptFile('a')).toBeNull();
+		await keep();
+		expect(download.mock.calls.map(([link]) => link as string)).toEqual(['http://f/n-a']);
+		expect(await (await phone.match('/kept/file/a', { cacheName: KEPT_CACHE }))?.text()).toBe(
+			'sound'
+		);
 	});
 
 	it('what left the collection leaves the phone, and removing leaves nothing', async () => {
@@ -138,11 +138,11 @@ describe('a spoken note that the server has converted', () => {
 	async function play(): Promise<number> {
 		const address = await keptFile('note-a', link());
 		if (!address) return 0;
-		const list = await (await cache.match(address))?.text();
+		const list = await (await phone.match(address))?.text();
 		let heard = 0;
 		for (const piece of (list ?? '').split('\n').filter((l) => l && !l.startsWith('#'))) {
 			const at = new URL(piece, new URL(address, location.href)).pathname;
-			heard += (await (await cache.match(at))?.text())?.length ?? 0;
+			heard += (await (await phone.match(at))?.text())?.length ?? 0;
 		}
 		return heard;
 	}
@@ -212,16 +212,16 @@ describe('a spoken note that the server has converted', () => {
 
 		it('has that player too, and the old one goes when nothing uses it', async () => {
 			await keep();
-			await bringPlayer('kept', NEW);
+			await bringPlayer(KEPT_CACHE, NEW);
 			expect([store.has(HLS), store.has(NEW)]).toEqual([true, true]);
-			await dropOldPlayers('kept', NEW);
+			await dropOldPlayers(KEPT_CACHE, NEW);
 			expect([store.has(HLS), store.has(NEW)]).toEqual([false, true]);
 		});
 
 		it('keeps it while another collection has spoken notes', async () => {
 			await keep();
 			await keepCollection(8, new AbortController().signal, () => undefined);
-			await bringPlayer('kept', NEW);
+			await bringPlayer(KEPT_CACHE, NEW);
 			await removeKept(8);
 			expect(store.has(NEW)).toBe(true);
 			await removeKept(7);
@@ -229,11 +229,11 @@ describe('a spoken note that the server has converted', () => {
 		});
 
 		it('fetches nothing when no kept note needs a player', async () => {
-			await bringPlayer('kept', NEW);
+			await bringPlayer(KEPT_CACHE, NEW);
 			api.annotations.byMedia.mockImplementation((u: string) => api.answer(`/notes/${u}/`, []));
 			await keep();
 			download.mockClear();
-			await bringPlayer('kept', NEW);
+			await bringPlayer(KEPT_CACHE, NEW);
 			expect(asked()).toEqual([]);
 		});
 	});

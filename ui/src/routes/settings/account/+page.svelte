@@ -5,6 +5,7 @@
 	import {
 		auth,
 		clearSession,
+		loseSession,
 		fieldError,
 		isAxiosError,
 		needsCode,
@@ -112,7 +113,7 @@
 					currentUser.set(await startSession($currentUser.username, newPassword));
 				} catch (err) {
 					if (!needsCode(err)) throw err;
-					await clearSession();
+					await loseSession();
 					currentUser.set(null);
 					await goto(resolve('auth/login'));
 				}

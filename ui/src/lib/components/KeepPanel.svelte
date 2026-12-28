@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { onDestroy } from 'svelte';
-	import { canKeep, keepCollection, keptCollection, removeKept, sizeOf } from '#lib/keep.ts';
+	import { canKeep } from '#lib/kept-lock.ts';
+	import { keepCollection, keptCollection, removeKept, sizeOf } from '#lib/keep.ts';
 	import type { Kept } from '#lib/keep.ts';
 	import { dateLocale } from '#lib/stores.ts';
 	import * as m from '#lib/i18n/messages.js';

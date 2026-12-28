@@ -2,7 +2,7 @@
 	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
-	import { isAxiosError, startCardSession } from '#lib/api.ts';
+	import { isAxiosError, loseSession, startCardSession } from '#lib/api.ts';
 	import * as m from '#lib/i18n/messages.js';
 	import { forgetPerson } from '#lib/shared-phone.ts';
 	import { currentUser } from '#lib/stores.ts';
@@ -13,8 +13,9 @@
 	async function open(): Promise<void> {
 		problem = '';
 		try {
-			// Whoever used this phone before is done now
-			await forgetPerson();
+			// Whoever used this phone before is done now. What they keep is erased when the
+			// card is of somebody else.
+			await forgetPerson(loseSession);
 			currentUser.set(await startCardSession(secret));
 			await goto(resolve(''));
 		} catch (err) {

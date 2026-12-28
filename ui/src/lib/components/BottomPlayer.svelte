@@ -4,7 +4,8 @@
 	import { archive } from '#lib/api.ts';
 	import { attachHls } from '#lib/hls.ts';
 	import type { HlsHandle } from '#lib/hls.ts';
-	import { canKeep, keptFile } from '#lib/keep.ts';
+	import { keptFile } from '#lib/keep.ts';
+	import { canKeep } from '#lib/kept-lock.ts';
 	import { closeQueue, queue, step } from '#lib/queue.ts';
 	import type { Track } from '#lib/queue.ts';
 	import * as m from '#lib/i18n/messages.js';

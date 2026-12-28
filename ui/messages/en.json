@@ -341,6 +341,7 @@
 	"login_required": "Write your username and your password.",
 	"login_wrong": "The username or the password is wrong.",
 	"login_offline": "The server cannot be reached.",
+	"login_kept_waits": "What is kept on this phone waits for your login. If somebody else logs in, it is deleted.",
 	"login_no_account": "No account?",
 	"login_register": "Make one",
 	"register_title": "Make an account",

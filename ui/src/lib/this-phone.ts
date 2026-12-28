@@ -8,6 +8,16 @@ const LARGE = 'papadam:large';
 const LOW_DATA = 'papadam:low-data';
 export const PHONE_CHOICES = [LARGE, LOW_DATA];
 
+/** Several people use this phone; see shared-phone.ts */
+export const SHARED = 'papadam:shared-phone';
+export function isShared(): boolean {
+	try {
+		return localStorage.getItem(SHARED) === '1';
+	} catch {
+		return false;
+	}
+}
+
 interface Choice extends Readable<boolean> {
 	set: (on: boolean) => void;
 	/** On, and not because a person chose it */

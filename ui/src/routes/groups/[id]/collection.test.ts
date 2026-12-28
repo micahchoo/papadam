@@ -1,4 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { fakeCaches } from '../../../../tests/mocks/caches';
+import { KEPT_CACHE } from '#lib/kept-lock.ts';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/svelte';
 import axios from 'axios';
 import type { InternalAxiosRequestConfig } from 'axios';
@@ -30,10 +32,13 @@ axios.defaults.adapter = (config: InternalAxiosRequestConfig) => {
 };
 vi.stubGlobal('fetch', () => Promise.resolve(new Response('{}')));
 
-const kept = new Map<string, Response>();
-vi.stubGlobal('caches', {
-	match: (key: string) => Promise.resolve(kept.get(key)?.clone())
-});
+const phone = fakeCaches();
+vi.stubGlobal('caches', phone);
+vi.mock('#lib/outbox.ts', async (original) => ({
+	...(await original<object>()),
+	personHere: () => Promise.resolve('1')
+}));
+const kept = phone.of(KEPT_CACHE);
 
 // Only now: api.ts takes the server from above when it loads
 const { currentUser } = await import('#lib/stores.ts');
@@ -101,6 +106,7 @@ describe('a collection with many recordings', () => {
 				JSON.stringify({ at: '2026-01-01', bytes: MEGABYTE, complete: true, entries: [] })
 			)
 		);
+		kept.set('/kept/owner', new Response('1'));
 		await flip();
 		expect(await screen.findByText(m.keep_remove())).toBeVisible();
 		expect(asked).toEqual([1]);
