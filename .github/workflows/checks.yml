@@ -74,3 +74,5 @@ jobs:
       - run: npx eslint src/lib src/routes
       - run: npx vitest run
       - run: npx vite build
+      # No page may load the texts of the whole app
+      - run: node tests/texts-in-build.ts
