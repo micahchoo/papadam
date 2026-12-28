@@ -5,7 +5,7 @@
 	import { onMount } from 'svelte';
 	import { page } from '$app/state';
 	import { annotations as annoApi, groups } from '#lib/api.ts';
-	import type { Annotation, AnnotationType, Group } from '#lib/api.ts';
+	import type { Annotation, AnnotationType, GroupInList } from '#lib/api.ts';
 	import { dateLocale } from '#lib/stores.ts';
 
 	let annotationList = $state<Annotation[]>([]);
@@ -16,7 +16,7 @@
 	let currentPage = $state(1);
 
 	// Filters
-	let groupList = $state<Group[]>([]);
+	let groupList = $state<GroupInList[]>([]);
 	let filterGroup = $state(0);
 	let filterSearch = $state('');
 	let filterType = $state<AnnotationType | ''>('');

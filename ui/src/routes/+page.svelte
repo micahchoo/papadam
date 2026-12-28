@@ -2,7 +2,7 @@
 	import { onMount } from 'svelte';
 	import { resolve } from '$app/paths';
 	import { archive, groups } from '#lib/api.ts';
-	import type { Group, MediaStore } from '#lib/api.ts';
+	import type { GroupInList, MediaStore } from '#lib/api.ts';
 	import GuideInvitation from '#lib/components/GuideInvitation.svelte';
 	import InstallInvitation from '#lib/components/InstallInvitation.svelte';
 	import Mark from '#lib/components/Mark.svelte';
@@ -14,7 +14,7 @@
 	const NEWEST = 6;
 	let goOn = $state<MediaStore[]>([]);
 	let newest = $state<MediaStore[] | null>(null);
-	let collections = $state<Group[]>([]);
+	let collections = $state<GroupInList[]>([]);
 	let failed = $state(false);
 
 	async function load(): Promise<void> {
