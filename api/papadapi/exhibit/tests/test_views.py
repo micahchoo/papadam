@@ -3,10 +3,12 @@
 import uuid
 
 import pytest
+from django.db import connection
+from django.test.utils import CaptureQueriesContext
 from rest_framework.test import APIClient
 from rest_framework_simplejwt.tokens import RefreshToken
 
-from papadapi.conftest import MediaStoreFactory, UserFactory
+from papadapi.conftest import GroupFactory, MediaStoreFactory, UserFactory
 from papadapi.exhibit.models import Exhibit, ExhibitBlock
 
 # ── Fixtures ──────────────────────────────────────────────────────────────────
@@ -47,6 +49,57 @@ def test_exhibit_list_public_unauthenticated(api_client, exhibit):
     resp = api_client.get("/api/v1/exhibit/")
     assert resp.status_code == 200
     assert any(e["uuid"] == str(exhibit.uuid) for e in resp.data["results"])
+
+
+def exhibits_with_steps(group, count, **more):
+    made = [
+        Exhibit.objects.create(title=f"Exhibit {n}", group=group, **more)
+        for n in range(count)
+    ]
+    # Filed in the wrong order on purpose
+    ExhibitBlock.objects.bulk_create(
+        ExhibitBlock(exhibit=exhibit, caption=f"{exhibit.pk}-{order}", order=order)
+        for order in (2, 0, 1)
+        for exhibit in made
+    )
+    return made
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("reader", ["api_client", "auth_client"])
+def test_more_exhibits_do_not_take_more_trips(request, reader, group_with_member):
+    client = request.getfixturevalue(reader)
+
+    def trips(expected):
+        with CaptureQueriesContext(connection) as asked:
+            assert client.get("/api/v1/exhibit/").data["count"] == expected
+        return len(asked)
+
+    exhibits_with_steps(group_with_member, 2)
+    few = trips(2)
+    exhibits_with_steps(group_with_member, 8)
+    assert trips(10) == few
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize(
+    ("reader", "sees_private"),
+    [("api_client", False), ("outsider_client", False), ("auth_client", True)],
+)
+def test_the_list_shows_each_exhibit_with_its_own_steps_in_order(
+    request, reader, sees_private, group_with_member
+):
+    public = exhibits_with_steps(group_with_member, 2)
+    private = exhibits_with_steps(group_with_member, 1, is_public=False)
+    exhibits_with_steps(GroupFactory(), 1, is_public=False)
+    resp = request.getfixturevalue(reader).get("/api/v1/exhibit/")
+    shown = {
+        e["uuid"]: [b["caption"] for b in e["blocks"]] for e in resp.data["results"]
+    }
+    assert shown == {
+        str(e.uuid): [f"{e.pk}-{order}" for order in range(3)]
+        for e in public + (private if sees_private else [])
+    }
 
 
 # ── Create ────────────────────────────────────────────────────────────────────

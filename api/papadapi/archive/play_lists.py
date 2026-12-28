@@ -12,7 +12,7 @@ from typing import TYPE_CHECKING, Any, cast
 
 from django.core.files import File
 from django.db import transaction
-from django.db.models import Max, Q
+from django.db.models import Count, Max, Q
 from django.db.models.signals import post_delete
 from django.dispatch import receiver
 from django.shortcuts import get_object_or_404
@@ -84,12 +84,12 @@ def _items(play_list: PlayList) -> QuerySet[PlayListItem]:
     return play_list.items.select_related("recording")
 
 
-def _short(play_list: PlayList) -> dict[str, Any]:
+def _short(play_list: PlayList, count: int) -> dict[str, Any]:
     return {
         "uuid": play_list.uuid,
         "name": play_list.name,
         "is_shared": play_list.is_shared,
-        "count": play_list.items.count(),
+        "count": count,
     }
 
 
@@ -99,7 +99,7 @@ def _shown(play_list: PlayList, user: Any) -> dict[str, Any]:
     found = _readable(user).filter(pk__in=order).shown()
     open_now = sorted(found, key=lambda m: order[m.pk])
     return {
-        **_short(play_list),
+        **_short(play_list, len(order)),
         "mine": mine,
         "by": play_list.owner.first_name or play_list.owner.username,
         "recordings": MediaStoreSerializer(open_now, many=True).data,
@@ -114,7 +114,8 @@ class PlayListsView(APIView):
 
     def get(self, request: Request) -> Response:
         mine = PlayList.objects.filter(owner=request.user.pk)
-        return Response([_short(p) for p in mine])
+        counted = mine.annotate(length=Count("items"))
+        return Response([_short(p, p.length) for p in counted])
 
     @transaction.atomic
     def post(self, request: Request) -> Response:
@@ -188,7 +189,7 @@ class AddToListView(_OwnListView):
             PlayListItem(play_list=mine, recording=m, order=start + n)
             for n, m in enumerate(ordered)
         )
-        return Response(_short(mine))
+        return Response(_short(mine, len(held) + len(ordered)))
 
 
 class GreetingView(_OwnListView):

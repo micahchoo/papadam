@@ -60,6 +60,12 @@ class ExhibitViewSet(
         return ExhibitSerializer
 
     def get_queryset(self) -> QuerySet[Exhibit]:
+        found = self._readable()
+        # Only the list shows the steps of many exhibits; elsewhere this would
+        # be one trip more
+        return found.prefetch_related("blocks") if self.action == "list" else found
+
+    def _readable(self) -> QuerySet[Exhibit]:
         user = self.request.user
         if user.is_anonymous:
             return Exhibit.objects.filter(is_public=True).select_related("group")
