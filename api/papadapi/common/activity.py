@@ -21,6 +21,7 @@ from papadapi.common.permissions import user_can_access_group, user_can_manage
 if TYPE_CHECKING:
     from uuid import UUID
 
+    from django.db.models import QuerySet
     from rest_framework.request import Request
 
     from papadapi.users.models import User
@@ -53,12 +54,36 @@ def write_down(
         "kind": kind,
         "recording": recording,
     }
-    if did == Did.CHANGED:
-        since = timezone.now() - _ONE_CHANGE
-        same = Activity.objects.filter(**row, at__gt=since)
-        if same.update(name=name[:200], at=timezone.now()):
-            return
+    if did == Did.CHANGED and _just_now(**row).update(
+        name=name[:200], at=timezone.now()
+    ):
+        return
     Activity.objects.create(**row, name=name[:200])
+
+
+def write_down_changed(who: User, group: Group, names: dict[UUID, str]) -> None:
+    """Like write_down, for many recordings that one person changed at once.
+
+    *names* has the name of each recording. The trips to the database do not grow
+    with their number.
+    """
+    row = {"group": group, "who": who, "did": Did.CHANGED, "kind": Kind.RECORDING}
+    known = list(_just_now(**row, recording__in=names))
+    for line in known:
+        line.name = names[cast("UUID", line.recording)][:200]
+        line.at = timezone.now()
+    Activity.objects.bulk_update(known, ["name", "at"])
+    new = names.keys() - {line.recording for line in known}
+    Activity.objects.bulk_create(
+        Activity(**row, recording=recording, name=name[:200])
+        for recording, name in names.items()
+        if recording in new
+    )
+
+
+def _just_now(**row: Any) -> QuerySet[Activity]:
+    """The lines that a new change of the same thing refreshes."""
+    return Activity.objects.filter(**row, at__gt=timezone.now() - _ONE_CHANGE)
 
 
 def forget_old_activity() -> int:
