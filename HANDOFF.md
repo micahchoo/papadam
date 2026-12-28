@@ -67,6 +67,11 @@ Always pass those ports: Portainer uses 9000.
    Map (42): `archive/places.py`. The map is a picture that the community drew or chose, so it needs no network and no map company. A spot is stored in percent of the picture: a new picture with another cut moves the spots.
    Update with one click (100): `scripts/update.sh`, one line in the crontab (`--button`) and `papadapi/update.py`. The site only leaves a wish in Redis; the script outside makes a backup, merges, starts, and goes back when the new version does not start and no migration came with it. Tested with a real git and a false docker; not yet on a real server. News are the subjects of `feat:` and `fix:` commits, so write those for people.
    Village box (86): `scripts/village-box.sh` (NetworkManager station at 10.42.0.1, plain http). The production build was walked at a plain http address without internet: record with the phone's own recorder, add, play, log out. Not tried on a real small computer, nor with a real Wi-Fi station. Settings has a sheet for the wall with two codes.
+   All 89 checked ideas are built (89 closed tickets). After them:
+   - Videos and iPhone photos lose their place too (`common/place_tools.py`: only those bytes change). Old files: `manage-prod.py take_out_places`, once. The track of a sports camera is not found.
+   - Behind another web server a visitor could choose the address that the limits count, so password attempts had no limit. The Caddyfile now passes on one address, the real one. Proven with a real Caddy before and after.
+   - Every sentence is in Hindi, Kannada and Tamil, also the keeper pages (`messages.test.ts` guards it). No speaker of these languages has checked them.
+   - Waiting for the user: new versions of packages against the security alerts (npm; `ws` in the live-editing server matters most), and a mail provider.
    A model with stored files must extend `HoldsFiles` (or `Binnable`), or backup and proof do not know them.
    Not tried: the camera scanner on the login page needs a real phone with BarcodeDetector.
    Keep large scratch trees out of /tmp: it has few file slots left (2026-12-27).

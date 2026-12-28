@@ -482,7 +482,7 @@
 								{ref.annotation_text || 'Media reference'}
 							</p>
 							<span class="font-body text-xs text-gray-400">
-								{kindName(ref.annotation_type)} · {new Date(ref.created_at).toLocaleDateString()}
+								{kindName(ref.annotation_type)} · {new Date(ref.created_at).toLocaleDateString($dateLocale, { dateStyle: 'medium' })}
 							</span>
 						</a>
 					{/each}

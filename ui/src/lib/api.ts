@@ -365,6 +365,8 @@ interface UIConfigExhibit {
 }
 
 export interface UIConfig {
+	/** Only in the answer to GET: may this person store it? */
+	may_change?: boolean;
 	profile: UIConfigProfile;
 	brand_name: string;
 	brand_logo_url: string;
@@ -1254,7 +1256,7 @@ export const mediaRelation = {
 
 export const uiconfig = {
 	get: () => http.get<UIConfig>('/api/v1/uiconfig/'),
-	patch: (payload: Partial<Omit<UIConfig, 'updated_at'>>) =>
+	patch: (payload: Partial<Omit<UIConfig, 'updated_at' | 'may_change'>>) =>
 		http.patch<UIConfig>('/api/v1/uiconfig/', payload)
 };
 

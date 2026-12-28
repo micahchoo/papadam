@@ -26,6 +26,8 @@
 	let saved = $state(false);
 	let error = $state<string | null>(null);
 	let loaded = $state(false);
+	/** Else the person sees a form that nobody stores */
+	let mayChange = $state(false);
 
 	// Local form state mirroring UIConfig fields
 	let brandName = $state('Papad.alt');
@@ -87,6 +89,7 @@
 	let deleteGroupError = $state<string | null>(null);
 
 	function loadFromStore(cfg: UIConfig): void {
+		mayChange = cfg.may_change ?? mayChange;
 		brandName = cfg.brand_name;
 		brandLogoUrl = cfg.brand_logo_url;
 		primaryColor = cfg.primary_color;
@@ -118,7 +121,7 @@
 			const { data } = await groups.list({ membership: 'joined' });
 			collectionList = data.results;
 		} catch {
-			collectionsError = 'Failed to load collections.';
+			collectionsError = m.collections_load_error();
 		} finally {
 			collectionsLoading = false;
 		}
@@ -126,23 +129,17 @@
 
 	onMount(async () => {
 		if (!$isAuthenticated) {
-			void goto('/auth/login');
+			void goto(`${base}/auth/login`);
 			return;
 		}
-		// Seed form from already-loaded store value, or fetch fresh
-		const current = $uiConfig;
-		if (current) {
-			loadFromStore(current);
+		// Always new: the copy in the store can be from before the login
+		try {
+			const { data } = await uiconfig.get();
+			uiConfig.set(data);
+			loadFromStore(data);
 			loaded = true;
-		} else {
-			try {
-				const { data } = await uiconfig.get();
-				uiConfig.set(data);
-				loadFromStore(data);
-				loaded = true;
-			} catch {
-				error = 'Failed to load settings.';
-			}
+		} catch {
+			error = m.set_load_failed();
 		}
 
 		await loadCollections();
@@ -197,9 +194,9 @@
 		} catch (err: unknown) {
 			if (axios.isAxiosError(err) && err.response?.data) {
 				const data = err.response.data as Record<string, string[] | string>;
-				error = typeof data['detail'] === 'string' ? data['detail'] : 'Failed to save settings.';
+				error = typeof data['detail'] === 'string' ? data['detail'] : m.set_not_saved();
 			} else {
-				error = 'Failed to save settings.';
+				error = m.set_not_saved();
 			}
 		} finally {
 			saving = false;
@@ -210,7 +207,7 @@
 
 	async function createGroup(): Promise<void> {
 		if (!newGroupName.trim()) {
-			createGroupError = 'Name is required.';
+			createGroupError = m.set_need_name();
 			return;
 		}
 		creatingGroup = true;
@@ -229,9 +226,9 @@
 		} catch (err: unknown) {
 			if (axios.isAxiosError(err) && err.response?.data) {
 				const d = err.response.data as Record<string, string[] | string>;
-				createGroupError = typeof d['detail'] === 'string' ? d['detail'] : 'Failed to create collection.';
+				createGroupError = typeof d['detail'] === 'string' ? d['detail'] : m.set_not_saved();
 			} else {
-				createGroupError = 'Failed to create collection.';
+				createGroupError = m.set_not_saved();
 			}
 		} finally {
 			creatingGroup = false;
@@ -270,9 +267,9 @@
 		} catch (err: unknown) {
 			if (axios.isAxiosError(err) && err.response?.data) {
 				const d = err.response.data as Record<string, string[] | string>;
-				updateGroupError = typeof d['detail'] === 'string' ? d['detail'] : 'Failed to update collection.';
+				updateGroupError = typeof d['detail'] === 'string' ? d['detail'] : m.set_not_saved();
 			} else {
-				updateGroupError = 'Failed to update collection.';
+				updateGroupError = m.set_not_saved();
 			}
 		} finally {
 			updatingGroup = false;
@@ -304,9 +301,9 @@
 		} catch (err: unknown) {
 			if (axios.isAxiosError(err) && err.response?.data) {
 				const d = err.response.data as Record<string, string[] | string>;
-				deleteGroupError = typeof d['detail'] === 'string' ? d['detail'] : 'Failed to delete collection.';
+				deleteGroupError = typeof d['detail'] === 'string' ? d['detail'] : m.set_not_saved();
 			} else {
-				deleteGroupError = 'Failed to delete collection.';
+				deleteGroupError = m.set_not_saved();
 			}
 		} finally {
 			deleteGroupLoading = false;
@@ -316,11 +313,11 @@
 </script>
 
 <svelte:head>
-	<title>Settings — {$uiConfig?.brand_name ?? 'Papad.alt'}</title>
+	<title>{m.nav_settings()} — {$uiConfig?.brand_name ?? 'Papad.alt'}</title>
 </svelte:head>
 
 <div class="mx-auto max-w-2xl p-6">
-	<h1 class="mb-6 font-heading text-3xl font-black tracking-tight">Instance Settings</h1>
+	<h1 class="mb-6 font-heading text-3xl font-black tracking-tight">{m.nav_settings()}</h1>
 
 	{#if error}
 		<p class="mb-4 border border-red-300 bg-red-50 px-4 py-2 font-body text-sm text-red-700">
@@ -329,12 +326,14 @@
 	{/if}
 	{#if saved}
 		<p class="mb-4 border border-green-300 bg-green-50 px-4 py-2 font-body text-sm text-green-700">
-			Settings saved.
+			{m.set_saved()}
 		</p>
 	{/if}
 
+	{#if mayChange}
+	<h2 class="mb-3 font-heading text-2xl font-black tracking-tight">{m.set_site()}</h2>
 	{#if !loaded && !error}
-		<p class="mb-4 font-body text-sm text-gray-500">Loading settings...</p>
+		<p class="mb-4 font-body text-sm text-gray-500">{m.activity_loading()}</p>
 	{/if}
 
 	<form
@@ -346,10 +345,10 @@
 	>
 		<!-- Branding -->
 		<fieldset class="border border-gray-200 p-4">
-			<legend class="px-1 font-body text-sm font-semibold text-gray-600">Branding</legend>
+			<legend class="px-1 font-body text-sm font-semibold text-gray-600">{m.set_brand()}</legend>
 
 			<label class="mb-3 block">
-				<span class="font-body text-sm text-gray-700">Instance name</span>
+				<span class="font-body text-sm text-gray-700">{m.set_name()}</span>
 				<input
 					type="text"
 					bind:value={brandName}
@@ -359,7 +358,7 @@
 			</label>
 
 			<label class="mb-3 block">
-				<span class="font-body text-sm text-gray-700">Logo URL</span>
+				<span class="font-body text-sm text-gray-700">{m.set_logo()}</span>
 				<input
 					type="url"
 					bind:value={brandLogoUrl}
@@ -371,7 +370,7 @@
 
 			<div class="flex gap-4">
 				<label class="block flex-1">
-					<span class="font-body text-sm text-gray-700">Primary colour</span>
+					<span class="font-body text-sm text-gray-700">{m.set_colour_main()}</span>
 					<input
 						type="color"
 						bind:value={primaryColor}
@@ -379,7 +378,7 @@
 					/>
 				</label>
 				<label class="block flex-1">
-					<span class="font-body text-sm text-gray-700">Accent colour</span>
+					<span class="font-body text-sm text-gray-700">{m.set_colour_second()}</span>
 					<input
 						type="color"
 						bind:value={accentColor}
@@ -391,31 +390,31 @@
 
 		<!-- Interaction profile -->
 		<fieldset class="border border-gray-200 p-4">
-			<legend class="px-1 font-body text-sm font-semibold text-gray-600">Interface</legend>
+			<legend class="px-1 font-body text-sm font-semibold text-gray-600">{m.set_look()}</legend>
 
 			<label class="mb-3 block">
-				<span class="font-body text-sm text-gray-700">Interaction profile</span>
+				<span class="font-body text-sm text-gray-700">{m.set_profile()}</span>
 				<select
 					bind:value={profile}
 					class="mt-1 block w-full border border-gray-300 px-3 py-2 font-body text-sm"
 				>
-					<option value="standard">Standard</option>
-					<option value="icon">Icon (low-literacy)</option>
-					<option value="voice">Voice</option>
-					<option value="high-contrast">High contrast</option>
+					<option value="standard">{m.set_profile_standard()}</option>
+					<option value="icon">{m.set_profile_icon()}</option>
+					<option value="voice">{m.set_profile_voice()}</option>
+					<option value="high-contrast">{m.set_contrast()}</option>
 				</select>
 			</label>
 
 			<label class="mb-3 block">
-				<span class="font-body text-sm text-gray-700">Colour scheme</span>
+				<span class="font-body text-sm text-gray-700">{m.set_scheme()}</span>
 				<select
 					bind:value={colorScheme}
 					class="mt-1 block w-full border border-gray-300 px-3 py-2 font-body text-sm"
 				>
-					<option value="default">Default</option>
-					<option value="warm">Warm</option>
-					<option value="cool">Cool</option>
-					<option value="high-contrast">High contrast</option>
+					<option value="default">{m.set_usual()}</option>
+					<option value="warm">{m.set_warm()}</option>
+					<option value="cool">{m.set_cool()}</option>
+					<option value="high-contrast">{m.set_contrast()}</option>
 				</select>
 			</label>
 
@@ -435,7 +434,7 @@
 			</label>
 
 			<label class="mb-3 block">
-				<span class="font-body text-sm text-gray-700">Font scale ({fontScale}x)</span>
+				<span class="font-body text-sm text-gray-700">{m.set_letters({ size: `${Math.round(fontScale * 100)}%` })}</span>
 				<input
 					type="range"
 					bind:value={fontScale}
@@ -447,7 +446,7 @@
 			</label>
 
 			<label class="block">
-				<span class="font-body text-sm text-gray-700">Icon set <span class="text-xs text-gray-400">(experimental)</span></span>
+				<span class="font-body text-sm text-gray-700">{m.set_icons()}</span>
 				<input
 					type="text"
 					bind:value={iconSet}
@@ -460,26 +459,26 @@
 
 		<!-- Accessibility -->
 		<fieldset class="border border-gray-200 p-4">
-			<legend class="px-1 font-body text-sm font-semibold text-gray-600">Accessibility</legend>
+			<legend class="px-1 font-body text-sm font-semibold text-gray-600">{m.set_help()}</legend>
 
 			<label class="flex items-center gap-3">
 				<input type="checkbox" bind:checked={voiceEnabled} class="h-4 w-4" />
-				<span class="font-body text-sm text-gray-700">Enable voice interaction</span>
+				<span class="font-body text-sm text-gray-700">{m.set_voice()}</span>
 			</label>
 
 			<label class="mt-3 flex items-center gap-3">
 				<input type="checkbox" bind:checked={offlineFirst} class="h-4 w-4" />
-				<span class="font-body text-sm text-gray-700">Offline-first mode</span>
+				<span class="font-body text-sm text-gray-700">{m.set_offline()}</span>
 			</label>
 		</fieldset>
 
 		<!-- Player controls -->
 		<fieldset class="border border-gray-200 p-4">
-			<legend class="px-1 font-body text-sm font-semibold text-gray-600">Player</legend>
+			<legend class="px-1 font-body text-sm font-semibold text-gray-600">{m.set_player()}</legend>
 
 			<div class="mb-3 flex gap-4">
 				<label class="block flex-1">
-					<span class="font-body text-sm text-gray-700">Skip backward ({skipBackward}s)</span>
+					<span class="font-body text-sm text-gray-700">{m.set_back({ seconds: String(skipBackward) })}</span>
 					<input
 						type="range"
 						bind:value={skipBackward}
@@ -490,7 +489,7 @@
 					/>
 				</label>
 				<label class="block flex-1">
-					<span class="font-body text-sm text-gray-700">Skip forward ({skipForward}s)</span>
+					<span class="font-body text-sm text-gray-700">{m.set_forward({ seconds: String(skipForward) })}</span>
 					<input
 						type="range"
 						bind:value={skipForward}
@@ -503,71 +502,71 @@
 			</div>
 
 			<label class="mb-3 block">
-				<span class="font-body text-sm text-gray-700">Default quality</span>
+				<span class="font-body text-sm text-gray-700">{m.set_quality()}</span>
 				<select
 					bind:value={defaultQuality}
 					class="mt-1 block w-full border border-gray-300 px-3 py-2 font-body text-sm"
 				>
-					<option value="auto">Auto</option>
-					<option value="low">Low</option>
-					<option value="medium">Medium</option>
-					<option value="high">High</option>
+					<option value="auto">{m.set_quality_auto()}</option>
+					<option value="low">{m.set_low()}</option>
+					<option value="medium">{m.set_medium()}</option>
+					<option value="high">{m.set_high()}</option>
 				</select>
 			</label>
 
 			<label class="flex items-center gap-3">
 				<input type="checkbox" bind:checked={showWaveform} class="h-4 w-4" />
-				<span class="font-body text-sm text-gray-700">Show waveform</span>
+				<span class="font-body text-sm text-gray-700">{m.set_waveform()}</span>
 			</label>
 
 			<label class="mt-3 flex items-center gap-3">
 				<input type="checkbox" bind:checked={showTranscript} class="h-4 w-4" />
-				<span class="font-body text-sm text-gray-700">Show transcript</span>
+				<span class="font-body text-sm text-gray-700">{m.set_transcript()}</span>
 			</label>
 		</fieldset>
 
 		<!-- Annotation capabilities -->
 		<fieldset class="border border-gray-200 p-4">
-			<legend class="px-1 font-body text-sm font-semibold text-gray-600">Annotations</legend>
+			<legend class="px-1 font-body text-sm font-semibold text-gray-600">{m.set_notes()}</legend>
 
 			<label class="mb-3 block">
-				<span class="font-body text-sm text-gray-700">Time range input</span>
+				<span class="font-body text-sm text-gray-700">{m.set_time()}</span>
 				<select
 					bind:value={timeRangeInput}
 					class="mt-1 block w-full border border-gray-300 px-3 py-2 font-body text-sm"
 				>
-					<option value="slider">Slider</option>
-					<option value="timestamp">Timestamp (MM:SS)</option>
-					<option value="tap">Tap to mark</option>
+					<option value="slider">{m.set_time_slider()}</option>
+					<option value="timestamp">{m.set_time_type()}</option>
+					<option value="tap">{m.set_time_tap()}</option>
 				</select>
 			</label>
 
-			<p class="mb-2 font-body text-xs text-gray-500">Allowed annotation types</p>
+			<p class="mb-2 font-body text-xs text-gray-500">{m.set_may_hold()}</p>
 			<label class="flex items-center gap-3">
 				<input type="checkbox" bind:checked={allowImages} class="h-4 w-4" />
-				<span class="font-body text-sm text-gray-700">Images</span>
+				<span class="font-body text-sm text-gray-700">{m.set_pictures()}</span>
 			</label>
 			<label class="mt-2 flex items-center gap-3">
 				<input type="checkbox" bind:checked={allowAudio} class="h-4 w-4" />
-				<span class="font-body text-sm text-gray-700">Audio clips</span>
+				<span class="font-body text-sm text-gray-700">{m.set_sound()}</span>
 			</label>
 			<label class="mt-2 flex items-center gap-3">
 				<input type="checkbox" bind:checked={allowVideo} class="h-4 w-4" />
-				<span class="font-body text-sm text-gray-700">Video clips</span>
+				<span class="font-body text-sm text-gray-700">{m.set_video()}</span>
 			</label>
 			<label class="mt-2 flex items-center gap-3">
 				<input type="checkbox" bind:checked={allowMediaRef} class="h-4 w-4" />
-				<span class="font-body text-sm text-gray-700">Media references</span>
+				<span class="font-body text-sm text-gray-700">{m.set_other_recording()}</span>
 			</label>
 		</fieldset>
 
 		<!-- Features -->
 		<fieldset class="border border-gray-200 p-4">
-			<legend class="px-1 font-body text-sm font-semibold text-gray-600">Features</legend>
+			<legend class="px-1 font-body text-sm font-semibold text-gray-600">{m.set_parts()}</legend>
 
 			<label class="flex items-center gap-3">
 				<input type="checkbox" bind:checked={exhibitEnabled} class="h-4 w-4" />
-				<span class="font-body text-sm text-gray-700">Enable exhibit builder</span>
+				<span class="font-body text-sm text-gray-700">{m.set_exhibits()}</span>
 			</label>
 		</fieldset>
 
@@ -576,48 +575,49 @@
 			disabled={saving || !loaded}
 			class="w-full bg-brand-primary px-4 py-2 font-body text-sm font-medium text-white hover:opacity-90 disabled:opacity-50"
 		>
-			{saving ? 'Saving...' : 'Save settings'}
+			{saving ? m.set_storing() : m.edit_save()}
 		</button>
 	</form>
+	{/if}
 
 	<!-- ── Collections (Group Management) ────────────────────────────────── -->
 	<section class="mt-12 border-t-2 border-gray-900 pt-6">
 		<div class="mb-4 flex items-baseline justify-between">
-			<h2 class="font-heading text-2xl font-black tracking-tight">Collections</h2>
+			<h2 class="font-heading text-2xl font-black tracking-tight">{m.nav_collections()}</h2>
 			<button
 				class="border border-gray-900 px-4 py-1.5 font-body text-sm tracking-wide hover:bg-gray-900 hover:text-white"
 				onclick={() => { showCreateForm = !showCreateForm; createGroupError = null; }}
 			>
-				{showCreateForm ? 'Cancel' : 'Create collection'}
+				{showCreateForm ? m.members_cancel() : m.set_new_collection()}
 			</button>
 		</div>
 
 		{#if showCreateForm}
 			<div class="mb-6 border border-gray-200 p-4">
-				<h3 class="mb-3 font-heading text-lg font-bold">New Collection</h3>
+				<h3 class="mb-3 font-heading text-lg font-bold">{m.set_new_collection()}</h3>
 				{#if createGroupError}
 					<p class="mb-3 border border-red-300 bg-red-50 px-3 py-2 font-body text-sm text-red-700">{createGroupError}</p>
 				{/if}
 				<label class="mb-3 block">
-					<span class="font-body text-sm text-gray-700">Name</span>
+					<span class="font-body text-sm text-gray-700">{m.upload_name()}</span>
 					<input type="text" bind:value={newGroupName} maxlength="100"
 						class="mt-1 block w-full border border-gray-300 px-3 py-2 font-body text-sm focus:outline-none focus:ring-2 focus:ring-brand-accent" />
 				</label>
 				<label class="mb-3 block">
-					<span class="font-body text-sm text-gray-700">Description</span>
+					<span class="font-body text-sm text-gray-700">{m.table_description()}</span>
 					<textarea bind:value={newGroupDescription} rows="2"
 						class="mt-1 block w-full border border-gray-300 px-3 py-2 font-body text-sm focus:outline-none focus:ring-2 focus:ring-brand-accent"></textarea>
 				</label>
 				<label class="mb-4 flex items-center gap-3">
 					<input type="checkbox" bind:checked={newGroupPublic} class="h-4 w-4" />
-					<span class="font-body text-sm text-gray-700">Public</span>
+					<span class="font-body text-sm text-gray-700">{m.set_public()}</span>
 				</label>
 				<button
 					onclick={() => void createGroup()}
 					disabled={creatingGroup}
 					class="bg-brand-primary px-4 py-2 font-body text-sm text-white hover:opacity-90 disabled:opacity-50"
 				>
-					{creatingGroup ? 'Creating...' : 'Create'}
+					{creatingGroup ? m.set_storing() : m.edit_save()}
 				</button>
 			</div>
 		{/if}
@@ -625,7 +625,7 @@
 		{#if collectionsError}
 			<p class="font-body text-sm text-red-700">{collectionsError}</p>
 		{:else if collectionsLoading}
-			<p class="font-body text-sm text-gray-500">Loading collections...</p>
+			<p class="font-body text-sm text-gray-500">{m.collections_loading()}</p>
 		{:else if keptCollections.length === 0}
 			<p class="py-6 font-body text-sm text-gray-400">{m.settings_no_collections()}</p>
 		{:else}
@@ -638,18 +638,18 @@
 								<p class="mb-2 border border-red-300 bg-red-50 px-3 py-1 font-body text-sm text-red-700">{updateGroupError}</p>
 							{/if}
 							<label class="mb-2 block">
-								<span class="font-body text-xs text-gray-600">Name</span>
+								<span class="font-body text-xs text-gray-600">{m.upload_name()}</span>
 								<input type="text" bind:value={editName} maxlength="100"
 									class="mt-1 block w-full border border-gray-300 px-3 py-1.5 font-body text-sm" />
 							</label>
 							<label class="mb-2 block">
-								<span class="font-body text-xs text-gray-600">Description</span>
+								<span class="font-body text-xs text-gray-600">{m.table_description()}</span>
 								<textarea bind:value={editDescription} rows="2"
 									class="mt-1 block w-full border border-gray-300 px-3 py-1.5 font-body text-sm"></textarea>
 							</label>
 							<label class="mb-3 flex items-center gap-2">
 								<input type="checkbox" bind:checked={editPublic} class="h-4 w-4" />
-								<span class="font-body text-sm text-gray-700">Public</span>
+								<span class="font-body text-sm text-gray-700">{m.set_public()}</span>
 							</label>
 							<label class="mb-1 flex items-center gap-2">
 								<input type="checkbox" bind:checked={editOpen} class="h-4 w-4" />
@@ -666,11 +666,11 @@
 									onclick={() => void saveEdit()}
 									disabled={updatingGroup}
 									class="bg-brand-primary px-3 py-1 font-body text-sm text-white hover:opacity-90 disabled:opacity-50"
-								>{updatingGroup ? 'Saving...' : 'Save'}</button>
+								>{updatingGroup ? m.set_storing() : m.edit_save()}</button>
 								<button
 									onclick={cancelEdit}
 									class="border border-gray-300 px-3 py-1 font-body text-sm hover:bg-gray-100"
-								>Cancel</button>
+								>{m.members_cancel()}</button>
 							</div>
 							<QuestionsPanel
 								group={g}
@@ -690,11 +690,11 @@
 									onclick={() => void executeDelete()}
 									disabled={deleteGroupLoading}
 									class="border border-red-500 px-3 py-1 font-body text-sm text-red-600 hover:bg-red-50 disabled:opacity-50"
-								>{deleteGroupLoading ? 'Deleting...' : 'Confirm delete'}</button>
+								>{deleteGroupLoading ? m.activity_loading() : m.delete_confirm()}</button>
 								<button
 									onclick={() => { deletingGroupId = null; deleteGroupError = null; }}
 									class="border border-gray-300 px-3 py-1 font-body text-sm hover:bg-gray-100"
-								>Cancel</button>
+								>{m.members_cancel()}</button>
 							</div>
 						</div>
 					{:else}
@@ -704,10 +704,10 @@
 								<div class="flex items-center gap-2">
 									<span class="font-heading text-sm font-bold">{g.name}</span>
 									<span class="font-body text-xs uppercase tracking-wider {g.is_public ? 'text-green-700' : 'text-gray-500'}">
-										{g.is_public ? 'Public' : 'Private'}
+										{g.is_public ? m.set_public() : m.set_private()}
 									</span>
 									<span class="font-body text-xs text-gray-400">
-										{g.users?.length ?? 0} members
+										{m.set_people({ count: String(g.users?.length ?? 0) })}
 									</span>
 								</div>
 								{#if !g.is_active}
@@ -728,12 +728,12 @@
 								<button
 									class="font-body text-xs text-gray-600 underline-offset-2 hover:underline"
 									onclick={() => startEdit(g)}
-								>Edit</button>
+								>{m.exhibits_edit()}</button>
 								{#if !g.delete_at}
 									<button
 										class="font-body text-xs text-red-600 underline-offset-2 hover:underline"
 										onclick={() => confirmDelete(g.id)}
-									>Delete</button>
+									>{m.delete_confirm()}</button>
 								{/if}
 							</div>
 						</div>

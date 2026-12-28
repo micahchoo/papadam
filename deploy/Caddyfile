@@ -2,6 +2,8 @@
 	servers {
 		# Behind another proxy on this computer, believe what it says about the visitor
 		trusted_proxies static private_ranges
+		# Read the list from its end: a visitor can write anything at its start
+		trusted_proxies_strict
 	}
 }
 
@@ -25,7 +27,10 @@
 	# Only the API parts of /auth: /auth/login and its siblings are pages
 	@api path /api/* /auth/jwt/* /auth/users/* /nimda/* /static/* /schema/* /config.json /healthcheck/
 	handle @api {
-		reverse_proxy api:8000
+		reverse_proxy api:8000 {
+			# One address and no list: the limits of the API count per address
+			header_up X-Forwarded-For {client_ip}
+		}
 	}
 	# The server expects /<recording>, without /ws
 	handle_path /ws/* {

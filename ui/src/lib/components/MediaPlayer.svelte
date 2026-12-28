@@ -357,7 +357,7 @@
 						onerror={useOriginal}
 						ontimeupdate={onTimeUpdate}
 					>
-						<track kind="captions" src={transcriptUrl} label="Captions" default={!!transcriptUrl} />
+						<track kind="captions" src={transcriptUrl} label={m.set_transcript()} default={!!transcriptUrl} />
 						{m.player_cannot()}
 					</video>
 				{/if}

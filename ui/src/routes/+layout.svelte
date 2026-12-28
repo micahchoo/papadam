@@ -88,22 +88,21 @@
 		>
 			<div class="text-center text-sm lg:text-left">
 				<p class="mb-1 max-w-md">
-					Developed at <strong>Aruvu Collaboratory LLP</strong>, leveraging the
-					<strong>PAPAD API</strong> by <strong>Janastu Servelots</strong>.
+					{m.foot_made({ maker: 'Aruvu Collaboratory LLP', base: 'Janastu Servelots' })}
 				</p>
 				<ul class="list-none">
 					<li>
-						Email: <a href="mailto:wellbeing@aruvu.org" class="text-gray-300 hover:underline"
+						{m.foot_email()}: <a href="mailto:wellbeing@aruvu.org" class="text-gray-300 hover:underline"
 							>wellbeing@aruvu.org</a
 						>
 					</li>
 					<li>
-						Website: <a href="https://aruvu.org" class="text-gray-300 hover:underline">aruvu.org</a>
+						{m.foot_website()}: <a href="https://aruvu.org" class="text-gray-300 hover:underline">aruvu.org</a>
 					</li>
 				</ul>
 			</div>
 			<div class="text-center text-sm lg:text-right">
-				<p class="mb-4">Links:</p>
+				<p class="mb-4">{m.foot_links()}:</p>
 				<ul class="flex list-none justify-center gap-x-3 md:flex-col lg:justify-end">
 					<li>
 						<a
@@ -121,7 +120,7 @@
 					</li>
 					<li>
 						<a href="https://aruvu.org" target="_blank" class="text-gray-300 hover:underline"
-							>Website</a
+							>{m.foot_website()}</a
 						>
 					</li>
 				</ul>

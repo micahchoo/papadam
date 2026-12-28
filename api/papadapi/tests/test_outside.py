@@ -250,3 +250,11 @@ def test_the_door_sends_every_server_address_to_the_server():
         if not any(fnmatchcase(a, way) for way in (*ways, *unused))
     ]
     assert lost == []
+
+
+def test_a_visitor_cannot_choose_the_address_that_the_limits_count():
+    """Found with a real Caddy: "X-Forwarded-For: <anything>" gave a new limit."""
+    door = (Path(__file__).parents[3] / "deploy" / "Caddyfile").read_text()
+    assert "trusted_proxies_strict" in door
+    api = door[door.index("reverse_proxy api:8000") :]
+    assert api.split("}")[0].count("header_up X-Forwarded-For {client_ip") == 1

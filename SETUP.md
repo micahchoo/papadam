@@ -78,7 +78,10 @@ that line in your crontab does the work. `./scripts/update.sh --no-button` takes
 
 1. Everybody logs in once more.
 2. Prepare the old recordings once: `docker compose exec bg-app python manage-prod.py convert_missing`
-3. If you use another web server, point it at `papadam-web`, as above. The separate
+3. Old photos and videos can still hold the place where they were taken. Take it out once:
+   `docker compose exec bg-app python manage-prod.py take_out_places` (with `--look` it only
+   counts them). The old files stay in the backup for 30 days.
+4. If you use another web server, point it at `papadam-web`, as above. The separate
    locations for the API are not needed now.
 
 ## When it does not work

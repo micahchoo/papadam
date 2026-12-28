@@ -64,7 +64,10 @@ class UIConfigView(APIView):
                 .order_by("group_id")
                 .first()
             )
-        return Response(UIConfigSerializer(config).data if config else _DEFAULT)
+        found = UIConfigSerializer(config).data if config else _DEFAULT
+        # The page shows the form only to a person who can store it
+        may = own is not None and user_can_manage(request.user, own)
+        return Response({**found, "may_change": may})
 
     def patch(self, request: Request) -> Response:
         if not request.user.is_authenticated:

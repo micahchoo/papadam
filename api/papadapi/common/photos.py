@@ -1,4 +1,4 @@
-"""Take the place and the phone out of a photo before it is stored.
+"""Take the place out of a photo or a video before it is stored, and more of a photo.
 
 A phone writes into each photo where it was taken. Whoever can open the photo
 can read that, and find the house of the person who told a story.
@@ -7,13 +7,19 @@ can read that, and find the house of the person who told a story.
 from __future__ import annotations
 
 import io
-from typing import TYPE_CHECKING
+import shutil
+from typing import TYPE_CHECKING, BinaryIO, cast
 
 from django.core.files.base import ContentFile
+from django.core.files.uploadedfile import TemporaryUploadedFile
 from PIL import Image, ImageOps
+
+from papadapi.common.place_tools import place_changes
 
 if TYPE_CHECKING:
     from django.core.files import File
+
+    from papadapi.common.place_tools import Change
 
 _WIDEST = 1200
 _ORIENTATION = 0x0112
@@ -27,15 +33,33 @@ _HARMLESS = {
 
 
 def without_place(file: File) -> File:
-    """Return *file*, or a copy without its details when it is a photo with some."""
+    """Return *file*, or a copy without its place when a photo or a video has one.
+
+    Of most photos the other details go as well, such as the phone.
+    """
     try:
         file.seek(0)
         with Image.open(file) as photo:
             clean = _clean(photo)
     except (OSError, ValueError, SyntaxError, Image.DecompressionBombError):
         clean = None  # not a photo, or a broken one
+    if clean:
+        return ContentFile(clean, file.name)
+    changes = place_changes(cast("BinaryIO", file))
     file.seek(0)
-    return ContentFile(clean, file.name) if clean else file
+    return _changed(file, changes) if changes else file
+
+
+def _changed(file: File, changes: list[Change]) -> File:
+    """In a copy: the file can be one that we may only read."""
+    copy = TemporaryUploadedFile(file.name or "", None, file.size, None)
+    shutil.copyfileobj(file, copy)
+    for at, new in changes:
+        copy.seek(at)
+        copy.write(new)
+    copy.flush()
+    copy.seek(0)
+    return copy
 
 
 def small_photo(file: File, widest: int = _WIDEST) -> bytes | None:

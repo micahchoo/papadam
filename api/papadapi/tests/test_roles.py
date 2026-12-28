@@ -202,3 +202,18 @@ def test_an_administrator_can_rescue_a_collection_without_a_keeper(admin_user):
     # It has a keeper now, so it is no longer the administrator's to manage
     body["role"] = LISTENER
     assert client_for(admin_user).put(url, body).status_code == 403
+
+
+@pytest.mark.django_db
+def test_the_form_for_the_look_is_only_for_who_can_store_it():
+    group = GroupFactory(is_public=True)
+    for role in ("keeper", "contributor", None):
+        person = UserFactory()
+        if role:
+            group.users.add(person, through_defaults={"role": role})
+        client = APIClient()
+        client.force_authenticate(person)
+        may = client.get("/api/v1/uiconfig/").data["may_change"]
+        stored = client.patch("/api/v1/uiconfig/", {"brand_name": "x"}, format="json")
+        assert may == (role == "keeper") == (stored.status_code == 200)
+    assert APIClient().get("/api/v1/uiconfig/").data["may_change"] is False
