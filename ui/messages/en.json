@@ -558,5 +558,17 @@
 	"problem_what": "What is wrong?",
 	"problem_title": "You reported a problem with this recording",
 	"problem_reported": "Someone reports a problem with “{name}”",
-	"problem_your_answer": "Your answer to this person"
+	"problem_your_answer": "Your answer to this person",
+	"record_pause": "Pause",
+	"record_go_on": "Go on",
+	"record_paused": "It waits. Nothing is recorded now.",
+	"record_too_quiet": "It is very quiet. Come closer to the phone.",
+	"record_too_loud": "It is too loud. Hold the phone further away.",
+	"trim_how": "Cut the start or the end: play it, stop at the right moment, then touch a button.",
+	"trim_start": "Start here",
+	"trim_end": "End here",
+	"trim_keeps": "Only this part is sent: {start} to {end}.",
+	"trim_the_end": "the end",
+	"trim_listen": "Listen to it",
+	"trim_undo": "Keep everything"
 }

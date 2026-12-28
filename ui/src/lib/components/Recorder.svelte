@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { onDestroy } from 'svelte';
-	import { canRecord, problemOf, startRecording } from '$lib/recorder';
+	import { adviceFor, canRecord, problemOf, startRecording } from '$lib/recorder';
 	import type { Recording, RecordingKind, RecordingProblem } from '$lib/recorder';
 	import * as m from '$lib/i18n/messages';
 
@@ -10,6 +10,11 @@
 	let kind = $state<RecordingKind>('audio');
 	let starting = $state(false);
 	let seconds = $state(0);
+	let paused = $state(false);
+	/** How loud it is now, 0 to 1 */
+	let loud = $state<number | null>(null);
+	let peaks = $state<number[]>([]);
+	const advice = $derived(adviceFor(peaks));
 	let problem = $state<RecordingProblem | null>(null);
 	let gone = false;
 
@@ -29,12 +34,28 @@
 			starting = false;
 		}
 		seconds = 0;
-		const began = Date.now();
-		const clock = setInterval(() => (seconds = Math.floor((Date.now() - began) / 1000)), 250);
+		paused = false;
+		peaks = [];
+		let recorded = 0;
+		let last = Date.now();
+		const clock = setInterval(() => {
+			const now = Date.now();
+			if (!paused) recorded += now - last;
+			last = now;
+			seconds = Math.floor(recorded / 1000);
+			loud = paused ? null : (recording?.peak() ?? null);
+			if (loud !== null) peaks = [...peaks.slice(-40), loud];
+		}, 200);
 		const file = await recording.finished;
 		clearInterval(clock);
 		recording = null;
 		if (file) onrecorded(file);
+	}
+
+	function pauseOrGoOn(): void {
+		if (paused) recording?.resume();
+		else recording?.pause();
+		paused = !paused;
 	}
 
 	onDestroy(() => {
@@ -64,6 +85,17 @@
 				<span class="h-5 w-5 bg-white" aria-hidden="true"></span>
 				{m.record_stop()} <span class="tabular-nums">{clockText}</span>
 			</button>
+			<button type="button" class="mt-2 w-full rounded border-2 border-gray-900 px-4 py-3 text-lg" onclick={pauseOrGoOn}>
+				{paused ? m.record_go_on() : m.record_pause()}
+			</button>
+			{#if loud !== null}
+				<div class="mt-2 h-3 w-full bg-gray-200" aria-hidden="true">
+					<div class="h-3 {advice === 'loud' ? 'bg-red-700' : 'bg-green-700'}" style:width="{Math.round(loud * 100)}%"></div>
+				</div>
+			{/if}
+			<p role="status" class="mt-1 min-h-6">
+				{#if paused}{m.record_paused()}{:else if advice === 'quiet'}{m.record_too_quiet()}{:else if advice === 'loud'}{m.record_too_loud()}{/if}
+			</p>
 		{:else}
 			<div class="flex gap-2">
 				<button

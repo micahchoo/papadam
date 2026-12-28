@@ -50,6 +50,7 @@ Always pass those ports: Portainer uses 9000.
    Languages (36) are built; the translations need a speaker to read them. Next ideas: the priority 3 ones in `sd list --label idea`.
    Built after that: sharing (75), folders to take out (97), photos lose their place when they are stored (69, `common/photos.py`), speed (12), spoken answers in between (17), cover photo (4), shape of the sound (11, drawn by the worker), labels with codes (73, `/groups/<id>/labels`), a page "For you" (56, `annotate/news.py`; the email waits for a mail provider), a speaker asks for removal without an account (62, `archive/take_back.py`), recordings by speaker (44, field `speaker`) and by the picture of a tag (41, `TagPicture`); both open `/search` with `speaker=` or `tag=`.
    Care (64, 67, 68, 70): `opens_on` keeps `is_public` off, and the hourly job `open_hourly` opens the recording; `licence`; `warning`; a report of a problem is a `TakeBack` with kind `problem`.
+   Recording (2, 3, 9): pause, advice when it is too quiet or too loud (`recorder.ts`), cut both ends before sending (`cut_start`, `cut_end`; the server cuts in `archive/cutting.py` without re-encoding).
    Keep large scratch trees out of /tmp: it has few file slots left (2026-12-27).
    After an update `convert_missing` also draws the shape of older recordings.
    All ffmpeg work is in `common/ffmpeg.py`. The player uses the converted streams (`stream_url`, main playlist `main.m3u8`).

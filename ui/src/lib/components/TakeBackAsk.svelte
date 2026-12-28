@@ -7,9 +7,9 @@
 	const { uuid, kind }: { uuid: string; kind: RequestKind } = $props();
 	const isProblem = $derived(kind === 'problem');
 
+	// svelte-ignore state_referenced_locally
 	const key = `papadam:asked:${kind}:${uuid}`;
 	// The speaker may have no account, so this device remembers the link
-	// svelte-ignore state_referenced_locally
 	let asked = $state(localStorage.getItem(key));
 	let who = $state('');
 	let reason = $state('');

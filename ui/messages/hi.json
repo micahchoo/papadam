@@ -464,5 +464,17 @@
 	"problem_what": "क्या ग़लत है?",
 	"problem_title": "आपने इस रिकॉर्डिंग की समस्या बताई",
 	"problem_reported": "किसी ने “{name}” की समस्या बताई",
-	"problem_your_answer": "इस व्यक्ति को आपका जवाब"
+	"problem_your_answer": "इस व्यक्ति को आपका जवाब",
+	"record_pause": "रुकें",
+	"record_go_on": "आगे बढ़ें",
+	"record_paused": "यह रुका है। अभी कुछ रिकॉर्ड नहीं हो रहा।",
+	"record_too_quiet": "आवाज़ बहुत धीमी है। फ़ोन के पास आएँ।",
+	"record_too_loud": "आवाज़ बहुत तेज़ है। फ़ोन को दूर रखें।",
+	"trim_how": "शुरू या अंत काटें: चलाएँ, सही पल पर रोकें, फिर बटन छुएँ।",
+	"trim_start": "यहाँ से शुरू",
+	"trim_end": "यहाँ ख़त्म",
+	"trim_keeps": "केवल यह हिस्सा भेजा जाएगा: {start} से {end}।",
+	"trim_the_end": "अंत तक",
+	"trim_listen": "इसे सुनें",
+	"trim_undo": "सब रखें"
 }

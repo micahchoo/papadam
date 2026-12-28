@@ -57,6 +57,7 @@ from papadapi.common.uploads import find_upload, finish, sent_before, whole_file
 from papadapi.users.permissions import IsSuperUser
 
 from .conversion import conversion_failed, start_conversion
+from .cutting import cut_file
 from .models import MediaStore
 from .serializers import CareSerializer, MediaStoreSerializer
 
@@ -352,6 +353,8 @@ class MediaStoreCreateSet(
             return Response(
                 {"detail": "Media missing"}, status=status.HTTP_400_BAD_REQUEST
             )
+        if data.get("cut_start") or data.get("cut_end"):
+            files = cut_file(files, data.get("cut_start"), data.get("cut_end"))
         group = data.get("group")
         if group:
             if "name" not in data or data["name"] == "":

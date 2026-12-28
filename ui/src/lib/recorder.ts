@@ -7,6 +7,11 @@ export interface Recording {
 	stream: MediaStream;
 	/** The file, however the recording ends; null when it was cancelled or is empty */
 	finished: Promise<File | null>;
+	/** Nothing is recorded until resume(); the file stays one */
+	pause: () => void;
+	resume: () => void;
+	/** The loudest moment since the last call, 0 to 1; null when this browser cannot tell */
+	peak: () => number | null;
 	stop: () => void;
 	cancel: () => void;
 }
@@ -44,6 +49,37 @@ function fileFrom(chunks: Blob[], kind: RecordingKind, mimeType: string): File {
 	return new File(chunks, `recording-${stamp}.${ending}`, { type });
 }
 
+/** Reads how loud the microphone is, next to the recorder. */
+function meter(stream: MediaStream): { peak: () => number | null; close: () => void } {
+	if (typeof AudioContext === 'undefined') return { peak: () => null, close: () => undefined };
+	const context = new AudioContext();
+	const analyser = context.createAnalyser();
+	analyser.fftSize = 2048;
+	context.createMediaStreamSource(stream).connect(analyser);
+	const samples = new Uint8Array(analyser.fftSize);
+	return {
+		peak: () => {
+			analyser.getByteTimeDomainData(samples);
+			// 128 is silence
+			return context.state === 'running' ? Math.max(...samples.map((s) => Math.abs(s - 128))) / 127 : null;
+		},
+		close: () => void context.close()
+	};
+}
+
+export type SoundAdvice = 'quiet' | 'loud' | null;
+
+const LOOKS = 20;
+/** What to tell a person who records; *peaks* are the latest looks, about 5 a second */
+export function adviceFor(peaks: number[]): SoundAdvice {
+	const latest = peaks.slice(-LOOKS);
+	// One bang of a door is no reason to start again
+	if (latest.filter((p) => p >= 0.98).length >= 3) return 'loud';
+	// A pause between two sentences is not a quiet recording
+	if (latest.length === LOOKS && Math.max(...latest) < 0.06) return 'quiet';
+	return null;
+}
+
 export async function startRecording(kind: RecordingKind): Promise<Recording> {
 	const stream = await navigator.mediaDevices.getUserMedia({
 		audio: true,
@@ -61,6 +97,7 @@ export async function startRecording(kind: RecordingKind): Promise<Recording> {
 	// A phone that goes to sleep ends the recording. Not every browser can prevent it.
 	const lock = await navigator.wakeLock?.request('screen').catch(() => null);
 
+	const sound = meter(stream);
 	const chunks: Blob[] = [];
 	let cancelled = false;
 	const finished = new Promise<File | null>((resolve) => {
@@ -69,6 +106,7 @@ export async function startRecording(kind: RecordingKind): Promise<Recording> {
 		};
 		recorder.onstop = () => {
 			release();
+			sound.close();
 			void lock?.release();
 			resolve(cancelled || chunks.length === 0 ? null : fileFrom(chunks, kind, recorder.mimeType));
 		};
@@ -81,6 +119,13 @@ export async function startRecording(kind: RecordingKind): Promise<Recording> {
 	return {
 		stream,
 		finished,
+		pause: () => {
+			if (recorder.state === 'recording') recorder.pause();
+		},
+		resume: () => {
+			if (recorder.state === 'paused') recorder.resume();
+		},
+		peak: sound.peak,
 		stop,
 		cancel: () => {
 			cancelled = true;

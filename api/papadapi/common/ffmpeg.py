@@ -58,6 +58,32 @@ async def probe(url: str) -> Source:
     )
 
 
+def _output_of(command: list[str]) -> str:
+    done = subprocess.run(  # noqa: S603 — a fixed program, and paths of our own
+        command, capture_output=True, text=True, timeout=300, check=False
+    )
+    if done.returncode != 0:
+        raise ConversionError(done.stderr.strip()[-500:])
+    return done.stdout
+
+
+def cut(path: str, start: float | None, end: float | None, out: str) -> None:
+    """Copy the part from *start* to *end* to *out*, without a loss of quality."""
+    show = ["-select_streams", "V", "-show_entries", "stream=index", "-of", "csv=p=0"]
+    has_video = bool(_output_of(["ffprobe", "-v", "error", *show, path]).strip())
+    place = [
+        *(["-ss", str(start)] if start else []),
+        *(["-to", str(end)] if end else []),
+    ]
+    # Before -i, the copy begins at the last full picture: a moment early, but it
+    # shows. After -i it is exact, which sound allows: each packet stands alone.
+    source = [*place, "-i", path] if has_video else ["-i", path, *place]
+    streams = ["-map", "0:V?", "-map", "0:a?", "-c", "copy"]
+    _output_of(["ffmpeg", "-v", "error", "-y", *source, *streams, out])
+    if not os.path.getsize(out):
+        raise ConversionError("Nothing is left.")
+
+
 def _audio_rates(source: Source) -> list[int]:
     """Never more than the original has, but always one: speech from an old
     phone has far less than the lowest rate."""

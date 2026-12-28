@@ -4,6 +4,8 @@
 	import { pollJob } from '$lib/events';
 	import type { JobPoller } from '$lib/events';
 	import SpeakerField from '$lib/components/SpeakerField.svelte';
+	import TrimChoice from '$lib/components/TrimChoice.svelte';
+	import type { Part } from '$lib/cut';
 	import Recorder from '$lib/components/Recorder.svelte';
 	import CustomQuestionsFields from '$lib/components/CustomQuestionsFields.svelte';
 	import { findProblems, startAnswers, toFormField } from '$lib/custom-questions';
@@ -26,6 +28,8 @@
 	let tags = $state('');
 	let previewUrl = $state('');
 	let mediaFile = $state<File | null>(null);
+	let preview = $state<HTMLVideoElement | null>(null);
+	let part = $state<Part>({ start: null, end: null });
 	let uploadState = $state<'idle' | 'uploading' | 'processing' | 'done' | 'error'>('idle');
 	let processingStatus = $state('');
 	let activePoller: JobPoller | null = null;
@@ -69,6 +73,7 @@
 	function setFile(file: File) {
 		if (previewUrl) URL.revokeObjectURL(previewUrl);
 		previewUrl = URL.createObjectURL(file);
+		part = { start: null, end: null };
 		mediaFile = file;
 	}
 
@@ -93,6 +98,8 @@
 		formData.append('name', mediaName);
 		formData.append('description', mediaDescription);
 		formData.append('speaker', speaker);
+		if (part.start !== null) formData.append('cut_start', String(part.start));
+		if (part.end !== null) formData.append('cut_end', String(part.end));
 		formData.append('tags', tags);
 		formData.append('group', String(selectedGroupId));
 		if (questions.length > 0) formData.append('extra_group_response', toFormField(answers));
@@ -224,10 +231,11 @@
 					/>
 					{#if previewUrl}
 						<div class="mt-4">
-							<video controls src={previewUrl} class="w-full rounded-md shadow-md"
+							<video bind:this={preview} controls src={previewUrl} class="w-full rounded-md shadow-md"
 								><track kind="captions" src="" label={m.upload_captions()} /></video
 							>
 						</div>
+						{#if /^(audio|video)\//.test(mediaFile?.type ?? '')}<TrimChoice player={preview} bind:part />{/if}
 					{:else}
 						<div
 							class="mt-4 flex h-48 w-full items-center justify-center rounded-md bg-gray-100 text-gray-400"
