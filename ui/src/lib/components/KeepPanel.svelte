@@ -5,19 +5,26 @@
 	import { dateLocale } from '#lib/stores.ts';
 	import * as m from '#lib/i18n/messages.js';
 
-	const { groupId }: { groupId: number } = $props();
+	/** open: a person can see the panel. Only then is the size worth its many questions. */
+	const { groupId, open }: { groupId: number; open: boolean } = $props();
 
 	let kept = $state<Kept | null>(null);
 	let size = $state<number | null>(null);
+	let counting = $state(false);
 	let progress = $state<{ done: number; of: number } | null>(null);
 	let failed = $state(false);
 	let stop: AbortController | null = null;
 
 	async function look(): Promise<void> {
 		kept = await keptCollection(groupId);
-		if (!kept) size = await sizeOf(groupId).catch(() => null);
+		if (kept || size !== null || counting) return;
+		counting = true;
+		size = await sizeOf(groupId).catch(() => null);
+		counting = false;
 	}
-	if (canKeep()) void look();
+	$effect(() => {
+		if (open && canKeep()) void look();
+	});
 	onDestroy(() => stop?.abort());
 
 	async function keep(): Promise<void> {
@@ -73,6 +80,8 @@
 		{:else if size}
 			<button class={plain} onclick={() => void keep()}>{m.keep_button()}</button>
 			<p class="mt-1 text-sm text-gray-700">{m.keep_size({ size: inWords(size) })}</p>
+		{:else if counting}
+			<p class="text-gray-600">{m.activity_loading()}</p>
 		{/if}
 		{#if failed}<p role="alert" class="mt-2 text-red-700">{m.keep_failed()}</p>{/if}
 	</section>
