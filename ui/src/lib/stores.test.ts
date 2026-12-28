@@ -80,6 +80,9 @@ const MOCK_MEDIA: MediaStore = {
 	conversion_failed: false,
 	consent_at: null,
 	speaker: '',
+	licence: '',
+	warning: '',
+	opens_on: null,
 	cover: null,
 	sound_shape: [],
 	extra_group_response: []

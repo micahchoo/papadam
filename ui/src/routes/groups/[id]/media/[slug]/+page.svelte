@@ -3,6 +3,7 @@
 	import { partOf } from '$lib/note-time';
 	import type { SpokenAnswer } from '$lib/note-time';
 	import { onMount } from 'svelte';
+	import { LEGAL_WORDS, LICENCES } from '$lib/licences';
 	import { base } from '$app/paths';
 	import { page } from '$app/stores';
 	import { goto } from '$app/navigation';
@@ -23,6 +24,7 @@
 	import ImportNoteButton from '$lib/components/ImportNoteButton.svelte';
 	import Cover from '$lib/components/Cover.svelte';
 	import TakeBackAsk from '$lib/components/TakeBackAsk.svelte';
+	import HardStory from '$lib/components/HardStory.svelte';
 	import CoverPanel from '$lib/components/CoverPanel.svelte';
 	import ExportButton from '$lib/components/ExportButton.svelte';
 	import ShareLink from '$lib/components/ShareLink.svelte';
@@ -253,36 +255,38 @@
 				{#if recording.conversion_failed && $canChange(recording.group.id, recording.created_by?.id)}
 					<ConvertAgain uuid={recording.uuid} ondone={(ready: MediaStore) => (recording = ready)} />
 				{/if}
-				{#if recording.file_extension.startsWith('audio/')}
-					<Cover src={recording.cover} class="mb-3 max-h-80 w-full" />
-				{/if}
-				{#if recording.upload}
-					<MediaPlayer
-						bind:this={mediaPlayerRef}
-						src={recording.upload}
-						streamUrl={recording.stream_url}
-						sound={recording.file_extension.startsWith('audio/')}
-						controls={true}
-						{imageAnnotations}
-						{spokenAnswers}
-						soundShape={recording.sound_shape}
-						{noteParts}
-						transcriptUrl={recording.transcript_vtt_url}
-						resumeId={recording.uuid}
-					/>
-					{#if $canAdd(recording.group.id) && $allowedAnnotationTypes.includes('audio')}
-						<HoldToAnswer
-							recordingUuid={recording.uuid}
-							onstart={() => mediaPlayerRef?.pause()}
-							onend={() => mediaPlayerRef?.resume()}
-							onanswer={(note: Annotation) => (annotations = [...annotations, note])}
-						/>
+				<HardStory warning={recording.warning}>
+					{#if recording.file_extension.startsWith('audio/')}
+						<Cover src={recording.cover} class="mb-3 max-h-80 w-full" />
 					{/if}
-				{:else}
-					<div class="flex h-48 items-center justify-center bg-gray-100 font-body text-sm text-gray-500">
-						{m.recording_preparing()}
-					</div>
-				{/if}
+					{#if recording.upload}
+						<MediaPlayer
+							bind:this={mediaPlayerRef}
+							src={recording.upload}
+							streamUrl={recording.stream_url}
+							sound={recording.file_extension.startsWith('audio/')}
+							controls={true}
+							{imageAnnotations}
+							{spokenAnswers}
+							soundShape={recording.sound_shape}
+							{noteParts}
+							transcriptUrl={recording.transcript_vtt_url}
+							resumeId={recording.uuid}
+						/>
+						{#if $canAdd(recording.group.id) && $allowedAnnotationTypes.includes('audio')}
+							<HoldToAnswer
+								recordingUuid={recording.uuid}
+								onstart={() => mediaPlayerRef?.pause()}
+								onend={() => mediaPlayerRef?.resume()}
+								onanswer={(note: Annotation) => (annotations = [...annotations, note])}
+							/>
+						{/if}
+					{:else}
+						<div class="flex h-48 items-center justify-center bg-gray-100 font-body text-sm text-gray-500">
+							{m.recording_preparing()}
+						</div>
+					{/if}
+				</HardStory>
 
 				{#if $showTranscript && recording.transcript_vtt_url}
 					<div class="mt-3">
@@ -323,8 +327,19 @@
 							<a class="underline" href="{base}/search?{new URLSearchParams({ speaker: recording.speaker, in: String(recording.group.id) }).toString()}">{recording.speaker}</a>
 						</p>
 					{/if}
+					{#if recording.licence}
+						<p class="mt-1 font-body text-sm">
+							{m.licence_is()}
+							{#if LEGAL_WORDS[recording.licence]}
+								<a class="underline" rel="license" href={LEGAL_WORDS[recording.licence]}>{LICENCES[recording.licence]()}</a>
+							{:else}{LICENCES[recording.licence]()}{/if}
+						</p>
+					{/if}
 					{#if !recording.is_public}
 						<p class="mt-2 inline-block bg-gray-900 px-2 py-1 font-body text-sm text-white">{m.media_private_badge()}</p>
+						{#if recording.opens_on}
+							<p class="mt-1 font-body text-sm">{m.opens_on_day({ day: new Date(`${recording.opens_on}T00:00`).toLocaleDateString($dateLocale, { dateStyle: 'long' }) })}</p>
+						{/if}
 					{/if}
 					{#if recording.is_public && recording.group.is_public}
 						<div class="mt-3"><ShareLink kind="media" uuid={recording.uuid} name={recording.name} /></div>
@@ -355,7 +370,7 @@
 						{/each}
 					</dl>
 				{/if}
-				{#if !$canChange(recording.group.id, recording.created_by?.id)}<TakeBackAsk uuid={recording.uuid} />{/if}
+				{#if !$canChange(recording.group.id, recording.created_by?.id)}<TakeBackAsk uuid={recording.uuid} kind="take_back" /><TakeBackAsk uuid={recording.uuid} kind="problem" />{/if}
 			</div>
 
 			<!-- Right column: annotations as editorial marginalia -->
@@ -428,7 +443,7 @@
 			bind:showEditModal
 			bind:mediaName
 			bind:mediaDescription
-			speaker={recording.speaker}
+			care={recording}
 			groupId={recording.group.id}
 			bind:isPublic={mediaIsPublic}
 			collectionIsPublic={recording.group.is_public}

@@ -10,9 +10,12 @@ import subprocess
 from typing import TYPE_CHECKING
 
 import structlog
+from asgiref.sync import sync_to_async
+from django.utils import timezone
 
 if TYPE_CHECKING:
     from collections.abc import Awaitable, Callable
+    from datetime import date
 
 from papadapi.archive.models import MediaStore
 from papadapi.common.ffmpeg import (
@@ -27,6 +30,24 @@ from papadapi.common.storage import internal_url, upload_hls_folder
 log = structlog.get_logger(__name__)
 
 _S = MediaStore.ProcessingStatus
+
+
+def open_due(today: date | None = None) -> int:
+    """Open the recordings whose day has come. save() takes the notes along."""
+    today = today or timezone.localdate()
+    due = MediaStore.objects.filter(opens_on__lte=today, is_delete=False)
+    count = 0
+    for media in due:
+        media.is_public, media.opens_on = True, None
+        media.save(update_fields=["is_public", "opens_on"])
+        log.info("recording_opened", uuid=str(media.uuid))
+        count += 1
+    return count
+
+
+async def open_hourly(ctx: dict) -> int:
+    """Each hour and not at midnight only: the worker can be off at midnight."""
+    return await sync_to_async(open_due)()
 
 
 # ── helpers ───────────────────────────────────────────────────────────────────

@@ -6,7 +6,7 @@ import mimetypes
 from typing import TYPE_CHECKING, Any, cast
 
 from django.utils import timezone
-from django.utils.dateparse import parse_datetime
+from django.utils.dateparse import parse_date, parse_datetime
 
 from papadapi.annotate.serializers import AnnotationSerializer
 from papadapi.archive.models import MediaStore
@@ -17,7 +17,7 @@ from papadapi.common.serializers import QuestionsSerializer
 from papadapi.importexport.bundle import NOTE_FILES, BadBundleError, BundleReader
 
 if TYPE_CHECKING:
-    from datetime import datetime
+    from datetime import date, datetime
 
     from papadapi.annotate.models import Annotation
     from papadapi.users.models import User
@@ -110,7 +110,10 @@ class Importer:
             name=name[:300],
             description=str(row.get("description") or ""),
             speaker=str(row.get("speaker") or "").strip()[:200],
-            is_public=bool(row.get("is_public", True)),
+            licence=_licence(row.get("licence")),
+            warning=str(row.get("warning") or "")[:300],
+            opens_on=_day(row.get("opens_on")),
+            is_public=bool(row.get("is_public", True)) and not row.get("opens_on"),
             group=group,
             created_by=self.person,
             extra_group_response=_answers(row.get("answers"), questions),
@@ -198,6 +201,18 @@ def _moment(value: object) -> datetime | None:
     except ValueError:  # well formed, but there is no such day
         return None
     return found if found and timezone.is_aware(found) else None
+
+
+def _day(value: object) -> date | None:
+    try:
+        return parse_date(str(value))
+    except ValueError:
+        return None
+
+
+def _licence(value: object) -> str:
+    """An unknown one is not guessed: a wrong licence gives a right away."""
+    return str(value) if value in MediaStore.Licence.values else ""
 
 
 def _answers(raw: object, questions: dict[Any, Question]) -> list[Row]:

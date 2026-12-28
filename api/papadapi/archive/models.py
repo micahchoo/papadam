@@ -134,6 +134,21 @@ class MediaStore(Binnable):
         _("Who speaks"), max_length=200, blank=True, default="", db_index=True
     )
 
+    class Licence(models.TextChoices):
+        UNSAID = "", _("Nobody said it")
+        ASK = "ask", _("Ask the community first")
+        SHARE = "by-nc-nd", _("Share it unchanged, with the name, not for money")
+        USE = "by", _("Use and change it, with the name")
+        FREE = "cc0", _("Free for everything")
+
+    licence = models.CharField(
+        max_length=10, choices=Licence.choices, blank=True, default=Licence.UNSAID
+    )
+    # Words before a hard story. Empty: there is no warning.
+    warning = models.CharField(max_length=300, blank=True, default="")
+    # Until this day is_public stays off, so that no other rule has to know it
+    opens_on = models.DateField(null=True, blank=True)
+
     # How loud each part is, 0 to 100; see sound_shape in common/ffmpeg.py
     sound_shape = models.JSONField(default=list, blank=True, editable=False)
 
@@ -167,11 +182,16 @@ class MediaStore(Binnable):
 
 
 class TakeBack(models.Model):
-    """A speaker asks for a recording to be taken away. A keeper must answer.
+    """A speaker wants a recording back, or a listener reports a problem.
+    A keeper must answer.
 
     The uuid is the only key that the speaker has, for they may have no account.
     The row stays when the recording is erased, so that the link still answers.
     """
+
+    class Kind(models.TextChoices):
+        TAKE_BACK = "take_back", _("It is my voice")
+        PROBLEM = "problem", _("Something is wrong with it")
 
     class Decision(models.TextChoices):
         WAITING = "", _("Waiting")
@@ -182,7 +202,12 @@ class TakeBack(models.Model):
     group = models.ForeignKey("common.Group", on_delete=models.CASCADE)
     recording = models.ForeignKey(MediaStore, on_delete=models.SET_NULL, null=True)
     recording_name = models.TextField()
-    who = models.CharField(_("Who asks, and how to reach them"), max_length=200)
+    kind = models.CharField(
+        max_length=10, choices=Kind.choices, default=Kind.TAKE_BACK
+    )
+    who = models.CharField(
+        _("Who asks, and how to reach them"), max_length=200, blank=True, default=""
+    )
     reason = models.TextField(blank=True, default="", max_length=2000)
     created_at = models.DateTimeField(auto_now_add=True)
 

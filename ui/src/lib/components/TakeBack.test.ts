@@ -22,26 +22,38 @@ describe('a speaker asks', () => {
 
 	it('gets a link to the answer, also after the page was closed', async () => {
 		ask.mockResolvedValue({ data: { uuid: 'secret' } });
-		const { unmount } = render(TakeBackAsk, { props: { uuid: 'song' } });
+		const { unmount } = render(TakeBackAsk, { props: { uuid: 'song', kind: 'take_back' as const } });
 		await send();
-		expect(ask).toHaveBeenCalledWith('song', 'Asha', '');
+		expect(ask).toHaveBeenCalledWith('song', 'take_back', 'Asha', '');
 		expect(await screen.findByRole('link')).toHaveAttribute('href', expect.stringContaining('/take-back/secret'));
 		unmount();
-		render(TakeBackAsk, { props: { uuid: 'song' } });
+		render(TakeBackAsk, { props: { uuid: 'song', kind: 'take_back' as const } });
 		expect(screen.getByRole('link')).toHaveAttribute('href', expect.stringContaining('/take-back/secret'));
 	});
 
 	it('keeps the words when the network fails', async () => {
 		ask.mockRejectedValue(new Error('offline'));
-		render(TakeBackAsk, { props: { uuid: 'song' } });
+		render(TakeBackAsk, { props: { uuid: 'song', kind: 'take_back' as const } });
 		await send();
 		expect(await screen.findByRole('alert')).toBeInTheDocument();
 		expect(screen.getByLabelText(m.take_back_who())).toHaveValue('Asha');
 	});
 });
 
+describe('a listener reports a problem', () => {
+	it('needs words, but no name', async () => {
+		ask.mockResolvedValue({ data: { uuid: 'secret' } });
+		render(TakeBackAsk, { props: { uuid: 'song', kind: 'problem' as const } });
+		const send = screen.getByRole('button', { name: m.take_back_ask() });
+		expect(send).toBeDisabled();
+		await fireEvent.input(screen.getByLabelText(m.problem_what()), { target: { value: 'Not true' } });
+		await fireEvent.click(send);
+		expect(ask).toHaveBeenCalledWith('song', 'problem', '', 'Not true');
+	});
+});
+
 describe('a keeper answers', () => {
-	const request = { uuid: 'r', recording_name: 'My song', who: 'Asha', reason: '', recording: 'song', group: 1 } as TakeBackRequest;
+	const request = { uuid: 'r', kind: 'take_back', recording_name: 'My song', who: 'Asha', reason: '', recording: 'song', group: 1 } as TakeBackRequest;
 
 	it('cannot keep it without a reason', async () => {
 		const ondone = vi.fn();

@@ -35,6 +35,7 @@ from papadapi.archive.tasks import (  # noqa: E402
     convert_to_hls_audio,
     delete_media_post_schedule,
     draw_sound,
+    open_hourly,
     upload_to_storage,
 )
 from papadapi.common.tasks import back_up_nightly, erase_daily  # noqa: E402
@@ -73,6 +74,7 @@ class WorkerSettings:
         # The first backup copies every file, which can take hours
         cron(back_up_nightly, hour=1, minute=0, timeout=6 * 3600, max_tries=1),
         cron(erase_daily, hour=3, minute=0),
+        cron(open_hourly, minute=5),
     ]
     on_startup = startup
     on_shutdown = shutdown

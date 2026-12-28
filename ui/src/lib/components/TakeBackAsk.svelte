@@ -1,14 +1,16 @@
 <script lang="ts">
 	import { base } from '$app/paths';
 	import { takeBack } from '$lib/api';
+	import type { RequestKind } from '$lib/api';
 	import * as m from '$lib/i18n/messages';
 
-	const { uuid }: { uuid: string } = $props();
+	const { uuid, kind }: { uuid: string; kind: RequestKind } = $props();
+	const isProblem = $derived(kind === 'problem');
 
-	const KEY = 'papadam:asked-back:';
+	const key = `papadam:asked:${kind}:${uuid}`;
 	// The speaker may have no account, so this device remembers the link
 	// svelte-ignore state_referenced_locally
-	let asked = $state(localStorage.getItem(KEY + uuid));
+	let asked = $state(localStorage.getItem(key));
 	let who = $state('');
 	let reason = $state('');
 	let busy = $state(false);
@@ -21,8 +23,8 @@
 		busy = true;
 		failed = false;
 		try {
-			asked = (await takeBack.ask(uuid, who, reason)).data.uuid;
-			localStorage.setItem(KEY + uuid, asked);
+			asked = (await takeBack.ask(uuid, kind, who, reason)).data.uuid;
+			localStorage.setItem(key, asked);
 		} catch {
 			failed = true;
 		} finally {
@@ -38,19 +40,19 @@
 	</div>
 {:else}
 	<details class="mt-6 font-body">
-		<summary class="cursor-pointer py-2">{m.take_back_question()}</summary>
+		<summary class="cursor-pointer py-2">{isProblem ? m.problem_question() : m.take_back_question()}</summary>
 		<form class="mt-2 space-y-3" onsubmit={(e: SubmitEvent) => void ask(e)}>
-			<p>{m.take_back_how()}</p>
+			<p>{isProblem ? m.problem_how() : m.take_back_how()}</p>
 			<label class="block">
-				{m.take_back_who()}
-				<input bind:value={who} required maxlength="200" class="mt-1 block w-full border border-gray-400 bg-white p-2" />
+				{isProblem ? m.problem_who() : m.take_back_who()}
+				<input bind:value={who} required={!isProblem} maxlength="200" class="mt-1 block w-full border border-gray-400 bg-white p-2" />
 			</label>
 			<label class="block">
-				{m.take_back_reason()}
-				<textarea bind:value={reason} maxlength="2000" rows="2" class="mt-1 block w-full border border-gray-400 bg-white p-2"></textarea>
+				{isProblem ? m.problem_what() : m.take_back_reason()}
+				<textarea bind:value={reason} required={isProblem} maxlength="2000" rows="2" class="mt-1 block w-full border border-gray-400 bg-white p-2"></textarea>
 			</label>
 			{#if failed}<p role="alert" class="text-red-700">{m.join_failed()}</p>{/if}
-			<button disabled={busy || !who.trim()} class="border border-gray-900 px-5 py-3 disabled:opacity-50">{m.take_back_ask()}</button>
+			<button disabled={busy || !(isProblem ? reason : who).trim()} class="border border-gray-900 px-5 py-3 disabled:opacity-50">{m.take_back_ask()}</button>
 		</form>
 	</details>
 {/if}

@@ -89,6 +89,8 @@ export interface DailyStat {
 }
 
 /** value: number of recordings and notes with the tag, or with both tags */
+export type Licence = '' | 'ask' | 'by-nc-nd' | 'by' | 'cc0';
+
 export interface TagPicture {
 	id: number;
 	name: string;
@@ -186,6 +188,12 @@ export interface MediaStore {
 	consent_at: string | null;
 	/** Whose voice it is; empty when nobody wrote it */
 	speaker: string;
+	/** How others may use it; empty when nobody said it */
+	licence: Licence;
+	/** Words before a hard story; empty when there is no warning */
+	warning: string;
+	/** Only members can hear it until this day, for example 2027-03-01 */
+	opens_on: string | null;
 	/** A photo to recognise the recording in a list */
 	cover: string | null;
 	/** How loud each part is, 0 to 100; empty until the conversion is finished */
@@ -747,8 +755,11 @@ export const news = {
 	seen: (at: string) => http.post<void>('/api/v1/news/', { seen: at })
 };
 
+export type RequestKind = 'take_back' | 'problem';
+
 export interface TakeBackStatus {
 	uuid: string;
+	kind: RequestKind;
 	recording_name: string;
 	created_at: string;
 	decision: '' | 'removed' | 'kept';
@@ -767,8 +778,8 @@ export interface TakeBackRequest extends TakeBackStatus {
 
 /** A speaker asks for a recording to be taken away; they need no account */
 export const takeBack = {
-	ask: (recording: string, who: string, reason: string) =>
-		http.post<{ uuid: string }>(`/api/v1/archive/${recording}/take-back/`, { who, reason }),
+	ask: (recording: string, kind: RequestKind, who: string, reason: string) =>
+		http.post<{ uuid: string }>(`/api/v1/archive/${recording}/take-back/`, { kind, who, reason }),
 	get: (uuid: string) => http.get<TakeBackStatus>(`/api/v1/take-back/${uuid}/`),
 	list: () => http.get<TakeBackRequest[]>('/api/v1/take-back/'),
 	answer: (uuid: string, decision: 'removed' | 'kept', answer: string) =>

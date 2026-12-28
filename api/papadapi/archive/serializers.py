@@ -1,12 +1,41 @@
 from __future__ import annotations
 
+from typing import TYPE_CHECKING, Any
+
 from django.core.files.storage import default_storage
+from django.utils import timezone
 from rest_framework import serializers
 
 from papadapi.archive.conversion import conversion_failed
 from papadapi.archive.models import MediaStore
 from papadapi.common.serializers import GroupSerializer, TagsSerializer
 from papadapi.users.serializers import UserSerializer
+
+if TYPE_CHECKING:
+    from datetime import date
+
+
+class CareSerializer(serializers.ModelSerializer):
+    """The part of the edit form that is new: only what the form sends changes."""
+
+    opens_on = serializers.DateField(allow_null=True)
+
+    def to_internal_value(self, data: Any) -> Any:
+        sent: dict[str, Any] = {
+            name: data[name] for name in self.Meta.fields if name in data
+        }
+        if sent.get("opens_on") == "":
+            sent["opens_on"] = None
+        return super().to_internal_value(sent)
+
+    def validate_opens_on(self, day: date | None) -> date | None:
+        if day and day <= timezone.localdate():
+            raise serializers.ValidationError("Choose a day after today.")
+        return day
+
+    class Meta:
+        model = MediaStore
+        fields = ("speaker", "licence", "warning", "opens_on")
 
 
 class MediaStoreSerializer(serializers.ModelSerializer):
@@ -37,6 +66,9 @@ class MediaStoreSerializer(serializers.ModelSerializer):
             "name",
             "description",
             "speaker",
+            "licence",
+            "warning",
+            "opens_on",
             "upload",
             "stream_url",
             "conversion_failed",

@@ -106,4 +106,23 @@ describe('EditMediaModal', () => {
 		expect(screen.queryByLabelText('Everyone can hear this')).toBeNull();
 		expect(screen.getByText(/collection is private/)).toBeInTheDocument();
 	});
+
+	it('sends the day to open only while the recording is closed', async () => {
+		const care = { speaker: '', licence: 'ask' as const, warning: '', opens_on: '2099-01-01' };
+		(archive.update as ReturnType<typeof vi.fn>).mockResolvedValue({ data: {} });
+		render(EditMediaModal, { props: { ...defaultProps, isPublic: false, care } });
+		await fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+		const sent = (archive.update as ReturnType<typeof vi.fn>).mock.calls[0]?.[1] as FormData;
+		expect([sent.get('opens_on'), sent.get('licence')]).toEqual(['2099-01-01', 'ask']);
+	});
+
+	it('forgets the day when everyone can hear it now', async () => {
+		const care = { speaker: '', licence: '' as const, warning: '', opens_on: '2099-01-01' };
+		(archive.update as ReturnType<typeof vi.fn>).mockResolvedValue({ data: {} });
+		render(EditMediaModal, { props: { ...defaultProps, isPublic: false, care } });
+		await fireEvent.click(screen.getByRole('checkbox'));
+		await fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+		const sent = (archive.update as ReturnType<typeof vi.fn>).mock.calls[0]?.[1] as FormData;
+		expect([sent.get('opens_on'), sent.get('is_public')]).toEqual(['', 'true']);
+	});
 });

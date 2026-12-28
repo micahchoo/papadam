@@ -14,7 +14,6 @@ from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from rest_framework import mixins, status, viewsets
 from rest_framework.decorators import action
-from rest_framework.exceptions import ValidationError
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -59,9 +58,7 @@ from papadapi.users.permissions import IsSuperUser
 
 from .conversion import conversion_failed, start_conversion
 from .models import MediaStore
-from .serializers import MediaStoreSerializer
-
-SPEAKER_LENGTH = 200
+from .serializers import CareSerializer, MediaStoreSerializer
 
 log = structlog.get_logger(__name__)
 
@@ -96,13 +93,6 @@ class MediaStoreAddTag(
     lookup_field = "uuid"
     lookup_url_kwarg = "uuid"
 
-def _speaker(data: Any, old: str) -> str:
-    """The name in the form; *old* for a form that does not have the field."""
-    name = str(data.get("speaker", old)).strip()
-    if len(name) > SPEAKER_LENGTH:
-        raise ValidationError({"speaker": "This name is too long."})
-    return name
-
 
 class MediaStoreUpdateSet(
     mixins.RetrieveModelMixin, mixins.UpdateModelMixin, viewsets.GenericViewSet
@@ -126,13 +116,18 @@ class MediaStoreUpdateSet(
 
         m.name = data.get("name", m.name)
         m.description = data.get("description", m.description)
-        m.speaker = _speaker(data, m.speaker)
         if "extra_group_response" in data:
             m.extra_group_response = read_answers(
                 m.group, data["extra_group_response"], old=m.extra_group_response
             )
         if "is_public" in data:
             m.is_public = is_truthy(data["is_public"])
+        care = CareSerializer(m, data=data, partial=True)
+        care.is_valid(raise_exception=True)
+        for name, value in care.validated_data.items():
+            setattr(m, name, value)
+        if m.opens_on:
+            m.is_public = False
         m.save()
         serializer = MediaStoreSerializer(m)
         return Response(serializer.data)
@@ -365,7 +360,8 @@ class MediaStoreCreateSet(
                 )
             name = data["name"]
             description = data.get("description", "")
-            speaker = _speaker(data, "")
+            care = CareSerializer(data=data, partial=True)
+            care.is_valid(raise_exception=True)
             group_instance = Group.objects.get(id=group)
             group_extra_response = read_answers(
                 group_instance, data.get("extra_group_response")
@@ -376,7 +372,7 @@ class MediaStoreCreateSet(
                     uuid=chosen,
                     name=name,
                     description=description,
-                    speaker=speaker,
+                    speaker=care.validated_data.get("speaker", ""),
                     group=group_instance,
                     extra_group_response=group_extra_response,
                     created_by=request.user,  # type: ignore[misc]  # TYPE_DEBT: view requires auth; user is always User

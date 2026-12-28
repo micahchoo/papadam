@@ -31,7 +31,15 @@ if TYPE_CHECKING:
 class AskSerializer(serializers.ModelSerializer):
     class Meta:
         model = TakeBack
-        fields = ("uuid", "who", "reason")
+        fields = ("uuid", "kind", "who", "reason")
+
+    def validate(self, attrs: dict[str, Any]) -> dict[str, Any]:
+        # Harm can be reported without a name; a speaker must be known to a keeper
+        problem = attrs.get("kind") == TakeBack.Kind.PROBLEM
+        needed = "reason" if problem else "who"
+        if not attrs.get(needed):
+            raise serializers.ValidationError({needed: "This is needed."})
+        return attrs
 
 
 class AnswerSerializer(serializers.ModelSerializer):
@@ -56,6 +64,7 @@ class ForSpeakerSerializer(serializers.ModelSerializer):
         model = TakeBack
         fields = (
             "uuid",
+            "kind",
             "recording_name",
             "created_at",
             "decision",

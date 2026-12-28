@@ -5,13 +5,14 @@
 	import CustomQuestionsFields from '$lib/components/CustomQuestionsFields.svelte';
 	import { findProblems, startAnswers, toFormField } from '$lib/custom-questions';
 	import type { Answers, Problem } from '$lib/custom-questions';
+	import { LICENCES } from '$lib/licences';
 	import * as m from '$lib/i18n/messages';
 
 	interface Props {
 		showEditModal: boolean;
 		mediaName: string;
 		mediaDescription: string;
-		speaker?: string;
+		care?: Pick<MediaStore, 'speaker' | 'licence' | 'warning' | 'opens_on'>;
 		groupId: number;
 		isPublic?: boolean;
 		collectionIsPublic?: boolean;
@@ -24,7 +25,7 @@
 		showEditModal = $bindable(),
 		mediaName = $bindable(),
 		mediaDescription = $bindable(),
-		speaker = '',
+		care = { speaker: '', licence: '', warning: '', opens_on: null },
 		groupId,
 		isPublic = $bindable(true),
 		collectionIsPublic = true,
@@ -37,7 +38,12 @@
 	let error = $state('');
 	let saving = $state(false);
 	// svelte-ignore state_referenced_locally
-	let spoken = $state(speaker);
+	let { speaker, licence, warning } = $state({ ...care });
+	// svelte-ignore state_referenced_locally
+	let opensOn = $state(care.opens_on ?? '');
+	// The day of this place: toISOString alone gives the day in London
+	const here = Date.now() - new Date().getTimezoneOffset() * 60_000;
+	const tomorrow = new Date(here + 86_400_000).toISOString().slice(0, 10);
 	// The window opens fresh each time, so the first values are the right ones
 	// svelte-ignore state_referenced_locally
 	let answers = $state<Answers>(startAnswers(questions, givenAnswers));
@@ -54,7 +60,10 @@
 		error = '';
 		const formData = new FormData();
 		formData.append('name', mediaName);
-		formData.append('speaker', spoken);
+		formData.append('speaker', speaker);
+		formData.append('licence', licence);
+		formData.append('warning', warning);
+		formData.append('opens_on', isPublic ? '' : opensOn);
 		formData.append('description', mediaDescription);
 		formData.append('is_public', String(isPublic));
 		if (questions.length > 0) formData.append('extra_group_response', toFormField(answers));
@@ -83,13 +92,23 @@
 			bind:value={mediaName}
 			class="mb-4 w-full rounded border p-2"
 		/>
-		<SpeakerField bind:value={spoken} {groupId} />
+		<SpeakerField bind:value={speaker} {groupId} />
 		<label class="block text-sm font-medium" for="edit-description">{m.upload_description()}</label>
 		<textarea
 			id="edit-description"
 			bind:value={mediaDescription}
 			class="mb-4 w-full rounded border p-2"
 		></textarea>
+		<label class="mb-4 block text-sm font-medium">
+			{m.warning_label()}
+			<input type="text" bind:value={warning} maxlength="300" placeholder={m.warning_example()} class="mt-1 w-full rounded border p-2 font-normal" />
+		</label>
+		<label class="mb-4 block text-sm font-medium">
+			{m.licence_label()}
+			<select bind:value={licence} class="mt-1 w-full rounded border bg-white p-2 font-normal">
+				{#each Object.entries(LICENCES) as [value, name] (value)}<option {value}>{name()}</option>{/each}
+			</select>
+		</label>
 		<CustomQuestionsFields {questions} bind:answers {problems} />
 		{#if collectionIsPublic}
 			<label class="mb-1 flex items-center gap-3">
@@ -97,6 +116,12 @@
 				{m.media_public()}
 			</label>
 			<p class="mb-4 text-sm text-gray-600">{m.media_public_note()}</p>
+			{#if !isPublic}
+				<label class="mb-4 block">
+					{m.opens_on_label()}
+					<input type="date" bind:value={opensOn} min={tomorrow} class="mt-1 block rounded border p-2" />
+				</label>
+			{/if}
 		{:else}
 			<p class="mb-4 text-sm text-gray-600">{m.media_collection_private()}</p>
 		{/if}
