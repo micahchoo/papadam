@@ -76,3 +76,5 @@ jobs:
       - run: npx vite build
       # No page may load the texts of the whole app
       - run: node tests/texts-in-build.ts
+      # Nobody gets the player and the language files in advance
+      - run: node tests/late-in-build.ts
