@@ -4,8 +4,9 @@ import hashlib
 import os
 import uuid
 from functools import partial
-from typing import TYPE_CHECKING, Self
+from typing import TYPE_CHECKING, Any, Self
 
+from django.core.files.base import ContentFile
 from django.db import models
 
 if TYPE_CHECKING:
@@ -16,6 +17,7 @@ from djrichtextfield.models import RichTextField
 
 from papadapi.common.bin import Binnable, HoldsFiles
 from papadapi.common.models import new_token
+from papadapi.common.photos import square_photo
 
 
 def hash_file(file: IO[bytes], block_size: int = 65536) -> str:
@@ -209,6 +211,10 @@ class MediaStore(Binnable):
     cover = models.FileField(
         _("Cover photo"), max_length=100, upload_to=cover_path, blank=True, default=""
     )
+    # The same photo for a list. Empty for a cover from before there was one.
+    cover_small = models.FileField(
+        max_length=100, upload_to=cover_path, blank=True, default="", editable=False
+    )
 
     # With less wind and hum, for who wants it. The original stays as it is.
     clean_sound = models.FileField(
@@ -234,6 +240,15 @@ class MediaStore(Binnable):
 
     def __str__(self) -> str:
         return str(self.uuid)
+
+    def save(self, *args: Any, **kwargs: Any) -> None:
+        # Here, so that no way to change a cover leaves the old photo in the lists
+        if not self.cover:
+            self.cover_small = ""
+        elif not self.cover._committed:  # type: ignore[attr-defined]  # TYPE_DEBT: the stubs do not know it
+            small = square_photo(self.cover.file)
+            self.cover_small = ContentFile(small, "small.jpg") if small else ""
+        super().save(*args, **kwargs)
 
     def get_absolute_url(self) -> str:
         return reverse("MediaStore_detail", kwargs={"pk": self.pk})

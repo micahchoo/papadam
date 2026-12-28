@@ -11,6 +11,7 @@ import pytest
 from django.core.files.base import ContentFile
 from django.core.files.storage import default_storage
 from django.core.files.uploadedfile import SimpleUploadedFile
+from PIL import Image
 from rest_framework.test import APIClient
 
 from papadapi.annotate.models import Annotation
@@ -178,6 +179,16 @@ class TestRoundTrip:
             assert f.read() == b"picture"
         assert reply.reply_to == note
         assert note.uuid not in {a.uuid for a in Annotation.objects.exclude(pk=note.pk)}
+
+    def test_a_cover_comes_back_with_its_small_one(self, client, rain):
+        photo = io.BytesIO()
+        Image.effect_noise((1200, 900), 80).save(photo, "JPEG")
+        rain.cover = ContentFile(photo.getvalue(), "cover.jpg")
+        rain.save()
+        bundle = run_export(client, "group", rain.group_id)
+        run_import(client, bundle, type="group", name="Songs again")
+        copy = MediaStore.objects.get(group__name="Songs again")
+        assert 0 < copy.cover_small.size < copy.cover.size == rain.cover.size
 
     def test_a_recording_goes_into_another_collection(self, client, keeper, rain):
         target = GroupFactory()
