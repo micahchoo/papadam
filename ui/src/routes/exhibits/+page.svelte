@@ -161,15 +161,12 @@
 		<div class="grid grid-cols-1 gap-x-8 gap-y-10 md:grid-cols-2">
 			{#each exhibitList as exhibit, i}
 				<article
-					class="border-t border-gray-300 pt-4"
-					class:md:col-span-2={i === 0}
+					class={['border-t border-gray-300 pt-4', i === 0 && 'md:col-span-2']}
 				>
 					<div class="flex items-start justify-between">
 						<div>
 							<h2
-								class="font-heading font-bold leading-tight text-gray-900"
-								class:text-3xl={i === 0}
-								class:text-xl={i !== 0}
+								class={['font-heading font-bold leading-tight text-gray-900', i === 0 ? 'text-3xl' : 'text-xl']}
 							>
 								<a href="/exhibits/{exhibit.uuid}" class="hover:underline">
 									{exhibit.title}
@@ -177,10 +174,7 @@
 							</h2>
 							{#if exhibit.description}
 								<p
-									class="mt-2 font-body leading-relaxed text-gray-600"
-									class:text-base={i === 0}
-									class:text-sm={i !== 0}
-									class:line-clamp-3={i !== 0}
+									class={['mt-2 font-body leading-relaxed text-gray-600', i === 0 ? 'text-base' : 'line-clamp-3 text-sm']}
 								>
 									{exhibit.description}
 								</p>

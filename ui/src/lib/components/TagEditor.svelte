@@ -13,7 +13,7 @@
 	const { tags, canEdit, onadd, onremove }: Props = $props();
 
 	// The lint parser does not know this rune yet; svelte-check does
-	// eslint-disable-next-line @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-call
+	 
 	const listId = $props.id();
 	let adding = $state(false);
 	let name = $state('');

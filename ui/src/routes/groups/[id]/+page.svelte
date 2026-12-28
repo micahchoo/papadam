@@ -252,16 +252,12 @@
 			<div class="mt-6 grid grid-cols-1 gap-x-8 gap-y-10 md:grid-cols-2 lg:grid-cols-3">
 				{#each filteredRecordings as recording, i}
 					<article
-						class="group border-t border-gray-300 pt-4"
-						class:md:col-span-2={i === 0}
-						class:lg:col-span-2={i === 0}
+						class={['group border-t border-gray-300 pt-4', i === 0 && 'md:col-span-2']}
 					>
 						<a href="{groupId}/media/{recording.uuid}" class="block">
 							<Cover src={recording.cover} class="mb-3 aspect-video w-full" />
 							<h2
-								class="font-heading font-bold leading-tight text-gray-900 group-hover:underline"
-								class:text-2xl={i === 0}
-								class:text-lg={i !== 0}
+								class={['font-heading font-bold leading-tight text-gray-900 group-hover:underline', i === 0 ? 'text-2xl' : 'text-lg']}
 							>
 								{recording.name}
 							</h2>
@@ -277,8 +273,7 @@
 						</p>
 						{#if recording.description}
 							<p
-								class="mt-2 line-clamp-3 font-body text-sm leading-relaxed text-gray-700"
-								class:line-clamp-4={i === 0}
+								class={['mt-2 font-body text-sm leading-relaxed text-gray-700', i === 0 ? 'line-clamp-4' : 'line-clamp-3']}
 							>
 								{recording.description}
 							</p>

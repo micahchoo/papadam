@@ -62,7 +62,7 @@
 		{/if}
 		<ol class="mt-4">
 			{#each talk as note (note.uuid)}
-				{@const src = voice(note)}
+				{const src = $derived(voice(note))}
 				<li id={note.uuid} aria-current={speaks === note.uuid || undefined} class="border-l-4 py-3 pl-4 {speaks === note.uuid ? 'border-brand-primary bg-gray-100' : 'border-gray-300'}">
 					<p class="font-bold">{note.created_by?.username ?? m.person_unknown()}</p>
 					{#if note.annotation_image}<Picture src={note.annotation_image} alt={m.note_kind_image()} class="mt-2 max-w-full" />{/if}

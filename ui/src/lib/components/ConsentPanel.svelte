@@ -53,6 +53,7 @@
 		</p>
 		{#if voice}
 			<!-- A video also plays here: the voice is what counts -->
+			<!-- svelte-ignore a11y_autoplay (only after the person asks to hear it) -->
 			<audio controls autoplay src={voice} class="mt-3 w-full"></audio>
 		{/if}
 		<div class="mt-2 flex flex-wrap gap-3">

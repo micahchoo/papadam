@@ -6,7 +6,7 @@
 	let { value = $bindable(), groupId }: { value: string; groupId: number } = $props();
 
 	// The lint parser does not know this rune yet; svelte-check does
-	// eslint-disable-next-line @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-call
+	 
 	const id = $props.id();
 	let known = $state<Speaker[]>([]);
 

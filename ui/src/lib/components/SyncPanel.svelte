@@ -67,7 +67,7 @@
 	<p class="my-3">{m.sync_note()}</p>
 	{#if problem}<p role="alert" class="mb-3 text-red-700">{said(problem)}</p>{/if}
 	{#if now?.partner}
-		{@const p = now.partner}
+		{const p = $derived(now.partner)}
 		<p>{m.sync_with({ address: p.address })}</p>
 		<p>{m.sync_counts({ received: String(p.received), sent: String(p.sent) })}</p>
 		{#if p.worked_at}<p class="text-sm text-gray-700">{m.sync_worked({ when: when(p.worked_at) })}</p>{/if}

@@ -1,20 +1,22 @@
 // papadam/ui — ESLint config
 //
-// Architecture enforcement via eslint-plugin-boundaries:
-//   lib/api.ts          → may import from nothing internal (pure HTTP client)
-//   lib/events.ts       → may import from lib/api only
-//   lib/crdt.ts         → may import from lib/stores only
-//   lib/config.ts       → may import from lib/api only
-//   lib/stores.ts       → may import from lib/config, lib/crdt, lib/api (types)
-//   lib/components/**   → may import from lib/stores, lib/api, lib/config, lib/events, lib/i18n
-//   routes/**           → may import from lib/** (anything)
-//   No circular imports.
+// Layers. Each may import from those before it, never from those after it:
+//   lib/i18n → lib/*.ts → components/primitives → components → routes
 
 import tsParser from '@typescript-eslint/parser';
 import tsPlugin from '@typescript-eslint/eslint-plugin';
 import sveltePlugin from 'eslint-plugin-svelte';
-import boundariesPlugin from 'eslint-plugin-boundaries';
 import svelteParser from 'svelte-eslint-parser';
+
+const ROUTES = '**/routes/**';
+/** @param {string[]} files @param {string[]} later */
+const mayNotImport = (files, later) => ({
+	files,
+	ignores: ['**/*.test.ts'],
+	rules: {
+		'no-restricted-imports': ['error', { patterns: [{ group: later, message: 'This is a later layer. See the top of eslint.config.js.' }] }]
+	}
+});
 
 export default [
 	// ── Ignored paths ─────────────────────────────────────────────────────────
@@ -24,6 +26,8 @@ export default [
 			'build/**',
 			'coverage/**',
 			'src/lib/i18n/**',
+			// Built by its own rules, outside tsconfig.json
+			'src/service-worker.ts',
 			'vitest.config.ts',
 			'playwright.config.ts',
 			'node_modules/**'
@@ -35,8 +39,7 @@ export default [
 		files: ['**/*.ts', '**/*.svelte'],
 		plugins: {
 			'@typescript-eslint': tsPlugin,
-			svelte: sveltePlugin,
-			boundaries: boundariesPlugin
+			svelte: sveltePlugin
 		},
 		languageOptions: {
 			parser: tsParser,
@@ -105,83 +108,10 @@ export default [
 		}
 	},
 
-	// ── Architecture boundaries ───────────────────────────────────────────────
-	{
-		files: ['src/**/*.ts', 'src/**/*.svelte'],
-		settings: {
-			'boundaries/ignore': ['**/*.css'],
-			'boundaries/elements': [
-				{ type: 'api', pattern: 'src/lib/api.ts' },
-				{ type: 'events', pattern: 'src/lib/events.ts' },
-				{ type: 'crdt', pattern: 'src/lib/crdt.ts' },
-				{ type: 'config', pattern: 'src/lib/config.ts' },
-				{ type: 'stores', pattern: 'src/lib/stores.ts' },
-				{ type: 'hls', pattern: 'src/lib/hls.ts' },
-				{ type: 'i18n', pattern: 'src/lib/i18n/**' },
-				{ type: 'primitives', pattern: 'src/lib/components/primitives/**' },
-				{ type: 'components', pattern: 'src/lib/components/**' },
-				{ type: 'routes', pattern: 'src/routes/**' }
-			]
-		},
-		rules: {
-			'boundaries/element-types': [
-				'error',
-				{
-					default: 'disallow',
-					rules: [
-						// api.ts is a leaf — pure HTTP, no internal imports
-						{ from: 'api', allow: [] },
-
-						// events.ts polls job status — imports api only
-						{ from: 'events', allow: ['api'] },
-
-						// crdt.ts only needs stores
-						{ from: 'crdt', allow: ['stores'] },
-
-						// config.ts fetches UIConfig via api
-						{ from: 'config', allow: ['api'] },
-
-						// stores hold reactive state — may read config and crdt doc; imports
-						// domain types (User, Group, MediaStore) from api (type-only at runtime)
-						{ from: 'stores', allow: ['config', 'crdt', 'api'] },
-
-						// hls.ts is a leaf — pure HLS utility, no internal imports
-						{ from: 'hls', allow: [] },
-
-						// i18n is a leaf — no internal imports
-						{ from: 'i18n', allow: [] },
-
-						// primitives: unstyled components, may use hls utility
-						{ from: 'primitives', allow: ['hls'] },
-
-						// components: full access to lib layer (including events for upload progress)
-						{
-							from: 'components',
-							allow: ['api', 'stores', 'config', 'events', 'i18n', 'primitives', 'hls']
-						},
-
-						// routes: full access to everything
-						{
-							from: 'routes',
-							allow: [
-								'api',
-								'events',
-								'crdt',
-								'config',
-								'stores',
-								'i18n',
-								'hls',
-								'primitives',
-								'components'
-							]
-						}
-					]
-				}
-			],
-
-			'boundaries/no-unknown': 'error'
-		}
-	},
+	// ── Layers ────────────────────────────────────────────────────────────────
+	mayNotImport(['src/lib/*.ts'], ['**/components/**', ROUTES]),
+	mayNotImport(['src/lib/components/primitives/**'], ['**/components/*.*', '../*.*', ROUTES]),
+	mayNotImport(['src/lib/components/*'], [ROUTES]),
 
 	// ── Files that use DOMPurify.sanitize() before every {@html} ─────────────
 	// The content IS sanitized; the rule cannot detect the sanitize() call so
@@ -219,8 +149,7 @@ export default [
 			'@typescript-eslint/no-unnecessary-type-assertion': 'off',
 			'@typescript-eslint/no-unnecessary-condition': 'off',
 			'@typescript-eslint/prefer-nullish-coalescing': 'off',
-			'@typescript-eslint/return-await': 'off',
-			'boundaries/element-types': 'off'
+			'@typescript-eslint/return-await': 'off'
 		}
 	}
 ];

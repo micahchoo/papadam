@@ -6,7 +6,7 @@
 	const { group, onchange }: { group: Group; onchange: (group: Group) => void } = $props();
 
 	// The lint parser does not know this rune yet; svelte-check does
-	// eslint-disable-next-line @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-call
+	 
 	const uid = $props.id();
 	let text = $state('');
 	let kind = $state<QuestionType>('text');

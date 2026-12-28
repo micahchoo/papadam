@@ -75,8 +75,7 @@
 		>
 			{#each chart.columns as c, i (c.start.getTime())}
 				<div
-					class="flex h-full min-w-0 flex-1 items-end justify-center"
-					class:bg-gray-200={picked === i}
+					class={['flex h-full min-w-0 flex-1 items-end justify-center', picked === i && 'bg-gray-200']}
 				>
 					{#if c.total > 0}
 						<div class="w-full max-w-6 rounded-t bg-brand-primary" style:height="{(c.total / top) * 100}%" style:min-height="3px"></div>

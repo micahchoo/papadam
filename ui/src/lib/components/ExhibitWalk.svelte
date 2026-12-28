@@ -46,6 +46,7 @@
 			<div class="mx-auto max-w-3xl py-4">
 				{#if story}
 					<p class="mb-1 text-sm text-gray-600">{m.walk_guide()}</p>
+					<!-- svelte-ignore a11y_autoplay (only after the person asks to hear it) -->
 					<audio controls autoplay src={story} aria-label={m.walk_guide()} class="mb-5 w-full" onended={() => (told = true)}></audio>
 				{/if}
 				{#if step}

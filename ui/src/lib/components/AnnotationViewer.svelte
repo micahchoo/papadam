@@ -229,12 +229,9 @@
 </div>
 
 {#snippet annotationThread(annotation: Annotation & { timeParts?: [number, number] | null }, depth: number, parentAuthor?: string)}
-	{@const mayTag = $canAdd(annotation.group ?? -1)}
+	{const mayTag = $derived($canAdd(annotation.group ?? -1))}
 	<li
-		class="border-l-2 py-3 pl-4"
-		class:border-gray-300={depth === 0}
-		class:border-gray-200={depth > 0}
-		class:ml-0={depth === 0}
+		class={['border-l-2 py-3 pl-4', depth === 0 ? 'ml-0 border-gray-300' : 'border-gray-200']}
 		style:margin-left="{depth * 1.5}rem"
 	>
 		<!-- Type badge + meta -->

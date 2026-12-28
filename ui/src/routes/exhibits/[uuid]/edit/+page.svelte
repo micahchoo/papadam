@@ -126,7 +126,7 @@
 			{#if steps.length === 0}<p class="text-gray-600">{m.exhibit_no_blocks()}</p>{/if}
 			<ol class="space-y-3">
 				{#each steps as step, at (step.block.id)}
-					{@const name = nameOfStep(step) || m.walk_gone()}
+					{const name = $derived(nameOfStep(step) || m.walk_gone())}
 					<li class="border border-gray-300 bg-white p-3">
 						<div class="flex items-center gap-2">
 							<span class="min-w-0 flex-1 break-words font-bold">{at + 1}. {name}</span>

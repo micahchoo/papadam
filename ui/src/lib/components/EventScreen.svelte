@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { onDestroy, onMount } from 'svelte';
+	import { onDestroy, onMount, untrack } from 'svelte';
 	import { base } from '$app/paths';
 	import type { MediaStore } from '$lib/api';
 	import Mark from '$lib/components/Mark.svelte';
@@ -27,13 +27,16 @@
 		timer = setTimeout(() => turn++, ms);
 	}
 
-	function plays(node: HTMLMediaElement, recording: MediaStore): { destroy: () => void } {
+	function plays(node: HTMLMediaElement): (() => void) | undefined {
+		// A new list must not start again what plays now
+		const recording = untrack(() => now);
+		if (!recording) return;
 		const player = attachHls(node, recording.stream_url || (recording.upload ?? ''), -1);
 		nextIn(STUCK_MS);
 		node.play().catch(() => {
 			// "onerror" or the time for a stuck one goes on
 		});
-		return { destroy: () => player?.destroy() };
+		return () => player.destroy();
 	}
 
 	let lock: WakeLockSentinel | null = null;
@@ -56,13 +59,13 @@
 	{#if now}
 		{#key turn}
 			{#if kind === 'video'}
-				<video use:plays={now} playsinline class="absolute inset-0 h-full w-full object-contain" onplaying={() => clearTimeout(timer)} onwaiting={() => nextIn(STUCK_MS)} onended={() => nextIn(PAUSE_MS)} onerror={() => nextIn(PAUSE_MS)}></video>
+				<video {@attach plays} playsinline class="absolute inset-0 h-full w-full object-contain" onplaying={() => clearTimeout(timer)} onwaiting={() => nextIn(STUCK_MS)} onended={() => nextIn(PAUSE_MS)} onerror={() => nextIn(PAUSE_MS)}></video>
 			{:else if kind === 'image'}
 				<img src={now.upload} alt={now.name} class="absolute inset-0 h-full w-full object-contain" onload={() => nextIn(PICTURE_MS)} onerror={() => nextIn(PAUSE_MS)} />
 			{:else}
 				{#if now.cover}<img src={now.cover} alt="" class="absolute inset-0 h-full w-full object-contain" />
 				{:else}<Mark group={now.group} class="absolute inset-0 m-auto h-[50vmin] w-[50vmin]" />{/if}
-				<audio use:plays={now} onplaying={() => clearTimeout(timer)} onwaiting={() => nextIn(STUCK_MS)} onended={() => nextIn(PAUSE_MS)} onerror={() => nextIn(PAUSE_MS)}></audio>
+				<audio {@attach plays} onplaying={() => clearTimeout(timer)} onwaiting={() => nextIn(STUCK_MS)} onended={() => nextIn(PAUSE_MS)} onerror={() => nextIn(PAUSE_MS)}></audio>
 			{/if}
 		{/key}
 		<span class="absolute inset-x-0 bottom-0 flex items-end justify-between gap-6 bg-gradient-to-t from-black to-transparent p-6 pt-24">

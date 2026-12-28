@@ -49,7 +49,7 @@
 >
 	<svg viewBox="0 0 {shape.length} {HEIGHT + 6}" preserveAspectRatio="none" class="block h-16 w-full" aria-hidden="true">
 		{#each shape as loud, i (i)}
-			{@const tall = Math.max(1, (loud / 100) * HEIGHT)}
+			{const tall = $derived(Math.max(1, (loud / 100) * HEIGHT))}
 			<rect x={i + 0.15} y={(HEIGHT - tall) / 2} width="0.7" height={tall} class={i < x(position) ? 'fill-brand-primary' : 'fill-gray-400'} />
 		{/each}
 		{#each parts as [start, end], i (i)}

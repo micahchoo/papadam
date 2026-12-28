@@ -88,7 +88,7 @@
 			</div>
 		{/if}
 		{#if last}
-			{@const mine = last}
+			{const mine = $derived(last)}
 			<p role="status" class="mt-1 text-sm">
 				{SIGNS[mine.kind]} {clock(mine.at)}
 				<button class="px-2 py-1 underline" onclick={() => void takeAway(mine)}>{m.touch_undo()}</button>

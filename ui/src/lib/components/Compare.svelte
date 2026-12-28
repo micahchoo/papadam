@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
+	import type { Attachment } from 'svelte/attachments';
 	import type { MediaStore } from '$lib/api';
 	import { attachHls } from '$lib/hls';
 	import { follow, startOf } from '$lib/in-step';
@@ -22,9 +23,9 @@
 	let heard = $state<Heard>('first');
 	let linedUp = $state(false);
 
-	const stream = (r: MediaStore) => (el: HTMLMediaElement) => {
+	const stream = (r: MediaStore): Attachment<HTMLMediaElement> => (el) => {
 		const handle = attachHls(el, r.stream_url || (r.upload ?? ''));
-		return { destroy: handle.destroy };
+		return handle.destroy;
 	};
 
 	onMount(() => {
@@ -61,21 +62,21 @@
 	}
 </script>
 
-{#snippet side(r: MediaStore, title: string, muted: boolean, use: (el: HTMLMediaElement) => { destroy: () => void }, which: 'leader' | 'follower')}
+{#snippet side(r: MediaStore, title: string, muted: boolean, load: Attachment<HTMLMediaElement>, which: 'leader' | 'follower')}
 	<section class="min-w-0 border-t-4 border-gray-900 pt-3">
 		<p class="text-sm font-bold uppercase text-gray-600">{title}</p>
 		<h2 class="break-words font-heading text-xl font-bold"><a class="hover:underline" href="{base}/groups/{r.group.id}/media/{r.uuid}">{r.name}</a></h2>
 		<p class="mb-2 text-sm text-gray-600">{r.speaker ? `${r.speaker} · ` : ''}{r.group.name}</p>
 		{#if r.file_extension.startsWith('video/')}
 			{#if which === 'leader'}
-				<video bind:this={leader} use:use controls playsinline {muted} class="w-full bg-black"><track kind="captions" /></video>
+				<video bind:this={leader} {@attach load} controls playsinline {muted} class="w-full bg-black"><track kind="captions" /></video>
 			{:else}
-				<video bind:this={follower} use:use controls playsinline {muted} class="w-full bg-black"><track kind="captions" /></video>
+				<video bind:this={follower} {@attach load} controls playsinline {muted} class="w-full bg-black"><track kind="captions" /></video>
 			{/if}
 		{:else if which === 'leader'}
-			<audio bind:this={leader} use:use controls {muted} class="w-full"></audio>
+			<audio bind:this={leader} {@attach load} controls {muted} class="w-full"></audio>
 		{:else}
-			<audio bind:this={follower} use:use controls {muted} class="w-full"></audio>
+			<audio bind:this={follower} {@attach load} controls {muted} class="w-full"></audio>
 		{/if}
 	</section>
 {/snippet}

@@ -237,7 +237,7 @@
 				onclick={() => window.history.back()}
 			>&larr; {m.back_button()}</button>
 			{#if $currentUser}
-			{@const mayChange = $canChange(recording.group.id, recording.created_by?.id)}
+			{const mayChange = $derived($canChange(recording.group.id, recording.created_by?.id))}
 			<div class="relative">
 				<button
 					class="px-3 py-1 font-body text-sm text-gray-500 hover:bg-gray-100"

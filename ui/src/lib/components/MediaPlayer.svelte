@@ -332,6 +332,7 @@
 		{:else}
 			<div class="relative">
 				{#if isAudio}
+					<!-- svelte-ignore a11y_autoplay (only after the person asks to hear it) -->
 					<audio
 						bind:this={audioEl}
 						{controls}
@@ -346,6 +347,7 @@
 						{m.player_cannot()}
 					</audio>
 				{:else}
+					<!-- svelte-ignore a11y_autoplay (only after the person asks to hear it) -->
 					<video
 						bind:this={videoEl}
 						{controls}
@@ -375,7 +377,7 @@
 				{/if}
 			</div>
 			{#if answers[0]}
-				{@const answer = answers[0]}
+				{const answer = $derived(answers[0])}
 				<div class="mt-2 border-l-4 border-gray-900 py-1 pl-3 font-body" role="status">
 					{answer.author ? m.answers_of({ name: answer.author }) : m.answers_one()}
 					{#key answer.uuid}

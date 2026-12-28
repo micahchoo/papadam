@@ -56,8 +56,8 @@
 				{#if exhibit.is_public}<div class="mt-4 w-32"><QrCode text="{site}/exhibits/{exhibit.uuid}" label={m.labels_code({ name: exhibit.title })} /></div>{/if}
 			</header>
 			{#each steps as step (step.block.id)}
-				{@const code = codeOf(step)}
-				{@const picture = pictureOf(step)}
+				{const code = $derived(codeOf(step))}
+				{const picture = $derived(pictureOf(step))}
 				<section class="mb-8 break-inside-avoid border-b border-gray-400 pb-6">
 					<h2 class="break-words font-heading text-2xl font-bold">{nameOfStep(step)}</h2>
 					{#if step.recording?.speaker}<p>{step.recording.speaker}</p>{/if}

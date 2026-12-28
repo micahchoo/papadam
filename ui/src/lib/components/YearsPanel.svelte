@@ -38,7 +38,7 @@
 	{:else}
 		<ol class="mt-3 flex items-end overflow-x-auto border-b-2 border-gray-900">
 			{#each years as y, i (y.year)}
-				{@const gap = i > 0 ? Number(y.year) - Number(years[i - 1]?.year) : 1}
+				{const gap = $derived(i > 0 ? Number(y.year) - Number(years[i - 1]?.year) : 1)}
 				{#if gap > 1}<li aria-hidden="true" class="px-1 text-gray-500">…</li>{/if}
 				<li>
 					<a href={of(y.year)} aria-label={m.years_go({ year: y.year, count: y.count })} class="flex min-w-14 flex-col items-center px-1 hover:bg-gray-100">

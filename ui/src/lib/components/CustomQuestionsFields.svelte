@@ -11,13 +11,13 @@
 	let { questions, answers = $bindable(), problems }: Props = $props();
 
 	// The lint parser does not know this rune yet; svelte-check does
-	// eslint-disable-next-line @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-call
+	 
 	const uid = $props.id();
 </script>
 
 {#each questions as q (q.id)}
-	{@const id = `${uid}-${String(q.id)}`}
-	{@const problem = problems[q.id]}
+	{const id = $derived(`${uid}-${String(q.id)}`)}
+	{const problem = $derived(problems[q.id])}
 	<div class="mb-4">
 		<label for={id} class="mb-1 block text-sm font-medium text-gray-700">
 			{q.question}

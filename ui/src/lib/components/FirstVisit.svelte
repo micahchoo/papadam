@@ -81,6 +81,7 @@
 		/>
 		{#if voice}
 			<div>
+				<!-- svelte-ignore a11y_autoplay (only after the person asks to hear it) -->
 				<audio controls autoplay src={voice} aria-label={m.guide_play()} class="w-full"></audio>
 				<p class="mt-2">{m.guide_heard()}</p>
 			</div>
