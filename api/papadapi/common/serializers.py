@@ -114,6 +114,7 @@ class GroupSerializer(serializers.ModelSerializer):
             "tags",
             "tag_pictures",
             "mark",
+            "map_picture",
             "created_at",
             "updated_at",
             "media_count",

@@ -76,6 +76,9 @@ class MediaStoreSerializer(serializers.ModelSerializer):
             "licence",
             "warning",
             "opens_on",
+            "place",
+            "map_x",
+            "map_y",
             "upload",
             "stream_url",
             "conversion_failed",
@@ -101,6 +104,9 @@ class MediaStoreSerializer(serializers.ModelSerializer):
             "from_guest",
         )
         read_only_fields = (
+            "place",
+            "map_x",
+            "map_y",
             "from_guest",
             "clean_sound",
             "chapters",

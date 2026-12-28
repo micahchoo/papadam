@@ -33,6 +33,7 @@
 	import Cover from '$lib/components/Cover.svelte';
 	import Chapters from '$lib/components/Chapters.svelte';
 	import ClipMaker from '$lib/components/ClipMaker.svelte';
+	import PlacePanel from '$lib/components/PlacePanel.svelte';
 	import FacePanel from '$lib/components/FacePanel.svelte';
 	import SoundPanel from '$lib/components/SoundPanel.svelte';
 	import FileProof from '$lib/components/FileProof.svelte';
@@ -360,6 +361,10 @@
 					{#if recording.happened}
 						<p class="mt-1 font-body">{m.when_was({ when: whenText(recording.happened, $dateLocale) })}</p>
 					{/if}
+					{#if recording.place}<p class="mt-1 font-body">{m.place_was({ place: recording.place })}</p>{/if}
+					{#if typeof recording.map_x === 'number' && recording.group.map_picture}
+						<p class="font-body"><a href="{base}/groups/{recording.group.id}/map?at={recording.uuid}" class="underline">🗺 {m.place_on_map()}</a></p>
+					{/if}
 					{#if recording.licence}
 						<p class="mt-1 font-body text-sm">
 							{m.licence_is()}
@@ -390,6 +395,7 @@
 					/>
 					{#if $canChange(recording.group.id, recording.created_by?.id)}
 						<div class="large-hides">
+						<PlacePanel {recording} onchange={(changed: MediaStore) => (recording = changed)} />
 						<CoverPanel {recording} onchange={(changed: MediaStore) => (recording = changed)} />
 						<ConsentPanel {recording} onchange={(changed: MediaStore) => (recording = changed)} />
 						{#if /^(image|video)\//.test(recording.file_extension) && recording.upload}<FacePanel {recording} onchange={(changed: MediaStore) => (recording = changed)} />{/if}

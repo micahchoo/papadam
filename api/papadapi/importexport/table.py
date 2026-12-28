@@ -48,11 +48,15 @@ COLUMNS = {
     "Name": {"title"},
     "Speaker": {"who speaks", "person"},
     "When it was": {"date", "when", "year"},
+    "Where it was": {"place", "where", "location", "village"},
     "Description": {"text"},
     "Tags": {"tag", "keywords"},
 }
 _KEYS = {w: name for name, more in COLUMNS.items() for w in {name.lower(), *more}}
-_LONGEST = {"Name": 300, "Speaker": 200}
+_COLUMNS_THAT_CHANGE = (
+    "Name", "Speaker", "When it was", "Where it was", "Description", "Tags",
+)  # fmt: skip
+_LONGEST = {"Name": 300, "Speaker": 200, "Where it was": 120}
 
 Row = dict[str, str]
 
@@ -68,6 +72,7 @@ def _values(media: MediaStore) -> Row:
         "Name": media.name,
         "Speaker": media.speaker,
         "When it was": media.happened,
+        "Where it was": media.place,
         "Description": plain(media.description),
         "Tags": ", ".join(sorted(t.name for t in media.tags.all())),
     }
@@ -157,7 +162,7 @@ class _Finder:
 def _changes(media: MediaStore, row: Row) -> dict[str, tuple[str, str]]:
     now = _values(media)
     changes = {}
-    for key in ("Name", "Speaker", "When it was", "Description", "Tags"):
+    for key in _COLUMNS_THAT_CHANGE:
         new = row.get(key)
         if not new:
             continue
@@ -184,6 +189,7 @@ def _store(media: MediaStore, changes: dict[str, tuple[str, str]]) -> None:
         "Name": "name",
         "Speaker": "speaker",
         "When it was": "happened",
+        "Where it was": "place",
         "Description": "description",
     }
     for key, field in fields.items():

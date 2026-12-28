@@ -17,6 +17,8 @@ from papadapi.common.files import hls_folder
 from papadapi.common.photos import without_place
 
 if TYPE_CHECKING:
+    import uuid
+
     from django.db.models import QuerySet
 
     from papadapi.common.models import Group
@@ -83,9 +85,17 @@ class Binnable(HoldsFiles):
     delete_at = models.DateTimeField(
         _("Erase after"), blank=True, null=True, editable=False
     )
+    # Its uuid in the archive where it was made; empty when that is here
+    origin = models.UUIDField(blank=True, null=True, editable=False, db_index=True)
 
     class Meta:
         abstract = True
+
+    @property
+    def world_id(self) -> uuid.UUID:
+        """The same in every archive that has a copy; see importexport/sync.py."""
+        here: uuid.UUID = self.uuid  # type: ignore[attr-defined]  # TYPE_DEBT: each subclass has a uuid
+        return self.origin or here
 
     # update() and not save(): saving a note or a recording has side effects
     def _mark(self, **changes: Any) -> None:
@@ -135,6 +145,13 @@ def erase_files(names: set[str], now: datetime) -> None:
             log.warning("file_not_erased", name=name, error=str(exc))
         else:
             log.info("file_erased", name=name)
+
+
+def erase_at_once(name: str | None) -> None:
+    """Also a file of today: it can be the voice of a person."""
+    if name:
+        soon = timezone.now() + timedelta(days=2)
+        transaction.on_commit(lambda: erase_files({name}, soon))
 
 
 def erase(items: list[QuerySet[Any]], now: datetime) -> int:

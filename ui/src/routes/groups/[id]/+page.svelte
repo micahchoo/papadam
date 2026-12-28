@@ -1,4 +1,5 @@
 <script lang="ts">
+	import SyncPanel from '$lib/components/SyncPanel.svelte';
 	import CopyText from '$lib/components/CopyText.svelte';
 	import { harvestAddress, podcastAddress } from '$lib/api';
 	import DOMPurify from 'dompurify';
@@ -184,6 +185,7 @@
 					{/if}
 				</div>
 			{/if}
+			{#if $selectedGroup.map_picture}<a href="{base}/groups/{groupId}/map" class="mt-4 inline-block border border-gray-900 px-5 py-3 font-body">🗺 {m.map_title()}</a>{/if}
 			<TagPictures pictures={$selectedGroup.tag_pictures ?? []} {groupId} />
 			{#if $groupMediaList.length > 1}
 				<button class="mt-4 border border-gray-900 px-5 py-3 font-body disabled:opacity-50" disabled={gathering} onclick={() => void playAll()}>▶ {m.queue_play_all()}</button>
@@ -208,7 +210,9 @@
 							]}
 						/>
 					{/if}
+					{#if canManage && !$selectedGroup.map_picture}<p class="my-4 font-body"><a href="{base}/groups/{groupId}/map" class="underline">{m.map_title()}</a></p>{/if}
 					{#if canManage}<MarkPanel group={$selectedGroup} onchange={(g: Group) => selectedGroup.set(g)} />{/if}
+					{#if canManage}<SyncPanel {groupId} onnew={loadMedia} />{/if}
 					{#if canManage || $canAdd($selectedGroup.id)}<ActivityList {groupId} />{/if}
 					{#if $currentUser}<KeepPanel {groupId} />{/if}
 					{#if isMember}

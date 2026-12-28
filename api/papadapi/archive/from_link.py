@@ -77,8 +77,10 @@ def public_number(host: str, port: int) -> str:
     return numbers[0]
 
 
-def _connect(host: str, port: int, *, secure: bool) -> http.client.HTTPConnection:
-    number = public_number(host, port)
+def _connect(
+    host: str, port: int, *, secure: bool, inside: bool
+) -> http.client.HTTPConnection:
+    number = host if inside else public_number(host, port)
     connection = http.client.HTTPConnection(host, port, timeout=_PATIENCE)
     wire = socket.create_connection((number, port), timeout=_PATIENCE)
     if secure:
@@ -99,30 +101,45 @@ def _kind(answer: http.client.HTTPResponse, path: str) -> str:
     return kind
 
 
+def connected(
+    url: str, *, inside: bool = False
+) -> tuple[http.client.HTTPConnection, str]:
+    """A connection to the host of *url*, and the path for the question.
+
+    *inside* lets an address of the own network through. Only a setting of the
+    server may say so, never a person.
+    """
+    try:
+        parts = urlsplit(url)
+        port = parts.port
+    except ValueError as exc:
+        raise LinkError("no_address") from exc
+    secure = parts.scheme == "https"
+    if parts.scheme not in ("http", "https") or not parts.hostname:
+        raise LinkError("no_address")
+    if parts.username or (port not in _PORTS and not inside):
+        raise LinkError("not_public")
+    connection = _connect(
+        parts.hostname,
+        port or (443 if secure else 80),
+        secure=secure,
+        inside=inside,
+    )
+    path = quote(parts.path or "/", safe="/%:@!$&'()*+,;=~-._")
+    query = quote(parts.query, safe="/%:@!$&'()*+,;=~-._?")
+    return connection, f"{path}?{query}" if query else path
+
+
 @contextmanager
 def opened(url: str) -> Iterator[tuple[http.client.HTTPResponse, str, str]]:
     """The answer of the address, its kind and the name of the file."""
     for _ in range(_REDIRECTS + 1):
-        try:
-            parts = urlsplit(url)
-            port = parts.port
-        except ValueError as exc:
-            raise LinkError("no_address") from exc
-        secure = parts.scheme == "https"
-        if parts.scheme not in ("http", "https") or not parts.hostname:
-            raise LinkError("no_address")
-        if parts.username or port not in _PORTS:
-            raise LinkError("not_public")
         connection = None
         try:
-            connection = _connect(
-                parts.hostname, port or (443 if secure else 80), secure=secure
-            )
-            path = quote(parts.path or "/", safe="/%:@!$&'()*+,;=~-._")
-            query = quote(parts.query, safe="/%:@!$&'()*+,;=~-._?")
+            connection, path = connected(url)
             connection.request(
                 "GET",
-                f"{path}?{query}" if query else path,
+                path,
                 headers={"User-Agent": "papadam", "Accept-Encoding": "identity"},
             )
             answer = connection.getresponse()
@@ -133,8 +150,9 @@ def opened(url: str) -> Iterator[tuple[http.client.HTTPResponse, str, str]]:
                 raise LinkError("unreachable")
             if int(answer.getheader("Content-Length") or 0) > LARGEST:
                 raise LinkError("too_large")
-            name = os.path.basename(unquote(parts.path)) or "recording"
-            yield answer, _kind(answer, parts.path), name[-200:]
+            file = urlsplit(url).path
+            name = os.path.basename(unquote(file)) or "recording"
+            yield answer, _kind(answer, file), name[-200:]
             return
         except (OSError, http.client.HTTPException, ValueError) as exc:
             raise LinkError("unreachable") from exc

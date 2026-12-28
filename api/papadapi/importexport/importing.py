@@ -4,27 +4,33 @@ from __future__ import annotations
 
 import mimetypes
 from typing import TYPE_CHECKING, Any, cast
+from uuid import UUID, uuid4
 
+from django.core.files.base import ContentFile
+from django.db.models import Q
 from django.utils import timezone
 from django.utils.dateparse import parse_date, parse_datetime
 
+from papadapi.annotate.models import Annotation
 from papadapi.annotate.serializers import AnnotationSerializer
 from papadapi.archive.chapters import read_chapters
 from papadapi.archive.models import MediaStore
+from papadapi.archive.places import read_spot
 from papadapi.archive.when import is_when
 from papadapi.archive.words import read_rows, set_words
 from papadapi.common.activity import Did, Kind, write_down
 from papadapi.common.functions import create_or_update_tag
 from papadapi.common.marks import MarkForm
-from papadapi.common.models import Group, Question
+from papadapi.common.models import Group, Membership, Question
 from papadapi.common.permissions import visible_items
+from papadapi.common.photos import small_photo
 from papadapi.common.serializers import QuestionsSerializer
 from papadapi.importexport.bundle import NOTE_FILES, BadBundleError, BundleReader
+from papadapi.importexport.models import Erased
 
 if TYPE_CHECKING:
     from datetime import date, datetime
 
-    from papadapi.annotate.models import Annotation
     from papadapi.users.models import User
 
 Row = dict[str, Any]
@@ -41,7 +47,28 @@ class Importer:
         self.person = person
         self.recordings: list[MediaStore] = []
         self.notes: list[Annotation] = []
+        # How many recordings were here before
+        self.known = 0
         self._new_uuid: dict[str, str] = {}
+
+    def where_it_belongs(self) -> Group:
+        """Into the collection that it comes from, or into a new one."""
+        said = self.bundle.data.get("group")
+        origin = _uuid(said.get("origin")) if isinstance(said, dict) else None
+        place = None
+        if origin:
+            own = Membership.objects.filter(
+                user=self.person,
+                role__in=(Membership.Role.KEEPER, Membership.Role.CONTRIBUTOR),
+                group__origin=origin,
+                group__is_active=True,
+            )
+            place = own.order_by("group_id").first()
+        if not place:
+            # Private: nobody was asked who may see it
+            return self.new_collection({"is_public": False})
+        self.recordings_into(place.group, forget=False)
+        return place.group
 
     def new_collection(self, changes: Row) -> Group:
         """Make a collection; *changes* replace what the bundle says about it."""
@@ -63,8 +90,13 @@ class Importer:
             ),
             is_active=True,
             delete_wait_for=7,
+            origin=_uuid(said.get("origin")) or uuid4(),
         )
         group.users.add(self.person, through_defaults={"role": "keeper"})
+        if said.get("map_file_name"):
+            drawn = small_photo(self.bundle.open(str(said["map_file_name"])), 3000)
+            group.map_picture = ContentFile(drawn, "map.jpg") if drawn else ""
+            group.save(update_fields=["map_picture"])
         for row in said.get("questions", []):
             form = QuestionsSerializer(data=row)
             if not form.is_valid():
@@ -73,19 +105,38 @@ class Importer:
         self.recordings_into(group)
         return group
 
-    def recordings_into(self, group: Group) -> None:
-        write_down(self.person, group, Did.ADDED, Kind.COLLECTION, group.name)
+    def recordings_into(self, group: Group, *, forget: bool = True) -> None:
+        """Only what is not here yet, and new notes on what is.
+
+        What was erased here comes back only when a person chose this collection
+        for it (*forget*), never by itself.
+        """
+        # Two at once would both find that a recording is missing
+        Group.objects.select_for_update().get(pk=group.pk)
         rows = self._rows("archive")
+        erased = set() if forget else erased_in(group)
+        rows = {k: r for k, r in rows.items() if _uuid(k) not in erased}
         questions = {
             (q.question, q.question_type): q for q in group.extra_group_questions.all()
         }
-        made = [
-            (self._recording(key, row, group, questions), row)
-            for key, row in rows.items()
-        ]
+        made = []
+        for key, row in rows.items():
+            media = self._here(key, group)
+            if media:
+                self.known += 1
+                self._new_uuid[key] = str(media.uuid)
+            else:
+                media = self._recording(key, row, group, questions)
+            if not media.is_delete:
+                made.append((media, row))
         # After all recordings: a note can point at another one of them
         for media, row in made:
-            self._notes(self._object(row.get("annotations") or {}), media)
+            notes = self._object(row.get("annotations") or {})
+            self._notes(
+                {k: n for k, n in notes.items() if _uuid(k) not in erased}, media
+            )
+        if self.recordings:
+            write_down(self.person, group, Did.ADDED, Kind.COLLECTION, group.name)
 
     def notes_onto(self, media: MediaStore) -> None:
         archive = self._object(self.bundle.data.get("archive"))
@@ -94,6 +145,14 @@ class Importer:
         self._notes(self._object(archive["annotation"]), media)
 
     # ── parts ────────────────────────────────────────────────────────────────
+
+    @staticmethod
+    def _here(key: str, group: Group) -> MediaStore | None:
+        """The same recording in this collection, also when it is in the bin."""
+        name = _uuid(key)
+        same = Q(uuid=name) | Q(origin=name)
+        found = MediaStore.objects.filter(same, group=group) if name else None
+        return found.first() if found else None
 
     def _rows(self, key: str) -> dict[str, Row]:
         rows = self._object(self.bundle.data.get(key))
@@ -114,12 +173,17 @@ class Importer:
         if not isinstance(name, str) or not isinstance(file_name, str):
             raise BadBundleError("a recording has no name or no file")
         when = str(row.get("happened") or "")
+        spot = read_spot(row.get("map_x"), row.get("map_y"))
         kind = mimetypes.guess_type(file_name)[0] or row.get("media_type") or ""
         media = MediaStore(
+            origin=_uuid(key),
             name=name[:300],
             description=str(row.get("description") or ""),
             speaker=str(row.get("speaker") or "").strip()[:200],
             happened=when if is_when(when) else "",
+            place=str(row.get("place") or "")[:120],
+            map_x=spot[0] if spot else None,
+            map_y=spot[1] if spot else None,
             licence=_licence(row.get("licence")),
             warning=str(row.get("warning") or "")[:300],
             opens_on=_day(row.get("opens_on")),
@@ -152,7 +216,11 @@ class Importer:
 
     def _notes(self, rows: Row, media: MediaStore) -> None:
         waiting = {key: self._object(row) for key, row in rows.items()}
-        made: dict[str, Annotation] = {}
+        made = {
+            str(n.world_id): n
+            for n in Annotation.objects.filter(media_reference_id=str(media.uuid))
+        }
+        waiting = {key: row for key, row in waiting.items() if key not in made}
         # Parents first. A reply whose parent is not here becomes a plain note:
         # its number could be a note in a collection of somebody else.
         while waiting:
@@ -160,10 +228,10 @@ class Importer:
             for key in ready or list(waiting):
                 row = waiting.pop(key)
                 parent = made.get(str(row.get("reply_to")))
-                made[key] = self._note(row, media, parent)
+                made[key] = self._note(key, row, media, parent)
 
     def _note(
-        self, row: Row, media: MediaStore, parent: Annotation | None
+        self, key: str, row: Row, media: MediaStore, parent: Annotation | None
     ) -> Annotation:
         kind = row.get("annotation_type")
         if kind is None:  # the first version of the format did not say
@@ -182,7 +250,9 @@ class Importer:
         )
         if not form.is_valid():
             raise BadBundleError(f"note: {form.errors}")
-        note: Annotation = form.save(group=media.group, created_by=self.person)
+        note: Annotation = form.save(
+            group=media.group, created_by=self.person, origin=_uuid(key)
+        )
         for field in NOTE_FILES:
             if row.get(field):
                 setattr(note, field, self.bundle.open(str(row[field])))
@@ -209,6 +279,18 @@ class Importer:
             tag = create_or_update_tag(name)
             if tag:
                 item.tags.add(tag)
+
+
+def erased_in(group: Group) -> set[UUID]:
+    found = Erased.objects.filter(collection=group.origin)
+    return set(found.values_list("item", flat=True))
+
+
+def _uuid(value: object) -> UUID | None:
+    try:
+        return UUID(str(value))
+    except ValueError:
+        return None
 
 
 def _moment(value: object) -> datetime | None:

@@ -38,7 +38,7 @@ def without_place(file: File) -> File:
     return ContentFile(clean, file.name) if clean else file
 
 
-def small_photo(file: File) -> bytes | None:
+def small_photo(file: File, widest: int = _WIDEST) -> bytes | None:
     """An upright JPEG of at most 1200 points with no details; None if it is no photo.
 
     WhatsApp leaves out a picture of more than about 600 KB.
@@ -48,7 +48,7 @@ def small_photo(file: File) -> bytes | None:
         file.seek(0)
         with Image.open(file) as photo:
             small = ImageOps.exif_transpose(photo).convert("RGB")
-            small.thumbnail((_WIDEST, _WIDEST))
+            small.thumbnail((widest, widest))
             small.save(out, "JPEG", quality=80)
     except (OSError, ValueError, SyntaxError, Image.DecompressionBombError):
         return None

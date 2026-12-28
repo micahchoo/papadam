@@ -54,6 +54,7 @@ FILE_LINK_SECONDS = 3600
 BACKUP_DIR = ""
 PUBLIC_APP_URL = "http://localhost:5173"
 SITE_NAME = "papadam"
+SYNC_INSIDE = False
 REDIS_URL = "redis://localhost:1/0"  # nothing listens: a test must not reach a real queue
 MEDIA_URL = "/media/"
 MEDIA_ROOT = "/tmp/papadam-test/"

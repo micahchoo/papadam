@@ -41,6 +41,7 @@ def on_media_copied(
         annotation.pk = None
         annotation._state.adding = True
         annotation.uuid = uuid.uuid4()
+        annotation.origin = None
         annotation.reply_to = copies.get(annotation.reply_to_id or 0)
         annotation.media_reference_id = new_uuid
         # Without this the copy keeps the old collection, and with it the old

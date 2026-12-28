@@ -222,6 +222,7 @@ def _dublin_core(media: MediaStore) -> Iterator[tuple[str, str]]:
         yield "subject", tag.name
     yield "publisher", media.group.name
     yield "date", media.happened
+    yield "coverage", media.place
     yield "type", _TYPES.get(media.file_extension.split("/")[0], "")
     yield "format", media.file_extension
     yield "identifier", f"{site}/groups/{media.group.pk}/media/{media.uuid}"

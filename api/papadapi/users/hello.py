@@ -15,9 +15,10 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from papadapi.common.bin import erase_at_once
 from papadapi.common.models import Group
 from papadapi.common.permissions import role_in
-from papadapi.common.voice import NoVoiceError, erase_voice, small_voice
+from papadapi.common.voice import NoVoiceError, small_voice
 
 from .models import User
 
@@ -54,11 +55,11 @@ class HelloView(APIView):
         old = me.hello.name
         me.hello = hello
         me.save(update_fields=["hello"])
-        erase_voice(old)
+        erase_at_once(old)
 
 
 def _on_person_deleted(sender: type, instance: User, **kwargs: object) -> None:
-    erase_voice(instance.hello.name)
+    erase_at_once(instance.hello.name)
 
 
 post_delete.connect(

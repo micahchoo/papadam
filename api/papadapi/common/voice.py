@@ -5,15 +5,11 @@ from __future__ import annotations
 import os
 import subprocess
 from contextlib import contextmanager
-from datetime import timedelta
 from tempfile import TemporaryDirectory
 from typing import TYPE_CHECKING
 
 from django.core.files import File
-from django.db import transaction
-from django.utils import timezone
 
-from papadapi.common.bin import erase_files
 from papadapi.common.ffmpeg import ConversionError
 from papadapi.common.sound_tools import short_part
 
@@ -47,10 +43,3 @@ def small_voice(sent: UploadedFile | None, longest: int) -> Iterator[File]:
             raise NoVoiceError from exc
         with open(out, "rb") as made:
             yield File(made, name="voice.m4a")
-
-
-def erase_voice(name: str | None) -> None:
-    if name:
-        # At once, also a file of today: it is the voice of a person
-        soon = timezone.now() + timedelta(days=2)
-        transaction.on_commit(lambda: erase_files({name}, soon))

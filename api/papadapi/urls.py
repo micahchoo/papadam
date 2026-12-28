@@ -30,6 +30,7 @@ from papadapi.archive.guests import (
     GuestUndoView,
     GuestView,
 )
+from papadapi.archive.places import MapView, PlaceView
 from papadapi.archive.saved_searches import SavedSearchesView, SavedSearchView
 from papadapi.archive.similar import SimilarView
 from papadapi.archive.take_back import AskView, TakeBackListView, TakeBackView
@@ -80,6 +81,12 @@ from papadapi.common.views import (
 )
 from papadapi.embed import embed_note, embed_page
 from papadapi.health import HealthReportView
+from papadapi.importexport.sync import (
+    GroupSyncDoorView,
+    GroupSyncPartnerView,
+    GroupSyncView,
+    SyncDoorView,
+)
 from papadapi.importexport.table import TableView
 from papadapi.importexport.views import (
     ExportGroupCreateListSet,
@@ -177,6 +184,8 @@ urlpatterns = [
     path("api/v1/", include(router.urls)),
     path("api/v1/group/<int:id>/speakers/", SpeakersView.as_view()),
     path("api/v1/group/<int:id>/years/", YearsView.as_view()),
+    path("api/v1/group/<int:id>/map/", MapView.as_view()),
+    path("api/v1/archive/<uuid:uuid>/place/", PlaceView.as_view()),
     path("api/v1/group/<int:id>/merge-tags/", MergeTagsView.as_view()),
     path("api/v1/saved-searches/", SavedSearchesView.as_view()),
     path("api/v1/saved-searches/<int:pk>/", SavedSearchView.as_view()),
@@ -200,6 +209,10 @@ urlpatterns = [
     path("api/v1/group/<int:group_id>/podcast.xml", podcast_feed),
     path("api/v1/open-file/<uuid:uuid>/", open_file),
     path("api/v1/oai/", oai),
+    path("api/v1/sync/", SyncDoorView.as_view()),
+    path("api/v1/group/<int:group_id>/sync/", GroupSyncView.as_view()),
+    path("api/v1/group/<int:group_id>/sync/door/", GroupSyncDoorView.as_view()),
+    path("api/v1/group/<int:group_id>/sync/partner/", GroupSyncPartnerView.as_view()),
     path("api/v1/health-report/", HealthReportView.as_view()),
     path("api/v1/uploads/", PartialUploadsView.as_view()),
     path("api/v1/uploads/<uuid:upload_id>/", PartialUploadView.as_view()),

@@ -147,6 +147,13 @@ class MediaStore(Binnable):
         _("When it was"), max_length=10, blank=True, default="", db_index=True
     )
 
+    # The name of the place, and where it is on the map of the collection
+    place = models.CharField(
+        _("Where it was"), max_length=120, blank=True, default="", db_index=True
+    )
+    map_x = models.FloatField(blank=True, null=True, editable=False)
+    map_y = models.FloatField(blank=True, null=True, editable=False)
+
     class Licence(models.TextChoices):
         UNSAID = "", _("Nobody said it")
         ASK = "ask", _("Ask the community first")

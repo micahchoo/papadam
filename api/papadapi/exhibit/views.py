@@ -16,9 +16,10 @@ from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.serializers import BaseSerializer
 
+from papadapi.common.bin import erase_at_once
 from papadapi.common.models import Group
 from papadapi.common.permissions import user_can_access_group
-from papadapi.common.voice import NoVoiceError, erase_voice, small_voice
+from papadapi.common.voice import NoVoiceError, small_voice
 from papadapi.exhibit.models import Exhibit, ExhibitBlock
 from papadapi.exhibit.permissions import IsExhibitGroupMemberOrReadOnly
 from papadapi.exhibit.serializers import (
@@ -138,7 +139,7 @@ class ExhibitViewSet(
                 return Response(
                     {"story": "A sound is needed."}, status=status.HTTP_400_BAD_REQUEST
                 )
-        erase_voice(old)
+        erase_at_once(old)
         return Response(shown(item).data)
 
     @action(

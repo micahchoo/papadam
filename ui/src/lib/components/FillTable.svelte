@@ -15,6 +15,7 @@
 		Name: m.upload_name,
 		Speaker: m.table_speaker,
 		'When it was': m.table_when,
+		'Where it was': m.place_name,
 		Description: m.table_description,
 		Tags: m.tags_title
 	};

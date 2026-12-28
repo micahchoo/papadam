@@ -5,13 +5,17 @@
 	import ExportButton from '$lib/components/ExportButton.svelte';
 	import { canAdd, currentUser, dateLocale } from '$lib/stores';
 	import * as m from '$lib/i18n/messages';
+	import { whileWorking } from '$lib/shared-phone';
+	import { forgetUpload, sendInParts, WORTH_PARTS } from '$lib/upload-parts';
 
 	let requests = $state<IERequest[] | null>(null);
 	let listError = $state(false);
 	let input = $state<HTMLInputElement>();
 	let files = $state<FileList | null>(null);
-	/** "new", or the number of a collection */
-	let target = $state('new');
+	/** "auto", "new", or the number of a collection */
+	let target = $state('auto');
+	let share = $state(0);
+	const gone = new AbortController();
 	let name = $state('');
 	let makePublic = $state(false);
 	let busy = $state(false);
@@ -33,7 +37,10 @@
 	}
 
 	onMount(() => void load());
-	onDestroy(() => clearTimeout(timer));
+	onDestroy(() => {
+		clearTimeout(timer);
+		gone.abort();
+	});
 
 	async function send(): Promise<void> {
 		const file = files?.[0];
@@ -43,9 +50,16 @@
 		const scope: ImportScope =
 			target === 'new'
 				? { type: 'group', is_public: makePublic, ...(name.trim() ? { name: name.trim() } : {}) }
-				: { type: 'archive', import_into_group: Number(target) };
+				: target === 'auto'
+					? { type: 'auto' }
+					: { type: 'archive', import_into_group: Number(target) };
 		try {
-			await importexport.requestImport(file, scope);
+			// A whole collection is larger than what a server takes in one piece
+			const large = file.size > WORTH_PARTS;
+			share = 0;
+			const what = large ? await whileWorking(sendInParts(file, gone.signal, (p) => (share = p.share))) : file;
+			await importexport.requestImport(what, scope);
+			if (large) forgetUpload(file);
 			files = null;
 			if (input) input.value = '';
 			name = '';
@@ -69,6 +83,9 @@
 
 	function outcome(r: IERequest): string {
 		if (!r.is_complete) return m.files_waiting();
+		const { new: made, new_notes: notes, known } = r.ie_metadata;
+		if (r.is_authorized && r.request_type === 'import' && made !== undefined)
+			return m.files_import_count({ new: String(made), notes: String(notes), known: String(known) });
 		if (r.is_authorized) return r.request_type === 'import' ? m.files_import_done() : m.files_done();
 		if (r.detail === 'bad_file') return m.files_bad_file();
 		if (r.detail === 'gone') return m.files_gone();
@@ -96,10 +113,12 @@
 		<label class="block">
 			{m.import_target()}
 			<select bind:value={target} class="mt-1 block w-full border border-gray-400 bg-white px-3 py-2">
+				<option value="auto">{m.import_auto()}</option>
 				<option value="new">{m.import_new()}</option>
 				{#each targets as g (g.id)}<option value={String(g.id)}>{g.name}</option>{/each}
 			</select>
 		</label>
+		{#if target === 'auto'}<p class="text-sm text-gray-700">{m.import_auto_note()}</p>{/if}
 		{#if target === 'new'}
 			<label class="block">
 				{m.import_name()}
@@ -108,7 +127,7 @@
 			<label class="flex items-center gap-2"><input type="checkbox" bind:checked={makePublic} class="h-5 w-5" /> {m.import_public()}</label>
 		{/if}
 		<button type="submit" disabled={busy || !files?.length} class="bg-brand-primary px-4 py-2 text-white disabled:opacity-50">
-			{busy ? m.import_sending() : m.import_send()}
+			{busy ? (share ? m.import_percent({ percent: String(Math.round(share * 100)) }) : m.import_sending()) : m.import_send()}
 		</button>
 		{#if error}<p role="alert" class="text-red-700">{error}</p>{/if}
 	</form>

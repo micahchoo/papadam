@@ -47,6 +47,7 @@ from papadapi.common.tasks import (  # noqa: E402
     erase_daily,
     prove_nightly,
 )
+from papadapi.importexport.sync import sync_hourly, sync_task  # noqa: E402
 from papadapi.importexport.tasks import (  # noqa: E402
     export_request_task,
     import_request_task,
@@ -81,6 +82,7 @@ class WorkerSettings:
         # All the collections of a person can take hours
         func(export_request_task, timeout=6 * 3600),
         import_request_task,
+        func(sync_task, timeout=6 * 3600, max_tries=1),
     ]
     cron_jobs = [
         # The first backup copies every file, which can take hours
@@ -89,6 +91,7 @@ class WorkerSettings:
         # The first night reads every file
         cron(prove_nightly, hour=4, minute=0, timeout=6 * 3600, max_tries=1),
         cron(open_hourly, minute=5),
+        cron(sync_hourly, minute=35, timeout=6 * 3600, max_tries=1),
     ]
     on_startup = startup
     on_shutdown = shutdown

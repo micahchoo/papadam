@@ -24,6 +24,7 @@ from papadapi.common.permissions import (
     user_can_read,
 )
 from papadapi.common.serializers import CustomPageNumberPagination
+from papadapi.common.uploads import find_upload, finish, whole_file
 from papadapi.importexport.models import IERequest
 from papadapi.importexport.serializers import (
     ExportGroupDataSerializer,
@@ -118,13 +119,22 @@ class ExportGroupCreateListSet(
         return Response(serilizer.data)
 
 
-class ImportGroupCreateSet(viewsets.GenericViewSet, mixins.CreateModelMixin):
+class ImportGroupCreateSet(OwnRequestsViewSet, mixins.CreateModelMixin):
     queryset = IERequest.objects.filter(is_complete=True)
     serializer_class = ExportGroupDataSerializer
     pagination_class = CustomPageNumberPagination
 
     def create(self, request: Request, *args: object, **kwargs: object) -> Response:
-        files = request.FILES.get("upload", None)
+        files, partial = request.FILES.get("upload", None), None
+        if request.data.get("upload_id"):
+            # A whole collection is larger than what a server takes in one piece
+            partial = find_upload(request, request.data["upload_id"])
+            if partial.finished_as:
+                earlier = get_object_or_404(
+                    self.get_queryset(), request_id=partial.finished_as
+                )
+                return Response(ExportGroupDataSerializer(earlier).data)
+            files = whole_file(partial)
         if not files:
             return Response(
                 {"detail": "Media missing"}, status=status.HTTP_400_BAD_REQUEST
@@ -147,6 +157,8 @@ class ImportGroupCreateSet(viewsets.GenericViewSet, mixins.CreateModelMixin):
         )
         ie.requested_file = files
         ie.save()
+        if partial:
+            finish(partial, ie.request_id)
         enqueue_after("import_request_task", ie.id, delay=1)
         serilizer = ExportGroupDataSerializer(ie)
         return Response(serilizer.data)

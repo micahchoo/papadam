@@ -27,7 +27,7 @@ class ExportGroupDataSerializer(serializers.ModelSerializer):
 class ImportScopeSerializer(serializers.Serializer):
     """Where an import goes, and what to change about a new collection."""
 
-    type = serializers.ChoiceField(choices=["group", "archive", "annotation"])
+    type = serializers.ChoiceField(choices=["auto", "group", "archive", "annotation"])
     name = serializers.CharField(required=False, max_length=100)
     description = serializers.CharField(required=False, allow_blank=True)
     is_public = serializers.BooleanField(required=False)

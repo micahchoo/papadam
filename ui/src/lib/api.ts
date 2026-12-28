@@ -165,6 +165,7 @@ export interface Group {
 	tag_pictures?: TagPicture[];
 	/** Empty while no keeper chose it; read it with markOf() */
 	mark?: Partial<GroupMark>;
+	map_picture?: string | null;
 	users_count?: number;
 	media_count?: number;
 	created_at: string;
@@ -198,7 +199,20 @@ export interface Chapter {
 	picture: string;
 }
 
-export interface MediaStore {
+/** A name, and a spot in percent of the picture of the map */
+export interface Place {
+	place: string;
+	map_x: number | null;
+	map_y: number | null;
+}
+
+export interface OwnMap {
+	/** Empty when the collection has none */
+	picture: string;
+	recordings: (Place & Pick<MediaStore, 'uuid' | 'name' | 'speaker'>)[];
+}
+
+export interface MediaStore extends Partial<Place> {
 	/** Only in the answer of a search: the first places where the word is said */
 	said?: Pick<SpokenLine, 'start' | 'text'>[];
 	id: number;
@@ -365,6 +379,7 @@ export type MediaCreateResponse = MediaStore & { job_id: string | null };
 export type ExportKind = 'group' | 'archive' | 'annotation' | 'folders';
 
 export type ImportScope =
+	| { type: 'auto' }
 	| { type: 'group'; name?: string; description?: string; is_public?: boolean }
 	| { type: 'archive'; import_into_group: number }
 	| { type: 'annotation'; import_for_media: string };
@@ -720,6 +735,14 @@ export const groups = {
 	setTagPicture: (id: number, tag: number, picture: string) =>
 		http.put<Group>(`/api/v1/group/${id}/tag-picture/`, { tag, picture }),
 
+	map: (id: number) => http.get<OwnMap>(`/api/v1/group/${id}/map/`),
+	setMap: (id: number, picture: File) => {
+		const form = new FormData();
+		form.append('picture', picture);
+		return http.put<OwnMap>(`/api/v1/group/${id}/map/`, form, { headers: { 'Content-Type': 'multipart/form-data' } });
+	},
+	removeMap: (id: number) => http.delete<OwnMap>(`/api/v1/group/${id}/map/`),
+
 	setMark: (id: number, mark: GroupMark) => http.put<Group>(`/api/v1/group/${id}/mark/`, mark),
 
 	join: (id: number) => http.post<Group>(`/api/v1/group/${id}/join/`),
@@ -825,6 +848,8 @@ export const archive = {
 	/** The answer has the uuid of the new recording; it is there when the job is complete */
 	hideVoice: (uuid: string, name: string, closeOriginal: boolean) =>
 		http.post<{ job_id: string; uuid: string }>(`/api/v1/archive/${uuid}/hide-voice/`, { name, close_original: closeOriginal }),
+
+	setPlace: (uuid: string, place: Place) => http.put<MediaStore>(`/api/v1/archive/${uuid}/place/`, place),
 
 	hideFaces: (uuid: string, name: string, closeOriginal: boolean, areas: HiddenArea[]) =>
 		http.post<{ job_id: string; uuid: string }>(`/api/v1/archive/${uuid}/hide-faces/`, { name, close_original: closeOriginal, areas }),
@@ -1095,6 +1120,31 @@ function sendVoice<T>(url: string, voice: File): Promise<AxiosResponse<T>> {
 	return http.post<T>(url, form, { headers: { 'Content-Type': 'multipart/form-data' } });
 }
 
+/** How a collection stands with the other archive */
+export interface SyncState {
+	/** Only in the answer that made it */
+	code: string;
+	door: { used_at: string | null } | null;
+	partner: {
+		address: string;
+		worked_at: string | null;
+		tried_at: string | null;
+		problem: string;
+		received: number;
+		sent: number;
+		skipped: number;
+	} | null;
+}
+
+export const syncs = {
+	get: (group: number) => http.get<SyncState>(`/api/v1/group/${group}/sync/`),
+	makeCode: (group: number) => http.post<SyncState>(`/api/v1/group/${group}/sync/door/`),
+	stopCode: (group: number) => http.delete<SyncState>(`/api/v1/group/${group}/sync/door/`),
+	connect: (group: number, code: string) => http.put<SyncState>(`/api/v1/group/${group}/sync/partner/`, { code }),
+	now: (group: number) => http.post<{ job_id: string }>(`/api/v1/group/${group}/sync/partner/`),
+	disconnect: (group: number) => http.delete<SyncState>(`/api/v1/group/${group}/sync/partner/`)
+};
+
 export const exhibits = {
 	list: (params?: { group?: number; page?: number }) =>
 		http.get<PaginatedResponse<Exhibit>>('/api/v1/exhibit/', { params }),
@@ -1201,9 +1251,10 @@ export const importexport = {
 
 	remove: (requestId: string) => http.delete(`/api/v1/myierequests/${requestId}/`),
 
-	requestImport: (file: File, scope: ImportScope) => {
+	/** The file, or the number of an upload that arrived in parts */
+	requestImport: (file: File | string, scope: ImportScope) => {
 		const form = new FormData();
-		form.append('upload', file);
+		form.append(typeof file === 'string' ? 'upload_id' : 'upload', file);
 		form.append('ie_metadata', JSON.stringify(scope));
 		return http.post<IERequest>('/api/v1/import/', form, {
 			headers: { 'Content-Type': 'multipart/form-data' }

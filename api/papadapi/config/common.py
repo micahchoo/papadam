@@ -209,6 +209,9 @@ class Common(Configuration):
     # Address of the web app, for links in emails. It is the API address when
     # one proxy serves both, as in deploy/Caddyfile.
     SITE_NAME = env.str("SITE_NAME", "papadam")
+    # Also call another archive in the own network. Only for a trusted building:
+    # a keeper could then ask other machines there.
+    SYNC_INSIDE = env.bool("SYNC_INSIDE", False)
     PUBLIC_APP_URL = env.str(
         "PUBLIC_APP_URL", env.str("PUBLIC_API_URL", "http://localhost:5173")
     ).rstrip("/")

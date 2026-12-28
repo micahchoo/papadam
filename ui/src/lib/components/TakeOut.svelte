@@ -15,7 +15,7 @@
 		</div>
 		<div>
 			<ExportButton kind="group" id={groupId} label={m.takeout_papad()} class={look} />
-			<p class="mt-1 text-sm text-gray-700">{m.takeout_papad_note()}</p>
+			<p class="mt-1 text-sm text-gray-700">{m.takeout_papad_note()} {m.takeout_stick()}</p>
 		</div>
 	</div>
 </details>

@@ -476,6 +476,7 @@ class MediaStoreCopySet(
             group_to, data.get("extra_group_response"), old=m.extra_group_response
         )
         m.uuid = uuid.uuid4()
+        m.origin = None  # a copy is a new thing, also for other archives
         m.created_by = cast("User", request.user)
         m.save()
         index(m, [Line(n.start, n.end, n.text) for n in old_media.spoken.all()])

@@ -10,6 +10,8 @@ from django.utils import timezone
 from django.utils.translation import gettext as _
 from djrichtextfield.models import RichTextField
 
+from papadapi.common.bin import HoldsFiles, erase_at_once
+
 
 class Tags(models.Model):
     name = models.CharField(_("tag name"), max_length=100)
@@ -64,7 +66,11 @@ class Question(models.Model):
         return reverse("Question_detail", kwargs={"pk": self.pk})
 
 
-class Group(models.Model):
+def map_path(instance: models.Model, filename: str) -> str:
+    return f"map/{uuid.uuid4().hex}.jpg"
+
+
+class Group(HoldsFiles):
     name = models.CharField(_("Group Name"), max_length=200)
     description = RichTextField(_("Group description"), blank=True, null=True)
     is_active = models.BooleanField(_("Is group Actve"), default=True)
@@ -79,6 +85,12 @@ class Group(models.Model):
     # {"colour": 0-7, "shape": "...", "picture": "🥁"}; see marks.py.
     # Empty: the pages choose a colour and a shape from the id.
     mark = models.JSONField(default=dict, blank=True)
+    # The same in every archive that has a copy; see importexport/sync.py
+    origin = models.UUIDField(default=uuid.uuid4, editable=False, db_index=True)
+    # Drawn or chosen by the community; see archive/places.py
+    map_picture = models.FileField(
+        max_length=100, upload_to=map_path, blank=True, default=""
+    )
     delete_wait_for = models.IntegerField(_("Wait before delete"), default=0)
     # Set when a keeper asks to erase the collection; see common/tasks.py
     delete_at = models.DateTimeField(_("Erase after"), blank=True, null=True)
@@ -308,7 +320,7 @@ class UIConfig(models.Model):
 
 # ── Signal: auto-create UIConfig when Group is created ───────────────────────
 
-from django.db.models.signals import post_save  # noqa: E402
+from django.db.models.signals import post_delete, post_save  # noqa: E402
 from django.dispatch import receiver  # noqa: E402
 
 
@@ -337,3 +349,8 @@ class FileProof(models.Model):
 
     def __str__(self) -> str:
         return f"{self.name}: {self.state}"
+
+
+@receiver(post_delete, sender=Group, dispatch_uid="common.map_goes_with_collection")
+def _erase_map(sender: type, instance: Group, **_: object) -> None:
+    erase_at_once(instance.map_picture.name)

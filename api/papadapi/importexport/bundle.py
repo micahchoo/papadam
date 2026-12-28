@@ -1,6 +1,8 @@
 """The file format of an export: a tar with ``data.json`` and the media files.
 
-``data.json`` holds ``archive``: the recordings by uuid, each with its notes.
+``data.json`` holds ``archive``: the recordings by uuid, each with its notes. The
+uuid is the one from the archive where the item was made, so that a second import
+knows what is here already.
 An export of one note has the single key ``annotation`` there instead. An
 export of a collection also has ``group``.
 """
@@ -18,15 +20,17 @@ import structlog
 from django.core.files import File
 
 from papadapi.annotate.models import Annotation
+from papadapi.archive.models import MediaStore
 from papadapi.archive.words import lines_of
 from papadapi.common.permissions import user_can_change
 from papadapi.common.stored_files import fetched
 
 if TYPE_CHECKING:
+    from collections.abc import Iterable
 
+    from django.db.models import QuerySet
     from django.db.models.fields.files import FieldFile
 
-    from papadapi.archive.models import MediaStore
     from papadapi.common.models import Group
     from papadapi.users.models import User
 
@@ -100,8 +104,11 @@ class BundleWriter:
         return name
 
 
-def describe_group(group: Group) -> dict[str, Any]:
+def describe_group(group: Group, bundle: BundleWriter) -> dict[str, Any]:
+    picture = group.map_picture
     return {
+        **({"map_file_name": bundle.add_file(picture)} if picture else {}),
+        "origin": str(group.origin),
         "group_name": group.name,
         "group_visibility": group.is_public,
         "group_mark": group.mark,
@@ -117,12 +124,21 @@ def describe_group(group: Group) -> dict[str, Any]:
     }
 
 
+def notes_of(media: MediaStore) -> QuerySet[Annotation]:
+    return Annotation.objects.filter(
+        media_reference_id=str(media.uuid), is_delete=False
+    ).order_by("id")
+
+
+def describe_notes(
+    notes: Iterable[Annotation], bundle: BundleWriter
+) -> dict[str, dict[str, Any]]:
+    return {str(n.world_id): describe_note(n, bundle) for n in notes}
+
+
 def describe_recording(
     media: MediaStore, bundle: BundleWriter, person: User
 ) -> dict[str, Any]:
-    notes = Annotation.objects.filter(
-        media_reference_id=str(media.uuid), is_delete=False
-    ).order_by("id")
     consent: dict[str, Any] = {}
     if media.consent and user_can_change(person, media.group, media.created_by_id):
         consent = {
@@ -137,6 +153,9 @@ def describe_recording(
         "description": media.description,
         "speaker": media.speaker,
         "happened": media.happened,
+        "place": media.place,
+        "map_x": media.map_x,
+        "map_y": media.map_y,
         "licence": media.licence,
         "warning": media.warning,
         "chapters": media.chapters,
@@ -147,8 +166,15 @@ def describe_recording(
         "answers": media.extra_group_response or [],
         "media_file_name": bundle.add_file(media.upload),
         "media_type": media.file_extension,
-        "annotations": {str(n.uuid): describe_note(n, bundle) for n in notes},
+        "annotations": describe_notes(notes_of(media), bundle),
     }
+
+
+def _world_id(recording: uuid.UUID | None) -> str | None:
+    if not recording:
+        return None
+    media = MediaStore.objects.filter(uuid=recording).first()
+    return str(media.world_id if media else recording)
 
 
 def describe_note(note: Annotation, bundle: BundleWriter) -> dict[str, Any]:
@@ -159,8 +185,8 @@ def describe_note(note: Annotation, bundle: BundleWriter) -> dict[str, Any]:
         "names_person": note.names_person,
         "media_target": note.media_target,
         "tags": ",".join(t.name for t in note.tags.all()),
-        "reply_to": str(note.reply_to.uuid) if note.reply_to else None,
-        "media_ref_uuid": str(note.media_ref_uuid) if note.media_ref_uuid else None,
+        "reply_to": str(note.reply_to.world_id) if note.reply_to else None,
+        "media_ref_uuid": _world_id(note.media_ref_uuid),
     }
     for field in NOTE_FILES:
         stored: FieldFile = getattr(note, field)

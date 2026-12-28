@@ -25,7 +25,7 @@ from papadapi.importexport.bundle import (
     BundleReader,
     BundleWriter,
     describe_group,
-    describe_note,
+    describe_notes,
     describe_recording,
 )
 from papadapi.importexport.folders import write_folders
@@ -94,9 +94,9 @@ def _export(request: IERequest) -> None:
             if role_in(person, group) is None:
                 raise _StopError(NOT_ALLOWED)
             recordings = MediaStore.objects.filter(group=group, is_delete=False)
-            data["group"] = describe_group(group)
+            data["group"] = describe_group(group, bundle)
             data["archive"] = {
-                str(m.uuid): describe_recording(m, bundle, person)
+                str(m.world_id): describe_recording(m, bundle, person)
                 for m in recordings.order_by("id")
                 if m.upload
             }
@@ -112,9 +112,9 @@ def _export(request: IERequest) -> None:
             if not user_can_read(person, media.group, media.is_public):
                 raise _StopError(NOT_ALLOWED)
             data["archive"] = (
-                {"annotation": {str(note.uuid): describe_note(note, bundle)}}
+                {"annotation": describe_notes([note], bundle)}
                 if note
-                else {str(media.uuid): describe_recording(media, bundle, person)}
+                else {str(media.world_id): describe_recording(media, bundle, person)}
             )
         bundle.close(data)
         file.seek(0)
@@ -153,6 +153,8 @@ def _import(request: IERequest) -> None:
         importer = Importer(BundleReader(file), person)
         if scope["type"] == "group":
             importer.new_collection(scope)
+        elif scope["type"] == "auto":
+            importer.where_it_belongs()
         elif scope["type"] == "archive":
             group = Group.objects.get(id=scope["import_into_group"])
             if not user_can_access_group(person, group, is_safe_method=False):
@@ -165,10 +167,16 @@ def _import(request: IERequest) -> None:
             if not user_can_access_group(person, media.group, is_safe_method=False):
                 raise _StopError(NOT_ALLOWED)
             importer.notes_onto(media)
-    transaction.on_commit(lambda: _convert(importer))
+    request.ie_metadata = {
+        **scope,
+        "new": len(importer.recordings),
+        "new_notes": len(importer.notes),
+        "known": importer.known,
+    }
+    transaction.on_commit(lambda: convert(importer))
 
 
-def _convert(importer: Importer) -> None:
+def convert(importer: Importer) -> None:
     """Prepare what arrived for playback, as an upload does."""
     jobs: list[tuple[str, tuple[object, ...]]] = []
     for media in importer.recordings:

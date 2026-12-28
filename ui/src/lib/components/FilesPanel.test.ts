@@ -4,7 +4,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/svelte';
 const { importexport } = vi.hoisted(() => ({
 	importexport: { listRequests: vi.fn(), requestImport: vi.fn(), requestExport: vi.fn(), remove: vi.fn() }
 }));
-vi.mock('$lib/api', () => ({ importexport }));
+vi.mock('$lib/api', () => ({ importexport, uploads: {} }));
 vi.mock('$lib/stores', async () => {
 	const { readable } = await import('svelte/store');
 	return {
@@ -23,6 +23,7 @@ const request = (over: object) => ({
 	request_type: 'export',
 	is_complete: true,
 	is_authorized: true,
+	ie_metadata: {},
 	requested_file: '/files/a.tar',
 	...over
 });
@@ -70,9 +71,23 @@ describe('FilesPanel', () => {
 		expect(await screen.findByText(m.files_waiting())).toBeInTheDocument();
 	});
 
+	it('puts a file from a stick where it belongs, without a question', async () => {
+		render(FilesPanel);
+		await choose();
+		await fireEvent.click(screen.getByText('Bring in'));
+		expect(importexport.requestImport).toHaveBeenCalledWith(file, { type: 'auto' });
+	});
+
+	it('says what was new and what was here before', async () => {
+		listed(request({ request_type: 'import', ie_metadata: { type: 'auto', new: 2, new_notes: 5, known: 7 } }));
+		render(FilesPanel);
+		expect(await screen.findByText(m.files_import_count({ new: '2', notes: '5', known: '7' }))).toBeInTheDocument();
+	});
+
 	it('makes a private new collection unless the person says otherwise', async () => {
 		render(FilesPanel);
 		await choose();
+		await fireEvent.change(screen.getByLabelText(/^Put it in/), { target: { value: 'new' } });
 		await fireEvent.click(screen.getByText('Bring in'));
 		expect(importexport.requestImport).toHaveBeenCalledWith(file, { type: 'group', is_public: false });
 	});

@@ -12,8 +12,7 @@ from django.db import models
 from django.db.models.signals import post_delete
 from django.utils.translation import gettext_lazy as _
 
-from papadapi.common.bin import HoldsFiles
-from papadapi.common.voice import erase_voice
+from papadapi.common.bin import HoldsFiles, erase_at_once
 
 
 def story_path(instance: models.Model, filename: str) -> str:
@@ -105,7 +104,7 @@ class ExhibitBlock(HoldsFiles):
 def _on_deleted(
     sender: type, instance: Exhibit | ExhibitBlock, **kwargs: object
 ) -> None:
-    erase_voice(instance.story.name)
+    erase_at_once(instance.story.name)
 
 
 for _model in (Exhibit, ExhibitBlock):
