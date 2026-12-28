@@ -11,7 +11,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from papadapi.archive.models import MediaStore
-from papadapi.common.functions import create_or_update_tag, recalculate_tag_count
+from papadapi.common.functions import count_tags, find_tags
 from papadapi.common.models import Group, TagPicture, Tags
 from papadapi.common.permissions import IsGroupOwnerMemberOrReadOnly
 
@@ -38,9 +38,8 @@ class MergeTagsView(APIView):
         group = get_object_or_404(Group, id=id)
         form = MergeForm(data=request.data)
         form.is_valid(raise_exception=True)
-        kept = create_or_update_tag(form.validated_data["name"])
-        if kept is None:
-            raise serializers.ValidationError({"name": "A name is needed."})
+        # The form has refused an empty name
+        [kept] = find_tags([form.validated_data["name"]])
         old = [tag for tag in form.validated_data["tags"] if tag != kept]
         # Also what is in the bin: it can come back
         for model in (MediaStore, Annotation):
@@ -54,6 +53,5 @@ class MergeTagsView(APIView):
             first.tag = kept
             first.save()
         pictures.filter(tag__in=old).delete()
-        for tag in [kept, *old]:
-            recalculate_tag_count(tag)
+        count_tags([kept, *old])
         return Response({"id": kept.pk, "name": kept.name}, status=status.HTTP_200_OK)

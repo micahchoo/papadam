@@ -25,9 +25,9 @@ from papadapi.archive.models import MediaStore
 from papadapi.archive.when import is_when
 from papadapi.common.activity import Did, Kind, write_down
 from papadapi.common.functions import (
-    create_or_update_tag,
+    count_tags,
+    find_tags,
     plain,
-    recalculate_tag_count,
 )
 from papadapi.common.models import Group
 from papadapi.common.permissions import user_can_access_group, user_can_change
@@ -202,10 +202,9 @@ def _store(media: MediaStore, changes: dict[str, tuple[str, str]]) -> None:
     media.save()
     if "Tags" in changes:
         before = list(media.tags.all())
-        after = [create_or_update_tag(name) for name in _tags(changes["Tags"][1])]
-        media.tags.set([tag for tag in after if tag])
-        for tag in {*before, *media.tags.all()}:
-            recalculate_tag_count(tag)
+        after = find_tags(_tags(changes["Tags"][1]))
+        media.tags.set(after)
+        count_tags([*before, *after])
 
 
 class TableForm(serializers.Serializer):

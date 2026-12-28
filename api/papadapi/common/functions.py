@@ -6,8 +6,11 @@ from itertools import chain
 from typing import TYPE_CHECKING, Any
 
 from django.contrib.auth.models import AnonymousUser  # noqa: TC002
-from django.db.models import Q
+from django.db.models import Count, OuterRef, Q, Subquery
+from django.db.models.functions import Coalesce, Greatest
+from django.utils import timezone
 from django.utils.html import strip_tags
+from rest_framework.exceptions import ValidationError
 
 from papadapi.annotate.models import Annotation
 from papadapi.archive.models import MediaStore
@@ -16,6 +19,8 @@ from papadapi.common.permissions import visible_groups, visible_items
 
 if TYPE_CHECKING:
     from collections.abc import Iterable, Mapping
+
+    from django.db.models import QuerySet
 
     from papadapi.users.models import User
 
@@ -89,18 +94,56 @@ def is_truthy(val: Any) -> bool:
     return str(val).lower() in ("true", "1", "yes")
 
 
-def recalculate_tag_count(tag_instance: Tags) -> None:
-    tag_count = (
-        MediaStore.objects.filter(tags__id=tag_instance.id).count()
-        + Annotation.objects.filter(tags__id=tag_instance.id).count()
+def find_tags(names: Iterable[str]) -> list[Tags]:
+    """The tag of each name; a new name gets a new tag.
+
+    Call this before you store the item: a name that is too long is refused here.
+    """
+    cleaned = (name.strip().lower() for name in names)
+    wanted = list(dict.fromkeys(name for name in cleaned if name))
+    longest = Tags._meta.get_field("name").max_length or 0
+    if any(len(name) > longest for name in wanted):
+        raise ValidationError(
+            {"tags": [f"A tag can have at most {longest} characters."]}
+        )
+    if not wanted:
+        return []
+    # Two people can make the same new tag at the same moment, so a name can have
+    # two rows. The oldest comes last and stays in the dict.
+    rows = Tags.objects.filter(name__in=wanted).order_by("-pk")
+    known = {tag.name: tag for tag in rows}
+    new = Tags.objects.bulk_create(
+        [Tags(name=name) for name in wanted if name not in known]
     )
-    # INFO: Explicitly handles the case where the tag is newly created and not
-    # yet mapped to any media — set count to 1 to get started.
-    if tag_count == 0:
-        tag_instance.count = 1
-    else:
-        tag_instance.count = tag_count
-    tag_instance.save()
+    known |= {tag.name: tag for tag in new}
+    return [known[name] for name in wanted]
+
+
+def count_tags(tags: Iterable[Tags]) -> None:
+    """Store how many recordings and notes have each tag, also those in the bin."""
+    Tags.objects.filter(pk__in=[tag.pk for tag in tags]).update(
+        # A tag that nothing has keeps 1, as a new tag does
+        count=Greatest(_uses(MediaStore) + _uses(Annotation), 1),
+        updated_at=timezone.now(),
+    )
+
+
+def _uses(model: type[MediaStore | Annotation]) -> Coalesce:
+    """Counted for each kind alone: one join of both would multiply them."""
+    links: QuerySet[Any] = model.tags.through._default_manager.all()
+    of_tag = links.filter(tags=OuterRef("pk")).order_by().values("tags")
+    return Coalesce(Subquery(of_tag.annotate(n=Count("pk")).values("n")), 0)
+
+
+def add_tags(item: MediaStore | Annotation, tags: list[Tags]) -> None:
+    if tags:  # most uploads have none, and an empty step still opens a transaction
+        item.tags.add(*tags)
+        count_tags(tags)
+
+
+def tag_with(item: MediaStore | Annotation, names: Iterable[str]) -> None:
+    """Add the tags with these names to an item that is already stored."""
+    add_tags(item, find_tags(names))
 
 
 def get_final_tags_count(
@@ -115,13 +158,3 @@ def get_final_tags_count(
         else:
             data[key] = dict(val)
     return list(data.values())
-
-
-def create_or_update_tag(tag: str) -> Tags | None:
-    tag_value = tag.lower().strip()
-    if tag_value:
-        t = Tags.objects.get_or_create(name=tag_value)[0]
-        recalculate_tag_count(t)
-        return t
-    else:
-        return None
