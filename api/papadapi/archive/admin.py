@@ -3,6 +3,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from django.contrib import admin, messages
+from django.db import transaction
 
 if TYPE_CHECKING:
     from django.db.models import QuerySet
@@ -10,6 +11,7 @@ if TYPE_CHECKING:
 
 from papadapi.archive.models import MediaStore
 from papadapi.common.admin import BaseAdmin
+from papadapi.common.bin import WITH_ITS_RECORDING, binned, restored
 
 
 @admin.register(MediaStore)
@@ -27,23 +29,31 @@ class MediaStoreAdmin(BaseAdmin):
     actions = ["admin_withhold_media", "admin_unblock_media"]
 
     @admin.action(description="Withhold selected media")
+    @transaction.atomic
     def admin_withhold_media(
         self, request: HttpRequest, queryset: QuerySet[MediaStore],
     ) -> None:
 
-        queryset.update(is_instance_admin_withheld=True)
-        queryset.update(is_delete=True)
+        # Read first: with a filter on the page, it holds none of them afterwards
+        chosen = list(queryset)
+        queryset.update(is_instance_admin_withheld=True, is_delete=True)
+        # update() sends no signal, and the lists show a note by its own marks
+        for media in chosen:
+            binned.send(MediaStore, item=media, delete_at=WITH_ITS_RECORDING)
         self.message_user(
             request, "selected media successfully withheld", messages.SUCCESS
         )
 
     @admin.action(description="Unblock selected media")
+    @transaction.atomic
     def admin_unblock_media(
         self, request: HttpRequest, queryset: QuerySet[MediaStore],
     ) -> None:
 
-        queryset.update(is_instance_admin_withheld=False)
-        queryset.update(is_delete=False)
+        chosen = list(queryset)
+        queryset.update(is_instance_admin_withheld=False, is_delete=False)
+        for media in chosen:
+            restored.send(MediaStore, item=media, delete_at=WITH_ITS_RECORDING)
         self.message_user(
             request, "selected meida successfully unblocked", messages.SUCCESS
         )

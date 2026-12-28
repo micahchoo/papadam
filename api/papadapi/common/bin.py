@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
 from typing import TYPE_CHECKING, Any, ClassVar, Self
 
 import structlog
@@ -31,6 +31,10 @@ MIN_DAYS_BEFORE_ERASE = 7
 # an item goes to the bin, and comes back, together with it.
 binned = Signal()
 restored = Signal()
+
+# The time of notes whose recording an administrator took away. They come back with
+# it, and only they: other deleted notes have another time, or none. Never due.
+WITH_ITS_RECORDING = datetime(3000, 1, 1, tzinfo=UTC)
 
 
 def erase_time(group: Group) -> datetime:

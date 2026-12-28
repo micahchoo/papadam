@@ -30,7 +30,7 @@ User-initiated soft-delete on media or annotations flips `is_delete=True` and sc
 | Retention | `MediaStore.group.delete_wait_for: int` (days, per-group) | `if delete_wait_for == 0: delay=10` (seconds); else `delay=timedelta(days=delete_wait_for)`. **Configured per-group, not per-instance** — there is no global `MEDIA_SOFT_DELETE_DAYS` setting. |
 | Read filter | `is_delete=False` everywhere | `archive/views.py:206`, `annotate/views.py:49,82,135,148,208,224,238,248`. **No queryset filters on `is_instance_admin_withheld` / `is_instance_group_withheld`** — withhold relies on co-writing `is_delete=True` (see admin action). |
 | Django admin | `papadapi.archive.admin.MediaStoreAdmin`, `papadapi.annotate.admin.AnnotationAdmin` | `list_filter` includes `is_delete` and `is_instance_admin_withheld`, so admins can pivot the change-list to find soft-deleted or withheld rows. `admin.site.disable_action("delete_selected")` is set — the bulk hard-delete action is removed; only the custom withhold/unblock actions are exposed. |
-| Admin actions | `admin_withhold_media` / `admin_unblock_media`, `admin_withhold_annotation` / `admin_unblock_annotation` | Withhold sets **both** `is_instance_admin_withheld=True` **and** `is_delete=True`. Unblock clears **both** to `False`. |
+| Admin actions | `admin_withhold_media` / `admin_unblock_media`, `admin_withhold_annotation` / `admin_unblock_annotation` | Withhold sets **both** `is_instance_admin_withheld=True` **and** `is_delete=True`. Unblock clears **both** to `False`. The media actions take the notes of the recording along (`binned` / `restored` with `delete_at=WITH_ITS_RECORDING`), because lists show a note by its own marks. |
 | Admin URL | `papadapi/urls.py:155` `path("nimda/", admin.site.urls)` | The Django admin is mounted at `/nimda/` (obfuscated default). No other restore surface. |
 
 ## Flow — admin restores soft-deleted media
@@ -49,11 +49,11 @@ User-initiated soft-delete on media or annotations flips `is_delete=True` and sc
 | Admin / user sees / does | Wire / server |
 |---|---|
 | Admin visits `/nimda/` → **Archive → Media stores**, selects one or more rows, picks action `"Withhold selected media"` from the dropdown, clicks `Go` | `admin_withhold_media(request, queryset)` runs |
-| Admin sees green success banner `"selected media successfully withheld"` | `queryset.update(is_instance_admin_withheld=True)` **then** `queryset.update(is_delete=True)` (two separate UPDATEs); `message_user(..., messages.SUCCESS)` |
+| Admin sees green success banner `"selected media successfully withheld"` | One UPDATE sets `is_instance_admin_withheld=True` and `is_delete=True`; the notes of the recording are hidden in the same transaction; `message_user(..., messages.SUCCESS)` |
 | **A user who was already viewing the media at the moment of withhold:** the open page keeps rendering — the SvelteKit route does not subscribe to any "row withdrawn" event. Stale page persists until the user navigates, refreshes, or triggers a refetch. | No push channel. `events.*` does not cover row-level visibility transitions. |
 | Same user clicks reload / navigates back to the listing / opens any new tab | Next API call (`GET /api/v1/archive/<uuid>/` or `GET /api/v1/archive/`) — server filters `is_delete=False`. The row is **not 403** — it is **404 / absent**, the same as a hard-deleted row, because withhold piggybacks on `is_delete=True`. The frontend cannot distinguish "withheld by admin" from "deleted by owner" from "hard-gone" — all three present identically. |
 | Any anon viewer hitting an exhibit that referenced the withheld media | Per `10-exhibits.md` anon-viewer flow: per-block `archive.get(uuid)` 404s, frontend swallows in `try/catch`, renders `"Media not available (uuid: …)"` placeholder. The block's caption still renders unconditionally — same leak as the private-block case. |
-| Admin later wants to reverse: picks `"Unblock selected media"` action | `queryset.update(is_instance_admin_withheld=False)` then `queryset.update(is_delete=False)` — row becomes visible again. Same ARQ-still-scheduled hazard as the restore flow above. |
+| Admin later wants to reverse: picks `"Unblock selected media"` action | One UPDATE clears both flags — the row becomes visible again, with the notes that went with it. A note that was removed before stays removed. Same ARQ-still-scheduled hazard as the restore flow above. |
 
 ## Gotchas
 
