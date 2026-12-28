@@ -5,7 +5,7 @@
 	import NewCollection from '#lib/components/NewCollection.svelte';
 	import { goto } from '$app/navigation';
 	import { auth, groups } from '#lib/api.ts';
-	import type { Group } from '#lib/api.ts';
+	import type { Group, GroupInList } from '#lib/api.ts';
 	import { resolve } from '$app/paths';
 	import { currentUser, isAuthenticated } from '#lib/stores.ts';
 	import * as m from '#lib/i18n/messages.js';
@@ -14,7 +14,7 @@
 
 	// A visitor has no collections of their own, so show what there is to hear
 	let view = $state<View>($isAuthenticated ? 'joined' : 'available');
-	let collections = $state<Group[]>([]);
+	let collections = $state<GroupInList[]>([]);
 	let loading = $state(true);
 	let error = $state('');
 	let hasMore = $state(false);

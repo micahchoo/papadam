@@ -211,6 +211,9 @@ export interface Group {
 	updated_at: string;
 }
 
+/** GroupInListSerializer — the list leaves out what only the page of one collection shows */
+export type GroupInList = Omit<Group, 'users' | 'extra_group_questions' | 'tags' | 'tag_pictures'>;
+
 /** One line of what somebody says */
 export interface SpokenLine {
 	start: number;
@@ -834,7 +837,7 @@ export const groups = {
 	/** membership: 'joined' → collections the user belongs to;
 	 *  'available' (default) → public collections they can still join. */
 	list: (params?: { page?: number; membership?: 'joined' | 'available' }) =>
-		http.get<PaginatedResponse<Group>>('/api/v1/group/', { params }),
+		http.get<PaginatedResponse<GroupInList>>('/api/v1/group/', { params }),
 
 	get: (id: number) => http.get<Group>(`/api/v1/group/${id}/`),
 

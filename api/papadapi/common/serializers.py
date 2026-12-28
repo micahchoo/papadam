@@ -46,11 +46,12 @@ class GroupTagSerializer(serializers.Serializer):
 def _get_group_tags(group_id: int) -> list[dict[str, Any]]:
     """Return tag counts for a group, merging media and annotation tags.
 
-    Everybody who can open the group sees these, so private items do not count.
+    Everybody who can open the group sees these, so private items do not count,
+    and neither does what is in the bin.
     """
     media_tags_count = (
         MediaStore.objects.filter(
-            group=group_id, is_public=True, tags__isnull=False
+            group=group_id, is_public=True, is_delete=False, tags__isnull=False
         )
         .annotate(count=Count("tags"))
         .annotate(tag_id=F("tags__id"))
@@ -59,7 +60,7 @@ def _get_group_tags(group_id: int) -> list[dict[str, Any]]:
     )
     annotation_tags_count = (
         Annotation.objects.filter(
-            group=group_id, is_public=True, tags__isnull=False
+            group=group_id, is_public=True, is_delete=False, tags__isnull=False
         )
         .values("tags")
         .annotate(count=Count("tags"))
@@ -84,12 +85,36 @@ class MemberSerializer(serializers.ModelSerializer):
         fields = ("id", "username", "first_name", "last_name", "role")
 
 
+class GroupInListSerializer(serializers.ModelSerializer):
+    """A collection in the list; the view counts for all of them in one trip."""
+
+    media_count = serializers.IntegerField(read_only=True)
+    users_count = serializers.IntegerField(read_only=True)
+
+    class Meta:
+        model = Group
+        fields = (
+            "id",
+            "name",
+            "description",
+            "is_active",
+            "is_public",
+            "users_count",
+            "delete_wait_for",
+            "delete_at",
+            "mark",
+            "map_picture",
+            "created_at",
+            "updated_at",
+            "media_count",
+        )
+
+
 class GroupSerializer(serializers.ModelSerializer):
-    users = MemberSerializer(source="memberships", many=True, read_only=True)
+    users = serializers.SerializerMethodField()
     extra_group_questions = QuestionsSerializer(many=True)
     tags = serializers.SerializerMethodField()
     media_count = serializers.SerializerMethodField()
-    users_count = serializers.SerializerMethodField()
     tag_pictures = serializers.SerializerMethodField()
 
     def create(self, validated_data: dict[str, Any]) -> Group:
@@ -105,7 +130,6 @@ class GroupSerializer(serializers.ModelSerializer):
             "is_active",
             "is_public",
             "users",
-            "users_count",
             "extra_group_questions",
             "delete_wait_for",
             "delete_at",
@@ -118,11 +142,17 @@ class GroupSerializer(serializers.ModelSerializer):
             "media_count",
         )
 
-    def get_media_count(self, obj: Group) -> int:
-        return MediaStore.objects.filter(group=obj.id).count()
+    def to_representation(self, instance: Group) -> dict[str, Any]:
+        whole = super().to_representation(instance)
+        return {**whole, "users_count": len(whole["users"])}
 
-    def get_users_count(self, obj: Group) -> int:
-        return Group.objects.get(id=obj.id).users.count()
+    def get_users(self, obj: Group) -> list[dict[str, Any]]:
+        """Read now: a prefetch in the view would show people before the change."""
+        people = obj.memberships.select_related("user").order_by("id")
+        return MemberSerializer(people, many=True).data  # type: ignore[return-value]
+
+    def get_media_count(self, obj: Group) -> int:
+        return MediaStore.objects.filter(group=obj.id, is_delete=False).count()
 
     def get_tags(self, obj: Group) -> list[dict[str, Any]]:
         return _get_group_tags(obj.id)
