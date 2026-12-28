@@ -8,8 +8,7 @@
  * Architecture boundary: may only import from $lib/api.
  */
 
-import { resolve } from '$app/paths';
-import { uiconfig } from '#lib/api.ts';
+import { siteConfig, uiconfig } from '#lib/api.ts';
 import type { UIConfig } from '#lib/api.ts';
 
 // ── Types ─────────────────────────────────────────────────────────────────────
@@ -34,38 +33,28 @@ const DEFAULT_RUNTIME: RuntimeConfig = {
 // ── State ─────────────────────────────────────────────────────────────────────
 
 let _runtime: RuntimeConfig = { ...DEFAULT_RUNTIME };
-let _loaded = false;
 
 // ── Runtime config loading ────────────────────────────────────────────────────
 
 /**
  * Load runtime config from /config.json.
- * Safe to call multiple times — cached after first load.
+ * Safe to call multiple times — siteConfig() keeps a good answer.
  * Called once from +layout.svelte on mount.
  */
 export async function loadConfig(): Promise<RuntimeConfig> {
-	if (_loaded) return _runtime;
-
 	// Env vars take precedence (local dev / Docker build-time injection)
-	if (import.meta.env['VITE_API_URL']) {
-		_loaded = true;
-		return _runtime;
-	}
+	if (import.meta.env['VITE_API_URL']) return _runtime;
 
 	try {
-		const resp = await fetch(`${resolve('')}config.json`);
-		const json = (await resp.json()) as { API_URL?: string; CRDT_URL?: string; EMAIL?: boolean };
-
+		const site = await siteConfig();
 		_runtime = {
-			apiUrl: json['API_URL'] ?? '',
-			crdtUrl: json['CRDT_URL'] ?? '',
-			canEmail: json['EMAIL'] ?? true
+			apiUrl: site.API_URL ?? '',
+			crdtUrl: site.CRDT_URL ?? '',
+			canEmail: site.EMAIL ?? true
 		};
 	} catch {
-		// /config.json not found — keep defaults (local dev without config injection)
+		// No network, or a busy server — keep defaults
 	}
-
-	_loaded = true;
 	return _runtime;
 }
 
