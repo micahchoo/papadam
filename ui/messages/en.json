@@ -804,6 +804,7 @@
 	"phone_large_note": "Fewer things on each page. The rest comes back when you switch this off.",
 	"phone_low": "Use little data",
 	"phone_low_note": "Small sound and video. Pictures come only when you touch them.",
+	"phone_low_by_phone": "It is on now because this phone saves data.",
 	"phone_wifi": "Send recordings only on Wi-Fi",
 	"phone_wifi_note": "On mobile data they wait safely on this phone. You can still send them at once from the bar at the top.",
 	"phone_wifi_cannot": "This browser does not tell if you are on Wi-Fi, so papadam cannot wait for it.",
