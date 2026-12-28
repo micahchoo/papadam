@@ -15,7 +15,7 @@
 	import { currentUser, uiConfig } from '#lib/stores.ts';
 	import { auth } from '#lib/api.ts';
 	import { resolve } from '$app/paths';
-	import { saveTokens } from '#lib/outbox.ts';
+	import { shareLogin } from '#lib/outbox.ts';
 	import { large } from '#lib/this-phone.ts';
 	import { watchQuiet } from '#lib/shared-phone.ts';
 
@@ -32,7 +32,7 @@
 	onMount(async () => {
 		await loadConfig();
 		const token = localStorage.getItem('access_token');
-		if (token) void saveTokens(token, localStorage.getItem('refresh_token') ?? undefined);
+		void shareLogin();
 		// auth.me() and loadUIConfig() are independent — run concurrently
 		const [, cfg] = await Promise.all([
 			token
