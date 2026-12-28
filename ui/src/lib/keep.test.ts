@@ -18,18 +18,20 @@ const api = vi.hoisted(() => {
 	};
 });
 vi.mock('#lib/api.ts', () => api);
+vi.mock('hls.js', () => ({ default: class {} }));
 
 const store = new Map<string, Response>();
 const cache = {
 	match: (k: string) => Promise.resolve(store.get(k)?.clone()),
 	put: (k: string, r: Response) => Promise.resolve(void store.set(k, r)),
-	delete: (k: string) => Promise.resolve(store.delete(k))
+	delete: (k: string) => Promise.resolve(store.delete(k)),
+	keys: () => Promise.resolve([...store.keys()].map((k) => new Request(new URL(k, location.href))))
 };
 vi.stubGlobal('caches', { open: () => Promise.resolve(cache), match: cache.match });
 const download = vi.fn();
 vi.stubGlobal('fetch', download);
 
-import { keepCollection, keptCollection, removeKept } from './keep';
+import { keepCollection, keptCollection, keptFile, removeKept } from './keep';
 
 const recordings = (...uuids: string[]) =>
 	api.archive.list.mockImplementation(() =>
@@ -84,6 +86,111 @@ describe('keeping a collection', () => {
 		await keep();
 		expect([...store.keys()].filter((k) => /[/-]a(\/|$)/.test(k))).toEqual([]);
 		await removeKept(7);
+		expect(store.size).toBe(0);
+	});
+});
+
+describe('a spoken note that the server has converted', () => {
+	const folder = (sign: string) => `http://f/api/v1/files/${sign}/annotate/audio/5`;
+	const HLS = 'http://localhost/_app/immutable/chunks/hls.js';
+	const scripts = vi.spyOn(performance, 'getEntriesByType');
+	let sound = 'one';
+	let sign = 'signed-1';
+	const link = () => `${folder(sign)}/${sound}_.m3u8`;
+	const asked = () => download.mock.calls.map(([address]) => address as string);
+	const pieces = () => ['0', '1'].map((n) => `${folder(sign)}/${sound}_${n}.ts`);
+
+	beforeEach(() => {
+		sound = 'one';
+		sign = 'signed-1';
+		recordings('a');
+		scripts.mockReturnValue([{ name: HLS }, { name: HLS }] as PerformanceEntryList);
+		api.annotations.byMedia.mockImplementation((u: string) =>
+			api.answer(`/notes/${u}/`, [
+				{ uuid: `note-${u}`, annotation_audio: link(), annotation_video: null }
+			])
+		);
+		download.mockImplementation((address: string) =>
+			Promise.resolve(
+				new Response(
+					address.endsWith('.m3u8')
+						? `#EXTM3U\n#EXTINF:10,\n${sound}_0.ts\n#EXTINF:3,\n${sound}_1.ts\n#EXT-X-ENDLIST\n`
+						: 'x'.repeat(1000)
+				)
+			)
+		);
+	});
+
+	/** What a player does with the address: it reads the list, then asks for each piece */
+	async function play(): Promise<number> {
+		const address = await keptFile('note-a', link());
+		if (!address) return 0;
+		const list = await (await cache.match(address))?.text();
+		let heard = 0;
+		for (const piece of (list ?? '').split('\n').filter((l) => l && !l.startsWith('#'))) {
+			const at = new URL(piece, new URL(address, location.href)).pathname;
+			heard += (await (await cache.match(at))?.text())?.length ?? 0;
+		}
+		return heard;
+	}
+
+	it('is here with all its sound, and the size says so', async () => {
+		const kept = await keep();
+		expect(await play()).toBe(2000);
+		const files = [...store].filter(([key]) => /\/file\/|_app/.test(key));
+		const sizes = await Promise.all(files.map(async ([, r]) => (await r.clone().text()).length));
+		expect(kept.bytes).toBe(sizes.reduce((sum, size) => sum + size));
+	});
+
+	it('is not sent again when only the signature of its link is new', async () => {
+		const first = await keep();
+		download.mockClear();
+		sign = 'signed-2';
+		expect((await keep()).bytes).toBe(first.bytes);
+		expect(asked()).toEqual([]);
+		expect(await play()).toBe(2000);
+	});
+
+	it('is replaced when its author speaks it again', async () => {
+		await keep();
+		sound = 'two';
+		await keep();
+		expect(await play()).toBe(2000);
+		expect([...store.keys()].filter((k) => k.includes('/one_'))).toEqual([]);
+	});
+
+	it('takes the place of the list without sound that an older version kept', async () => {
+		store.set('/kept/file/note-a', new Response('#EXTM3U'));
+		store.set(
+			'/kept/collection/7',
+			new Response(JSON.stringify({ complete: true, entries: ['/kept/file/note-a'] }))
+		);
+		await keep();
+		expect(store.has('/kept/file/note-a')).toBe(false);
+		expect(await play()).toBe(2000);
+	});
+
+	it('does not count as kept when a piece is missing, and goes on from there', async () => {
+		const works = download.getMockImplementation();
+		download.mockImplementation((address: string) =>
+			address === pieces()[1]
+				? Promise.reject(new TypeError('no network'))
+				: (works?.(address) as Promise<Response>)
+		);
+		await expect(keep()).rejects.toThrow();
+		expect(await keptFile('note-a', link())).toBeNull();
+		download.mockClear().mockImplementation(works ?? (() => undefined));
+		await keep();
+		expect(asked()).not.toContain(pieces()[0]);
+		expect(await play()).toBe(2000);
+	});
+
+	it('brings the script that plays it, which stays while one collection needs it', async () => {
+		await keep();
+		await keepCollection(8, new AbortController().signal, () => undefined);
+		await removeKept(7);
+		expect(store.has(HLS)).toBe(true);
+		await removeKept(8);
 		expect(store.size).toBe(0);
 	});
 });

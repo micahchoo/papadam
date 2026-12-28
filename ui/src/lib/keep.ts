@@ -22,7 +22,19 @@ export interface Kept {
 /** The links to files change; the uuid of a recording or a note does not */
 const fileKey = (uuid: string): string => `${resolve('')}kept/file/${uuid}`;
 
-const listKey = (groupId: number): string => `${resolve('')}kept/collection/${groupId}`;
+/** A converted note is a list of short pieces. Its name is new with each new sound. */
+const isStream = (link: string): boolean => link.includes('.m3u8');
+
+/** The service worker answers here. The list and its pieces are neighbours, as on the server. */
+const streamKey = (uuid: string, link: string): string =>
+	`${fileKey(uuid)}/${new URL(link, location.href).pathname.split('/').pop() ?? ''}`;
+
+const LISTS = `${resolve('')}kept/collection/`;
+const listKey = (groupId: number): string => `${LISTS}${groupId}`;
+
+// savePlayer looks for a script among all that the page has loaded. The browser
+// remembers 250 files, and a long visit loads more.
+if (typeof performance !== 'undefined') performance.setResourceTimingBufferSize?.(5000);
 
 export const canKeep = (): boolean => typeof caches !== 'undefined';
 
@@ -40,9 +52,16 @@ export async function keptCollection(groupId: number): Promise<Kept | null> {
 	return found ? ((await found.json()) as Kept) : null;
 }
 
-/** An address for a player, or null. The caller releases it with URL.revokeObjectURL. */
-export async function keptFile(uuid: string): Promise<string | null> {
+/**
+ * An address for a player, or null. The caller releases it with URL.revokeObjectURL.
+ * link is what the server gives for a note: it tells if this is a stream, and which.
+ */
+export async function keptFile(uuid: string, link = ''): Promise<string | null> {
 	if (!uuid || !canKeep()) return null;
+	if (isStream(link)) {
+		const list = streamKey(uuid, link);
+		if (await caches.match(list, { cacheName: KEPT_CACHE })) return list;
+	}
 	const found = await caches.match(fileKey(uuid), { cacheName: KEPT_CACHE });
 	return found ? URL.createObjectURL(await found.blob()) : null;
 }
@@ -63,6 +82,17 @@ export async function allRecordings(
 /** About how much it needs. Notes with sound come on top. */
 export async function sizeOf(groupId: number): Promise<number> {
 	return (await allRecordings(groupId)).reduce((sum, r) => sum + r.orig_size, 0);
+}
+
+/** Take these away, but not what another kept collection needs too: the script that plays */
+async function forget(cache: Cache, groupId: number, keys: Iterable<string>): Promise<void> {
+	const needed = new Set<string>();
+	for (const { url } of await cache.keys()) {
+		const id = Number(new URL(url).pathname.split(LISTS)[1]);
+		if (!id || id === groupId) continue;
+		for (const entry of (await keptCollection(id))?.entries ?? []) needed.add(entry);
+	}
+	for (const key of keys) if (!needed.has(key)) await cache.delete(key);
 }
 
 /**
@@ -91,18 +121,45 @@ export async function keepCollection(
 				headers: { 'Content-Type': 'application/json' }
 			})
 		);
-	const saveFile = async (uuid: string, link: string | null): Promise<void> => {
-		if (!link) return;
-		const key = fileKey(uuid);
+	const get = async (link: string): Promise<Response> => {
+		const response = await fetch(link, { signal });
+		if (!response.ok) throw new Error(`[dev] ${response.status} for a file`);
+		return response;
+	};
+	const saveFile = async (key: string, link: string): Promise<void> => {
 		let file = await cache.match(key);
 		if (!file) {
-			const response = await fetch(link, { signal });
-			if (!response.ok) throw new Error(`[dev] ${response.status} for a file`);
-			await put(key, response);
+			await put(key, await get(link));
 			file = await cache.match(key);
 		}
 		now.add(key);
 		bytes += (await file?.blob())?.size ?? 0;
+	};
+	/** hls.js, unless the service worker has it already. Only the build knows its address. */
+	const savePlayer = async (): Promise<void> => {
+		await import('hls.js');
+		// A script that was asked for twice is there twice
+		const loaded = new Set(performance.getEntriesByType('resource').map((r) => r.name));
+		for (const name of loaded) {
+			if (!name.includes('/_app/immutable/')) continue;
+			if ((await cache.match(name)) || !(await caches.match(name))) await saveFile(name, name);
+		}
+	};
+	let player: Promise<void> | undefined;
+	/** The server makes one quality of a note, small enough for a phone, so all of it is kept */
+	const saveStream = async (uuid: string, link: string): Promise<void> => {
+		player ??= savePlayer();
+		await player;
+		const key = streamKey(uuid, link);
+		const list = await ((await cache.match(key)) ?? (await get(link))).text();
+		for (const piece of list.split(/\r?\n/).filter((line) => line && !line.startsWith('#'))) {
+			const from = new URL(piece, new URL(link, location.href));
+			await saveFile(new URL(piece, new URL(key, location.href)).pathname, from.href);
+		}
+		// Last: a list that is here has all its pieces
+		const type = { 'Content-Type': 'application/vnd.apple.mpegurl' };
+		await put(key, new Response(list, { headers: type }));
+		bytes += list.length;
 	};
 	/** After each recording: a page can close at any moment, and nothing may get lost */
 	const note = async (complete: boolean): Promise<Kept> => {
@@ -127,20 +184,28 @@ export async function keepCollection(
 			await save(notes);
 			await save(await mediaRelation.mediaRefs(recording.uuid));
 			await save(await archive.get(recording.uuid));
-			await saveFile(recording.uuid, recording.upload);
-			for (const n of notes.data) await saveFile(n.uuid, n.annotation_audio ?? n.annotation_video);
+			if (recording.upload) await saveFile(fileKey(recording.uuid), recording.upload);
+			for (const n of notes.data) {
+				const link = n.annotation_audio ?? n.annotation_video;
+				if (!link) continue;
+				await (isStream(link) ? saveStream(n.uuid, link) : saveFile(fileKey(n.uuid), link));
+			}
 			await note(false);
 		}
 	} catch (err) {
 		await note(false);
 		throw err;
 	}
-	for (const key of before) if (!now.has(key)) await cache.delete(key);
+	await forget(
+		cache,
+		groupId,
+		before.filter((key) => !now.has(key))
+	);
 	return note(true);
 }
 
 export async function removeKept(groupId: number): Promise<void> {
 	const cache = await caches.open(KEPT_CACHE);
-	for (const entry of (await keptCollection(groupId))?.entries ?? []) await cache.delete(entry);
+	await forget(cache, groupId, (await keptCollection(groupId))?.entries ?? []);
 	await cache.delete(listKey(groupId));
 }

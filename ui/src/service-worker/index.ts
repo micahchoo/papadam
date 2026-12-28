@@ -53,6 +53,16 @@ precacheAndRoute([
 		.map(({ path }) => ({ url: PAGE + path, revision: version }))
 ]);
 
+// A kept collection; see keep.ts. Its streams, because a player asks for each piece
+// itself, and the script that plays them when it is not among those above.
+registerRoute(
+	({ url }) =>
+		url.pathname.startsWith(`${PAGE}kept/file/`) ||
+		url.pathname.startsWith(`${PAGE}_app/immutable/`),
+	async ({ request }) =>
+		(await caches.match(request, { cacheName: 'kept', ignoreVary: true })) ?? fetch(request)
+);
+
 // The browser wakes this worker when the network is back, also when papadam is
 // closed (Chromium only; elsewhere the page sends when it opens).
 declare const self: ServiceWorkerGlobalScope;

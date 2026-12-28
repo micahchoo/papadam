@@ -34,8 +34,13 @@
 
 	// The copy on this device is only for a time without a network: notes are small
 	let kept = $state('');
+	let playOn = false;
 	async function useKept(): Promise<void> {
-		if (!kept) kept = (await keptFile(noteId)) ?? '';
+		if (kept) return;
+		const found = (await keptFile(noteId, src)) ?? '';
+		// Another source stops the player, but the person has pressed play already
+		playOn = mediaEl?.paused === false;
+		kept = found;
 	}
 	onDestroy(() => {
 		if (kept) URL.revokeObjectURL(kept);
@@ -44,7 +49,8 @@
 	$effect(() => {
 		if (mediaEl && src) {
 			hlsHandle?.destroy();
-			hlsHandle = attachHls(mediaEl, kept || src, hlsStartLevel);
+			hlsHandle = attachHls(mediaEl, kept || src, hlsStartLevel, () => void useKept());
+			if (kept && playOn) void mediaEl.play().catch(() => undefined);
 		}
 		return () => {
 			hlsHandle?.destroy();
