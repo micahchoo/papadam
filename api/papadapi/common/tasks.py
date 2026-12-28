@@ -8,6 +8,7 @@ from typing import TYPE_CHECKING
 import structlog
 from asgiref.sync import sync_to_async
 from django.conf import settings
+from django.core.management import call_command
 from django.db import transaction
 from django.db.models import Q
 from django.utils import timezone
@@ -61,4 +62,7 @@ async def erase_daily(ctx: dict) -> int:
     erased = await sync_to_async(erase_closed_collections)()
     erased += await sync_to_async(forget_old_uploads)()
     erased += await sync_to_async(forget_old_activity)()
-    return erased + await sync_to_async(erase_due)()
+    erased += await sync_to_async(erase_due)()
+    # Last, so that a failure here keeps nothing else from being erased
+    await sync_to_async(lambda: call_command("flushexpiredtokens"))()
+    return erased
