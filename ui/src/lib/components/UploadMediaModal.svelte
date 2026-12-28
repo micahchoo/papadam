@@ -1,26 +1,26 @@
 <script lang="ts">
 	import { onDestroy } from 'svelte';
-	import { pollJob } from '$lib/events';
-	import type { JobPoller } from '$lib/events';
-	import ManyUploads from '$lib/components/ManyUploads.svelte';
-	import WhenField from '$lib/components/WhenField.svelte';
-	import SpeakerField from '$lib/components/SpeakerField.svelte';
-	import TrimChoice from '$lib/components/TrimChoice.svelte';
-	import type { Part } from '$lib/cut';
-	import Recorder from '$lib/components/Recorder.svelte';
-	import CustomQuestionsFields from '$lib/components/CustomQuestionsFields.svelte';
-	import { findProblems, startAnswers, toFormField } from '$lib/custom-questions';
-	import type { Answers, Problem } from '$lib/custom-questions';
-	import * as m from '$lib/i18n/messages';
-	import { canRecord } from '$lib/recorder';
-	import { dateLocale, selectedGroupDetails, groupMediaList } from '$lib/stores';
-	import AddFromLink from '$lib/components/AddFromLink.svelte';
-	import type { MediaStore } from '$lib/api';
-	import { changePaper } from '$lib/paper';
-	import { isRecording } from '$lib/many-files';
-	import { sendRecording } from '$lib/send-recording';
-	import type { Progress } from '$lib/upload-parts';
-	import { WaitsInOutbox } from '$lib/outbox';
+	import { pollJob } from '#lib/events.ts';
+	import type { JobPoller } from '#lib/events.ts';
+	import ManyUploads from '#lib/components/ManyUploads.svelte';
+	import WhenField from '#lib/components/WhenField.svelte';
+	import SpeakerField from '#lib/components/SpeakerField.svelte';
+	import TrimChoice from '#lib/components/TrimChoice.svelte';
+	import type { Part } from '#lib/cut.ts';
+	import Recorder from '#lib/components/Recorder.svelte';
+	import CustomQuestionsFields from '#lib/components/CustomQuestionsFields.svelte';
+	import { findProblems, startAnswers, toFormField } from '#lib/custom-questions.ts';
+	import type { Answers, Problem } from '#lib/custom-questions.ts';
+	import * as m from '#lib/i18n/messages.js';
+	import { canRecord } from '#lib/recorder.ts';
+	import { dateLocale, selectedGroupDetails, groupMediaList } from '#lib/stores.ts';
+	import AddFromLink from '#lib/components/AddFromLink.svelte';
+	import type { MediaStore } from '#lib/api.ts';
+	import { changePaper } from '#lib/paper.ts';
+	import { isRecording } from '#lib/many-files.ts';
+	import { sendRecording } from '#lib/send-recording.ts';
+	import type { Progress } from '#lib/upload-parts.ts';
+	import { WaitsInOutbox } from '#lib/outbox.ts';
 
 	interface Props {
 		showUploadModal: boolean;

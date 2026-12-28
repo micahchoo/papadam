@@ -2,16 +2,16 @@
  * Unit tests for UploadAnnotationModal.svelte
  */
 
-import * as m from '$lib/i18n/messages';
+import * as m from '#lib/i18n/messages.js';
 import { vi, describe, it, expect, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/svelte';
-import type { Annotation, MediaStore, Group } from '$lib/api';
+import type { Annotation, MediaStore, Group } from '#lib/api.ts';
 
-vi.mock('$lib/api', () => ({
+vi.mock('#lib/api.ts', () => ({
 	annotations: { create: vi.fn().mockResolvedValue({ data: {} }) }
 }));
 
-vi.mock('$lib/stores', async () => {
+vi.mock('#lib/stores.ts', async () => {
 	const { writable } = await import('svelte/store');
 	return {
 		selectedMediaDuration: writable(120),
@@ -22,7 +22,7 @@ vi.mock('$lib/stores', async () => {
 });
 
 import UploadAnnotationModal from './UploadAnnotationModal.svelte';
-import { selectedMediaDuration, allowedAnnotationTypes, timeRangeInputMode } from '$lib/stores';
+import { selectedMediaDuration, allowedAnnotationTypes, timeRangeInputMode } from '#lib/stores.ts';
 
 const set = (store: unknown, value: unknown) => (store as any).set(value);
 

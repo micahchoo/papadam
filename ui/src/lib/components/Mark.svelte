@@ -1,6 +1,6 @@
 <script lang="ts">
-	import { COLOURS, markOf, SHAPES } from '$lib/mark';
-	import type { GroupMark } from '$lib/mark';
+	import { COLOURS, markOf, SHAPES } from '#lib/mark.ts';
+	import type { GroupMark } from '#lib/mark.ts';
 
 	/** The name of the collection stands beside it, so it needs no words. */
 	const {

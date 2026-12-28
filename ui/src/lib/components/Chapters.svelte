@@ -1,10 +1,10 @@
 <script lang="ts">
-	import { archive } from '$lib/api';
-	import type { Chapter, MediaStore } from '$lib/api';
-	import PictureGrid from '$lib/components/PictureGrid.svelte';
-	import { clock } from '$lib/clock';
-	import * as m from '$lib/i18n/messages';
-	import { playbackPosition } from '$lib/stores';
+	import { archive } from '#lib/api.ts';
+	import type { Chapter, MediaStore } from '#lib/api.ts';
+	import PictureGrid from '#lib/components/PictureGrid.svelte';
+	import { clock } from '#lib/clock.ts';
+	import * as m from '#lib/i18n/messages.js';
+	import { playbackPosition } from '#lib/stores.ts';
 
 	interface Props {
 		recording: MediaStore;

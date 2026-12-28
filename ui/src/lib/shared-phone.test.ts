@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const clearSession = vi.hoisted(() => vi.fn(() => Promise.resolve()));
-vi.mock('$lib/api', () => ({ clearSession }));
+vi.mock('#lib/api.ts', () => ({ clearSession }));
 
 import { DEVICE_LANGUAGE } from './language';
 import { forgetPerson, setShared, watchQuiet, whileWorking } from './shared-phone';

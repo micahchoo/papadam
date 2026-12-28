@@ -1,7 +1,7 @@
 <script lang="ts">
 	// Only for a test: the picture and the panel together, as on the page of a recording
-	import type { Annotation } from '$lib/api';
-	import type { Spot } from '$lib/spot';
+	import type { Annotation } from '#lib/api.ts';
+	import type { Spot } from '#lib/spot.ts';
 	import SpotLayer from './SpotLayer.svelte';
 	import SpotPanel from './SpotPanel.svelte';
 

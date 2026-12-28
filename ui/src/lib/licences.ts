@@ -1,5 +1,5 @@
-import type { Licence } from '$lib/api';
-import * as m from '$lib/i18n/messages';
+import type { Licence } from '#lib/api.ts';
+import * as m from '#lib/i18n/messages.js';
 
 /** How others may use a recording, in plain words */
 export const LICENCES: Record<Licence, () => string> = {

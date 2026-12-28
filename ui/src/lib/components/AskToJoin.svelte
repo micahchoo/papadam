@@ -1,8 +1,8 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { asks } from '$lib/api';
-	import type { AskState } from '$lib/api';
-	import * as m from '$lib/i18n/messages';
+	import { asks } from '#lib/api.ts';
+	import type { AskState } from '#lib/api.ts';
+	import * as m from '#lib/i18n/messages.js';
 
 	const { groupId }: { groupId: number } = $props();
 

@@ -1,17 +1,17 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
-	import { base } from '$app/paths';
-	import { page } from '$app/stores';
-	import { archive } from '$lib/api';
-	import type { MediaStore } from '$lib/api';
-	import Compare from '$lib/components/Compare.svelte';
-	import RecordingRow from '$lib/components/RecordingRow.svelte';
-	import * as m from '$lib/i18n/messages';
+	import { resolve } from '$app/paths';
+	import { page } from '$app/state';
+	import { archive } from '#lib/api.ts';
+	import type { MediaStore } from '#lib/api.ts';
+	import Compare from '#lib/components/Compare.svelte';
+	import RecordingRow from '#lib/components/RecordingRow.svelte';
+	import * as m from '#lib/i18n/messages.js';
 
 	// The address holds both, so that the comparison can be shared
-	const a = $derived($page.url.searchParams.get('a') ?? '');
-	const b = $derived($page.url.searchParams.get('b') ?? '');
+	const a = $derived(page.url.searchParams.get('a') ?? '');
 
+	const b = $derived(page.url.searchParams.get('b') ?? '');
 	const load = async (uuid: string): Promise<MediaStore | null> =>
 		uuid ? (await archive.get(uuid)).data : null;
 	const both = $derived(Promise.all([load(a), load(b)]));
@@ -20,7 +20,6 @@
 	let choices = $state<MediaStore[]>([]);
 	let searched = $state(false);
 	let failed = $state(false);
-
 	const plays = (list: MediaStore[]): MediaStore[] =>
 		list.filter((r) => r.uuid !== a && /^(audio|video)\//.test(r.file_extension));
 
@@ -47,7 +46,7 @@
 
 	function choose(uuid: string): void {
 		const next = new URLSearchParams(a ? { a, b: uuid } : { a: uuid });
-		void goto(`${base}/compare?${next.toString()}`);
+		void goto(resolve(`compare?${next.toString()}`));
 	}
 </script>
 
@@ -59,9 +58,12 @@
 		<p>{m.activity_loading()}</p>
 	{:then [first, second]}
 		{#if first && second}
-			{#key first.uuid + second.uuid}<Compare {first} {second} />{/key}
+			{#key first.uuid + second.uuid}
+				<Compare {first} {second} />
+			{/key}
+
 			<p class="mt-8">
-				<a class="underline" href="{base}/compare?a={first.uuid}">{m.compare_other()}</a>
+				<a class="underline" href={resolve(`compare?a=${first.uuid}`)}>{m.compare_other()}</a>
 			</p>
 		{:else}
 			{#if first}<p class="mb-4 text-lg">

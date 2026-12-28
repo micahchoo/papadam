@@ -1,13 +1,13 @@
 <script lang="ts">
-	import * as m from '$lib/i18n/messages';
+	import * as m from '#lib/i18n/messages.js';
 	import { onMount } from 'svelte';
-	import { base } from '$app/paths';
-	import { forgetPerson, sharedPhone } from '$lib/shared-phone';
+	import { resolve } from '$app/paths';
+	import { forgetPerson, sharedPhone } from '#lib/shared-phone.ts';
 
 	onMount(async () => {
 		await forgetPerson();
 		// A new page, and no step back: the lists of this person are also in the memory
-		window.location.replace($sharedPhone ? `${base}/auth/login` : `${base}/`);
+		window.location.replace($sharedPhone ? resolve('auth/login') : resolve(''));
 	});
 </script>
 

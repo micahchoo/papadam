@@ -1,19 +1,17 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/svelte';
-import * as m from '$lib/i18n/messages';
+import * as m from '#lib/i18n/messages.js';
 
 const { getGroup, allRecordings } = vi.hoisted(() => ({
 	getGroup: vi.fn(),
 	allRecordings: vi.fn()
 }));
-vi.mock('$app/stores', async () => {
-	const { readable } = await import('svelte/store');
-	return { page: readable({ params: { id: '3' } }) };
-});
-vi.mock('$app/paths', () => ({ base: '' }));
-vi.mock('$lib/api', () => ({ groups: { get: getGroup } }));
-vi.mock('$lib/keep', () => ({ allRecordings }));
+vi.mock('#lib/api.ts', () => ({ groups: { get: getGroup } }));
+vi.mock('#lib/keep.ts', () => ({ allRecordings }));
 import Labels from './+page.svelte';
+
+import { page } from '$app/state';
+Object.assign(page, { params: { id: '3' } });
 
 const recordings = [
 	{ uuid: 'a', name: 'Rain song', is_public: true },

@@ -5,7 +5,7 @@ const api = vi.hoisted(() => ({
 	archive: { convert: vi.fn(), get: vi.fn() },
 	events: { jobStatus: vi.fn() }
 }));
-vi.mock('$lib/api', () => api);
+vi.mock('#lib/api.ts', () => api);
 
 import ConvertAgain from './ConvertAgain.svelte';
 

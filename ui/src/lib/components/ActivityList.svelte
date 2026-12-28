@@ -1,9 +1,9 @@
 <script lang="ts">
-	import { base } from '$app/paths';
-	import { groups } from '$lib/api';
-	import type { ActivityItem } from '$lib/api';
-	import * as m from '$lib/i18n/messages';
-	import { dateLocale } from '$lib/stores';
+	import { resolve } from '$app/paths';
+	import { groups } from '#lib/api.ts';
+	import type { ActivityItem } from '#lib/api.ts';
+	import * as m from '#lib/i18n/messages.js';
+	import { dateLocale } from '#lib/stores.ts';
 
 	const { groupId }: { groupId: number } = $props();
 
@@ -60,10 +60,13 @@
 				<span class="block break-words">
 					{KIND[a.kind]()}: {#if a.recording && a.did !== 'removed'}<a
 							class="underline"
-							href="{base}/groups/{groupId}/media/{a.recording}"
+							href={resolve(`groups/${groupId}/media/${a.recording}`)}
 						>
 							{a.name}
-						</a>{:else}{a.name}{/if}
+						</a>
+					{:else}
+						{a.name}
+					{/if}
 				</span>
 				<time class="block text-sm text-gray-600" datetime={a.at}>{when(a.at)}</time>
 			</li>

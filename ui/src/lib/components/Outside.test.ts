@@ -2,16 +2,16 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/svelte';
 
 const api = vi.hoisted(() => ({ media: vi.fn(), note: vi.fn(), list: vi.fn(), notes: vi.fn() }));
-vi.mock('$lib/api', async (original) => ({
+vi.mock('#lib/api.ts', async (original) => ({
 	...(await original<object>()),
 	archive: { get: api.media, list: api.list },
 	annotations: { get: api.note, byMedia: api.notes }
 }));
 
-import { embedLine } from '$lib/api';
-import type { Exhibit, ExhibitBlock, MediaStore } from '$lib/api';
-import { stepsOf } from '$lib/exhibit-steps';
-import * as m from '$lib/i18n/messages';
+import { embedLine } from '#lib/api.ts';
+import type { Exhibit, ExhibitBlock, MediaStore } from '#lib/api.ts';
+import { stepsOf } from '#lib/exhibit-steps.ts';
+import * as m from '#lib/i18n/messages.js';
 import AddParts from './AddParts.svelte';
 import EventScreen from './EventScreen.svelte';
 import ExhibitWalk from './ExhibitWalk.svelte';

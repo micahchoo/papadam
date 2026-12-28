@@ -1,7 +1,7 @@
 <script lang="ts">
-	import { groups, isAxiosError } from '$lib/api';
-	import type { TableAnswer, TableProblem } from '$lib/api';
-	import * as m from '$lib/i18n/messages';
+	import { groups, isAxiosError } from '#lib/api.ts';
+	import type { TableAnswer, TableProblem } from '#lib/api.ts';
+	import * as m from '#lib/i18n/messages.js';
 
 	const { groupId, onstored }: { groupId: number; onstored: () => Promise<void> } = $props();
 	const look =

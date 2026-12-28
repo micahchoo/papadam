@@ -1,11 +1,12 @@
 <script lang="ts">
-	import { kindName } from '$lib/note-kinds';
-	import * as m from '$lib/i18n/messages';
+	import { resolve } from '$app/paths';
+	import { kindName } from '#lib/note-kinds.ts';
+	import * as m from '#lib/i18n/messages.js';
 	import { onMount } from 'svelte';
-	import { page } from '$app/stores';
-	import { annotations as annoApi, groups } from '$lib/api';
-	import type { Annotation, AnnotationType, Group } from '$lib/api';
-	import { dateLocale } from '$lib/stores';
+	import { page } from '$app/state';
+	import { annotations as annoApi, groups } from '#lib/api.ts';
+	import type { Annotation, AnnotationType, Group } from '#lib/api.ts';
+	import { dateLocale } from '#lib/stores.ts';
 
 	let annotationList = $state<Annotation[]>([]);
 	let loading = $state(true);
@@ -25,7 +26,7 @@
 
 	onMount(async () => {
 		// Read initial page from query param
-		const qPage = $page.url.searchParams.get('page');
+		const qPage = page.url.searchParams.get('page');
 		if (qPage) currentPage = parseInt(qPage, 10) || 1;
 
 		try {
@@ -214,7 +215,7 @@
 								})}
 							</p>
 							<a
-								href="/groups/{anno.group}/media/{anno.media_reference_id}"
+								href={resolve(`groups/${anno.group}/media/${anno.media_reference_id}`)}
 								class="mt-1 inline-block font-body text-xs text-gray-600 underline-offset-2 hover:underline"
 							>
 								{m.list_open_recording()}

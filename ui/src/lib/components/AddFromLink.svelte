@@ -1,10 +1,10 @@
 <script lang="ts">
 	import { onDestroy } from 'svelte';
-	import { archive, linkProblem } from '$lib/api';
-	import type { LinkProblem, MediaStore } from '$lib/api';
-	import { pollJob } from '$lib/events';
-	import type { JobPoller } from '$lib/events';
-	import * as m from '$lib/i18n/messages';
+	import { archive, linkProblem } from '#lib/api.ts';
+	import type { LinkProblem, MediaStore } from '#lib/api.ts';
+	import { pollJob } from '#lib/events.ts';
+	import type { JobPoller } from '#lib/events.ts';
+	import * as m from '#lib/i18n/messages.js';
 
 	const {
 		groupId,

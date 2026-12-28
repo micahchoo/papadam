@@ -1,9 +1,10 @@
 <script lang="ts">
-	import * as m from '$lib/i18n/messages';
+	import { resolve } from '$app/paths';
+	import * as m from '#lib/i18n/messages.js';
 	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
-	import { exhibits } from '$lib/api';
-	import type { Exhibit } from '$lib/api';
+	import { exhibits } from '#lib/api.ts';
+	import type { Exhibit } from '#lib/api.ts';
 	import axios from 'axios';
 	import {
 		canChange,
@@ -11,7 +12,7 @@
 		selectedGroup,
 		exhibitEnabled,
 		dateLocale
-	} from '$lib/stores';
+	} from '#lib/stores.ts';
 
 	let exhibitList = $state<Exhibit[]>([]);
 	let loading = $state(true);
@@ -30,7 +31,7 @@
 
 	onMount(async () => {
 		if (!$exhibitEnabled) {
-			await goto('/');
+			await goto(resolve(''));
 			return;
 		}
 		try {
@@ -183,7 +184,7 @@
 									i === 0 ? 'text-3xl' : 'text-xl'
 								]}
 							>
-								<a href="/exhibits/{exhibit.uuid}" class="hover:underline">
+								<a href={resolve(`exhibits/${exhibit.uuid}`)} class="hover:underline">
 									{exhibit.title}
 								</a>
 							</h2>
@@ -211,14 +212,14 @@
 						</div>
 						<div class="ml-4 flex shrink-0 gap-3">
 							<a
-								href="/exhibits/{exhibit.uuid}"
+								href={resolve(`exhibits/${exhibit.uuid}`)}
 								class="font-body text-sm text-gray-600 underline-offset-2 hover:underline"
 							>
 								{m.exhibits_view()}
 							</a>
 							{#if $canChange(exhibit.group ?? -1, exhibit.created_by)}
 								<a
-									href="/exhibits/{exhibit.uuid}/edit"
+									href={resolve(`exhibits/${exhibit.uuid}/edit`)}
 									class="font-body text-sm text-gray-500 underline-offset-2 hover:underline"
 								>
 									{m.exhibits_edit()}

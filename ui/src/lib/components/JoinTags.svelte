@@ -1,7 +1,7 @@
 <script lang="ts">
-	import { groups } from '$lib/api';
-	import { alike } from '$lib/alike';
-	import * as m from '$lib/i18n/messages';
+	import { groups } from '#lib/api.ts';
+	import { alike } from '#lib/alike.ts';
+	import * as m from '#lib/i18n/messages.js';
 
 	interface Tag {
 		id: number;

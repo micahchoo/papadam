@@ -9,8 +9,8 @@
  * Components should never import axios or api.ts directly for state.
  */
 
-import { language } from '$lib/language';
-import { lowData } from '$lib/this-phone';
+import { language } from '#lib/language.ts';
+import { lowData } from '#lib/this-phone.ts';
 import { writable, derived } from 'svelte/store';
 import type {
 	UIConfig,
@@ -20,7 +20,7 @@ import type {
 	AnnotationType,
 	MediaQuality,
 	TimeRangeInput
-} from '$lib/api';
+} from '#lib/api.ts';
 
 // ── Auth ──────────────────────────────────────────────────────────────────────
 

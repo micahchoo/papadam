@@ -1,6 +1,6 @@
 /** Turns the server's daily counts into columns that fit on a screen. */
 
-import type { DailyStat } from '$lib/api';
+import type { DailyStat } from '#lib/api.ts';
 
 export type Unit = 'day' | 'week' | 'month' | 'year';
 

@@ -2,9 +2,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/svelte';
 
 const stats = vi.hoisted(() => ({ update: vi.fn(), wishUpdate: vi.fn() }));
-vi.mock('$lib/api', () => ({ stats }));
+vi.mock('#lib/api.ts', () => ({ stats }));
 
-import * as m from '$lib/i18n/messages';
+import * as m from '#lib/i18n/messages.js';
 import UpdatePanel from './UpdatePanel.svelte';
 
 const told = (over: object = {}) => ({

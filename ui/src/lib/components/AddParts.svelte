@@ -1,9 +1,9 @@
 <script lang="ts">
 	import { onDestroy, onMount } from 'svelte';
-	import { annotations, archive } from '$lib/api';
-	import type { Annotation, MediaStore } from '$lib/api';
-	import { plainText } from '$lib/exhibit-steps';
-	import * as m from '$lib/i18n/messages';
+	import { annotations, archive } from '#lib/api.ts';
+	import type { Annotation, MediaStore } from '#lib/api.ts';
+	import { plainText } from '#lib/exhibit-steps.ts';
+	import * as m from '#lib/i18n/messages.js';
 
 	/** Finds a recording of the collection, or one of its notes, for an exhibit */
 	const {

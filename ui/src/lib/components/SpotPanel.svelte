@@ -1,14 +1,14 @@
 <script lang="ts">
-	import { annotations as annoApi } from '$lib/api';
-	import type { Annotation } from '$lib/api';
-	import HoldToAnswer from '$lib/components/HoldToAnswer.svelte';
-	import AnnotationMedia from '$lib/components/primitives/AnnotationMedia.svelte';
-	import * as m from '$lib/i18n/messages';
-	import { WaitsInOutbox } from '$lib/outbox';
-	import { plainWords } from '$lib/plain-words';
-	import { spotOf, targetOf } from '$lib/spot';
-	import type { Spot } from '$lib/spot';
-	import { playbackPosition } from '$lib/stores';
+	import { annotations as annoApi } from '#lib/api.ts';
+	import type { Annotation } from '#lib/api.ts';
+	import HoldToAnswer from '#lib/components/HoldToAnswer.svelte';
+	import AnnotationMedia from '#lib/components/primitives/AnnotationMedia.svelte';
+	import * as m from '#lib/i18n/messages.js';
+	import { WaitsInOutbox } from '#lib/outbox.ts';
+	import { plainWords } from '#lib/plain-words.ts';
+	import { spotOf, targetOf } from '#lib/spot.ts';
+	import type { Spot } from '#lib/spot.ts';
+	import { playbackPosition } from '#lib/stores.ts';
 
 	interface Props {
 		recordingUuid: string;

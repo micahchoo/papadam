@@ -1,6 +1,6 @@
 <script lang="ts">
-	import * as m from '$lib/i18n/messages';
-	import { canAskPhone, canRecord } from '$lib/recorder';
+	import * as m from '#lib/i18n/messages.js';
+	import { canAskPhone, canRecord } from '#lib/recorder.ts';
 	import Recorder from './Recorder.svelte';
 
 	interface Props {

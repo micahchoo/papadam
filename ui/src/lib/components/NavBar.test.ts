@@ -9,12 +9,8 @@ import { vi, describe, it, expect, beforeEach } from 'vitest';
 import { render, screen } from '@testing-library/svelte';
 
 // Mocks define writables inside their factories so vi.mock hoisting doesn't hit TDZ.
-vi.mock('$app/stores', async () => {
-	const { writable } = await import('svelte/store');
-	return { page: writable({ url: new URL('http://localhost/') }) };
-});
 
-vi.mock('$lib/i18n/messages', () => ({
+vi.mock('#lib/i18n/messages.js', () => ({
 	nav_home: () => 'Home',
 	nav_search: () => 'Search',
 	nav_menu: () => 'Menu',
@@ -29,7 +25,7 @@ vi.mock('$lib/i18n/messages', () => ({
 	nav_login: () => 'Login'
 }));
 
-vi.mock('$lib/stores', async () => {
+vi.mock('#lib/stores.ts', async () => {
 	const { writable } = await import('svelte/store');
 	return {
 		isAuthenticated: writable(false),
@@ -38,19 +34,20 @@ vi.mock('$lib/stores', async () => {
 	};
 });
 
-vi.mock('$lib/news', async () => {
+vi.mock('#lib/news.ts', async () => {
 	const { writable } = await import('svelte/store');
 	return { waiting: writable(0), countNews: vi.fn() };
 });
 
-import { waiting } from '$lib/news';
-import { page } from '$app/stores';
-import { isAuthenticated, uiConfig, exhibitEnabled } from '$lib/stores';
+import { waiting } from '#lib/news.ts';
+import { isAuthenticated, uiConfig, exhibitEnabled } from '#lib/stores.ts';
 import type { Writable } from 'svelte/store';
 import NavBar from './NavBar.svelte';
 
+import { page } from '$app/state';
+Object.assign(page, { url: new URL('http://localhost/') });
+
 // Aliases retype the mocked stores as Writable so tests can call .set() without per-call casts.
-const mockPage = page as unknown as Writable<{ url: URL }>;
 const mockIsAuthenticated = isAuthenticated as unknown as Writable<boolean>;
 const mockUiConfig = uiConfig as unknown as Writable<{
 	brand_name?: string;
@@ -60,7 +57,7 @@ const mockExhibitEnabled = exhibitEnabled as unknown as Writable<boolean>;
 
 describe('NavBar', () => {
 	beforeEach(() => {
-		mockPage.set({ url: new URL('http://localhost/') });
+		Object.assign(page, { url: new URL('http://localhost/') });
 		mockIsAuthenticated.set(false);
 		mockUiConfig.set(null);
 		mockExhibitEnabled.set(true);

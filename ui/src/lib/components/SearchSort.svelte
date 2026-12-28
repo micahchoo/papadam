@@ -1,10 +1,10 @@
 <script lang="ts">
-	import { kindName } from '$lib/note-kinds';
-	import { annotations as annoApi } from '$lib/api';
-	import type { MediaStore, Annotation } from '$lib/api';
-	import { base } from '$app/paths';
-	import * as m from '$lib/i18n/messages';
-	import { selectedGroupMedia, dateLocale } from '$lib/stores';
+	import { kindName } from '#lib/note-kinds.ts';
+	import { annotations as annoApi } from '#lib/api.ts';
+	import type { MediaStore, Annotation } from '#lib/api.ts';
+	import { resolve } from '$app/paths';
+	import * as m from '#lib/i18n/messages.js';
+	import { selectedGroupMedia, dateLocale } from '#lib/stores.ts';
 
 	type MediaTypeFilter = 'all' | 'audio' | 'video' | 'image';
 	type SearchTarget = 'media' | 'annotations';
@@ -203,7 +203,7 @@
 		<p class="mb-4 font-body text-sm">
 			<a
 				class="underline"
-				href="{base}/search?q={encodeURIComponent(searchQuery.trim())}&in={groupId}"
+				href={resolve(`search?q=${encodeURIComponent(searchQuery.trim())}&in=${groupId}`)}
 			>
 				{m.search_whole_collection()}
 			</a>
@@ -234,7 +234,7 @@
 						</div>
 						<div class="mt-1 flex items-center gap-2">
 							<a
-								href="/groups/{anno.group}/media/{anno.media_reference_id}"
+								href={resolve(`groups/${anno.group}/media/${anno.media_reference_id}`)}
 								class="font-body text-xs text-gray-600 underline-offset-2 hover:underline"
 							>
 								{m.list_open_recording()}

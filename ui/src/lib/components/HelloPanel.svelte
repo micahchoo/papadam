@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { me } from '$lib/api';
-	import * as m from '$lib/i18n/messages';
+	import { me } from '#lib/api.ts';
+	import * as m from '#lib/i18n/messages.js';
 	import VoiceField from './VoiceField.svelte';
 
 	let url = $state<string | null>(null);

@@ -1,10 +1,10 @@
 <script lang="ts">
 	import { onDestroy, untrack } from 'svelte';
-	import HoldButton from '$lib/components/HoldButton.svelte';
-	import { beQuiet, closeGuide, playTune, say } from '$lib/guide';
-	import { language } from '$lib/language';
-	import { canRecord } from '$lib/recorder';
-	import * as m from '$lib/i18n/messages';
+	import HoldButton from '#lib/components/HoldButton.svelte';
+	import { beQuiet, closeGuide, playTune, say } from '#lib/guide.ts';
+	import { language } from '#lib/language.ts';
+	import { canRecord } from '#lib/recorder.ts';
+	import * as m from '#lib/i18n/messages.js';
 
 	const { onend }: { onend: () => void } = $props();
 

@@ -1,7 +1,7 @@
 <script lang="ts">
-	import { groups } from '$lib/api';
-	import type { Speaker } from '$lib/api';
-	import * as m from '$lib/i18n/messages';
+	import { groups } from '#lib/api.ts';
+	import type { Speaker } from '#lib/api.ts';
+	import * as m from '#lib/i18n/messages.js';
 
 	let { value = $bindable(), groupId }: { value: string; groupId: number } = $props();
 

@@ -1,6 +1,6 @@
 <script lang="ts">
-	import type { Part } from '$lib/cut';
-	import * as m from '$lib/i18n/messages';
+	import type { Part } from '#lib/cut.ts';
+	import * as m from '#lib/i18n/messages.js';
 
 	let { player, part = $bindable() }: { player: HTMLMediaElement | null; part: Part } = $props();
 

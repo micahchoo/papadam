@@ -1,10 +1,10 @@
 /** One phone for several people: end a turn with one touch, or when nobody touches it. */
 
 import { get, writable } from 'svelte/store';
-import { clearSession } from '$lib/api';
-import { DEVICE_LANGUAGE } from '$lib/language';
-import { INSTALL_REFUSED } from '$lib/install';
-import { PHONE_CHOICES } from '$lib/this-phone';
+import { clearSession } from '#lib/api.ts';
+import { DEVICE_LANGUAGE } from '#lib/language.ts';
+import { INSTALL_REFUSED } from '#lib/install.ts';
+import { PHONE_CHOICES } from '#lib/this-phone.ts';
 
 const SHARED = 'papadam:shared-phone';
 /** What belongs to the phone. All the rest belongs to the person, and goes with them. */

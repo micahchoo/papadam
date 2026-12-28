@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createRawSnippet } from 'svelte';
 import { fireEvent, render, screen } from '@testing-library/svelte';
-import * as m from '$lib/i18n/messages';
+import * as m from '#lib/i18n/messages.js';
 import HardStory from './HardStory.svelte';
 
 const children = createRawSnippet(() => ({ render: () => '<p>the story</p>' }));

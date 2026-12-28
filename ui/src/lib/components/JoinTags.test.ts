@@ -1,9 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/svelte';
-import * as m from '$lib/i18n/messages';
+import * as m from '#lib/i18n/messages.js';
 
 const { mergeTags } = vi.hoisted(() => ({ mergeTags: vi.fn() }));
-vi.mock('$lib/api', () => ({ groups: { mergeTags } }));
+vi.mock('#lib/api.ts', () => ({ groups: { mergeTags } }));
 import JoinTags from './JoinTags.svelte';
 
 const tags = [

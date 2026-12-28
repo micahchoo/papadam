@@ -5,10 +5,10 @@ const { create, sendInParts, waits } = vi.hoisted(() => ({
 	sendInParts: vi.fn(),
 	waits: vi.fn()
 }));
-vi.mock('$lib/api', () => ({ archive: { create } }));
-vi.mock('$lib/shared-phone', () => ({ whileWorking: <T>(work: Promise<T>) => work }));
-vi.mock('$lib/outbox', () => ({ waitsForWifi: waits, connection: () => undefined }));
-vi.mock('$lib/upload-parts', async (original) => ({
+vi.mock('#lib/api.ts', () => ({ archive: { create } }));
+vi.mock('#lib/shared-phone.ts', () => ({ whileWorking: <T>(work: Promise<T>) => work }));
+vi.mock('#lib/outbox.ts', () => ({ waitsForWifi: waits, connection: () => undefined }));
+vi.mock('#lib/upload-parts.ts', async (original) => ({
 	...(await original<object>()),
 	sendInParts,
 	forgetUpload: vi.fn()

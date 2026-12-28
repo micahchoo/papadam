@@ -1,12 +1,12 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
-	import { base } from '$app/paths';
-	import { auth, clearSession, fieldError, isAxiosError, startSession } from '$lib/api';
-	import { currentUser } from '$lib/stores';
-	import HelloPanel from '$lib/components/HelloPanel.svelte';
-	import SharedPhone from '$lib/components/SharedPhone.svelte';
-	import * as m from '$lib/i18n/messages';
+	import { resolve } from '$app/paths';
+	import { auth, clearSession, fieldError, isAxiosError, startSession } from '#lib/api.ts';
+	import { currentUser } from '#lib/stores.ts';
+	import HelloPanel from '#lib/components/HelloPanel.svelte';
+	import SharedPhone from '#lib/components/SharedPhone.svelte';
+	import * as m from '#lib/i18n/messages.js';
 
 	type Part = 'profile' | 'username' | 'password' | 'delete';
 
@@ -32,7 +32,7 @@
 	onMount(async () => {
 		const me = $currentUser;
 		if (!me) {
-			await goto(`${base}/auth/login`);
+			await goto(resolve('auth/login'));
 			return;
 		}
 		firstName = me.first_name;
@@ -47,6 +47,7 @@
 				?.only_keeper_of;
 			if (alone) return m.account_delete_blocked({ names: alone.join(', ') });
 		}
+
 		return (
 			fieldError(err, 'new_password') ??
 			fieldError(err, 'username') ??
@@ -102,7 +103,7 @@
 			await auth.deleteMe(current.delete);
 			await clearSession();
 			currentUser.set(null);
-			await goto(`${base}/`);
+			await goto(resolve(''));
 			return '';
 		});
 </script>
@@ -130,7 +131,10 @@
 {#if $currentUser}
 	<div class="mx-auto max-w-xl px-4 py-6 font-body">
 		<h1 class="font-heading text-4xl font-black tracking-tight">{m.account_title()}</h1>
-		<p class="mt-2 text-gray-700">{m.account_username_line({ username: $currentUser.username })}</p>
+
+		<p class="mt-2 text-gray-700">
+			{m.account_username_line({ username: $currentUser.username })}
+		</p>
 
 		<form
 			class="mt-8 border-t-2 border-gray-900 pt-5"
@@ -183,7 +187,7 @@
 			<h2 class="mb-2 font-heading text-2xl font-bold">{m.card_title()}</h2>
 			<p class="mb-3 text-gray-700">{m.card_note()}</p>
 			<a
-				href="{base}/settings/card"
+				href={resolve('settings/card')}
 				class="inline-block border border-gray-900 px-5 py-2.5 hover:bg-gray-900 hover:text-white"
 			>
 				{m.card_title()}
@@ -191,7 +195,7 @@
 		</section>
 		<SharedPhone />
 		<p class="mt-4">
-			<a href="{base}/settings/phone" class="underline">
+			<a href={resolve('settings/phone')} class="underline">
 				{m.phone_title()}: {m.phone_large()}, {m.phone_low()}
 			</a>
 		</p>

@@ -4,19 +4,19 @@
 
 import { vi, describe, it, expect, beforeEach } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/svelte';
-import type { Group } from '$lib/api';
+import type { Group } from '#lib/api.ts';
 
-vi.mock('$lib/api', () => ({
+vi.mock('#lib/api.ts', () => ({
 	archive: {
 		create: vi.fn().mockResolvedValue({ data: { uuid: 'new-uuid', job_id: null } })
 	}
 }));
 
-vi.mock('$lib/events', () => ({
+vi.mock('#lib/events.ts', () => ({
 	pollJob: vi.fn(() => ({ stop: vi.fn() }))
 }));
 
-vi.mock('$lib/stores', async () => {
+vi.mock('#lib/stores.ts', async () => {
 	const { writable } = await import('svelte/store');
 	return {
 		selectedGroupDetails: writable(null),
@@ -24,12 +24,12 @@ vi.mock('$lib/stores', async () => {
 	};
 });
 
-vi.mock('$lib/keep', () => ({ allRecordings: vi.fn().mockResolvedValue([]) }));
+vi.mock('#lib/keep.ts', () => ({ allRecordings: vi.fn().mockResolvedValue([]) }));
 
-import * as m from '$lib/i18n/messages';
+import * as m from '#lib/i18n/messages.js';
 import UploadMediaModal from './UploadMediaModal.svelte';
-import { archive } from '$lib/api';
-import { selectedGroupDetails } from '$lib/stores';
+import { archive } from '#lib/api.ts';
+import { selectedGroupDetails } from '#lib/stores.ts';
 
 const set = (store: unknown, value: unknown) => (store as any).set(value);
 

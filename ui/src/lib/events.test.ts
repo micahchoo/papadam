@@ -12,14 +12,14 @@ const { mockJobStatus } = vi.hoisted(() => ({
 	mockJobStatus: vi.fn()
 }));
 
-vi.mock('$lib/api', () => ({
+vi.mock('#lib/api.ts', () => ({
 	events: { jobStatus: mockJobStatus }
 }));
 
 import { AxiosError } from 'axios';
 import type { AxiosResponse } from 'axios';
-import { pollJob } from '$lib/events';
-import type { JobStatus } from '$lib/events';
+import { pollJob } from '#lib/events.ts';
+import type { JobStatus } from '#lib/events.ts';
 
 describe('pollJob', () => {
 	beforeEach(() => {

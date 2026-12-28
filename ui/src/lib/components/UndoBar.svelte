@@ -1,6 +1,6 @@
 <script lang="ts">
-	import { undoOffer } from '$lib/undo';
-	import * as m from '$lib/i18n/messages';
+	import { undoOffer } from '#lib/undo.ts';
+	import * as m from '#lib/i18n/messages.js';
 
 	const SECONDS = 10;
 	let status = $state<'idle' | 'busy' | 'failed'>('idle');

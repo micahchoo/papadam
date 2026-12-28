@@ -1,6 +1,6 @@
 <script lang="ts">
-	import ExportButton from '$lib/components/ExportButton.svelte';
-	import * as m from '$lib/i18n/messages';
+	import ExportButton from '#lib/components/ExportButton.svelte';
+	import * as m from '#lib/i18n/messages.js';
 
 	const { groupId }: { groupId: number } = $props();
 	const look = 'border border-gray-900 px-4 py-2 font-body hover:bg-gray-900 hover:text-white';

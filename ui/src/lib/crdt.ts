@@ -12,8 +12,8 @@
 import * as Y from 'yjs';
 import { IndexeddbPersistence } from 'y-indexeddb';
 import { WebsocketProvider } from 'y-websocket';
-import { playbackPosition } from '$lib/stores';
-import type { AnnotationType } from '$lib/api';
+import { playbackPosition } from '#lib/stores.ts';
+import type { AnnotationType } from '#lib/api.ts';
 
 // ── Types matching ARCHITECTURE.md CRDT schema ────────────────────────────────
 

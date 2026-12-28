@@ -1,9 +1,9 @@
 <script lang="ts">
-	import { stats } from '$lib/api';
-	import type { HealthRow } from '$lib/api';
-	import { base } from '$app/paths';
-	import { dateLocale } from '$lib/stores';
-	import * as m from '$lib/i18n/messages';
+	import { stats } from '#lib/api.ts';
+	import type { HealthRow } from '#lib/api.ts';
+	import { resolve } from '$app/paths';
+	import { dateLocale } from '#lib/stores.ts';
+	import * as m from '#lib/i18n/messages.js';
 
 	let rows = $state<HealthRow[] | null>(null);
 	let failed = $state(false);
@@ -119,9 +119,14 @@
 								{#each row.items as item}
 									<li class="break-words">
 										{size(item.size)} ·
-										{#if item.link}<a class="underline" href="{base}{item.link}">
+
+										{#if item.link}
+											<a class="underline" href="{resolve('')}{item.link.slice(1)}">
 												{item.recording}
-											</a>, {item.collection}{:else}{m.health_closed()}, {item.collection}{/if}
+											</a>, {item.collection}
+										{:else}
+											{m.health_closed()}, {item.collection}
+										{/if}
 									</li>
 								{/each}
 							</ul>

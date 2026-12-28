@@ -1,11 +1,11 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { base } from '$app/paths';
-	import { groups } from '$lib/api';
-	import type { Invite, InviteRole } from '$lib/api';
-	import { dateLocale } from '$lib/stores';
+	import { resolve } from '$app/paths';
+	import { groups } from '#lib/api.ts';
+	import type { Invite, InviteRole } from '#lib/api.ts';
+	import { dateLocale } from '#lib/stores.ts';
 	import LinkToShare from './LinkToShare.svelte';
-	import * as m from '$lib/i18n/messages';
+	import * as m from '#lib/i18n/messages.js';
 
 	const { groupId, name }: { groupId: number; name: string } = $props();
 
@@ -35,7 +35,7 @@
 <section class="mt-4 border-t border-gray-200 pt-4">
 	{#if invite}
 		<LinkToShare
-			link="{window.location.origin}{base}/join/{invite.token}"
+			link="{window.location.origin}{resolve('')}join/{invite.token}"
 			label={m.invite_qr({ name })}
 			title={name}
 			text={m.invite_share_text({ name })}

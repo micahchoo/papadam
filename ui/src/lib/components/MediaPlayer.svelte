@@ -1,23 +1,23 @@
 <script lang="ts">
 	import { onDestroy, untrack } from 'svelte';
 	import type { Snippet } from 'svelte';
-	import { canKeep, keptFile } from '$lib/keep';
-	import { clock } from '$lib/clock';
-	import * as m from '$lib/i18n/messages';
-	import { placeIn, rememberPlace } from '$lib/resume';
-	import { attachHls } from '$lib/hls';
-	import type { HlsHandle } from '$lib/hls';
-	import { answersDue, partOf } from '$lib/note-time';
-	import type { SpokenAnswer } from '$lib/note-time';
-	import SoundShape from '$lib/components/SoundShape.svelte';
-	import AnnotationMedia from '$lib/components/primitives/AnnotationMedia.svelte';
+	import { canKeep, keptFile } from '#lib/keep.ts';
+	import { clock } from '#lib/clock.ts';
+	import * as m from '#lib/i18n/messages.js';
+	import { placeIn, rememberPlace } from '#lib/resume.ts';
+	import { attachHls } from '#lib/hls.ts';
+	import type { HlsHandle } from '#lib/hls.ts';
+	import { answersDue, partOf } from '#lib/note-time.ts';
+	import type { SpokenAnswer } from '#lib/note-time.ts';
+	import SoundShape from '#lib/components/SoundShape.svelte';
+	import AnnotationMedia from '#lib/components/primitives/AnnotationMedia.svelte';
 	import {
 		selectedMediaDuration,
 		playbackPosition,
 		playerSkipSeconds,
 		defaultQuality,
 		showWaveform
-	} from '$lib/stores';
+	} from '#lib/stores.ts';
 
 	/** Minimal annotation shape MediaPlayer needs for image overlays. */
 	export interface ImageAnnotation {

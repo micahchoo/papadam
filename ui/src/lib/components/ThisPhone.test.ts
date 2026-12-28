@@ -2,18 +2,18 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/svelte';
 
 const { setMark } = vi.hoisted(() => ({ setMark: vi.fn() }));
-vi.mock('$lib/api', () => ({ groups: { setMark } }));
+vi.mock('#lib/api.ts', () => ({ groups: { setMark } }));
 const guide = vi.hoisted(() => ({
 	say: vi.fn(),
 	playTune: vi.fn(() => Promise.resolve()),
 	beQuiet: vi.fn(),
 	closeGuide: vi.fn()
 }));
-vi.mock('$lib/guide', () => guide);
+vi.mock('#lib/guide.ts', () => guide);
 
-import type { Group } from '$lib/api';
-import * as m from '$lib/i18n/messages';
-import { lowData } from '$lib/this-phone';
+import type { Group } from '#lib/api.ts';
+import * as m from '#lib/i18n/messages.js';
+import { lowData } from '#lib/this-phone.ts';
 import Cover from './Cover.svelte';
 import FirstVisit from './FirstVisit.svelte';
 import MarkPanel from './MarkPanel.svelte';

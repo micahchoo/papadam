@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/svelte';
-import * as m from '$lib/i18n/messages';
+import * as m from '#lib/i18n/messages.js';
 
-vi.mock('$lib/api', () => ({
+vi.mock('#lib/api.ts', () => ({
 	shareAddress: (kind: string, uuid: string) => `https://songs.example/share/${kind}/${uuid}/`
 }));
 

@@ -4,13 +4,13 @@
  */
 
 import { writable } from 'svelte/store';
-import { availableLanguageTags, isAvailableLanguageTag, setLanguageTag } from '$lib/i18n/runtime';
-import type { AvailableLanguageTag } from '$lib/i18n/runtime';
+import { locales, isLocale, setLocale } from '#lib/i18n/runtime.js';
+import type { Locale } from '#lib/i18n/runtime.js';
 
 export const DEVICE_LANGUAGE = 'papadam:language';
 
 /** Each name in its own language, for a person who cannot read the present one */
-export const LANGUAGES: Record<AvailableLanguageTag, string> = {
+export const LANGUAGES: Record<Locale, string> = {
 	en: 'English',
 	hi: 'हिन्दी',
 	kn: 'ಕನ್ನಡ',
@@ -18,12 +18,12 @@ export const LANGUAGES: Record<AvailableLanguageTag, string> = {
 };
 
 /** kn-IN gives kn; an unknown language gives undefined */
-function known(tag: string | null | undefined): AvailableLanguageTag | undefined {
+function known(tag: string | null | undefined): Locale | undefined {
 	const short = tag?.toLowerCase().split('-')[0];
-	return isAvailableLanguageTag(short) ? short : undefined;
+	return isLocale(short) ? short : undefined;
 }
 
-function chosen(): AvailableLanguageTag | undefined {
+function chosen(): Locale | undefined {
 	try {
 		return known(localStorage.getItem(DEVICE_LANGUAGE));
 	} catch {
@@ -31,15 +31,15 @@ function chosen(): AvailableLanguageTag | undefined {
 	}
 }
 
-function ofBrowser(): AvailableLanguageTag | undefined {
+function ofBrowser(): Locale | undefined {
 	if (typeof navigator === 'undefined') return undefined;
 	return (navigator.languages ?? []).map(known).find((tag) => tag !== undefined);
 }
 
-export const language = writable<AvailableLanguageTag>('en');
+export const language = writable<Locale>('en');
 
-function use(tag: AvailableLanguageTag): void {
-	setLanguageTag(tag);
+function use(tag: Locale): void {
+	void setLocale(tag, { reload: false });
 	if (typeof document !== 'undefined') document.documentElement.lang = tag;
 	language.set(tag);
 }
@@ -50,7 +50,7 @@ export function siteLanguage(tag: string): void {
 	if (!chosen() && site && site !== 'en') use(site);
 }
 
-export function chooseLanguage(tag: AvailableLanguageTag): void {
+export function chooseLanguage(tag: Locale): void {
 	try {
 		localStorage.setItem(DEVICE_LANGUAGE, tag);
 	} catch {
@@ -60,7 +60,7 @@ export function chooseLanguage(tag: AvailableLanguageTag): void {
 }
 
 /** Every language except English comes from a machine until a speaker has read it */
-export const unchecked = (tag: AvailableLanguageTag): boolean => tag !== 'en';
-export const languages = availableLanguageTags;
+export const unchecked = (tag: Locale): boolean => tag !== 'en';
+export const languages = locales;
 
 use(chosen() ?? ofBrowser() ?? 'en');

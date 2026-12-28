@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 
-vi.mock('$app/paths', () => ({ base: '/archive' }));
+vi.mock('$app/paths', () => ({ resolve: (path: string) => `/archive/${path}` }));
 import { cardAddress, secretIn } from './card';
 
 describe('a card', () => {

@@ -1,8 +1,8 @@
 <script lang="ts">
-	import { base } from '$app/paths';
-	import { importexport } from '$lib/api';
-	import type { ExportKind } from '$lib/api';
-	import * as m from '$lib/i18n/messages';
+	import { resolve } from '$app/paths';
+	import { importexport } from '#lib/api.ts';
+	import type { ExportKind } from '#lib/api.ts';
+	import * as m from '#lib/i18n/messages.js';
 
 	interface Props {
 		kind: ExportKind;
@@ -30,7 +30,9 @@
 
 {#if status === 'asked'}
 	<p role="status" class="font-body text-sm">
-		{m.export_asked()} <a href="{base}/settings#files" class="underline">{m.export_where()}</a>
+		{m.export_asked()}
+
+		<a href={resolve('settings#files')} class="underline">{m.export_where()}</a>
 	</p>
 {:else}
 	<button class={look} disabled={status === 'asking'} onclick={() => void ask()}>

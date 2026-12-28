@@ -1,4 +1,4 @@
-import type { Annotation } from '$lib/api';
+import type { Annotation } from '#lib/api.ts';
 
 /** One note and everything said below it: each answer directly after what it answers. */
 export function inOrder(notes: Annotation[], first: string): Annotation[] {

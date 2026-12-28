@@ -1,6 +1,6 @@
 import Hls from 'hls.js';
 import { get } from 'svelte/store';
-import { lowData } from '$lib/this-phone';
+import { lowData } from '#lib/this-phone.ts';
 
 /** Seconds of sound that a phone with little data fetches before they are played */
 const LITTLE = 30;

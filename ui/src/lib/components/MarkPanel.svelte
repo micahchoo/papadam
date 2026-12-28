@@ -1,10 +1,10 @@
 <script lang="ts">
-	import { groups } from '$lib/api';
-	import type { Group } from '$lib/api';
-	import PictureGrid from '$lib/components/PictureGrid.svelte';
-	import { COLOURS, markOf, SHAPES, shapes } from '$lib/mark';
-	import type { GroupMark } from '$lib/mark';
-	import * as m from '$lib/i18n/messages';
+	import { groups } from '#lib/api.ts';
+	import type { Group } from '#lib/api.ts';
+	import PictureGrid from '#lib/components/PictureGrid.svelte';
+	import { COLOURS, markOf, SHAPES, shapes } from '#lib/mark.ts';
+	import type { GroupMark } from '#lib/mark.ts';
+	import * as m from '#lib/i18n/messages.js';
 
 	const { group, onchange }: { group: Group; onchange: (group: Group) => void } = $props();
 

@@ -1,8 +1,8 @@
 <script lang="ts">
-	import { archive } from '$lib/api';
-	import type { FileProof } from '$lib/api';
-	import * as m from '$lib/i18n/messages';
-	import { dateLocale } from '$lib/stores';
+	import { archive } from '#lib/api.ts';
+	import type { FileProof } from '#lib/api.ts';
+	import * as m from '#lib/i18n/messages.js';
+	import { dateLocale } from '#lib/stores.ts';
 
 	const { uuid }: { uuid: string } = $props();
 	let proof = $state<FileProof | null>(null);

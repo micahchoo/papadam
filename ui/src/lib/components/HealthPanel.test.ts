@@ -2,8 +2,10 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/svelte';
 
 const stats = vi.hoisted(() => ({ health: vi.fn() }));
-vi.mock('$lib/api', () => ({ stats }));
-vi.mock('$lib/stores', async () => ({ dateLocale: (await import('svelte/store')).readable('en') }));
+vi.mock('#lib/api.ts', () => ({ stats }));
+vi.mock('#lib/stores.ts', async () => ({
+	dateLocale: (await import('svelte/store')).readable('en')
+}));
 
 import HealthPanel from './HealthPanel.svelte';
 

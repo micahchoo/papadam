@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/svelte';
 import { tick } from 'svelte';
-import { invitation, watchInstall } from '$lib/install';
+import { invitation, watchInstall } from '#lib/install.ts';
 import InstallInvitation from './InstallInvitation.svelte';
 
 const canInstall = (outcome: string) =>

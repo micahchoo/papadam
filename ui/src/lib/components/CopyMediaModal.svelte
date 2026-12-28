@@ -1,9 +1,9 @@
 <script lang="ts">
-	import { base } from '$app/paths';
-	import { archive } from '$lib/api';
-	import type { MediaStore } from '$lib/api';
-	import { canAdd, currentUser } from '$lib/stores';
-	import * as m from '$lib/i18n/messages';
+	import { resolve } from '$app/paths';
+	import { archive } from '#lib/api.ts';
+	import type { MediaStore } from '#lib/api.ts';
+	import { canAdd, currentUser } from '#lib/stores.ts';
+	import * as m from '#lib/i18n/messages.js';
 
 	const { recording, onclose }: { recording: MediaStore; onclose: () => void } = $props();
 
@@ -41,6 +41,7 @@
 </script>
 
 <svelte:window onkeydown={(e: KeyboardEvent) => e.key === 'Escape' && onclose()} />
+
 <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
 	<div
 		role="dialog"
@@ -51,9 +52,15 @@
 		<h2 id="copy-title" class="font-heading text-xl font-bold">{m.copy_title()}</h2>
 		{#if copy}
 			<p role="status" class="my-4">{m.copy_done({ name: copy.group.name })}</p>
-			<a href="{base}/groups/{copy.group.id}/media/{copy.uuid}" onclick={onclose} class="underline">
+
+			<a
+				href={resolve(`groups/${copy.group.id}/media/${copy.uuid}`)}
+				onclick={onclose}
+				class="underline"
+			>
 				{m.copy_open()}
 			</a>
+
 			<button onclick={onclose} class="ml-4 px-3 py-2 underline">{m.copy_close()}</button>
 		{:else if targets.length === 0}
 			<p class="my-4">{m.copy_no_target()}</p>

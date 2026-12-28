@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { Question } from '$lib/api';
+import type { Question } from '#lib/api.ts';
 import { findProblems, startAnswers, toFormField } from './custom-questions';
 
 const village: Question = {

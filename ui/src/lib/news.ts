@@ -1,7 +1,7 @@
 /** How many things wait for this person; the menu shows it on every page. */
 
 import { writable } from 'svelte/store';
-import { news as api } from '$lib/api';
+import { news as api } from '#lib/api.ts';
 
 export const waiting = writable(0);
 

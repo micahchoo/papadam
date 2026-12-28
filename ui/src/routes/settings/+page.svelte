@@ -1,8 +1,8 @@
 <script lang="ts">
-	import { base } from '$app/paths';
+	import { resolve } from '$app/paths';
 	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
-	import { uiconfig, groups, stats } from '$lib/api';
+	import { uiconfig, groups, stats } from '#lib/api.ts';
 	import axios from 'axios';
 	import type {
 		UIConfig,
@@ -11,16 +11,16 @@
 		MediaQuality,
 		TimeRangeInput,
 		Group
-	} from '$lib/api';
-	import { currentUser, dateLocale, isAuthenticated, uiConfig } from '$lib/stores';
-	import * as m from '$lib/i18n/messages';
-	import { isAvailableLanguageTag } from '$lib/i18n/runtime';
-	import { LANGUAGES, languages } from '$lib/language';
-	import ActivityPanel from '$lib/components/ActivityPanel.svelte';
-	import FilesPanel from '$lib/components/FilesPanel.svelte';
-	import HealthPanel from '$lib/components/HealthPanel.svelte';
-	import UpdatePanel from '$lib/components/UpdatePanel.svelte';
-	import QuestionsPanel from '$lib/components/QuestionsPanel.svelte';
+	} from '#lib/api.ts';
+	import { currentUser, dateLocale, isAuthenticated, uiConfig } from '#lib/stores.ts';
+	import * as m from '#lib/i18n/messages.js';
+	import { isLocale } from '#lib/i18n/runtime.js';
+	import { LANGUAGES, languages } from '#lib/language.ts';
+	import ActivityPanel from '#lib/components/ActivityPanel.svelte';
+	import FilesPanel from '#lib/components/FilesPanel.svelte';
+	import HealthPanel from '#lib/components/HealthPanel.svelte';
+	import UpdatePanel from '#lib/components/UpdatePanel.svelte';
+	import QuestionsPanel from '#lib/components/QuestionsPanel.svelte';
 
 	let saving = $state(false);
 	let saved = $state(false);
@@ -129,7 +129,7 @@
 
 	onMount(async () => {
 		if (!$isAuthenticated) {
-			void goto(`${base}/auth/login`);
+			void goto(resolve('auth/login'));
 			return;
 		}
 		// Always new: the copy in the store can be from before the login
@@ -426,7 +426,7 @@
 						{#each languages as tag}
 							<option value={tag}>{LANGUAGES[tag]}</option>
 						{/each}
-						{#if !isAvailableLanguageTag(language)}
+						{#if !isLocale(language)}
 							<option value={language}>{language}</option>
 						{/if}
 					</select>
@@ -816,7 +816,7 @@
 			<HealthPanel />
 			<UpdatePanel />
 			<p class="mb-8 font-body">
-				<a href="{base}/settings/wall" class="underline">{m.wall_title()}</a>
+				<a href={resolve('settings/wall')} class="underline">{m.wall_title()}</a>
 			</p>
 			<ActivityPanel
 				title={m.activity_site_title()}

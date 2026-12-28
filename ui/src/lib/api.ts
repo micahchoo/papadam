@@ -8,8 +8,8 @@
  * falling back to the VITE_API_URL env variable for local dev.
  */
 
-import type { GroupMark } from '$lib/mark';
-import { base } from '$app/paths';
+import type { GroupMark } from '#lib/mark.ts';
+import { resolve } from '$app/paths';
 import axios from 'axios';
 import type { AxiosResponse, InternalAxiosRequestConfig } from 'axios';
 import {
@@ -21,8 +21,8 @@ import {
 	onMobileData,
 	WaitsInOutbox,
 	waitsForWifi
-} from '$lib/outbox';
-import type { Waiting } from '$lib/outbox';
+} from '#lib/outbox.ts';
+import type { Waiting } from '#lib/outbox.ts';
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -47,7 +47,6 @@ export type Role = 'listener' | 'contributor' | 'keeper';
 export interface Member extends User {
 	role: Role;
 }
-
 export interface Tag {
 	id: number;
 	name: string;
@@ -149,7 +148,6 @@ export interface TagPicture {
 	name: string;
 	picture: string;
 }
-
 export interface Speaker {
 	name: string;
 	count: number;
@@ -414,7 +412,12 @@ export type ExportKind = 'group' | 'archive' | 'annotation' | 'folders';
 
 export type ImportScope =
 	| { type: 'auto' }
-	| { type: 'group'; name?: string; description?: string; is_public?: boolean }
+	| {
+			type: 'group';
+			name?: string;
+			description?: string;
+			is_public?: boolean;
+	  }
 	| { type: 'archive'; import_into_group: number }
 	| { type: 'annotation'; import_for_media: string };
 
@@ -448,7 +451,7 @@ export interface TokenPair {
 async function resolveBaseUrl(): Promise<string> {
 	if (import.meta.env.VITE_API_URL) return import.meta.env.VITE_API_URL;
 	try {
-		const resp = await fetch(`${base}/config.json`);
+		const resp = await fetch(`${resolve('')}config.json`);
 		const cfg = (await resp.json()) as { API_URL?: string };
 		return cfg.API_URL ?? '';
 	} catch {
@@ -527,7 +530,7 @@ http.interceptors.response.use(
 				}
 			}
 			await clearSession();
-			window.location.href = `${base}/auth/login`;
+			window.location.href = resolve('auth/login');
 		}
 		return Promise.reject(rawErr);
 	}
@@ -548,8 +551,10 @@ async function createOrWait<T>(
 		await putInOutbox(kind, `${baseURL}${url}`, form);
 		throw new WaitsInOutbox();
 	};
+
 	if (kind === 'recording' && !form.has('upload_id') && onMobileData() && (await waitsForWifi()))
 		return wait();
+
 	try {
 		return await http.post<T>(url, form, { headers: { 'Content-Type': 'multipart/form-data' } });
 	} catch (err) {
@@ -782,14 +787,13 @@ export const groups = {
 		const form = new FormData();
 		form.append('file', file);
 		form.append('store', String(store));
+
 		return http.post<TableAnswer>(`/api/v1/group/${id}/table/`, form, {
 			headers: { 'Content-Type': 'multipart/form-data' }
 		});
 	},
-
 	mergeTags: (id: number, tags: number[], name: string) =>
 		http.post<void>(`/api/v1/group/${id}/merge-tags/`, { tags, name }),
-
 	/** An empty picture takes it away */
 	setTagPicture: (id: number, tag: number, picture: string) =>
 		http.put<Group>(`/api/v1/group/${id}/tag-picture/`, { tag, picture }),
@@ -1370,10 +1374,10 @@ export function embedLine(uuid: string, name: string): string {
 	frame.style.border = '0';
 	return frame.outerHTML;
 }
+
 export const harvestAddress = (): string => outside('/api/v1/oai/');
 export const podcastAddress = (group: number): string =>
 	outside(`/api/v1/group/${group}/podcast.xml`);
-
 export const shareAddress = (kind: ShareKind, uuid: string): string =>
 	new URL(`${http.defaults.baseURL ?? ''}/api/v1/share/${kind}/${uuid}/`, window.location.origin)
 		.href;

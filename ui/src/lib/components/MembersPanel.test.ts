@@ -9,9 +9,9 @@ const { addUser, removeUser, setRole, search } = vi.hoisted(() => ({
 	removeUser: vi.fn(),
 	search: vi.fn()
 }));
-vi.mock('$lib/api', () => ({ groups: { addUser, removeUser, setRole }, users: { search } }));
+vi.mock('#lib/api.ts', () => ({ groups: { addUser, removeUser, setRole }, users: { search } }));
 
-import type { Group, Member } from '$lib/api';
+import type { Group, Member } from '#lib/api.ts';
 import MembersPanel from './MembersPanel.svelte';
 
 const person = (id: string): Member => ({

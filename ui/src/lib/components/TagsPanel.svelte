@@ -1,10 +1,10 @@
 <script lang="ts">
-	import { base } from '$app/paths';
-	import { groups } from '$lib/api';
-	import JoinTags from '$lib/components/JoinTags.svelte';
-	import TagPictureChoice from '$lib/components/TagPictureChoice.svelte';
-	import type { Group, TagGraph, TagPicture } from '$lib/api';
-	import * as m from '$lib/i18n/messages';
+	import { resolve } from '$app/paths';
+	import { groups } from '#lib/api.ts';
+	import JoinTags from '#lib/components/JoinTags.svelte';
+	import TagPictureChoice from '#lib/components/TagPictureChoice.svelte';
+	import type { Group, TagGraph, TagPicture } from '#lib/api.ts';
+	import * as m from '#lib/i18n/messages.js';
 
 	interface Props {
 		groupId: number;
@@ -52,7 +52,7 @@
 	}
 
 	const searchFor = (name: string): string =>
-		`${base}/search?${new URLSearchParams({ q: name, in: String(groupId) }).toString()}`;
+		resolve(`search?${new URLSearchParams({ q: name, in: String(groupId) }).toString()}`);
 </script>
 
 {#snippet chip(n: { id: number; name: string; value: number }, size: number)}
@@ -85,13 +85,12 @@
 	{:else if graph.nodes.length === 0}
 		<p class="mt-3 text-gray-600">{m.tags_none()}</p>
 	{:else}
-		{#if canManage && graph.nodes.length > 1}<JoinTags
-				{groupId}
-				tags={graph.nodes}
-				onjoined={joined}
-			/>{/if}
+		{#if canManage && graph.nodes.length > 1}
+			<JoinTags {groupId} tags={graph.nodes} onjoined={joined} />{/if}
 		<div class="mt-3 flex flex-wrap items-center gap-2">
-			{#each graph.nodes as n (n.id)}{@render chip(n, 0.9 + (0.6 * n.value) / top)}{/each}
+			{#each graph.nodes as n (n.id)}
+				{@render chip(n, 0.9 + (0.6 * n.value) / top)}
+			{/each}
 		</div>
 		{#if tag}
 			<div class="mt-4 border-l-4 border-gray-900 pl-4" aria-live="polite">

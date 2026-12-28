@@ -8,10 +8,10 @@
 		throwAway,
 		waitingThings,
 		waitsForWifi
-	} from '$lib/outbox';
-	import type { Waiting } from '$lib/outbox';
-	import { dateLocale } from '$lib/stores';
-	import * as m from '$lib/i18n/messages';
+	} from '#lib/outbox.ts';
+	import type { Waiting } from '#lib/outbox.ts';
+	import { dateLocale } from '#lib/stores.ts';
+	import * as m from '#lib/i18n/messages.js';
 
 	const EVERY = 60_000;
 

@@ -1,13 +1,13 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { base } from '$app/paths';
-	import { archive } from '$lib/api';
-	import { attachHls } from '$lib/hls';
-	import type { HlsHandle } from '$lib/hls';
-	import { canKeep, keptFile } from '$lib/keep';
-	import { closeQueue, queue, step } from '$lib/queue';
-	import type { Track } from '$lib/queue';
-	import * as m from '$lib/i18n/messages';
+	import { resolve } from '$app/paths';
+	import { archive } from '#lib/api.ts';
+	import { attachHls } from '#lib/hls.ts';
+	import type { HlsHandle } from '#lib/hls.ts';
+	import { canKeep, keptFile } from '#lib/keep.ts';
+	import { closeQueue, queue, step } from '#lib/queue.ts';
+	import type { Track } from '#lib/queue.ts';
+	import * as m from '#lib/i18n/messages.js';
 
 	let el = $state<HTMLAudioElement | null>(null);
 	let failed = $state(false);
@@ -42,10 +42,12 @@
 					if (address === original || !original) failed = true;
 					else start(original);
 				});
+
 				if (from)
 					player.addEventListener('loadedmetadata', () => (player.currentTime = from), {
 						once: true
 					});
+
 				// Refused without a touch: the person can press play
 				void Promise.resolve(player.play()).catch(() => undefined);
 			};
@@ -84,7 +86,7 @@
 	>
 		<div class="mx-auto flex max-w-3xl flex-wrap items-center gap-x-3 gap-y-1">
 			<a
-				href="{base}/groups/{track.group}/media/{track.uuid}"
+				href={resolve(`groups/${track.group}/media/${track.uuid}`)}
 				class="min-w-0 flex-1 truncate font-bold underline"
 			>
 				{track.name}

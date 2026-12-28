@@ -1,8 +1,8 @@
 <script lang="ts">
-	import { noteChanges } from '$lib/api';
-	import type { Annotation } from '$lib/api';
-	import { plainWords } from '$lib/plain-words';
-	import * as m from '$lib/i18n/messages';
+	import { noteChanges } from '#lib/api.ts';
+	import type { Annotation } from '#lib/api.ts';
+	import { plainWords } from '#lib/plain-words.ts';
+	import * as m from '#lib/i18n/messages.js';
 
 	const { note, onclose }: { note: Annotation; onclose: () => void } = $props();
 

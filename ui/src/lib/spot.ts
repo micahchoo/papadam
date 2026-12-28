@@ -1,4 +1,4 @@
-import { partOf } from '$lib/note-time';
+import { partOf } from '#lib/note-time.ts';
 
 /** A place in a picture, in percent of its width and height */
 export interface Spot {

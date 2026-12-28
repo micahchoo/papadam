@@ -1,15 +1,15 @@
 <script lang="ts">
 	import DOMPurify from 'dompurify';
 	import { onMount } from 'svelte';
-	import GuideInvitation from '$lib/components/GuideInvitation.svelte';
-	import Mark from '$lib/components/Mark.svelte';
-	import InstallInvitation from '$lib/components/InstallInvitation.svelte';
+	import GuideInvitation from '#lib/components/GuideInvitation.svelte';
+	import Mark from '#lib/components/Mark.svelte';
+	import InstallInvitation from '#lib/components/InstallInvitation.svelte';
 	import { goto } from '$app/navigation';
-	import { auth, groups } from '$lib/api';
-	import type { Group } from '$lib/api';
-	import { base } from '$app/paths';
-	import { currentUser, isAuthenticated } from '$lib/stores';
-	import * as m from '$lib/i18n/messages';
+	import { auth, groups } from '#lib/api.ts';
+	import type { Group } from '#lib/api.ts';
+	import { resolve } from '$app/paths';
+	import { currentUser, isAuthenticated } from '#lib/stores.ts';
+	import * as m from '#lib/i18n/messages.js';
 
 	type View = 'joined' | 'available';
 
@@ -77,7 +77,7 @@
 		try {
 			await groups.join(id);
 			currentUser.set((await auth.me()).data);
-			await goto(`${base}/groups/${id}`);
+			await goto(resolve(`groups/${id}`));
 		} catch {
 			joinFailed = id;
 		} finally {
@@ -134,7 +134,7 @@
 		<div class="mx-auto grid max-w-5xl grid-cols-1 gap-4 md:grid-cols-2">
 			{#each collections as collection (collection.id)}
 				<article class="flex flex-col bg-white shadow-md transition-shadow hover:shadow-lg">
-					<a href="{base}/groups/{collection.id}" class="block flex-1">
+					<a href={resolve(`groups/${collection.id}`)} class="block flex-1">
 						<Mark group={collection} class="h-32 w-full" />
 						<div class="p-5 pb-3">
 							<h2 class="font-heading text-xl font-bold">{collection.name}</h2>
@@ -166,7 +166,7 @@
 									{joining === collection.id ? m.collections_joining() : m.collections_join()}
 								</button>
 							{:else}
-								<a href="{base}/auth/login" class="font-body underline">
+								<a href={resolve('auth/login')} class="font-body underline">
 									{m.collections_login_to_join()}
 								</a>
 							{/if}

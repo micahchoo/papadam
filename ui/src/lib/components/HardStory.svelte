@@ -1,6 +1,6 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
-	import * as m from '$lib/i18n/messages';
+	import * as m from '#lib/i18n/messages.js';
 
 	/** Without a warning the content shows at once */
 	const { warning, children }: { warning: string; children: Snippet } = $props();

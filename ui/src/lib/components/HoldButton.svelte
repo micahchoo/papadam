@@ -1,9 +1,9 @@
 <script lang="ts">
 	import { onDestroy } from 'svelte';
 	import type { Snippet } from 'svelte';
-	import { canRecord, problemOf, startRecording } from '$lib/recorder';
-	import type { Recording } from '$lib/recorder';
-	import * as m from '$lib/i18n/messages';
+	import { canRecord, problemOf, startRecording } from '#lib/recorder.ts';
+	import type { Recording } from '#lib/recorder.ts';
+	import * as m from '#lib/i18n/messages.js';
 
 	interface Props {
 		label: string;

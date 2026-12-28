@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 const recorder = vi.hoisted(() => ({ canRecord: vi.fn(() => true), startRecording: vi.fn() }));
-vi.mock('$lib/recorder', () => recorder);
+vi.mock('#lib/recorder.ts', () => recorder);
 
 import { testMicrophone, testNetwork, testSpace } from './phone-test';
 

@@ -1,8 +1,8 @@
 <script lang="ts">
-	import { base } from '$app/paths';
-	import { groups } from '$lib/api';
-	import type { Speaker } from '$lib/api';
-	import * as m from '$lib/i18n/messages';
+	import { resolve } from '$app/paths';
+	import { groups } from '#lib/api.ts';
+	import type { Speaker } from '#lib/api.ts';
+	import * as m from '#lib/i18n/messages.js';
 
 	const { groupId }: { groupId: number } = $props();
 
@@ -19,7 +19,7 @@
 	}
 
 	const songsOf = (speaker: string): string =>
-		`${base}/search?${new URLSearchParams({ speaker, in: String(groupId) }).toString()}`;
+		resolve(`search?${new URLSearchParams({ speaker, in: String(groupId) }).toString()}`);
 </script>
 
 <details

@@ -1,7 +1,7 @@
 <script lang="ts">
-	import type { Question } from '$lib/api';
-	import type { Answers, Problem } from '$lib/custom-questions';
-	import * as m from '$lib/i18n/messages';
+	import type { Question } from '#lib/api.ts';
+	import type { Answers, Problem } from '#lib/custom-questions.ts';
+	import * as m from '#lib/i18n/messages.js';
 
 	interface Props {
 		questions: Question[];

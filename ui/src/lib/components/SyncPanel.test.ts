@@ -12,13 +12,13 @@ const { syncs, jobDone } = vi.hoisted(() => ({
 	},
 	jobDone: vi.fn()
 }));
-vi.mock('$lib/api', () => ({
+vi.mock('#lib/api.ts', () => ({
 	syncs,
 	isAxiosError: (e: unknown) => typeof e === 'object' && e !== null && 'response' in e
 }));
-vi.mock('$lib/events', () => ({ jobDone }));
+vi.mock('#lib/events.ts', () => ({ jobDone }));
 
-import * as m from '$lib/i18n/messages';
+import * as m from '#lib/i18n/messages.js';
 import SyncPanel from './SyncPanel.svelte';
 
 const empty = { code: '', door: null, partner: null };

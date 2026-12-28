@@ -1,11 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/svelte';
-import type { Annotation, NoteChange } from '$lib/api';
-import * as m from '$lib/i18n/messages';
+import type { Annotation, NoteChange } from '#lib/api.ts';
+import * as m from '#lib/i18n/messages.js';
 
 const { propose, decide } = vi.hoisted(() => ({ propose: vi.fn(), decide: vi.fn() }));
-vi.mock('$app/paths', () => ({ base: '' }));
-vi.mock('$lib/api', () => ({ noteChanges: { propose, decide } }));
+vi.mock('#lib/api.ts', () => ({ noteChanges: { propose, decide } }));
 import CorrectNote from './CorrectNote.svelte';
 import NoteChangeAnswer from './NoteChangeAnswer.svelte';
 

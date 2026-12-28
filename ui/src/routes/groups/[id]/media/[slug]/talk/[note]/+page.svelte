@@ -1,17 +1,17 @@
 <script lang="ts">
-	import Picture from '$lib/components/Picture.svelte';
+	import Picture from '#lib/components/Picture.svelte';
 	import { onMount, tick } from 'svelte';
 	import DOMPurify from 'dompurify';
-	import { base } from '$app/paths';
-	import { page } from '$app/stores';
-	import { annotations, archive } from '$lib/api';
-	import type { Annotation } from '$lib/api';
-	import AnnotationMedia from '$lib/components/primitives/AnnotationMedia.svelte';
-	import { inOrder } from '$lib/talk';
-	import * as m from '$lib/i18n/messages';
+	import { resolve } from '$app/paths';
+	import { page } from '$app/state';
+	import { annotations, archive } from '#lib/api.ts';
+	import type { Annotation } from '#lib/api.ts';
+	import AnnotationMedia from '#lib/components/primitives/AnnotationMedia.svelte';
+	import { inOrder } from '#lib/talk.ts';
+	import * as m from '#lib/i18n/messages.js';
 
-	const recording = $derived($page.params['slug'] ?? '');
-	const back = $derived(`${base}/groups/${$page.params['id'] ?? ''}/media/${recording}`);
+	const recording = $derived(page.params['slug'] ?? '');
+	const back = $derived(resolve(`groups/${page.params['id'] ?? ''}/media/${recording}`));
 
 	let name = $state('');
 	let talk = $state<Annotation[] | null>(null);
@@ -29,7 +29,8 @@
 				annotations.byMedia(recording),
 				archive.get(recording)
 			]);
-			talk = inOrder(notes.data, $page.params['note'] ?? '');
+
+			talk = inOrder(notes.data, page.params['note'] ?? '');
 			name = media.data.name;
 		} catch {
 			failed = true;

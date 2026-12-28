@@ -1,14 +1,15 @@
 <script lang="ts">
-	import { page } from '$app/stores';
-	import * as m from '$lib/i18n/messages';
-	import { countNews, waiting } from '$lib/news';
-	import { sharedPhone } from '$lib/shared-phone';
-	import { isAuthenticated, uiConfig, exhibitEnabled } from '$lib/stores';
+	import { resolve } from '$app/paths';
+	import { page } from '$app/state';
+	import * as m from '#lib/i18n/messages.js';
+	import { countNews, waiting } from '#lib/news.ts';
+	import { sharedPhone } from '#lib/shared-phone.ts';
+	import { isAuthenticated, uiConfig, exhibitEnabled } from '#lib/stores.ts';
 
 	let open = $state(false);
 	// A chosen page closes the menu
 	$effect(() => {
-		void $page.url.pathname;
+		void page.url.pathname;
 		open = false;
 		if ($isAuthenticated) void countNews();
 	});
@@ -16,8 +17,8 @@
 
 	function navClass(path: string, exact = false): string {
 		const active = exact
-			? $page.url.pathname === path
-			: $page.url.pathname === path || $page.url.pathname.startsWith(path + '/');
+			? page.url.pathname === path
+			: page.url.pathname === path || page.url.pathname.startsWith(path + '/');
 		return `font-body text-sm tracking-wide hover:underline underline-offset-4${active ? ' underline font-semibold' : ''}`;
 	}
 </script>
@@ -28,7 +29,7 @@
 >
 	<div class="mx-auto flex max-w-6xl flex-wrap items-center justify-between px-4 py-3">
 		<!-- Brand / Masthead -->
-		<a href="/" class="flex min-w-0 flex-1 items-center gap-2 text-white">
+		<a href={resolve('')} class="flex min-w-0 flex-1 items-center gap-2 text-white">
 			{#if $uiConfig?.brand_logo_url}
 				<img src={$uiConfig.brand_logo_url} alt="" class="h-8" />
 			{/if}
@@ -40,7 +41,7 @@
 		<!-- Navigation links -->
 		{#if $sharedPhone && $isAuthenticated}
 			<a
-				href="/auth/logout"
+				href={resolve('auth/logout')}
 				class="mx-2 shrink-0 border-2 border-white px-3 py-2 font-body text-sm font-bold text-white"
 			>
 				{m.shared_change()}
@@ -60,26 +61,34 @@
 				? 'flex'
 				: 'hidden'} w-full flex-col items-start gap-4 pb-2 pt-4 text-white md:flex md:w-auto md:flex-row md:items-center md:p-0"
 		>
-			<a href="/" class={navClass('/', true)}>{m.nav_home()}</a>
-			<a href="/groups" class={navClass('/groups')}>{m.nav_collections()}</a>
-			<a href="/search" class={navClass('/search')}>{m.nav_search()}</a>
+			<a href={resolve('')} class={navClass(resolve(''), true)}>{m.nav_home()}</a>
+			<a href={resolve('groups')} class={navClass(resolve('groups'))}>{m.nav_collections()}</a>
+			<a href={resolve('search')} class={navClass(resolve('search'))}>{m.nav_search()}</a>
 			{#if $isAuthenticated}
-				<a href="/news" class={navClass('/news')}>
+				<a href={resolve('news')} class={navClass(resolve('news'))}>
 					{wait ? m.nav_with_count({ name: m.news_title(), count: wait }) : m.news_title()}
 				</a>
-				<a href="/annotations" class={navClass('/annotations')}>{m.nav_annotations()}</a>
+				<a href={resolve('annotations')} class={navClass(resolve('annotations'))}>
+					{m.nav_annotations()}
+				</a>
 			{/if}
 			{#if $exhibitEnabled}
-				<a href="/exhibits" class={navClass('/exhibits')}>{m.nav_exhibits()}</a>
+				<a href={resolve('exhibits')} class={navClass(resolve('exhibits'))}>{m.nav_exhibits()}</a>
 			{/if}
 			{#if $isAuthenticated}
-				<a href="/settings" class={navClass('/settings', true)}>{m.nav_settings()}</a>
-				<a href="/settings/account" class={navClass('/settings/account', true)}>
+				<a href={resolve('settings')} class={navClass(resolve('settings'), true)}>
+					{m.nav_settings()}
+				</a>
+				<a href={resolve('settings/account')} class={navClass(resolve('settings/account'), true)}>
 					{m.nav_account()}
 				</a>
-				<a href="/auth/logout" class={navClass('/auth/logout', true)}>{m.nav_logout()}</a>
+				<a href={resolve('auth/logout')} class={navClass(resolve('auth/logout'), true)}>
+					{m.nav_logout()}
+				</a>
 			{:else}
-				<a href="/auth/login" class={navClass('/auth/login', true)}>{m.nav_login()}</a>
+				<a href={resolve('auth/login')} class={navClass(resolve('auth/login'), true)}>
+					{m.nav_login()}
+				</a>
 			{/if}
 		</div>
 	</div>

@@ -1,15 +1,15 @@
 <script lang="ts">
-	import { base } from '$app/paths';
-	import { page } from '$app/stores';
-	import QrCode from '$lib/components/QrCode.svelte';
-	import * as m from '$lib/i18n/messages';
-	import { uiConfig } from '$lib/stores';
-	import { wifiCode } from '$lib/wifi-code';
+	import { resolve } from '$app/paths';
+	import { page } from '$app/state';
+	import QrCode from '#lib/components/QrCode.svelte';
+	import * as m from '#lib/i18n/messages.js';
+	import { uiConfig } from '#lib/stores.ts';
+	import { wifiCode } from '#lib/wifi-code.ts';
 
 	/** Only in the memory of this page */
 	let wifi = $state('');
 	let password = $state('');
-	const address = $derived(`${$page.url.origin}${base}/`);
+	const address = $derived(`${page.url.origin}${resolve('')}`);
 	const field = 'mt-1 block w-full border border-gray-400 bg-white px-3 py-2.5';
 </script>
 
@@ -17,8 +17,10 @@
 
 <div class="mx-auto max-w-3xl px-4 py-6 font-body">
 	<div class="mb-8 print:hidden">
-		<a href="{base}/settings" class="text-sm underline">&larr; {m.nav_settings()}</a>
+		<a href={resolve('settings')} class="text-sm underline">&larr; {m.nav_settings()}</a>
+
 		<h1 class="mb-3 mt-2 font-heading text-4xl font-black tracking-tight">{m.wall_title()}</h1>
+
 		<p class="mb-4">{m.wall_note()}</p>
 		<div class="grid gap-4 sm:grid-cols-2">
 			<label>

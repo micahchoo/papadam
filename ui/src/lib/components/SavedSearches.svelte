@@ -1,9 +1,9 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { base } from '$app/paths';
-	import { savedSearches } from '$lib/api';
-	import type { SavedSearch } from '$lib/api';
-	import * as m from '$lib/i18n/messages';
+	import { resolve } from '$app/paths';
+	import { savedSearches } from '#lib/api.ts';
+	import type { SavedSearch } from '#lib/api.ts';
+	import * as m from '#lib/i18n/messages.js';
 
 	/** What the page shows now; empty when there is nothing to keep */
 	const { query }: { query: string } = $props();
@@ -57,7 +57,8 @@
 				<li
 					class="flex border {s.query === query ? 'border-gray-900 font-bold' : 'border-gray-400'}"
 				>
-					<a href="{base}/search?{s.query}" class="px-3 py-2 hover:bg-gray-100">{s.name}</a>
+					<a href={resolve(`search?${s.query}`)} class="px-3 py-2 hover:bg-gray-100">{s.name}</a>
+
 					<button
 						class="border-l border-gray-300 px-3 py-2"
 						aria-label={m.saved_forget({ name: s.name })}

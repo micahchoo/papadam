@@ -1,9 +1,9 @@
 <script lang="ts">
-	import { columns } from '$lib/activity';
-	import type { Column } from '$lib/activity';
-	import type { DailyStat } from '$lib/api';
-	import { dateLocale } from '$lib/stores';
-	import * as m from '$lib/i18n/messages';
+	import { columns } from '#lib/activity.ts';
+	import type { Column } from '#lib/activity.ts';
+	import type { DailyStat } from '#lib/api.ts';
+	import { dateLocale } from '#lib/stores.ts';
+	import * as m from '#lib/i18n/messages.js';
 
 	const { label, rows }: { label: string; rows: DailyStat[] } = $props();
 

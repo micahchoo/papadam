@@ -1,9 +1,9 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { page } from '$app/stores';
-	import { isAxiosError, takeBack } from '$lib/api';
-	import type { TakeBackStatus } from '$lib/api';
-	import * as m from '$lib/i18n/messages';
+	import { page } from '$app/state';
+	import { isAxiosError, takeBack } from '#lib/api.ts';
+	import type { TakeBackStatus } from '#lib/api.ts';
+	import * as m from '#lib/i18n/messages.js';
 
 	let asked = $state<TakeBackStatus | null>(null);
 	let problem = $state('');
@@ -11,7 +11,7 @@
 	async function load(): Promise<void> {
 		problem = '';
 		try {
-			asked = (await takeBack.get($page.params['uuid'] ?? '')).data;
+			asked = (await takeBack.get(page.params['uuid'] ?? '')).data;
 		} catch (err) {
 			problem =
 				isAxiosError(err) && err.response?.status === 404 ? m.take_back_unknown() : m.join_failed();

@@ -16,8 +16,8 @@ import {
 	setAwarenessCursor,
 	getAwarenessStates,
 	type Awareness
-} from '$lib/crdt';
-import { playbackPosition } from '$lib/stores';
+} from '#lib/crdt.ts';
+import { playbackPosition } from '#lib/stores.ts';
 
 const OPTS = { wsUrl: 'ws://localhost:1234', token: 'tok', userId: 'u1', username: 'alice' };
 

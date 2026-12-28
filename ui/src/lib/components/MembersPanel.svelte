@@ -1,9 +1,9 @@
 <script lang="ts">
-	import { groups, users } from '$lib/api';
-	import type { Group, Role, User } from '$lib/api';
+	import { groups, users } from '#lib/api.ts';
+	import type { Group, Role, User } from '#lib/api.ts';
 	import GuestLink from './GuestLink.svelte';
 	import InviteLink from './InviteLink.svelte';
-	import * as m from '$lib/i18n/messages';
+	import * as m from '#lib/i18n/messages.js';
 
 	interface Props {
 		group: Group;

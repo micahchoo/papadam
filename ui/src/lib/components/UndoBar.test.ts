@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/svelte';
-import { offerUndo, undoOffer } from '$lib/undo';
+import { offerUndo, undoOffer } from '#lib/undo.ts';
 import UndoBar from './UndoBar.svelte';
 
 beforeEach(() => {

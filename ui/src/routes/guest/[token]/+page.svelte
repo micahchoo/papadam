@@ -1,12 +1,12 @@
 <script lang="ts">
 	import { onDestroy, onMount } from 'svelte';
-	import { page } from '$app/stores';
-	import { guests, isAxiosError } from '$lib/api';
-	import Recorder from '$lib/components/Recorder.svelte';
-	import * as m from '$lib/i18n/messages';
-	import { canRecord } from '$lib/recorder';
+	import { page } from '$app/state';
+	import { guests, isAxiosError } from '#lib/api.ts';
+	import Recorder from '#lib/components/Recorder.svelte';
+	import * as m from '#lib/i18n/messages.js';
+	import { canRecord } from '#lib/recorder.ts';
 
-	const token = $derived($page.params['token'] ?? '');
+	const token = $derived(page.params['token'] ?? '');
 
 	let status = $state<'loading' | 'open' | 'ended' | 'offline' | 'sent' | 'undone'>('loading');
 	let name = $state('');

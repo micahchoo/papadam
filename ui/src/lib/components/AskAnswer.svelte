@@ -1,7 +1,7 @@
 <script lang="ts">
-	import { asks } from '$lib/api';
-	import type { AskRequest } from '$lib/api';
-	import * as m from '$lib/i18n/messages';
+	import { asks } from '#lib/api.ts';
+	import type { AskRequest } from '#lib/api.ts';
+	import * as m from '#lib/i18n/messages.js';
 
 	const { request, ondone }: { request: AskRequest; ondone: () => void } = $props();
 

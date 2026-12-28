@@ -1,9 +1,9 @@
 <script lang="ts">
 	import { onDestroy } from 'svelte';
-	import { canKeep, keepCollection, keptCollection, removeKept, sizeOf } from '$lib/keep';
-	import type { Kept } from '$lib/keep';
-	import { dateLocale } from '$lib/stores';
-	import * as m from '$lib/i18n/messages';
+	import { canKeep, keepCollection, keptCollection, removeKept, sizeOf } from '#lib/keep.ts';
+	import type { Kept } from '#lib/keep.ts';
+	import { dateLocale } from '#lib/stores.ts';
+	import * as m from '#lib/i18n/messages.js';
 
 	const { groupId }: { groupId: number } = $props();
 

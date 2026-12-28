@@ -2,14 +2,14 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/svelte';
 
 const mocks = vi.hoisted(() => ({ sendRecording: vi.fn(), allRecordings: vi.fn() }));
-vi.mock('$lib/send-recording', () => ({ sendRecording: mocks.sendRecording }));
-vi.mock('$lib/keep', () => ({ allRecordings: mocks.allRecordings }));
-vi.mock('$lib/stores', async () => ({
+vi.mock('#lib/send-recording.ts', () => ({ sendRecording: mocks.sendRecording }));
+vi.mock('#lib/keep.ts', () => ({ allRecordings: mocks.allRecordings }));
+vi.mock('#lib/stores.ts', async () => ({
 	groupMediaList: (await import('svelte/store')).writable([])
 }));
 
-import * as m from '$lib/i18n/messages';
-import { WaitsInOutbox } from '$lib/outbox';
+import * as m from '#lib/i18n/messages.js';
+import { WaitsInOutbox } from '#lib/outbox.ts';
 import ManyUploads from './ManyUploads.svelte';
 
 const file = (name: string, size = 3) => new File(['x'.repeat(size)], name, { type: 'audio/mpeg' });

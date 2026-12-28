@@ -1,11 +1,11 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
-	import { base } from '$app/paths';
-	import { isAxiosError, startCardSession } from '$lib/api';
-	import * as m from '$lib/i18n/messages';
-	import { forgetPerson } from '$lib/shared-phone';
-	import { currentUser } from '$lib/stores';
+	import { resolve } from '$app/paths';
+	import { isAxiosError, startCardSession } from '#lib/api.ts';
+	import * as m from '#lib/i18n/messages.js';
+	import { forgetPerson } from '#lib/shared-phone.ts';
+	import { currentUser } from '#lib/stores.ts';
 
 	let problem = $state<'' | 'ended' | 'offline'>('');
 	let secret = '';
@@ -16,7 +16,7 @@
 			// Whoever used this phone before is done now
 			await forgetPerson();
 			currentUser.set(await startCardSession(secret));
-			await goto(`${base}/groups`);
+			await goto(resolve('groups'));
 		} catch (err) {
 			problem = isAxiosError(err) && err.response?.status === 404 ? 'ended' : 'offline';
 		}
@@ -34,7 +34,7 @@
 	{#if problem === 'ended'}
 		<p role="alert">{m.card_ended()}</p>
 		<a
-			href="{base}/auth/login"
+			href={resolve('auth/login')}
 			class="mt-4 block bg-brand-primary px-6 py-4 text-center text-white"
 		>
 			{m.login_title()}

@@ -1,7 +1,7 @@
 <script lang="ts">
-	import { archive } from '$lib/api';
-	import type { MediaStore } from '$lib/api';
-	import * as m from '$lib/i18n/messages';
+	import { archive } from '#lib/api.ts';
+	import type { MediaStore } from '#lib/api.ts';
+	import * as m from '#lib/i18n/messages.js';
 
 	const {
 		recording,

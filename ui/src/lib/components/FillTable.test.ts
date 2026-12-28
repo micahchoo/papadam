@@ -4,9 +4,12 @@ import { AxiosError } from 'axios';
 import type { AxiosResponse } from 'axios';
 
 const groups = vi.hoisted(() => ({ table: vi.fn(), sendTable: vi.fn() }));
-vi.mock('$lib/api', async () => ({ groups, isAxiosError: (await import('axios')).isAxiosError }));
+vi.mock('#lib/api.ts', async () => ({
+	groups,
+	isAxiosError: (await import('axios')).isAxiosError
+}));
 
-import * as m from '$lib/i18n/messages';
+import * as m from '#lib/i18n/messages.js';
 import FillTable from './FillTable.svelte';
 
 const change = {

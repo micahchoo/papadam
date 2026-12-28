@@ -1,15 +1,15 @@
 <script lang="ts">
-	import { partOf } from '$lib/note-time';
-	import { spotOf, targetOf } from '$lib/spot';
-	import { annotations as annoApi } from '$lib/api';
-	import type { Annotation, AnnotationType } from '$lib/api';
-	import * as m from '$lib/i18n/messages';
+	import { partOf } from '#lib/note-time.ts';
+	import { spotOf, targetOf } from '#lib/spot.ts';
+	import { annotations as annoApi } from '#lib/api.ts';
+	import type { Annotation, AnnotationType } from '#lib/api.ts';
+	import * as m from '#lib/i18n/messages.js';
 	import {
 		allowedAnnotationTypes,
 		timeRangeInputMode,
 		selectedMediaDuration,
 		playbackPosition
-	} from '$lib/stores';
+	} from '#lib/stores.ts';
 
 	interface Props {
 		annotation: Annotation;

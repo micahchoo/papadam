@@ -1,5 +1,5 @@
 <script lang="ts">
-	import * as m from '$lib/i18n/messages';
+	import * as m from '#lib/i18n/messages.js';
 
 	/** A line of text to take to another place */
 	const { text, label }: { text: string; label: string } = $props();

@@ -1,14 +1,13 @@
 import { get as read } from 'svelte/store';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/svelte';
-import * as m from '$lib/i18n/messages';
+import * as m from '#lib/i18n/messages.js';
 
 const { get, attachHls } = vi.hoisted(() => ({ get: vi.fn(), attachHls: vi.fn() }));
-vi.mock('$app/paths', () => ({ base: '' }));
-vi.mock('$lib/api', () => ({ archive: { get } }));
-vi.mock('$lib/hls', () => ({ attachHls }));
-vi.mock('$lib/keep', () => ({ canKeep: () => false, keptFile: vi.fn() }));
-import { closeQueue, playInRow, queue, step } from '$lib/queue';
+vi.mock('#lib/api.ts', () => ({ archive: { get } }));
+vi.mock('#lib/hls.ts', () => ({ attachHls }));
+vi.mock('#lib/keep.ts', () => ({ canKeep: () => false, keptFile: vi.fn() }));
+import { closeQueue, playInRow, queue, step } from '#lib/queue.ts';
 import BottomPlayer from './BottomPlayer.svelte';
 
 const tracks = ['a', 'b'].map((uuid) => ({ uuid, name: `Song ${uuid}`, group: 1 }));

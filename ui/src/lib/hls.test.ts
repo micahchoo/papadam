@@ -9,7 +9,7 @@ let lastConstructorConfig: Record<string, unknown> | undefined;
 const mockOn = vi.fn();
 
 vi.mock('hls.js', () => {
-	const HlsMock = vi.fn().mockImplementation((config: Record<string, unknown>) => {
+	const HlsMock = vi.fn(function (config: Record<string, unknown>) {
 		lastConstructorConfig = config;
 		return {
 			destroy: mockDestroy,
@@ -23,8 +23,8 @@ vi.mock('hls.js', () => {
 	return { default: HlsMock };
 });
 
-import { attachHls } from '$lib/hls';
-import { lowData } from '$lib/this-phone';
+import { attachHls } from '#lib/hls.ts';
+import { lowData } from '#lib/this-phone.ts';
 
 function makeMockElement(): HTMLMediaElement {
 	return { src: '' } as unknown as HTMLMediaElement;

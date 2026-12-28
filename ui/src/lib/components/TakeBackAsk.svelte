@@ -1,8 +1,8 @@
 <script lang="ts">
-	import { base } from '$app/paths';
-	import { takeBack } from '$lib/api';
-	import type { RequestKind } from '$lib/api';
-	import * as m from '$lib/i18n/messages';
+	import { resolve } from '$app/paths';
+	import { takeBack } from '#lib/api.ts';
+	import type { RequestKind } from '#lib/api.ts';
+	import * as m from '#lib/i18n/messages.js';
 
 	const { uuid, kind }: { uuid: string; kind: RequestKind } = $props();
 	const isProblem = $derived(kind === 'problem');
@@ -16,7 +16,7 @@
 	let busy = $state(false);
 	let failed = $state(false);
 
-	const link = $derived(`${window.location.origin}${base}/take-back/${asked ?? ''}`);
+	const link = $derived(`${window.location.origin}${resolve('')}take-back/${asked ?? ''}`);
 
 	async function ask(e: SubmitEvent): Promise<void> {
 		e.preventDefault();

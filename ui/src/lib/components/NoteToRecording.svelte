@@ -1,10 +1,10 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
-	import { base } from '$app/paths';
-	import { annotations } from '$lib/api';
-	import type { Annotation } from '$lib/api';
-	import { plainWords } from '$lib/plain-words';
-	import * as m from '$lib/i18n/messages';
+	import { resolve } from '$app/paths';
+	import { annotations } from '#lib/api.ts';
+	import type { Annotation } from '#lib/api.ts';
+	import { plainWords } from '#lib/plain-words.ts';
+	import * as m from '#lib/i18n/messages.js';
 
 	const { note, onclose }: { note: Annotation; onclose: () => void } = $props();
 
@@ -24,7 +24,8 @@
 				name,
 				plainWords(note.annotation_text)
 			);
-			await goto(`${base}/groups/${data.group}/media/${data.uuid}`);
+
+			await goto(resolve(`groups/${data.group}/media/${data.uuid}`));
 		} catch {
 			failed = true;
 			busy = false;

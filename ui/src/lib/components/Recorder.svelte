@@ -1,9 +1,9 @@
 <script lang="ts">
 	import { onDestroy } from 'svelte';
-	import { adviceFor, canAskPhone, canRecord, problemOf, startRecording } from '$lib/recorder';
-	import type { Recording, RecordingKind, RecordingProblem } from '$lib/recorder';
-	import * as m from '$lib/i18n/messages';
-	import { whileWorking } from '$lib/shared-phone';
+	import { adviceFor, canAskPhone, canRecord, problemOf, startRecording } from '#lib/recorder.ts';
+	import type { Recording, RecordingKind, RecordingProblem } from '#lib/recorder.ts';
+	import * as m from '#lib/i18n/messages.js';
+	import { whileWorking } from '#lib/shared-phone.ts';
 
 	const {
 		onrecorded,

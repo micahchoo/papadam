@@ -1,11 +1,11 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import type { Attachment } from 'svelte/attachments';
-	import type { MediaStore } from '$lib/api';
-	import { attachHls } from '$lib/hls';
-	import { follow, startOf } from '$lib/in-step';
-	import { base } from '$app/paths';
-	import * as m from '$lib/i18n/messages';
+	import type { MediaStore } from '#lib/api.ts';
+	import { attachHls } from '#lib/hls.ts';
+	import { follow, startOf } from '#lib/in-step.ts';
+	import { resolve } from '$app/paths';
+	import * as m from '#lib/i18n/messages.js';
 
 	const { first, second }: { first: MediaStore; second: MediaStore } = $props();
 
@@ -74,7 +74,9 @@
 	<section class="min-w-0 border-t-4 border-gray-900 pt-3">
 		<p class="text-sm font-bold uppercase text-gray-600">{title}</p>
 		<h2 class="break-words font-heading text-xl font-bold">
-			<a class="hover:underline" href="{base}/groups/{r.group.id}/media/{r.uuid}">{r.name}</a>
+			<a class="hover:underline" href={resolve(`groups/${r.group.id}/media/${r.uuid}`)}>
+				{r.name}
+			</a>
 		</h2>
 		<p class="mb-2 text-sm text-gray-600">{r.speaker ? `${r.speaker} · ` : ''}{r.group.name}</p>
 		{#if r.file_extension.startsWith('video/')}

@@ -2,10 +2,10 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/svelte';
 
 const { archive } = vi.hoisted(() => ({ archive: { setPlace: vi.fn() } }));
-vi.mock('$lib/api', () => ({ archive }));
+vi.mock('#lib/api.ts', () => ({ archive }));
 
-import type { MediaStore } from '$lib/api';
-import * as m from '$lib/i18n/messages';
+import type { MediaStore } from '#lib/api.ts';
+import * as m from '#lib/i18n/messages.js';
 import PlacePanel from './PlacePanel.svelte';
 
 const recording = (map_picture: string, over: Partial<MediaStore> = {}) =>

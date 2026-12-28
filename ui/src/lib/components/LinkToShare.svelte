@@ -2,7 +2,7 @@
 	import type { Snippet } from 'svelte';
 	import CopyText from './CopyText.svelte';
 	import QrCode from './QrCode.svelte';
-	import * as m from '$lib/i18n/messages';
+	import * as m from '#lib/i18n/messages.js';
 
 	interface Props {
 		link: string;

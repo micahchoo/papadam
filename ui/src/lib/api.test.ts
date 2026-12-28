@@ -11,7 +11,7 @@
 import { vi, describe, it, expect, beforeEach } from 'vitest';
 
 // Prevent real fetch call in resolveBaseUrl (runs at module init)
-global.fetch = vi.fn().mockResolvedValue({
+globalThis.fetch = vi.fn().mockResolvedValue({
 	json: () => Promise.resolve({})
 });
 
@@ -50,7 +50,7 @@ import {
 	importexport,
 	mediaRelation,
 	uiconfig
-} from '$lib/api';
+} from '#lib/api.ts';
 
 describe('auth', () => {
 	beforeEach(() => {

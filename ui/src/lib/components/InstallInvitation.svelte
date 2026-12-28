@@ -1,6 +1,6 @@
 <script lang="ts">
-	import * as m from '$lib/i18n/messages';
-	import { install, invitation, refuseInstall } from '$lib/install';
+	import * as m from '#lib/i18n/messages.js';
+	import { install, invitation, refuseInstall } from '#lib/install.ts';
 </script>
 
 {#if $invitation}

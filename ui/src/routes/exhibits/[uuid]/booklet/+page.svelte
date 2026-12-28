@@ -1,16 +1,16 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { base } from '$app/paths';
-	import { page } from '$app/stores';
-	import { exhibits } from '$lib/api';
-	import type { Exhibit } from '$lib/api';
-	import QrCode from '$lib/components/QrCode.svelte';
-	import { nameOfStep, plainText, stepsOf } from '$lib/exhibit-steps';
-	import type { Step } from '$lib/exhibit-steps';
-	import * as m from '$lib/i18n/messages';
+	import { resolve } from '$app/paths';
+	import { page } from '$app/state';
+	import { exhibits } from '#lib/api.ts';
+	import type { Exhibit } from '#lib/api.ts';
+	import QrCode from '#lib/components/QrCode.svelte';
+	import { nameOfStep, plainText, stepsOf } from '#lib/exhibit-steps.ts';
+	import type { Step } from '#lib/exhibit-steps.ts';
+	import * as m from '#lib/i18n/messages.js';
 
 	/** The browser makes the PDF: it has the letters of every language */
-	const uuid = $derived($page.params['uuid'] ?? '');
+	const uuid = $derived(page.params['uuid'] ?? '');
 
 	let exhibit = $state<Exhibit | null>(null);
 	let steps = $state<Step[]>([]);
@@ -26,10 +26,11 @@
 		}
 	});
 
-	const site = $derived(`${window.location.origin}${base}`);
+	const site = $derived(`${window.location.origin}${resolve('')}`);
 	/** A code that opens "not found" for a reader is worse than no code */
 	const codeOf = ({ recording: r }: Step): string =>
-		r?.is_public && r.group.is_public ? `${site}/groups/${r.group.id}/media/${r.uuid}` : '';
+		r?.is_public && r.group.is_public ? `${site}groups/${r.group.id}/media/${r.uuid}` : '';
+
 	const pictureOf = ({ recording: r, note }: Step): string =>
 		(r ? (r.file_extension.startsWith('image/') ? r.upload : r.cover) : note?.annotation_image) ??
 		'';
@@ -39,12 +40,16 @@
 
 <div class="mx-auto max-w-3xl px-4 py-6 font-body print:max-w-none print:p-0">
 	<div class="mb-8 print:hidden">
-		<a href="{base}/exhibits/{uuid}" class="text-sm underline">
+		<a href={resolve(`exhibits/${uuid}`)} class="text-sm underline">
 			&larr; {exhibit?.title ?? m.back_button()}
 		</a>
+
 		<h1 class="mt-2 font-heading text-3xl font-black tracking-tight">{m.booklet_title()}</h1>
-		{#if failed}<p role="alert" class="mt-4 text-red-700">{m.exhibit_gone()}</p>
-		{:else if !exhibit}<p class="mt-4 text-gray-600">{m.activity_loading()}</p>
+
+		{#if failed}
+			<p role="alert" class="mt-4 text-red-700">{m.exhibit_gone()}</p>
+		{:else if !exhibit}
+			<p class="mt-4 text-gray-600">{m.activity_loading()}</p>
 		{:else}
 			<p class="mt-2 text-gray-700">{m.booklet_how()}</p>
 			<button class="mt-4 bg-brand-primary px-6 py-3 text-white" onclick={() => window.print()}>
@@ -60,7 +65,7 @@
 				<p class="mt-4 whitespace-pre-line text-lg">{exhibit.description}</p>
 				{#if exhibit.is_public}<div class="mt-4 w-32">
 						<QrCode
-							text="{site}/exhibits/{exhibit.uuid}"
+							text="{site}exhibits/{exhibit.uuid}"
 							label={m.labels_code({ name: exhibit.title })}
 						/>
 					</div>{/if}

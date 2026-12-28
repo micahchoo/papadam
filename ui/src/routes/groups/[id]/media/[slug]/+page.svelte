@@ -1,54 +1,60 @@
 <script lang="ts">
-	import CopyText from '$lib/components/CopyText.svelte';
-	import { embedLine } from '$lib/api';
-	import { kindName } from '$lib/note-kinds';
-	import { partOf } from '$lib/note-time';
-	import type { SpokenAnswer } from '$lib/note-time';
+	import CopyText from '#lib/components/CopyText.svelte';
+	import { embedLine } from '#lib/api.ts';
+	import { kindName } from '#lib/note-kinds.ts';
+	import { partOf } from '#lib/note-time.ts';
+	import type { SpokenAnswer } from '#lib/note-time.ts';
 	import { onMount } from 'svelte';
-	import { whenText } from '$lib/when';
-	import { playInRow } from '$lib/queue';
-	import ReactionBar from '$lib/components/ReactionBar.svelte';
-	import FavouriteButton from '$lib/components/FavouriteButton.svelte';
-	import { LEGAL_WORDS, LICENCES } from '$lib/licences';
-	import { base } from '$app/paths';
-	import { page } from '$app/stores';
+	import { whenText } from '#lib/when.ts';
+	import { playInRow } from '#lib/queue.ts';
+	import ReactionBar from '#lib/components/ReactionBar.svelte';
+	import FavouriteButton from '#lib/components/FavouriteButton.svelte';
+	import { LEGAL_WORDS, LICENCES } from '#lib/licences.ts';
+	import { resolve } from '$app/paths';
+	import { page } from '$app/state';
 	import { goto } from '$app/navigation';
 	import DOMPurify from 'dompurify';
-	import { archive, annotations as annoApi, mediaRelation } from '$lib/api';
-	import type { MediaStore, Annotation, Tag } from '$lib/api';
-	import { allowedAnnotationTypes, canAdd, canChange, currentUser, dateLocale } from '$lib/stores';
-	import AnnotationViewer from '$lib/components/AnnotationViewer.svelte';
-	import * as m from '$lib/i18n/messages';
-	import { offerUndo } from '$lib/undo';
-	import MediaPlayer from '$lib/components/MediaPlayer.svelte';
-	import type { ImageAnnotation } from '$lib/components/MediaPlayer.svelte';
-	import UploadAnnotationModal from '$lib/components/UploadAnnotationModal.svelte';
-	import ConvertAgain from '$lib/components/ConvertAgain.svelte';
-	import ConsentPanel from '$lib/components/ConsentPanel.svelte';
-	import CopyMediaModal from '$lib/components/CopyMediaModal.svelte';
-	import HoldToAnswer from '$lib/components/HoldToAnswer.svelte';
-	import ImportNoteButton from '$lib/components/ImportNoteButton.svelte';
-	import SimilarRecordings from '$lib/components/SimilarRecordings.svelte';
-	import WordsPanel from '$lib/components/WordsPanel.svelte';
-	import Cover from '$lib/components/Cover.svelte';
-	import Chapters from '$lib/components/Chapters.svelte';
-	import ClipMaker from '$lib/components/ClipMaker.svelte';
-	import PlacePanel from '$lib/components/PlacePanel.svelte';
-	import FacePanel from '$lib/components/FacePanel.svelte';
-	import SoundPanel from '$lib/components/SoundPanel.svelte';
-	import FileProof from '$lib/components/FileProof.svelte';
-	import SpotLayer from '$lib/components/SpotLayer.svelte';
-	import SpotPanel from '$lib/components/SpotPanel.svelte';
-	import type { Spot } from '$lib/spot';
-	import TakeBackAsk from '$lib/components/TakeBackAsk.svelte';
-	import HardStory from '$lib/components/HardStory.svelte';
-	import CoverPanel from '$lib/components/CoverPanel.svelte';
-	import ExportButton from '$lib/components/ExportButton.svelte';
-	import ShareLink from '$lib/components/ShareLink.svelte';
-	import TagEditor from '$lib/components/TagEditor.svelte';
-	import EditMediaModal from '$lib/components/EditMediaModal.svelte';
+	import { archive, annotations as annoApi, mediaRelation } from '#lib/api.ts';
+	import type { MediaStore, Annotation, Tag } from '#lib/api.ts';
+	import {
+		allowedAnnotationTypes,
+		canAdd,
+		canChange,
+		currentUser,
+		dateLocale
+	} from '#lib/stores.ts';
+	import AnnotationViewer from '#lib/components/AnnotationViewer.svelte';
+	import * as m from '#lib/i18n/messages.js';
+	import { offerUndo } from '#lib/undo.ts';
+	import MediaPlayer from '#lib/components/MediaPlayer.svelte';
+	import type { ImageAnnotation } from '#lib/components/MediaPlayer.svelte';
+	import UploadAnnotationModal from '#lib/components/UploadAnnotationModal.svelte';
+	import ConvertAgain from '#lib/components/ConvertAgain.svelte';
+	import ConsentPanel from '#lib/components/ConsentPanel.svelte';
+	import CopyMediaModal from '#lib/components/CopyMediaModal.svelte';
+	import HoldToAnswer from '#lib/components/HoldToAnswer.svelte';
+	import ImportNoteButton from '#lib/components/ImportNoteButton.svelte';
+	import SimilarRecordings from '#lib/components/SimilarRecordings.svelte';
+	import WordsPanel from '#lib/components/WordsPanel.svelte';
+	import Cover from '#lib/components/Cover.svelte';
+	import Chapters from '#lib/components/Chapters.svelte';
+	import ClipMaker from '#lib/components/ClipMaker.svelte';
+	import PlacePanel from '#lib/components/PlacePanel.svelte';
+	import FacePanel from '#lib/components/FacePanel.svelte';
+	import SoundPanel from '#lib/components/SoundPanel.svelte';
+	import FileProof from '#lib/components/FileProof.svelte';
+	import SpotLayer from '#lib/components/SpotLayer.svelte';
+	import SpotPanel from '#lib/components/SpotPanel.svelte';
+	import type { Spot } from '#lib/spot.ts';
+	import TakeBackAsk from '#lib/components/TakeBackAsk.svelte';
+	import HardStory from '#lib/components/HardStory.svelte';
+	import CoverPanel from '#lib/components/CoverPanel.svelte';
+	import ExportButton from '#lib/components/ExportButton.svelte';
+	import ShareLink from '#lib/components/ShareLink.svelte';
+	import TagEditor from '#lib/components/TagEditor.svelte';
+	import EditMediaModal from '#lib/components/EditMediaModal.svelte';
 
-	const mediaUuid = $derived($page.params['slug'] ?? '');
+	const mediaUuid = $derived(page.params['slug'] ?? '');
 
 	let recording = $state<MediaStore | null>(null);
 	let annotations = $state<Annotation[]>([]);
@@ -67,6 +73,7 @@
 	let showCopyModal = $state(false);
 	/** A picture or a document has no parts and no sound */
 	const plays = $derived(/^(audio|video)\//.test(recording?.file_extension ?? ''));
+
 	const seen = $derived(/^(image|video)\//.test(recording?.file_extension ?? ''));
 
 	// ── Places in the picture ────────────────────────────────────────────────
@@ -90,7 +97,7 @@
 	}
 
 	/** The second that a shared link names */
-	const startAt = Math.max(0, Number($page.url.searchParams.get('t')) || 0);
+	const startAt = Math.max(0, Number(page.url.searchParams.get('t')) || 0);
 
 	let mediaPlayerRef = $state<{
 		playSnippet: (start: number, end: number) => void;
@@ -219,7 +226,7 @@
 		loading = true;
 		try {
 			const { uuid, name } = recording;
-			const here = $page.url.pathname;
+			const here = page.url.pathname;
 			await archive.delete(uuid);
 			await goto('..');
 			offerUndo(m.undo_recording_deleted({ name }), async () => {
@@ -408,10 +415,12 @@
 							{m.speaker_is()}
 							<a
 								class="underline"
-								href="{base}/search?{new URLSearchParams({
-									speaker: recording.speaker,
-									in: String(recording.group.id)
-								}).toString()}"
+								href={resolve(
+									`search?${new URLSearchParams({
+										speaker: recording.speaker,
+										in: String(recording.group.id)
+									}).toString()}`
+								)}
 							>
 								{recording.speaker}
 							</a>
@@ -428,7 +437,7 @@
 					{#if typeof recording.map_x === 'number' && recording.group.map_picture}
 						<p class="font-body">
 							<a
-								href="{base}/groups/{recording.group.id}/map?at={recording.uuid}"
+								href={resolve(`groups/${recording.group.id}/map?at=${recording.uuid}`)}
 								class="underline"
 							>
 								🗺 {m.place_on_map()}
@@ -482,16 +491,18 @@
 					{#if $canChange(recording.group.id, recording.created_by?.id)}
 						<div class="large-hides">
 							<PlacePanel {recording} onchange={(changed: MediaStore) => (recording = changed)} />
+
 							<CoverPanel {recording} onchange={(changed: MediaStore) => (recording = changed)} />
+
 							<ConsentPanel {recording} onchange={(changed: MediaStore) => (recording = changed)} />
-							{#if /^(image|video)\//.test(recording.file_extension) && recording.upload}<FacePanel
-									{recording}
-									onchange={(changed: MediaStore) => (recording = changed)}
-								/>{/if}
-							{#if plays}<SoundPanel
-									{recording}
-									onchange={(changed: MediaStore) => (recording = changed)}
-								/>{/if}
+
+							{#if /^(image|video)\//.test(recording.file_extension) && recording.upload}
+								<FacePanel {recording} onchange={(changed: MediaStore) => (recording = changed)} />
+							{/if}
+
+							{#if plays}
+								<SoundPanel {recording} onchange={(changed: MediaStore) => (recording = changed)} />
+							{/if}
 						</div>
 					{/if}
 				</header>
@@ -510,11 +521,20 @@
 						{/each}
 					</dl>
 				{/if}
-				{#if plays}<p class="my-4 font-body">
-						<a class="underline" href="{base}/compare?a={recording.uuid}">{m.compare_with()}</a>
-					</p>{/if}
+
+				{#if plays}
+					<p class="my-4 font-body">
+						<a class="underline" href={resolve(`compare?a=${recording.uuid}`)}>
+							{m.compare_with()}
+						</a>
+					</p>
+				{/if}
+
 				<div class="large-hides">
-					{#if plays}<ClipMaker {recording} />{/if}
+					{#if plays}
+						<ClipMaker {recording} />
+					{/if}
+
 					<FileProof uuid={recording.uuid} />
 				</div>
 				{#if !$canChange(recording.group.id, recording.created_by?.id)}<TakeBackAsk
@@ -537,7 +557,7 @@
 								+ {m.note_new()}
 							</button>
 						{:else}
-							<a href="/groups/{recording.group.id}" class="font-body text-sm underline">
+							<a href={resolve(`groups/${recording.group.id}`)} class="font-body text-sm underline">
 								{m.media_join_to_add()}
 							</a>
 						{/if}
@@ -576,7 +596,9 @@
 				<div class="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
 					{#each mediaRefs as ref}
 						<a
-							href="/groups/{ref.group ?? recording.group.id}/media/{ref.media_reference_id}"
+							href={resolve(
+								`groups/${ref.group ?? recording.group.id}/media/${ref.media_reference_id}`
+							)}
 							class="block border-l-2 border-gray-200 py-2 pl-3 hover:bg-gray-50"
 						>
 							<p class="line-clamp-2 font-body text-sm text-gray-700">
@@ -631,6 +653,7 @@
 					>
 						{m.members_cancel()}
 					</button>
+
 					<button
 						class="border border-red-500 px-4 py-2 font-body text-sm text-red-600 hover:bg-red-50"
 						onclick={() => void deleteMedia()}

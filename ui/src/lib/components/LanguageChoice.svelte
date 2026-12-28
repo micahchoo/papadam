@@ -1,6 +1,6 @@
 <script lang="ts">
-	import * as m from '$lib/i18n/messages';
-	import { chooseLanguage, language, LANGUAGES, languages, unchecked } from '$lib/language';
+	import * as m from '#lib/i18n/messages.js';
+	import { chooseLanguage, language, LANGUAGES, languages, unchecked } from '#lib/language.ts';
 </script>
 
 <nav

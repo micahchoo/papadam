@@ -1,9 +1,9 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { reactions as api } from '$lib/api';
-	import type { Reaction, ReactionKind } from '$lib/api';
-	import { isAuthenticated, playbackPosition, selectedMediaDuration } from '$lib/stores';
-	import * as m from '$lib/i18n/messages';
+	import { reactions as api } from '#lib/api.ts';
+	import type { Reaction, ReactionKind } from '#lib/api.ts';
+	import { isAuthenticated, playbackPosition, selectedMediaDuration } from '#lib/stores.ts';
+	import * as m from '#lib/i18n/messages.js';
 
 	const { uuid, onseek }: { uuid: string; onseek: (seconds: number) => void } = $props();
 

@@ -1,18 +1,18 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
-	import { base } from '$app/paths';
-	import { page } from '$app/stores';
-	import { exhibits } from '$lib/api';
-	import type { Exhibit } from '$lib/api';
-	import AddParts from '$lib/components/AddParts.svelte';
-	import VoiceField from '$lib/components/VoiceField.svelte';
-	import { nameOfStep, stepsOf } from '$lib/exhibit-steps';
-	import type { Step } from '$lib/exhibit-steps';
-	import * as m from '$lib/i18n/messages';
-	import { exhibitEnabled, isAuthenticated } from '$lib/stores';
+	import { resolve } from '$app/paths';
+	import { page } from '$app/state';
+	import { exhibits } from '#lib/api.ts';
+	import type { Exhibit } from '#lib/api.ts';
+	import AddParts from '#lib/components/AddParts.svelte';
+	import VoiceField from '#lib/components/VoiceField.svelte';
+	import { nameOfStep, stepsOf } from '#lib/exhibit-steps.ts';
+	import type { Step } from '#lib/exhibit-steps.ts';
+	import * as m from '#lib/i18n/messages.js';
+	import { exhibitEnabled, isAuthenticated } from '#lib/stores.ts';
 
-	const uuid = $derived($page.params['uuid'] ?? '');
+	const uuid = $derived(page.params['uuid'] ?? '');
 
 	let exhibit = $state<Exhibit | null>(null);
 	let steps = $state<Step[]>([]);
@@ -24,7 +24,7 @@
 
 	onMount(async () => {
 		if (!$exhibitEnabled || !$isAuthenticated) {
-			await goto($exhibitEnabled ? `${base}/auth/login` : `${base}/`);
+			await goto($exhibitEnabled ? resolve('auth/login') : resolve(''));
 			return;
 		}
 		try {
@@ -95,7 +95,7 @@
 	const remove = () =>
 		void change(async () => {
 			await exhibits.delete(uuid);
-			await goto(`${base}/exhibits`);
+			await goto(resolve('exhibits'));
 		});
 
 	const field = 'mb-4 mt-1 w-full border border-gray-300 bg-white px-3 py-2.5';
@@ -105,9 +105,10 @@
 	{#if gone}<p role="alert" class="text-red-700">{m.exhibit_gone()}</p>
 	{:else if !exhibit}<p class="text-gray-600">{m.activity_loading()}</p>
 	{:else}
-		<a href="{base}/exhibits/{uuid}" class="text-sm underline">
+		<a href={resolve(`exhibits/${uuid}`)} class="text-sm underline">
 			&larr; {exhibit.title || m.back_button()}
 		</a>
+
 		<h1 class="mb-6 mt-2 font-heading text-3xl font-black tracking-tight">{m.exedit_title()}</h1>
 
 		<form onsubmit={save}>
@@ -224,15 +225,19 @@
 		<section class="mt-8 border-t-2 border-gray-900 pt-5">
 			{#if sure}
 				<p class="mb-3">{m.exedit_delete_sure()}</p>
+
 				<button disabled={busy} class="bg-red-700 px-5 py-3 text-white" onclick={remove}>
 					{m.exedit_delete_yes()}
 				</button>
+
 				<button class="ml-3 px-3 py-3 underline" onclick={() => (sure = false)}>
 					{m.exhibits_cancel()}
 				</button>
-			{:else}<button class="py-2 text-red-700 underline" onclick={() => (sure = true)}>
+			{:else}
+				<button class="py-2 text-red-700 underline" onclick={() => (sure = true)}>
 					{m.exedit_delete()}
-				</button>{/if}
+				</button>
+			{/if}
 		</section>
 
 		<!-- Always in view: the change may be far down the page -->

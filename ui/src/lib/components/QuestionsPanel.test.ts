@@ -1,11 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/svelte';
-import type { Group } from '$lib/api';
+import type { Group } from '#lib/api.ts';
 
 const { groups } = vi.hoisted(() => ({
 	groups: { addQuestion: vi.fn(), updateQuestion: vi.fn(), removeQuestion: vi.fn() }
 }));
-vi.mock('$lib/api', () => ({ groups }));
+vi.mock('#lib/api.ts', () => ({ groups }));
 
 import QuestionsPanel from './QuestionsPanel.svelte';
 

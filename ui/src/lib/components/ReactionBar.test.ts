@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/svelte';
-import * as m from '$lib/i18n/messages';
+import * as m from '#lib/i18n/messages.js';
 
 const { list, add, remove, stores } = vi.hoisted(() => {
 	const constant = <T>(box: { value: T }) => ({
@@ -22,8 +22,8 @@ const { list, add, remove, stores } = vi.hoisted(() => {
 		}
 	};
 });
-vi.mock('$lib/api', () => ({ reactions: { list, add, remove } }));
-vi.mock('$lib/stores', () => stores);
+vi.mock('#lib/api.ts', () => ({ reactions: { list, add, remove } }));
+vi.mock('#lib/stores.ts', () => stores);
 import ReactionBar from './ReactionBar.svelte';
 
 const touch = (id: number, at: number, mine = false, kind = 'heart') => ({ id, at, mine, kind });

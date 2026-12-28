@@ -1,7 +1,7 @@
 <script lang="ts">
-	import { groups } from '$lib/api';
-	import type { Group, QuestionType } from '$lib/api';
-	import * as m from '$lib/i18n/messages';
+	import { groups } from '#lib/api.ts';
+	import type { Group, QuestionType } from '#lib/api.ts';
+	import * as m from '#lib/i18n/messages.js';
 
 	const { group, onchange }: { group: Group; onchange: (group: Group) => void } = $props();
 

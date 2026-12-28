@@ -2,17 +2,17 @@
  * Unit tests for SearchSort.svelte
  */
 
-import * as m from '$lib/i18n/messages';
+import * as m from '#lib/i18n/messages.js';
 import { vi, describe, it, expect } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/svelte';
 import type { Writable } from 'svelte/store';
 
-vi.mock('$lib/stores', async () => {
+vi.mock('#lib/stores.ts', async () => {
 	const { writable } = await import('svelte/store');
 	return { selectedGroupMedia: writable([]), dateLocale: writable('en') };
 });
 
-import { selectedGroupMedia } from '$lib/stores';
+import { selectedGroupMedia } from '#lib/stores.ts';
 import SearchSort from './SearchSort.svelte';
 
 describe('SearchSort', () => {

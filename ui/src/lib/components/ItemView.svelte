@@ -1,10 +1,10 @@
 <script lang="ts">
-	import HardStory from '$lib/components/HardStory.svelte';
-	import Picture from '$lib/components/Picture.svelte';
-	import AnnotationMedia from '$lib/components/primitives/AnnotationMedia.svelte';
-	import { nameOfStep } from '$lib/exhibit-steps';
-	import type { Step } from '$lib/exhibit-steps';
-	import * as m from '$lib/i18n/messages';
+	import HardStory from '#lib/components/HardStory.svelte';
+	import Picture from '#lib/components/Picture.svelte';
+	import AnnotationMedia from '#lib/components/primitives/AnnotationMedia.svelte';
+	import { nameOfStep } from '#lib/exhibit-steps.ts';
+	import type { Step } from '#lib/exhibit-steps.ts';
+	import * as m from '#lib/i18n/messages.js';
 
 	/** What a part of an exhibit shows and plays, without the tools of its own page */
 	const {

@@ -4,8 +4,8 @@
  * file goes on from where it stopped. The server side is common/uploads.py.
  */
 
-import { isAxiosError, uploads } from '$lib/api';
-import type { PartialUpload } from '$lib/api';
+import { isAxiosError, uploads } from '#lib/api.ts';
+import type { PartialUpload } from '#lib/api.ts';
 
 /** Smaller files go in one request: parts would only make them slower */
 export const WORTH_PARTS = 2 * 1024 * 1024;

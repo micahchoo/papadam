@@ -1,7 +1,7 @@
 <script lang="ts">
-	import { dateLocale } from '$lib/stores';
-	import { monthNames, readWhen, writeWhen } from '$lib/when';
-	import * as m from '$lib/i18n/messages';
+	import { dateLocale } from '#lib/stores.ts';
+	import { monthNames, readWhen, writeWhen } from '#lib/when.ts';
+	import * as m from '#lib/i18n/messages.js';
 
 	let { value = $bindable() }: { value: string } = $props();
 

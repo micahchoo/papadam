@@ -1,8 +1,8 @@
 <script lang="ts">
-	import { annotations, archive, mediaRelation } from '$lib/api';
-	import type { Bin } from '$lib/api';
-	import { dateLocale } from '$lib/stores';
-	import * as m from '$lib/i18n/messages';
+	import { annotations, archive, mediaRelation } from '#lib/api.ts';
+	import type { Bin } from '#lib/api.ts';
+	import { dateLocale } from '#lib/stores.ts';
+	import * as m from '#lib/i18n/messages.js';
 
 	const { groupId, onrestored }: { groupId: number; onrestored: () => Promise<void> } = $props();
 

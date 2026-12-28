@@ -1,9 +1,9 @@
 <script lang="ts">
-	import { archive } from '$lib/api';
-	import type { MediaStore } from '$lib/api';
-	import RecordingRow from '$lib/components/RecordingRow.svelte';
-	import { base } from '$app/paths';
-	import * as m from '$lib/i18n/messages';
+	import { archive } from '#lib/api.ts';
+	import type { MediaStore } from '#lib/api.ts';
+	import RecordingRow from '#lib/components/RecordingRow.svelte';
+	import { resolve } from '$app/paths';
+	import * as m from '#lib/i18n/messages.js';
 
 	const { uuid }: { uuid: string } = $props();
 	const loading = $derived(
@@ -21,8 +21,9 @@
 			<ul class="divide-y divide-gray-300">
 				{#each similar as r (r.uuid)}<RecordingRow
 						recording={r}
-						href="{base}/groups/{r.group.id}/media/{r.uuid}"
-					/>{/each}
+						href={resolve(`groups/${r.group.id}/media/${r.uuid}`)}
+					/>
+				{/each}
 			</ul>
 		</section>
 	{/if}

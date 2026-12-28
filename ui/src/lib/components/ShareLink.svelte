@@ -1,7 +1,7 @@
 <script lang="ts">
-	import { shareAddress } from '$lib/api';
-	import type { ShareKind } from '$lib/api';
-	import * as m from '$lib/i18n/messages';
+	import { shareAddress } from '#lib/api.ts';
+	import type { ShareKind } from '#lib/api.ts';
+	import * as m from '#lib/i18n/messages.js';
 
 	/** Only for something public: others would get a page that says "not found" */
 	const { kind, uuid, name }: { kind: ShareKind; uuid: string; name: string } = $props();

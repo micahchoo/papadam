@@ -1,8 +1,8 @@
 <script lang="ts">
-	import { base } from '$app/paths';
-	import { auth } from '$lib/api';
-	import { getConfig } from '$lib/config';
-	import * as m from '$lib/i18n/messages';
+	import { resolve } from '$app/paths';
+	import { auth } from '#lib/api.ts';
+	import { getConfig } from '#lib/config.ts';
+	import * as m from '#lib/i18n/messages.js';
 
 	const { canEmail } = getConfig();
 	let email = $state('');
@@ -58,6 +58,9 @@
 				</button>
 			</form>
 		{/if}
-		<p class="mt-6"><a href="{base}/auth/login" class="underline">{m.forgot_back()}</a></p>
+
+		<p class="mt-6">
+			<a href={resolve('auth/login')} class="underline">{m.forgot_back()}</a>
+		</p>
 	</div>
 </div>

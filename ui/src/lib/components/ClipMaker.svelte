@@ -1,10 +1,10 @@
 <script lang="ts">
 	import { onDestroy } from 'svelte';
-	import { archive, shareAddress } from '$lib/api';
-	import type { MediaStore } from '$lib/api';
-	import { clock } from '$lib/clock';
-	import * as m from '$lib/i18n/messages';
-	import { playbackPosition } from '$lib/stores';
+	import { archive, shareAddress } from '#lib/api.ts';
+	import type { MediaStore } from '#lib/api.ts';
+	import { clock } from '#lib/clock.ts';
+	import * as m from '#lib/i18n/messages.js';
+	import { playbackPosition } from '#lib/stores.ts';
 
 	const { recording }: { recording: MediaStore } = $props();
 	const LENGTHS = [15, 30, 60];

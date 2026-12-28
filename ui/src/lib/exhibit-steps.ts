@@ -1,7 +1,7 @@
 /** The parts of an exhibit with what they show. */
 
-import { annotations, archive } from '$lib/api';
-import type { Annotation, ExhibitBlock, MediaStore } from '$lib/api';
+import { annotations, archive } from '#lib/api.ts';
+import type { Annotation, ExhibitBlock, MediaStore } from '#lib/api.ts';
 
 export interface Step {
 	block: ExhibitBlock;

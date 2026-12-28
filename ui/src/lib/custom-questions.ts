@@ -1,6 +1,6 @@
 /** The questions a collection asks about each recording, and their answers. */
 
-import type { ExtraGroupAnswer, Question } from '$lib/api';
+import type { ExtraGroupAnswer, Question } from '#lib/api.ts';
 
 export type Answers = Record<number, string>;
 export type Problem = 'required' | 'number';

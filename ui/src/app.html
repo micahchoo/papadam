@@ -1,6 +1,36 @@
 <!doctype html>
 <html lang="en">
 	<head>
+		<script>
+			// Phones with a browser from before 2022 lack these. Before all other code.
+			(function () {
+				function add(on, name, value) {
+					if (!on[name])
+						Object.defineProperty(on, name, { value: value, configurable: true, writable: true });
+				}
+				function lastIndex(test) {
+					for (var i = this.length - 1; i >= 0; i--) if (test(this[i], i, this)) return i;
+					return -1;
+				}
+				add(Object, 'hasOwn', function (o, key) {
+					return Object.prototype.hasOwnProperty.call(o, key);
+				});
+				add(Array.prototype, 'at', function (i) {
+					return this[i < 0 ? this.length + i : i];
+				});
+				add(Array.prototype, 'findLastIndex', lastIndex);
+				add(Array.prototype, 'findLast', function (test) {
+					return this[lastIndex.call(this, test)];
+				});
+				add(AbortSignal, 'timeout', function (ms) {
+					var stop = new AbortController();
+					setTimeout(function () {
+						stop.abort();
+					}, ms);
+					return stop.signal;
+				});
+			})();
+		</script>
 		<meta charset="utf-8" />
 		<link rel="icon" href="%sveltekit.assets%/favicon.png" />
 		<link rel="manifest" href="%sveltekit.assets%/manifest.json" />

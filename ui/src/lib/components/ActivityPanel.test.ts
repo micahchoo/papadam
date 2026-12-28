@@ -1,7 +1,9 @@
 import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/svelte';
 
-vi.mock('$lib/stores', async () => ({ dateLocale: (await import('svelte/store')).readable('en') }));
+vi.mock('#lib/stores.ts', async () => ({
+	dateLocale: (await import('svelte/store')).readable('en')
+}));
 
 import ActivityPanel from './ActivityPanel.svelte';
 

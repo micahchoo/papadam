@@ -5,12 +5,12 @@
  * (audio vs video) and fallback text content.
  */
 
-import * as m from '$lib/i18n/messages';
+import * as m from '#lib/i18n/messages.js';
 import { vi, describe, it, expect } from 'vitest';
 import { render, screen } from '@testing-library/svelte';
 
 // ── Mock HLS ───────────────────────────────────────────────────────────────────
-vi.mock('$lib/hls', () => ({
+vi.mock('#lib/hls.ts', () => ({
 	attachHls: vi.fn(() => ({
 		hls: null,
 		destroy: vi.fn()

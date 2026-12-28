@@ -4,11 +4,11 @@
  * clearSession in api.ts erases it, because phones are shared.
  */
 
-import { base } from '$app/paths';
+import { resolve } from '$app/paths';
 import axios from 'axios';
 import type { AxiosResponse } from 'axios';
-import { annotations, archive, groups, KEPT_CACHE, mediaRelation } from '$lib/api';
-import type { MediaStore } from '$lib/api';
+import { annotations, archive, groups, KEPT_CACHE, mediaRelation } from '#lib/api.ts';
+import type { MediaStore } from '#lib/api.ts';
 
 export interface Kept {
 	at: string;
@@ -20,8 +20,9 @@ export interface Kept {
 }
 
 /** The links to files change; the uuid of a recording or a note does not */
-const fileKey = (uuid: string): string => `${base}/kept/file/${uuid}`;
-const listKey = (groupId: number): string => `${base}/kept/collection/${groupId}`;
+const fileKey = (uuid: string): string => `${resolve('')}kept/file/${uuid}`;
+
+const listKey = (groupId: number): string => `${resolve('')}kept/collection/${groupId}`;
 
 export const canKeep = (): boolean => typeof caches !== 'undefined';
 

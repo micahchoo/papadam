@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { qrCode } from '$lib/qr';
+	import { qrCode } from '#lib/qr.ts';
 
 	const { text, label }: { text: string; label: string } = $props();
 

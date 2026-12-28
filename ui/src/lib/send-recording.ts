@@ -1,9 +1,9 @@
-import { archive } from '$lib/api';
-import type { MediaCreateResponse } from '$lib/api';
-import { forgetUpload, sendInParts, untilItWorks, WORTH_PARTS } from '$lib/upload-parts';
-import { whileWorking } from '$lib/shared-phone';
-import type { Progress } from '$lib/upload-parts';
-import { connection, waitsForWifi } from '$lib/outbox';
+import { archive } from '#lib/api.ts';
+import type { MediaCreateResponse } from '#lib/api.ts';
+import { forgetUpload, sendInParts, untilItWorks, WORTH_PARTS } from '#lib/upload-parts.ts';
+import { whileWorking } from '#lib/shared-phone.ts';
+import type { Progress } from '#lib/upload-parts.ts';
+import { connection, waitsForWifi } from '#lib/outbox.ts';
 
 /** The outbox sends a file in one piece, which servers do not take at every size */
 const ONE_PIECE = 90 * 1024 * 1024;

@@ -1,12 +1,12 @@
 <script lang="ts">
 	import { onDestroy, onMount } from 'svelte';
-	import { importexport } from '$lib/api';
-	import type { IERequest, ImportScope } from '$lib/api';
-	import ExportButton from '$lib/components/ExportButton.svelte';
-	import { canAdd, currentUser, dateLocale } from '$lib/stores';
-	import * as m from '$lib/i18n/messages';
-	import { whileWorking } from '$lib/shared-phone';
-	import { forgetUpload, sendInParts, WORTH_PARTS } from '$lib/upload-parts';
+	import { importexport } from '#lib/api.ts';
+	import type { IERequest, ImportScope } from '#lib/api.ts';
+	import ExportButton from '#lib/components/ExportButton.svelte';
+	import { canAdd, currentUser, dateLocale } from '#lib/stores.ts';
+	import * as m from '#lib/i18n/messages.js';
+	import { whileWorking } from '#lib/shared-phone.ts';
+	import { forgetUpload, sendInParts, WORTH_PARTS } from '#lib/upload-parts.ts';
 
 	let requests = $state<IERequest[] | null>(null);
 	let listError = $state(false);

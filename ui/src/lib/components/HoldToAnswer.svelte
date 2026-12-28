@@ -1,10 +1,10 @@
 <script lang="ts">
-	import { annotations as annoApi } from '$lib/api';
-	import type { Annotation } from '$lib/api';
-	import HoldButton from '$lib/components/HoldButton.svelte';
-	import { WaitsInOutbox } from '$lib/outbox';
-	import { playbackPosition, selectedMediaDuration } from '$lib/stores';
-	import * as m from '$lib/i18n/messages';
+	import { annotations as annoApi } from '#lib/api.ts';
+	import type { Annotation } from '#lib/api.ts';
+	import HoldButton from '#lib/components/HoldButton.svelte';
+	import { WaitsInOutbox } from '#lib/outbox.ts';
+	import { playbackPosition, selectedMediaDuration } from '#lib/stores.ts';
+	import * as m from '#lib/i18n/messages.js';
 
 	interface Props {
 		recordingUuid: string;

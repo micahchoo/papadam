@@ -17,7 +17,7 @@ const api = vi.hoisted(() => {
 		mediaRelation: { mediaRefs: vi.fn((u: string) => answer(`/refs/${u}/`, [])) }
 	};
 });
-vi.mock('$lib/api', () => api);
+vi.mock('#lib/api.ts', () => api);
 
 const store = new Map<string, Response>();
 const cache = {

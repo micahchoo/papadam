@@ -9,8 +9,8 @@ const { importexport } = vi.hoisted(() => ({
 		remove: vi.fn()
 	}
 }));
-vi.mock('$lib/api', () => ({ importexport, uploads: {} }));
-vi.mock('$lib/stores', async () => {
+vi.mock('#lib/api.ts', () => ({ importexport, uploads: {} }));
+vi.mock('#lib/stores.ts', async () => {
 	const { readable } = await import('svelte/store');
 	return {
 		currentUser: readable({
@@ -24,7 +24,7 @@ vi.mock('$lib/stores', async () => {
 	};
 });
 
-import * as m from '$lib/i18n/messages';
+import * as m from '#lib/i18n/messages.js';
 import FilesPanel from './FilesPanel.svelte';
 
 const request = (over: object) => ({

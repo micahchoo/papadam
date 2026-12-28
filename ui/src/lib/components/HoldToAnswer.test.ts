@@ -3,8 +3,8 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/svelte';
 import { fakeMicrophone } from '../../../tests/mocks/microphone';
 
 const { create } = vi.hoisted(() => ({ create: vi.fn() }));
-vi.mock('$lib/api', () => ({ annotations: { create } }));
-vi.mock('$lib/stores', async () => {
+vi.mock('#lib/api.ts', () => ({ annotations: { create } }));
+vi.mock('#lib/stores.ts', async () => {
 	const { readable } = await import('svelte/store');
 	return { playbackPosition: readable(55), selectedMediaDuration: readable(60) };
 });

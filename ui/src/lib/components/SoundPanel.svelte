@@ -1,10 +1,10 @@
 <script lang="ts">
 	import { onDestroy } from 'svelte';
-	import { base } from '$app/paths';
-	import { archive } from '$lib/api';
-	import type { MediaStore } from '$lib/api';
-	import { jobDone } from '$lib/events';
-	import * as m from '$lib/i18n/messages';
+	import { resolve } from '$app/paths';
+	import { archive } from '#lib/api.ts';
+	import type { MediaStore } from '#lib/api.ts';
+	import { jobDone } from '#lib/events.ts';
+	import * as m from '#lib/i18n/messages.js';
 
 	const {
 		recording,
@@ -118,11 +118,19 @@
 				{m.hide_do()}
 			</button>
 			{@render state(hiding)}
-			{#if hidden}<p role="status" class="mt-2">
-					✓ <a class="font-bold underline" href="{base}/groups/{recording.group.id}/media/{hidden}">
+
+			{#if hidden}
+				<p role="status" class="mt-2">
+					✓
+
+					<a
+						class="font-bold underline"
+						href={resolve(`groups/${recording.group.id}/media/${hidden}`)}
+					>
 						{m.hide_ready()}
 					</a>
-				</p>{/if}
+				</p>
+			{/if}
 		</form>
 	</div>
 </details>

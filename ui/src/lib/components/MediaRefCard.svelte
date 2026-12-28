@@ -1,8 +1,9 @@
 <script lang="ts">
+	import { resolve } from '$app/paths';
 	import { onMount } from 'svelte';
-	import { archive } from '$lib/api';
-	import type { MediaStore } from '$lib/api';
-	import * as m from '$lib/i18n/messages';
+	import { archive } from '#lib/api.ts';
+	import type { MediaStore } from '#lib/api.ts';
+	import * as m from '#lib/i18n/messages.js';
 
 	interface Props {
 		/** UUID of the media this annotation points at (Annotation.media_ref_uuid). */
@@ -35,7 +36,7 @@
 	</p>
 {:else}
 	<a
-		href="/groups/{media.group.id}/media/{media.uuid}"
+		href={resolve(`groups/${media.group.id}/media/${media.uuid}`)}
 		class="mt-2 flex items-center gap-3 border border-gray-200 bg-gray-50 p-3 transition-colors hover:border-brand-primary hover:bg-white"
 	>
 		<span

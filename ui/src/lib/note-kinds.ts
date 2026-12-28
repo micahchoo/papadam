@@ -1,5 +1,5 @@
-import type { AnnotationType } from '$lib/api';
-import * as m from '$lib/i18n/messages';
+import type { AnnotationType } from '#lib/api.ts';
+import * as m from '#lib/i18n/messages.js';
 
 const NAMES: Record<AnnotationType, () => string> = {
 	text: m.note_kind_text,

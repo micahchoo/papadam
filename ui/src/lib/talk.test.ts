@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { Annotation } from '$lib/api';
+import type { Annotation } from '#lib/api.ts';
 import { inOrder } from './talk';
 
 const note = (id: number, reply_to: number | null, created_at: string): Annotation =>

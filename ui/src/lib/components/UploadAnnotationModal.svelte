@@ -1,15 +1,15 @@
 <script lang="ts">
-	import { kindName } from '$lib/note-kinds';
-	import * as m from '$lib/i18n/messages';
-	import { WaitsInOutbox } from '$lib/outbox';
-	import { annotations as annoApi } from '$lib/api';
-	import type { Annotation, AnnotationType, MediaStore } from '$lib/api';
+	import { kindName } from '#lib/note-kinds.ts';
+	import * as m from '#lib/i18n/messages.js';
+	import { WaitsInOutbox } from '#lib/outbox.ts';
+	import { annotations as annoApi } from '#lib/api.ts';
+	import type { Annotation, AnnotationType, MediaStore } from '#lib/api.ts';
 	import {
 		selectedMediaDuration,
 		allowedAnnotationTypes,
 		timeRangeInputMode,
 		playbackPosition
-	} from '$lib/stores';
+	} from '#lib/stores.ts';
 
 	interface Props {
 		showAnnotationModal: boolean;

@@ -1,16 +1,16 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { base } from '$app/paths';
-	import { asks, news, noteChanges, takeBack } from '$lib/api';
-	import type { AskRequest, News, NewsItem, NoteChange, TakeBackRequest } from '$lib/api';
-	import AskAnswer from '$lib/components/AskAnswer.svelte';
-	import TakeBackAnswer from '$lib/components/TakeBackAnswer.svelte';
-	import NoteChangeAnswer from '$lib/components/NoteChangeAnswer.svelte';
-	import { plainWords } from '$lib/plain-words';
-	import { kindName } from '$lib/note-kinds';
-	import { waiting } from '$lib/news';
-	import { dateLocale } from '$lib/stores';
-	import * as m from '$lib/i18n/messages';
+	import { resolve } from '$app/paths';
+	import { asks, news, noteChanges, takeBack } from '#lib/api.ts';
+	import type { AskRequest, News, NewsItem, NoteChange, TakeBackRequest } from '#lib/api.ts';
+	import AskAnswer from '#lib/components/AskAnswer.svelte';
+	import TakeBackAnswer from '#lib/components/TakeBackAnswer.svelte';
+	import NoteChangeAnswer from '#lib/components/NoteChangeAnswer.svelte';
+	import { plainWords } from '#lib/plain-words.ts';
+	import { kindName } from '#lib/note-kinds.ts';
+	import { waiting } from '#lib/news.ts';
+	import { dateLocale } from '#lib/stores.ts';
+	import * as m from '#lib/i18n/messages.js';
 
 	let list = $state<News | null>(null);
 	let asked = $state<TakeBackRequest[]>([]);
@@ -67,7 +67,7 @@
 <div class="mx-auto max-w-2xl px-4 py-6 font-body">
 	<h1 class="font-heading text-3xl font-black tracking-tight">{m.news_title()}</h1>
 	<p class="mt-3">
-		<a href="{base}/search?favourite=1" class="underline">★ {m.favourite_title()}</a>
+		<a href={resolve('search?favourite=1')} class="underline">★ {m.favourite_title()}</a>
 	</p>
 	{#if failed}
 		<p role="alert" class="mt-4 text-red-700">
@@ -80,7 +80,8 @@
 		{#if typeof list.disk_free === 'number'}
 			<p role="alert" class="mt-4 border-l-4 border-red-700 pl-3">
 				{m.news_disk({ percent: String(list.disk_free) })}
-				<a class="underline" href="{base}/settings#health">{m.news_disk_see()}</a>
+
+				<a class="underline" href={resolve('settings#health')}>{m.news_disk_see()}</a>
 			</p>
 		{/if}
 		{#each wanting as request (request.id)}
@@ -94,7 +95,7 @@
 		{/each}
 		{#each list.guests as guest (guest.uuid)}
 			<a
-				href="{base}/groups/{guest.group}/media/{guest.uuid}"
+				href={resolve(`groups/${guest.group}/media/${guest.uuid}`)}
 				class="mt-4 block border-2 border-gray-900 p-4 hover:bg-gray-100"
 			>
 				<span class="font-heading text-xl font-bold">{m.guest_news({ name: guest.who })}</span>
@@ -117,7 +118,8 @@
 		{#each decided as change (change.uuid)}
 			<p class="mt-4 border-l-4 border-gray-400 pl-3">
 				{change.decision === 'accepted' ? m.correct_accepted() : m.correct_declined()}
-				<a class="underline" href="{base}/groups/{change.group}/media/{change.recording}">
+
+				<a class="underline" href={resolve(`groups/${change.group}/media/${change.recording}`)}>
 					{change.recording_name}
 				</a>: “{change.text.slice(0, 120)}”
 			</p>
@@ -136,7 +138,7 @@
 {#snippet note(item: NewsItem)}
 	<li class="border-t border-gray-200">
 		<a
-			href="{base}/groups/{item.group}/media/{item.recording}"
+			href={resolve(`groups/${item.group}/media/${item.recording}`)}
 			class="block border-l-4 py-3 pl-3 hover:bg-gray-100 {item.is_new
 				? 'border-brand-primary'
 				: 'border-transparent'}"

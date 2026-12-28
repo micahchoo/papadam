@@ -31,7 +31,7 @@ axios.defaults.adapter = (config: InternalAxiosRequestConfig) => {
 		: Promise.reject(new AxiosError('no', undefined, config, null, response));
 };
 
-const { auth } = await import('$lib/api');
+const { auth } = await import('#lib/api.ts');
 
 beforeEach(() => {
 	goneTo.mockClear();

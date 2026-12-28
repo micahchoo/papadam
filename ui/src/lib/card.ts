@@ -1,10 +1,10 @@
 /** A printed card with a QR code opens an account. See users/login_card.py. */
 
-import { base } from '$app/paths';
+import { resolve } from '$app/paths';
 
 /** After "#": this part of an address never goes to a server, and is in no log */
 export const cardAddress = (secret: string): string =>
-	`${window.location.origin}${base}/auth/card#${secret}`;
+	`${window.location.origin}${resolve('')}auth/card#${secret}`;
 
 /** The secret in what a camera read, or null when it is another code */
 export function secretIn(text: string): string | null {

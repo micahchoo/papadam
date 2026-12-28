@@ -1,8 +1,8 @@
 <script lang="ts">
-	import { base } from '$app/paths';
-	import { takeBack } from '$lib/api';
-	import type { TakeBackRequest } from '$lib/api';
-	import * as m from '$lib/i18n/messages';
+	import { resolve } from '$app/paths';
+	import { takeBack } from '#lib/api.ts';
+	import type { TakeBackRequest } from '#lib/api.ts';
+	import * as m from '#lib/i18n/messages.js';
 
 	const { request, ondone }: { request: TakeBackRequest; ondone: () => void } = $props();
 
@@ -39,7 +39,7 @@
 	{#if request.recording}
 		<a
 			class="mt-2 inline-block underline"
-			href="{base}/groups/{request.group}/media/{request.recording}"
+			href={resolve(`groups/${request.group}/media/${request.recording}`)}
 		>
 			{m.take_back_listen()}
 		</a>

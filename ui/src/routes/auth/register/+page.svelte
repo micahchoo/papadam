@@ -1,11 +1,11 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
-	import { base } from '$app/paths';
-	import { page } from '$app/stores';
-	import { auth, isAxiosError, startSession } from '$lib/api';
-	import * as m from '$lib/i18n/messages';
-	import { nextPage, withNext } from '$lib/next';
-	import { currentUser } from '$lib/stores';
+	import { resolve } from '$app/paths';
+	import { page } from '$app/state';
+	import { auth, isAxiosError, startSession } from '#lib/api.ts';
+	import * as m from '#lib/i18n/messages.js';
+	import { nextPage, withNext } from '#lib/next.ts';
+	import { currentUser } from '#lib/stores.ts';
 
 	let username = $state('');
 	let email = $state('');
@@ -30,13 +30,13 @@
 				first_name: firstName,
 				last_name: lastName
 			});
-			const next = nextPage($page.url);
+			const next = nextPage(page.url);
 			try {
 				currentUser.set(await startSession(username, password));
 				await goto(next);
 			} catch {
 				// The account exists: a second try here would say that the name is taken
-				await goto(withNext(`${base}/auth/login`, next));
+				await goto(withNext(resolve('auth/login'), next));
 			}
 		} catch (err: unknown) {
 			if (isAxiosError(err)) {
@@ -148,7 +148,7 @@
 		<p class="mt-4 text-center text-sm text-gray-500">
 			{m.register_known()}
 			<a
-				href={withNext(`${base}/auth/login`, nextPage($page.url))}
+				href={withNext(resolve('auth/login'), nextPage(page.url))}
 				class="text-blue-600 hover:underline"
 			>
 				{m.login_title()}

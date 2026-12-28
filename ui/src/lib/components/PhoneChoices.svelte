@@ -1,8 +1,8 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { knowsWifi, onlyOnWifi, setOnlyOnWifi } from '$lib/outbox';
-	import { large, lowData } from '$lib/this-phone';
-	import * as m from '$lib/i18n/messages';
+	import { knowsWifi, onlyOnWifi, setOnlyOnWifi } from '#lib/outbox.ts';
+	import { large, lowData } from '#lib/this-phone.ts';
+	import * as m from '#lib/i18n/messages.js';
 
 	let wifi = $state(false);
 	const knows = knowsWifi();

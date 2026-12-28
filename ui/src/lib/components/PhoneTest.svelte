@@ -1,8 +1,8 @@
 <script lang="ts">
 	import { onDestroy } from 'svelte';
-	import { testAway, testMicrophone, testNetwork, testSpace } from '$lib/phone-test';
-	import type { AwayFinding, MicFinding, NetFinding, SpaceFinding } from '$lib/phone-test';
-	import * as m from '$lib/i18n/messages';
+	import { testAway, testMicrophone, testNetwork, testSpace } from '#lib/phone-test.ts';
+	import type { AwayFinding, MicFinding, NetFinding, SpaceFinding } from '#lib/phone-test.ts';
+	import * as m from '#lib/i18n/messages.js';
 
 	let running = $state(false);
 	let listening = $state(false);

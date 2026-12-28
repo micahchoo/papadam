@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/svelte';
-import type { MediaStore } from '$lib/api';
+import type { MediaStore } from '#lib/api.ts';
 
 const mocks = vi.hoisted(() => ({
 	archive: {
@@ -14,18 +14,18 @@ const mocks = vi.hoisted(() => ({
 	},
 	jobStatus: vi.fn()
 }));
-vi.mock('$lib/api', () => ({
+vi.mock('#lib/api.ts', () => ({
 	archive: mocks.archive,
 	events: { jobStatus: mocks.jobStatus },
 	shareAddress: (_: string, uuid: string) => `http://x/share/${uuid}/`
 }));
-vi.mock('$lib/stores', async () => ({
+vi.mock('#lib/stores.ts', async () => ({
 	playbackPosition: (await import('svelte/store')).writable(0)
 }));
 
 import type { Writable } from 'svelte/store';
-import * as m from '$lib/i18n/messages';
-import { playbackPosition } from '$lib/stores';
+import * as m from '#lib/i18n/messages.js';
+import { playbackPosition } from '#lib/stores.ts';
 import Chapters from './Chapters.svelte';
 import ClipMaker from './ClipMaker.svelte';
 import FacePanel from './FacePanel.svelte';

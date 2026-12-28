@@ -1,26 +1,34 @@
 <script lang="ts">
+	import { dev } from '$app/env';
 	import '../app.css';
 	import { onMount } from 'svelte';
 	import type { Snippet } from 'svelte';
-	import * as m from '$lib/i18n/messages';
-	import { language, siteLanguage } from '$lib/language';
-	import LanguageChoice from '$lib/components/LanguageChoice.svelte';
-	import NavBar from '$lib/components/NavBar.svelte';
-	import OutboxBar from '$lib/components/OutboxBar.svelte';
-	import UndoBar from '$lib/components/UndoBar.svelte';
-	import { loadConfig, loadUIConfig } from '$lib/config';
-	import BottomPlayer from '$lib/components/BottomPlayer.svelte';
-	import { watchInstall } from '$lib/install';
-	import { currentUser, uiConfig } from '$lib/stores';
-	import { auth } from '$lib/api';
-	import { base } from '$app/paths';
-	import { saveTokens } from '$lib/outbox';
-	import { large } from '$lib/this-phone';
-	import { watchQuiet } from '$lib/shared-phone';
+	import * as m from '#lib/i18n/messages.js';
+	import { language, siteLanguage } from '#lib/language.ts';
+	import LanguageChoice from '#lib/components/LanguageChoice.svelte';
+	import NavBar from '#lib/components/NavBar.svelte';
+	import OutboxBar from '#lib/components/OutboxBar.svelte';
+	import UndoBar from '#lib/components/UndoBar.svelte';
+	import { loadConfig, loadUIConfig } from '#lib/config.ts';
+	import BottomPlayer from '#lib/components/BottomPlayer.svelte';
+	import { watchInstall } from '#lib/install.ts';
+	import { currentUser, uiConfig } from '#lib/stores.ts';
+	import { auth } from '#lib/api.ts';
+	import { resolve } from '$app/paths';
+	import { saveTokens } from '#lib/outbox.ts';
+	import { large } from '#lib/this-phone.ts';
+	import { watchQuiet } from '#lib/shared-phone.ts';
 
 	const { children }: { children: Snippet } = $props();
 	let layoutReady = $state(false);
 
+	// Not a "module": older phones refuse that, and it holds no import
+	onMount(() => {
+		if (!dev)
+			void navigator.serviceWorker
+				?.register(`${resolve('')}service-worker.js`)
+				.catch(() => undefined);
+	});
 	onMount(async () => {
 		await loadConfig();
 		const token = localStorage.getItem('access_token');
@@ -64,7 +72,7 @@
 	onMount(() =>
 		watchQuiet(
 			() => $currentUser !== null,
-			() => window.location.assign(`${base}/auth/logout`)
+			() => window.location.assign(resolve('auth/logout'))
 		)
 	);
 </script>
@@ -91,7 +99,7 @@
 	<footer class="w-full bg-gray-900 p-10 text-gray-400 print:hidden">
 		<LanguageChoice />
 		<p class="mx-auto mb-8 max-w-6xl font-body">
-			<a href="{base}/settings/phone" class="inline-block py-2 text-base text-white underline">
+			<a href={resolve('settings/phone')} class="inline-block py-2 text-base text-white underline">
 				{m.phone_title()}: {m.phone_large()}, {m.phone_low()}, {m.test_title()}
 			</a>
 		</p>

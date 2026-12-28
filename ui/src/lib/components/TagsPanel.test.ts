@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, within } from '@testing-library/svelte';
 
 const { tagGraph } = vi.hoisted(() => ({ tagGraph: vi.fn() }));
-vi.mock('$lib/api', () => ({ groups: { tagGraph } }));
+vi.mock('#lib/api.ts', () => ({ groups: { tagGraph } }));
 
 import TagsPanel from './TagsPanel.svelte';
 

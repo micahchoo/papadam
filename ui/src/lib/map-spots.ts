@@ -1,4 +1,4 @@
-import type { OwnMap } from '$lib/api';
+import type { OwnMap } from '#lib/api.ts';
 
 export type Placed = OwnMap['recordings'][number];
 export interface MapSpot {

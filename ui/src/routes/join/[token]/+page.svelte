@@ -1,15 +1,15 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { page } from '$app/stores';
+	import { page } from '$app/state';
 	import { goto } from '$app/navigation';
-	import { base } from '$app/paths';
-	import { auth, invites, isAxiosError } from '$lib/api';
-	import type { Invitation } from '$lib/api';
-	import { currentUser } from '$lib/stores';
-	import { withNext } from '$lib/next';
-	import * as m from '$lib/i18n/messages';
+	import { resolve } from '$app/paths';
+	import { auth, invites, isAxiosError } from '#lib/api.ts';
+	import type { Invitation } from '#lib/api.ts';
+	import { currentUser } from '#lib/stores.ts';
+	import { withNext } from '#lib/next.ts';
+	import * as m from '#lib/i18n/messages.js';
 
-	const token = $derived($page.params['token'] ?? '');
+	const token = $derived(page.params['token'] ?? '');
 	let invitation = $state<Invitation | null>(null);
 	let problem = $state<'' | 'ended' | 'offline'>('');
 	let busy = $state(false);
@@ -34,7 +34,7 @@
 			const { data } = await invites.join(token);
 			// The rights of the person come from their list of collections
 			currentUser.set((await auth.me()).data);
-			await goto(`${base}/groups/${data.group}`);
+			await goto(resolve(`groups/${data.group}`));
 		} catch (err) {
 			problem = what(err);
 		} finally {
@@ -53,7 +53,7 @@
 		{#if invitation.is_member}
 			<p class="mt-4">{m.join_member()}</p>
 			<a
-				href="{base}/groups/{invitation.group}"
+				href={resolve(`groups/${invitation.group}`)}
 				class="mt-4 block bg-brand-primary px-6 py-4 text-center text-lg text-white"
 			>
 				{m.join_open()}
@@ -72,13 +72,13 @@
 				</button>
 			{:else}
 				<a
-					href={withNext(`${base}/auth/register`, $page.url.pathname)}
+					href={withNext(resolve('auth/register'), page.url.pathname)}
 					class="mt-6 block bg-brand-primary px-6 py-4 text-center text-lg text-white"
 				>
 					{m.join_new()}
 				</a>
 				<a
-					href={withNext(`${base}/auth/login`, $page.url.pathname)}
+					href={withNext(resolve('auth/login'), page.url.pathname)}
 					class="mt-3 block border border-gray-900 px-6 py-4 text-center text-lg"
 				>
 					{m.join_known()}

@@ -1,13 +1,13 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
-	import { base } from '$app/paths';
-	import { fieldError, me } from '$lib/api';
-	import type { CardState } from '$lib/api';
-	import { cardAddress } from '$lib/card';
-	import QrCode from '$lib/components/QrCode.svelte';
-	import * as m from '$lib/i18n/messages';
-	import { currentUser, dateLocale } from '$lib/stores';
+	import { resolve } from '$app/paths';
+	import { fieldError, me } from '#lib/api.ts';
+	import type { CardState } from '#lib/api.ts';
+	import { cardAddress } from '#lib/card.ts';
+	import QrCode from '#lib/components/QrCode.svelte';
+	import * as m from '#lib/i18n/messages.js';
+	import { currentUser, dateLocale } from '#lib/stores.ts';
 
 	let card = $state<CardState | null>(null);
 	/** Only in the memory of this page */
@@ -33,7 +33,7 @@
 	}
 	onMount(() => {
 		if ($currentUser) void run(() => Promise.resolve());
-		else void goto(`${base}/auth/login`);
+		else void goto(resolve('auth/login'));
 	});
 
 	const make = () =>
@@ -53,8 +53,12 @@
 {#if $currentUser}
 	<div class="mx-auto max-w-xl px-4 py-6 font-body">
 		<div class="print:hidden">
-			<a href="{base}/settings/account" class="text-sm underline">&larr; {m.account_title()}</a>
+			<a href={resolve('settings/account')} class="text-sm underline">
+				&larr; {m.account_title()}
+			</a>
+
 			<h1 class="mt-2 font-heading text-4xl font-black tracking-tight">{m.card_title()}</h1>
+
 			<p class="mt-2">{m.card_note()}</p>
 		</div>
 		{#if $currentUser.is_superuser}

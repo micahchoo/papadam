@@ -1,8 +1,8 @@
 <script lang="ts">
-	import type { Exhibit } from '$lib/api';
-	import ItemView from '$lib/components/ItemView.svelte';
-	import type { Step } from '$lib/exhibit-steps';
-	import * as m from '$lib/i18n/messages';
+	import type { Exhibit } from '#lib/api.ts';
+	import ItemView from '#lib/components/ItemView.svelte';
+	import type { Step } from '#lib/exhibit-steps.ts';
+	import * as m from '#lib/i18n/messages.js';
 
 	const { exhibit, steps, onclose }: { exhibit: Exhibit; steps: Step[]; onclose: () => void } =
 		$props();

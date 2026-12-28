@@ -1,11 +1,10 @@
 <script lang="ts">
-	import { base } from '$app/paths';
-	import type { TagPicture } from '$lib/api';
+	import { resolve } from '$app/paths';
+	import type { TagPicture } from '#lib/api.ts';
 
 	const { pictures, groupId }: { pictures: TagPicture[]; groupId: number } = $props();
-
 	const withTag = (tag: string): string =>
-		`${base}/search?${new URLSearchParams({ tag, in: String(groupId) }).toString()}`;
+		resolve(`search?${new URLSearchParams({ tag, in: String(groupId) }).toString()}`);
 </script>
 
 {#if pictures.length}

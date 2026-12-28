@@ -8,8 +8,8 @@
  */
 
 import axios from 'axios';
-import { events as eventsApi } from '$lib/api';
-import type { JobStatus } from '$lib/api';
+import { events as eventsApi } from '#lib/api.ts';
+import type { JobStatus } from '#lib/api.ts';
 
 export type { JobStatus };
 

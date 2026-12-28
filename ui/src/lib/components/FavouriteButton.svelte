@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { favourites } from '$lib/api';
-	import * as m from '$lib/i18n/messages';
+	import { favourites } from '#lib/api.ts';
+	import * as m from '#lib/i18n/messages.js';
 
 	const { uuid }: { uuid: string } = $props();
 

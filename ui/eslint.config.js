@@ -34,7 +34,7 @@ export default [
 			'coverage/**',
 			'src/lib/i18n/**',
 			// Built by its own rules, outside tsconfig.json
-			'src/service-worker.ts',
+			'src/service-worker/**',
 			'vitest.config.ts',
 			'playwright.config.ts',
 			'node_modules/**'

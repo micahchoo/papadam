@@ -27,8 +27,8 @@ import {
 	showWaveform,
 	defaultQuality,
 	dateLocale
-} from '$lib/stores';
-import type { Me, Group, MediaStore, UIConfig } from '$lib/api';
+} from '#lib/stores.ts';
+import type { Me, Group, MediaStore, UIConfig } from '#lib/api.ts';
 
 const MOCK_USER: Me = {
 	email: 'someone@example.com',

@@ -2,15 +2,15 @@
  * Unit tests for MediaPlayer.svelte
  */
 
-import * as m from '$lib/i18n/messages';
+import * as m from '#lib/i18n/messages.js';
 import { vi, describe, it, expect, beforeEach } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/svelte';
 
-vi.mock('$lib/hls', () => ({
+vi.mock('#lib/hls.ts', () => ({
 	attachHls: vi.fn(() => ({ hls: null, destroy: vi.fn() }))
 }));
 
-vi.mock('$lib/stores', async () => {
+vi.mock('#lib/stores.ts', async () => {
 	const { writable } = await import('svelte/store');
 	return {
 		selectedMediaDuration: writable(null),
@@ -21,10 +21,10 @@ vi.mock('$lib/stores', async () => {
 	};
 });
 
-import { attachHls } from '$lib/hls';
+import { attachHls } from '#lib/hls.ts';
 import MediaPlayer from './MediaPlayer.svelte';
 import PageOfPlayer from './MediaPlayer.page.svelte';
-import { playerSkipSeconds } from '$lib/stores';
+import { playerSkipSeconds } from '#lib/stores.ts';
 
 const set = (store: unknown, value: unknown) => (store as any).set(value);
 

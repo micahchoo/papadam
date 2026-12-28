@@ -1,7 +1,7 @@
 <script lang="ts">
-	import { tags as tagsApi } from '$lib/api';
-	import type { Tag } from '$lib/api';
-	import * as m from '$lib/i18n/messages';
+	import { tags as tagsApi } from '#lib/api.ts';
+	import type { Tag } from '#lib/api.ts';
+	import * as m from '#lib/i18n/messages.js';
 
 	interface Props {
 		tags: Tag[];

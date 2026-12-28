@@ -3,7 +3,10 @@ import { AxiosError } from 'axios';
 import type { AxiosResponse } from 'axios';
 
 const uploads = vi.hoisted(() => ({ start: vi.fn(), get: vi.fn(), sendPart: vi.fn() }));
-vi.mock('$lib/api', async () => ({ uploads, isAxiosError: (await import('axios')).isAxiosError }));
+vi.mock('#lib/api.ts', async () => ({
+	uploads,
+	isAxiosError: (await import('axios')).isAxiosError
+}));
 
 import { forgetUpload, sendInParts } from './upload-parts';
 

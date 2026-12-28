@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/svelte';
 
 const { list } = vi.hoisted(() => ({ list: vi.fn() }));
-vi.mock('$lib/api', () => ({ tags: { list } }));
+vi.mock('#lib/api.ts', () => ({ tags: { list } }));
 
 import TagEditor from './TagEditor.svelte';
 

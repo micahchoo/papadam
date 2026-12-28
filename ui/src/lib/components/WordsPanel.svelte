@@ -1,10 +1,10 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { archive } from '$lib/api';
-	import type { SpokenLine } from '$lib/api';
-	import { clock } from '$lib/clock';
-	import * as m from '$lib/i18n/messages';
-	import { playbackPosition, showTranscript } from '$lib/stores';
+	import { archive } from '#lib/api.ts';
+	import type { SpokenLine } from '#lib/api.ts';
+	import { clock } from '#lib/clock.ts';
+	import * as m from '#lib/i18n/messages.js';
+	import { playbackPosition, showTranscript } from '#lib/stores.ts';
 
 	const {
 		uuid,

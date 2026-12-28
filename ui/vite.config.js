@@ -1,5 +1,6 @@
+import adapter from '@sveltejs/adapter-static';
 import { sveltekit } from '@sveltejs/kit/vite';
-import { paraglide } from '@inlang/paraglide-sveltekit/vite';
+import { paraglideVitePlugin } from '@inlang/paraglide-js';
 import { defineConfig } from 'vite';
 
 // Dev proxy target: reads VITE_API_URL from the environment (set in .env.local
@@ -9,16 +10,29 @@ const API_TARGET = process.env['VITE_API_URL'] ?? 'http://localhost:8000';
 const PROXY_OPTS = { target: API_TARGET, changeOrigin: true };
 
 export default defineConfig({
-	base: process.env['VITE_BASE_PATH'] || '/',
 	plugins: [
-		sveltekit(),
-		paraglide({
-			// Project config — message sources read from messages/{languageTag}.json
+		sveltekit({
+			adapter: adapter({ fallback: 'index.html' }),
+			// The layout does it, in the way that old phones accept
+			serviceWorker: { register: false },
+			paths: {
+				// The service worker gives one saved page for every address
+				relative: false,
+				base: /** @type {`/${string}` | ''} */ (process.env['VITE_BASE_PATH'] || '')
+			}
+		}),
+
+		// Reads messages/{locale}.json, writes the runtime. language.ts chooses the language.
+		paraglideVitePlugin({
 			project: './project.inlang',
-			// Generated runtime emitted here; matches the eslint `i18n` boundary element
-			outdir: './src/lib/i18n'
+			outdir: './src/lib/i18n',
+			// The same as in the "i18n" script: both write into this folder
+			outputStructure: 'locale-modules',
+			strategy: ['globalVariable', 'baseLocale']
 		})
 	],
+	// Old phones are the phones of our people. Newer defaults of Vite leave them out.
+	build: { target: ['es2020', 'chrome87', 'edge88', 'firefox78', 'safari14'] },
 	server: {
 		proxy: {
 			'/api': PROXY_OPTS,

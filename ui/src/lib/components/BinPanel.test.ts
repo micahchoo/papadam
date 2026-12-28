@@ -6,8 +6,10 @@ const api = vi.hoisted(() => ({
 	annotations: { restore: vi.fn() },
 	mediaRelation: { bin: vi.fn() }
 }));
-vi.mock('$lib/api', () => api);
-vi.mock('$lib/stores', async () => ({ dateLocale: (await import('svelte/store')).readable('en') }));
+vi.mock('#lib/api.ts', () => api);
+vi.mock('#lib/stores.ts', async () => ({
+	dateLocale: (await import('svelte/store')).readable('en')
+}));
 
 import BinPanel from './BinPanel.svelte';
 

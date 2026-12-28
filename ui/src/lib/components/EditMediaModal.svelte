@@ -1,13 +1,13 @@
 <script lang="ts">
-	import { archive } from '$lib/api';
-	import type { ExtraGroupAnswer, MediaStore, Question } from '$lib/api';
-	import WhenField from '$lib/components/WhenField.svelte';
-	import SpeakerField from '$lib/components/SpeakerField.svelte';
-	import CustomQuestionsFields from '$lib/components/CustomQuestionsFields.svelte';
-	import { findProblems, startAnswers, toFormField } from '$lib/custom-questions';
-	import type { Answers, Problem } from '$lib/custom-questions';
-	import { LICENCES } from '$lib/licences';
-	import * as m from '$lib/i18n/messages';
+	import { archive } from '#lib/api.ts';
+	import type { ExtraGroupAnswer, MediaStore, Question } from '#lib/api.ts';
+	import WhenField from '#lib/components/WhenField.svelte';
+	import SpeakerField from '#lib/components/SpeakerField.svelte';
+	import CustomQuestionsFields from '#lib/components/CustomQuestionsFields.svelte';
+	import { findProblems, startAnswers, toFormField } from '#lib/custom-questions.ts';
+	import type { Answers, Problem } from '#lib/custom-questions.ts';
+	import { LICENCES } from '#lib/licences.ts';
+	import * as m from '#lib/i18n/messages.js';
 
 	interface Props {
 		showEditModal: boolean;

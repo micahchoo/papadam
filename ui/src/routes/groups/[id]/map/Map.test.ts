@@ -4,18 +4,17 @@ import { fireEvent, render, screen } from '@testing-library/svelte';
 const { groups } = vi.hoisted(() => ({
 	groups: { map: vi.fn(), setMap: vi.fn(), removeMap: vi.fn() }
 }));
-vi.mock('$lib/api', () => ({ groups }));
-vi.mock('$app/stores', async () => {
-	const { readable } = await import('svelte/store');
-	return { page: readable({ params: { id: '1' }, url: new URL('http://x/groups/1/map?at=b') }) };
-});
-vi.mock('$lib/stores', async () => {
+vi.mock('#lib/api.ts', () => ({ groups }));
+vi.mock('#lib/stores.ts', async () => {
 	const { readable } = await import('svelte/store');
 	return { canChange: readable(() => true) };
 });
 
-import * as m from '$lib/i18n/messages';
+import * as m from '#lib/i18n/messages.js';
 import Page from './+page.svelte';
+
+import { page } from '$app/state';
+Object.assign(page, { params: { id: '1' }, url: new URL('http://x/groups/1/map?at=b') });
 
 const at = (uuid: string, place: string, map_x: number | null) => ({
 	uuid,

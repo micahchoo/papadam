@@ -1,22 +1,22 @@
 <script lang="ts">
-	import { kindName } from '$lib/note-kinds';
-	import { partOf } from '$lib/note-time';
-	import { spotOf } from '$lib/spot';
+	import { kindName } from '#lib/note-kinds.ts';
+	import { partOf } from '#lib/note-time.ts';
+	import { spotOf } from '#lib/spot.ts';
 	import DOMPurify from 'dompurify';
-	import { annotations as annoApi, mediaRelation, MAX_REPLY_DEPTH } from '$lib/api';
-	import type { Annotation, Tag } from '$lib/api';
-	import Picture from '$lib/components/Picture.svelte';
-	import { isAuthenticated, canAdd, canChange, defaultQuality, dateLocale } from '$lib/stores';
-	import AnnotationMedia from '$lib/components/primitives/AnnotationMedia.svelte';
-	import * as m from '$lib/i18n/messages';
-	import EditAnnotationModal from '$lib/components/EditAnnotationModal.svelte';
-	import ExportButton from '$lib/components/ExportButton.svelte';
-	import TagEditor from '$lib/components/TagEditor.svelte';
-	import { base } from '$app/paths';
-	import CorrectNote from '$lib/components/CorrectNote.svelte';
-	import HoldToAnswer from '$lib/components/HoldToAnswer.svelte';
-	import NoteToRecording from '$lib/components/NoteToRecording.svelte';
-	import MediaRefCard from '$lib/components/MediaRefCard.svelte';
+	import { annotations as annoApi, mediaRelation, MAX_REPLY_DEPTH } from '#lib/api.ts';
+	import type { Annotation, Tag } from '#lib/api.ts';
+	import Picture from '#lib/components/Picture.svelte';
+	import { isAuthenticated, canAdd, canChange, defaultQuality, dateLocale } from '#lib/stores.ts';
+	import AnnotationMedia from '#lib/components/primitives/AnnotationMedia.svelte';
+	import * as m from '#lib/i18n/messages.js';
+	import EditAnnotationModal from '#lib/components/EditAnnotationModal.svelte';
+	import ExportButton from '#lib/components/ExportButton.svelte';
+	import TagEditor from '#lib/components/TagEditor.svelte';
+	import { resolve } from '$app/paths';
+	import CorrectNote from '#lib/components/CorrectNote.svelte';
+	import HoldToAnswer from '#lib/components/HoldToAnswer.svelte';
+	import NoteToRecording from '#lib/components/NoteToRecording.svelte';
+	import MediaRefCard from '#lib/components/MediaRefCard.svelte';
 
 	interface Props {
 		annotations?: Annotation[];
@@ -362,7 +362,9 @@
 			{#if depth === 0 && allRepliesFor(annotation.id).length > 0}
 				<a
 					class="font-body text-xs text-gray-500 underline"
-					href="{base}/groups/{annotation.group}/media/{annotation.media_reference_id}/talk/{annotation.uuid}"
+					href={resolve(
+						`groups/${annotation.group}/media/${annotation.media_reference_id}/talk/${annotation.uuid}`
+					)}
 				>
 					{m.talk_open()}
 				</a>
@@ -411,8 +413,11 @@
 		{/if}
 
 		{#if form?.id === annotation.id}
-			{#if form.kind === 'correct'}<CorrectNote note={annotation} onclose={() => (form = null)} />
-			{:else}<NoteToRecording note={annotation} onclose={() => (form = null)} />{/if}
+			{#if form.kind === 'correct'}
+				<CorrectNote note={annotation} onclose={() => (form = null)} />
+			{:else}
+				<NoteToRecording note={annotation} onclose={() => (form = null)} />
+			{/if}
 		{/if}
 
 		<!-- Loading / error for lazy replies -->

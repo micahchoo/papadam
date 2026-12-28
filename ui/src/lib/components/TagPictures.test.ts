@@ -1,10 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/svelte';
-import * as m from '$lib/i18n/messages';
+import * as m from '#lib/i18n/messages.js';
 
 const { setTagPicture } = vi.hoisted(() => ({ setTagPicture: vi.fn() }));
-vi.mock('$app/paths', () => ({ base: '' }));
-vi.mock('$lib/api', () => ({ groups: { setTagPicture } }));
+vi.mock('#lib/api.ts', () => ({ groups: { setTagPicture } }));
 import TagPictureChoice from './TagPictureChoice.svelte';
 import TagPictures from './TagPictures.svelte';
 

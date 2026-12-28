@@ -1,11 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/svelte';
-import type { TakeBackRequest } from '$lib/api';
-import * as m from '$lib/i18n/messages';
+import type { TakeBackRequest } from '#lib/api.ts';
+import * as m from '#lib/i18n/messages.js';
 
 const { ask, answer } = vi.hoisted(() => ({ ask: vi.fn(), answer: vi.fn() }));
-vi.mock('$app/paths', () => ({ base: '' }));
-vi.mock('$lib/api', () => ({ takeBack: { ask, answer } }));
+vi.mock('#lib/api.ts', () => ({ takeBack: { ask, answer } }));
 import TakeBackAnswer from './TakeBackAnswer.svelte';
 import TakeBackAsk from './TakeBackAsk.svelte';
 

@@ -1,6 +1,6 @@
 /** How a person who does not read knows a collection: a colour, a shape and a picture. */
 
-import * as m from '$lib/i18n/messages';
+import * as m from '#lib/i18n/messages.js';
 
 export type Shape = 'circle' | 'square' | 'triangle' | 'diamond' | 'hexagon' | 'star';
 export interface GroupMark {

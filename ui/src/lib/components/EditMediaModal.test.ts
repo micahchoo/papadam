@@ -5,12 +5,12 @@
 import { vi, describe, it, expect, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/svelte';
 
-vi.mock('$lib/api', () => ({
+vi.mock('#lib/api.ts', () => ({
 	archive: { update: vi.fn().mockResolvedValue({}) }
 }));
 
 import EditMediaModal from './EditMediaModal.svelte';
-import { archive } from '$lib/api';
+import { archive } from '#lib/api.ts';
 
 describe('EditMediaModal', () => {
 	beforeEach(() => {

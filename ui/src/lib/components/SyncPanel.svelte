@@ -1,11 +1,11 @@
 <script lang="ts">
 	import { onDestroy } from 'svelte';
-	import { isAxiosError, syncs } from '$lib/api';
-	import type { SyncState } from '$lib/api';
-	import CopyText from '$lib/components/CopyText.svelte';
-	import { jobDone } from '$lib/events';
-	import * as m from '$lib/i18n/messages';
-	import { dateLocale } from '$lib/stores';
+	import { isAxiosError, syncs } from '#lib/api.ts';
+	import type { SyncState } from '#lib/api.ts';
+	import CopyText from '#lib/components/CopyText.svelte';
+	import { jobDone } from '#lib/events.ts';
+	import * as m from '#lib/i18n/messages.js';
+	import { dateLocale } from '#lib/stores.ts';
 
 	const { groupId, onnew }: { groupId: number; onnew: () => unknown } = $props();
 

@@ -1,8 +1,8 @@
 <script lang="ts">
 	import { onDestroy } from 'svelte';
-	import { codeReader, secretIn } from '$lib/card';
-	import * as m from '$lib/i18n/messages';
-	import { problemOf } from '$lib/recorder';
+	import { codeReader, secretIn } from '#lib/card.ts';
+	import * as m from '#lib/i18n/messages.js';
+	import { problemOf } from '#lib/recorder.ts';
 
 	const { onsecret }: { onsecret: (secret: string) => void } = $props();
 

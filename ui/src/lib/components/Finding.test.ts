@@ -8,13 +8,13 @@ const api = vi.hoisted(() => ({
 	fromLink: vi.fn(),
 	get: vi.fn()
 }));
-vi.mock('$lib/api', () => ({ archive: api, linkProblem: (e: { code?: string }) => e.code }));
+vi.mock('#lib/api.ts', () => ({ archive: api, linkProblem: (e: { code?: string }) => e.code }));
 const job = vi.hoisted(() => ({ pollJob: vi.fn() }));
-vi.mock('$lib/events', () => job);
+vi.mock('#lib/events.ts', () => job);
 
-import type { SpokenLine } from '$lib/api';
-import * as m from '$lib/i18n/messages';
-import { playbackPosition } from '$lib/stores';
+import type { SpokenLine } from '#lib/api.ts';
+import * as m from '#lib/i18n/messages.js';
+import { playbackPosition } from '#lib/stores.ts';
 import AddFromLink from './AddFromLink.svelte';
 import SimilarRecordings from './SimilarRecordings.svelte';
 import WordsPanel from './WordsPanel.svelte';

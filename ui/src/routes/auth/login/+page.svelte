@@ -1,13 +1,13 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
-	import { base } from '$app/paths';
-	import { page } from '$app/stores';
-	import { nextPage, withNext } from '$lib/next';
+	import { resolve } from '$app/paths';
+	import { page } from '$app/state';
+	import { nextPage, withNext } from '#lib/next.ts';
 	import axios from 'axios';
-	import { startSession } from '$lib/api';
-	import CardScanner from '$lib/components/CardScanner.svelte';
-	import * as m from '$lib/i18n/messages';
-	import { currentUser } from '$lib/stores';
+	import { startSession } from '#lib/api.ts';
+	import CardScanner from '#lib/components/CardScanner.svelte';
+	import * as m from '#lib/i18n/messages.js';
+	import { currentUser } from '#lib/stores.ts';
 
 	let username = $state('');
 	let password = $state('');
@@ -23,7 +23,7 @@
 		error = '';
 		try {
 			currentUser.set(await startSession(username, password));
-			await goto(nextPage($page.url));
+			await goto(nextPage(page.url));
 		} catch (err: unknown) {
 			if (axios.isAxiosError(err)) {
 				if (!err.response) {
@@ -49,7 +49,7 @@
 		{/if}
 
 		<div class="mb-6">
-			<CardScanner onsecret={(secret: string) => void goto(`${base}/auth/card#${secret}`)} />
+			<CardScanner onsecret={(secret: string) => void goto(resolve(`auth/card#${secret}`))} />
 		</div>
 
 		<form
@@ -91,14 +91,14 @@
 		</form>
 
 		<p class="mt-4 text-center text-sm">
-			<a href="{base}/auth/forgot-password" class="text-blue-600 hover:underline">
+			<a href={resolve('auth/forgot-password')} class="text-blue-600 hover:underline">
 				{m.login_forgot()}
 			</a>
 		</p>
 		<p class="mt-2 text-center text-sm text-gray-500">
 			{m.login_no_account()}
 			<a
-				href={withNext(`${base}/auth/register`, nextPage($page.url))}
+				href={withNext(resolve('auth/register'), nextPage(page.url))}
 				class="text-blue-600 hover:underline"
 			>
 				{m.login_register()}

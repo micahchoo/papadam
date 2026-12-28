@@ -2,9 +2,10 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/svelte';
 
 const groups = vi.hoisted(() => ({ invite: vi.fn(), makeInvite: vi.fn(), stopInvite: vi.fn() }));
-vi.mock('$lib/api', () => ({ groups }));
-vi.mock('$app/paths', () => ({ base: '' }));
-vi.mock('$lib/stores', async () => ({ dateLocale: (await import('svelte/store')).readable('en') }));
+vi.mock('#lib/api.ts', () => ({ groups }));
+vi.mock('#lib/stores.ts', async () => ({
+	dateLocale: (await import('svelte/store')).readable('en')
+}));
 
 import InviteLink from './InviteLink.svelte';
 

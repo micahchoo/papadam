@@ -1,6 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/svelte';
-import type { Writable } from 'svelte/store';
 
 const { list, get, goto, saved } = vi.hoisted(() => ({
 	list: vi.fn(),
@@ -8,13 +7,9 @@ const { list, get, goto, saved } = vi.hoisted(() => ({
 	goto: vi.fn(),
 	saved: { list: vi.fn(), save: vi.fn(), remove: vi.fn() }
 }));
-vi.mock('$lib/api', () => ({ archive: { list }, groups: { get }, savedSearches: saved }));
+vi.mock('#lib/api.ts', () => ({ archive: { list }, groups: { get }, savedSearches: saved }));
 vi.mock('$app/navigation', () => ({ goto }));
-vi.mock('$app/stores', async () => {
-	const { writable } = await import('svelte/store');
-	return { page: writable({ url: new URL('http://localhost/search') }) };
-});
-vi.mock('$lib/stores', async () => {
+vi.mock('#lib/stores.ts', async () => {
 	const { writable } = await import('svelte/store');
 	return {
 		currentUser: writable({ groups: [{ id: 2, name: 'My songs' }] }),
@@ -22,12 +17,14 @@ vi.mock('$lib/stores', async () => {
 	};
 });
 
-import * as m from '$lib/i18n/messages';
-import { page } from '$app/stores';
+import * as m from '#lib/i18n/messages.js';
 import Page from './+page.svelte';
 
+import { page } from '$app/state';
+Object.assign(page, { url: new URL('http://localhost/search') });
+
 const at = (query: string) =>
-	(page as unknown as Writable<{ url: URL }>).set({
+	Object.assign(page, {
 		url: new URL(`http://localhost/search${query}`)
 	});
 const song = (name: string) => ({

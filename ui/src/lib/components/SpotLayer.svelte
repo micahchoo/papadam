@@ -1,10 +1,10 @@
 <script lang="ts">
-	import type { Annotation } from '$lib/api';
-	import * as m from '$lib/i18n/messages';
-	import { plainWords } from '$lib/plain-words';
-	import { showsAt, spotBetween, spotOf } from '$lib/spot';
-	import type { Spot } from '$lib/spot';
-	import { playbackPosition } from '$lib/stores';
+	import type { Annotation } from '#lib/api.ts';
+	import * as m from '#lib/i18n/messages.js';
+	import { plainWords } from '#lib/plain-words.ts';
+	import { showsAt, spotBetween, spotOf } from '#lib/spot.ts';
+	import type { Spot } from '#lib/spot.ts';
+	import { playbackPosition } from '#lib/stores.ts';
 
 	interface Props {
 		notes: Annotation[];

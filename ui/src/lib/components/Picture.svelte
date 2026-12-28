@@ -1,6 +1,6 @@
 <script lang="ts">
-	import { lowData } from '$lib/this-phone';
-	import * as m from '$lib/i18n/messages';
+	import { lowData } from '#lib/this-phone.ts';
+	import * as m from '#lib/i18n/messages.js';
 
 	/** A picture beside other things. A phone that uses little data fetches it at a touch. */
 	const {

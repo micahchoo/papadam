@@ -1,10 +1,10 @@
 <script lang="ts">
-	import { archive } from '$lib/api';
-	import type { MediaStore } from '$lib/api';
-	import Recorder from '$lib/components/Recorder.svelte';
-	import { canRecord } from '$lib/recorder';
-	import { dateLocale } from '$lib/stores';
-	import * as m from '$lib/i18n/messages';
+	import { archive } from '#lib/api.ts';
+	import type { MediaStore } from '#lib/api.ts';
+	import Recorder from '#lib/components/Recorder.svelte';
+	import { canRecord } from '#lib/recorder.ts';
+	import { dateLocale } from '#lib/stores.ts';
+	import * as m from '#lib/i18n/messages.js';
 
 	const {
 		recording,

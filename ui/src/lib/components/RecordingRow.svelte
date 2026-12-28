@@ -1,9 +1,9 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
-	import type { MediaStore } from '$lib/api';
-	import Cover from '$lib/components/Cover.svelte';
-	import { dateLocale } from '$lib/stores';
-	import { whenText } from '$lib/when';
+	import type { MediaStore } from '#lib/api.ts';
+	import Cover from '#lib/components/Cover.svelte';
+	import { dateLocale } from '#lib/stores.ts';
+	import { whenText } from '#lib/when.ts';
 
 	/** One recording in a list: a link to it, or a button that chooses it */
 	const {

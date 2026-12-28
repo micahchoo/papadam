@@ -1,16 +1,16 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { base } from '$app/paths';
-	import { page } from '$app/stores';
-	import { groups } from '$lib/api';
-	import type { OwnMap } from '$lib/api';
-	import MapPicture from '$lib/components/MapPicture.svelte';
-	import * as m from '$lib/i18n/messages';
-	import { byName, spotsOf } from '$lib/map-spots';
-	import type { MapSpot, Placed } from '$lib/map-spots';
-	import { canChange } from '$lib/stores';
+	import { resolve } from '$app/paths';
+	import { page } from '$app/state';
+	import { groups } from '#lib/api.ts';
+	import type { OwnMap } from '#lib/api.ts';
+	import MapPicture from '#lib/components/MapPicture.svelte';
+	import * as m from '#lib/i18n/messages.js';
+	import { byName, spotsOf } from '#lib/map-spots.ts';
+	import type { MapSpot, Placed } from '#lib/map-spots.ts';
+	import { canChange } from '#lib/stores.ts';
 
-	const groupId = $derived(Number($page.params['id'] ?? 0));
+	const groupId = $derived(Number(page.params['id'] ?? 0));
 
 	let map = $state<OwnMap | null>(null);
 	// Raw: it is compared with the spots themselves
@@ -25,7 +25,7 @@
 		try {
 			map = (await groups.map(groupId)).data;
 			// From the page of a recording
-			const wanted = $page.url.searchParams.get('at');
+			const wanted = page.url.searchParams.get('at');
 			chosen = spots.find((s) => s.recordings.some((r) => r.uuid === wanted)) ?? null;
 		} catch {
 			failed = true;
@@ -58,7 +58,10 @@
 	<ul>
 		{#each recordings as r (r.uuid)}
 			<li>
-				<a href="{base}/groups/{groupId}/media/{r.uuid}" class="block break-words py-2 underline">
+				<a
+					href={resolve(`groups/${groupId}/media/${r.uuid}`)}
+					class="block break-words py-2 underline"
+				>
 					▶ {r.name}{r.speaker ? ` · ${r.speaker}` : ''}
 				</a>
 			</li>
@@ -69,10 +72,14 @@
 <svelte:head><title>{m.map_title()}</title></svelte:head>
 
 <div class="mx-auto max-w-5xl px-4 py-6 font-body">
-	<a href="{base}/groups/{groupId}" class="text-sm underline">&larr; {m.back_button()}</a>
+	<a href={resolve(`groups/${groupId}`)} class="text-sm underline">&larr; {m.back_button()}</a>
+
 	<h1 class="mb-4 mt-2 font-heading text-3xl font-black tracking-tight">{m.map_title()}</h1>
-	{#if failed}<p role="alert" class="text-red-700">{m.map_failed()}</p>
-	{:else if !map}<p class="text-gray-600">{m.activity_loading()}</p>
+
+	{#if failed}
+		<p role="alert" class="text-red-700">{m.map_failed()}</p>
+	{:else if !map}
+		<p class="text-gray-600">{m.activity_loading()}</p>
 	{:else}
 		{#if map.picture}
 			<MapPicture src={map.picture}>

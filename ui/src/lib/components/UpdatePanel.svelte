@@ -1,8 +1,8 @@
 <script lang="ts">
 	import { onDestroy } from 'svelte';
-	import { stats } from '$lib/api';
-	import type { UpdateState } from '$lib/api';
-	import * as m from '$lib/i18n/messages';
+	import { stats } from '#lib/api.ts';
+	import type { UpdateState } from '#lib/api.ts';
+	import * as m from '#lib/i18n/messages.js';
 
 	let now = $state<UpdateState | null>(null);
 	let failed = $state(false);

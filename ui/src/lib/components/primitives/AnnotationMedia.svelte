@@ -1,10 +1,10 @@
 <script lang="ts">
-	import * as m from '$lib/i18n/messages';
+	import * as m from '#lib/i18n/messages.js';
 	import { onDestroy } from 'svelte';
-	import { keptFile } from '$lib/keep';
-	import { attachHls } from '$lib/hls';
-	import { lowData } from '$lib/this-phone';
-	import type { HlsHandle } from '$lib/hls';
+	import { keptFile } from '#lib/keep.ts';
+	import { attachHls } from '#lib/hls.ts';
+	import { lowData } from '#lib/this-phone.ts';
+	import type { HlsHandle } from '#lib/hls.ts';
 
 	interface Props {
 		src: string;

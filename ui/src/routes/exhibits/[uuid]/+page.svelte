@@ -1,19 +1,19 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
-	import { base } from '$app/paths';
-	import { page } from '$app/stores';
-	import { exhibits } from '$lib/api';
-	import type { Exhibit } from '$lib/api';
-	import ExhibitWalk from '$lib/components/ExhibitWalk.svelte';
-	import ItemView from '$lib/components/ItemView.svelte';
-	import ShareLink from '$lib/components/ShareLink.svelte';
-	import { stepsOf } from '$lib/exhibit-steps';
-	import type { Step } from '$lib/exhibit-steps';
-	import * as m from '$lib/i18n/messages';
-	import { canChange, exhibitEnabled } from '$lib/stores';
+	import { resolve } from '$app/paths';
+	import { page } from '$app/state';
+	import { exhibits } from '#lib/api.ts';
+	import type { Exhibit } from '#lib/api.ts';
+	import ExhibitWalk from '#lib/components/ExhibitWalk.svelte';
+	import ItemView from '#lib/components/ItemView.svelte';
+	import ShareLink from '#lib/components/ShareLink.svelte';
+	import { stepsOf } from '#lib/exhibit-steps.ts';
+	import type { Step } from '#lib/exhibit-steps.ts';
+	import * as m from '#lib/i18n/messages.js';
+	import { canChange, exhibitEnabled } from '#lib/stores.ts';
 
-	const uuid = $derived($page.params['uuid'] ?? '');
+	const uuid = $derived(page.params['uuid'] ?? '');
 
 	let exhibit = $state<Exhibit | null>(null);
 	let steps = $state<Step[]>([]);
@@ -22,7 +22,7 @@
 
 	onMount(async () => {
 		if (!$exhibitEnabled) {
-			await goto(`${base}/`);
+			await goto(resolve(''));
 			return;
 		}
 		try {
@@ -46,12 +46,16 @@
 		<p class="text-gray-600">{m.activity_loading()}</p>
 	{:else}
 		<h1 class="break-words font-heading text-4xl font-black tracking-tight">{exhibit.title}</h1>
-		{#if exhibit.description}<p class="mt-3 whitespace-pre-line text-gray-700">
-				{exhibit.description}
-			</p>{/if}
-		{#if !exhibit.is_public}<p class="mt-3 inline-block bg-gray-900 px-2 py-1 text-sm text-white">
+
+		{#if exhibit.description}
+			<p class="mt-3 whitespace-pre-line text-gray-700">{exhibit.description}</p>
+		{/if}
+
+		{#if !exhibit.is_public}
+			<p class="mt-3 inline-block bg-gray-900 px-2 py-1 text-sm text-white">
 				{m.exhibit_private()}
-			</p>{/if}
+			</p>
+		{/if}
 
 		{#if steps.length > 0}
 			<button
@@ -62,16 +66,17 @@
 			</button>
 		{/if}
 		<div class="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2">
-			{#if exhibit.is_public}<ShareLink
-					kind="exhibit"
-					uuid={exhibit.uuid}
-					name={exhibit.title}
-				/>{/if}
-			<a href="{base}/exhibits/{exhibit.uuid}/booklet" class="py-2 underline">
+			{#if exhibit.is_public}<ShareLink kind="exhibit" uuid={exhibit.uuid} name={exhibit.title} />
+			{/if}
+
+			<a href={resolve(`exhibits/${exhibit.uuid}/booklet`)} class="py-2 underline">
 				{m.booklet_title()}
 			</a>
+
 			{#if $canChange(exhibit.group, exhibit.created_by)}
-				<a href="{base}/exhibits/{exhibit.uuid}/edit" class="py-2 underline">{m.exhibits_edit()}</a>
+				<a href={resolve(`exhibits/${exhibit.uuid}/edit`)} class="py-2 underline">
+					{m.exhibits_edit()}
+				</a>
 			{/if}
 		</div>
 
@@ -84,7 +89,7 @@
 						<ItemView {step} />
 						{#if step.recording}
 							<a
-								href="{base}/groups/{step.recording.group.id}/media/{step.recording.uuid}"
+								href={resolve(`groups/${step.recording.group.id}/media/${step.recording.uuid}`)}
 								class="mt-2 inline-block py-2 text-sm underline"
 							>
 								{m.exhibit_open_recording()}
@@ -95,7 +100,7 @@
 			</ol>
 		{/if}
 		<p class="mt-8">
-			<a href="{base}/exhibits" class="text-sm underline">{m.exhibit_all_link()}</a>
+			<a href={resolve('exhibits')} class="text-sm underline">{m.exhibit_all_link()}</a>
 		</p>
 	{/if}
 </div>

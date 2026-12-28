@@ -1,11 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, within } from '@testing-library/svelte';
 import type { Writable } from 'svelte/store';
-import type { Annotation } from '$lib/api';
+import type { Annotation } from '#lib/api.ts';
 
 const annotations = vi.hoisted(() => ({ create: vi.fn() }));
-vi.mock('$lib/api', () => ({ annotations }));
-vi.mock('$lib/stores', async () => {
+vi.mock('#lib/api.ts', () => ({ annotations }));
+vi.mock('#lib/stores.ts', async () => {
 	const { writable } = await import('svelte/store');
 	return {
 		playbackPosition: writable(0),
@@ -14,8 +14,8 @@ vi.mock('$lib/stores', async () => {
 	};
 });
 
-import * as m from '$lib/i18n/messages';
-import { playbackPosition } from '$lib/stores';
+import * as m from '#lib/i18n/messages.js';
+import { playbackPosition } from '#lib/stores.ts';
 import SpotLayer from './SpotLayer.svelte';
 import Page from './Spots.page.svelte';
 

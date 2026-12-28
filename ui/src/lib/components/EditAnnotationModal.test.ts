@@ -10,7 +10,7 @@
 
 import { vi, describe, it, expect, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/svelte';
-import type { Annotation, User } from '$lib/api';
+import type { Annotation, User } from '#lib/api.ts';
 
 // ── Hoisted mocks ──────────────────────────────────────────────────────────────
 const {
@@ -52,14 +52,14 @@ const {
 	};
 });
 
-vi.mock('$lib/stores', () => ({
+vi.mock('#lib/stores.ts', () => ({
 	allowedAnnotationTypes: mockAllowed,
 	timeRangeInputMode: mockTimeRangeInputMode,
 	selectedMediaDuration: mockSelectedMediaDuration,
 	playbackPosition: mockPlaybackPosition
 }));
 
-vi.mock('$lib/api', () => ({
+vi.mock('#lib/api.ts', () => ({
 	annotations: {
 		get: (...args: unknown[]) => mockAnnoGet(...args),
 		update: (...args: unknown[]) => mockAnnoUpdate(...args)

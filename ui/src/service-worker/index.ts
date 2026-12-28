@@ -1,19 +1,16 @@
-/// <reference types="@sveltejs/kit" />
-/// <reference no-default-lib="true"/>
-/// <reference lib="esnext" />
-/// <reference lib="webworker" />
-
-import { base, build, files, version } from '$service-worker';
+import { version } from '$app/env';
+import { assets, immutable } from '$app/manifest';
+import { resolve } from '$app/paths';
 import { ExpirationPlugin } from 'workbox-expiration';
 import { matchPrecache, precacheAndRoute } from 'workbox-precaching';
 import { NavigationRoute, registerRoute } from 'workbox-routing';
 import { NetworkFirst } from 'workbox-strategies';
-import { sendWaiting, SYNC_TAG } from './lib/outbox';
+import { sendWaiting, SYNC_TAG } from '#lib/outbox.ts';
 
 // Every page is the same document. The newest one when the network answers in
 // time, else the one that belongs to the saved scripts. Before the precache,
 // which would always give the saved one for the front page.
-const PAGE = `${base}/`;
+const PAGE = resolve('');
 const PATIENCE_SECONDS = 5;
 
 registerRoute(
@@ -37,7 +34,12 @@ registerRoute(
 	)
 );
 
-precacheAndRoute([PAGE, ...build, ...files].map((url) => ({ url, revision: version })));
+precacheAndRoute(
+	[PAGE, ...[...immutable, ...assets].map(({ path }) => PAGE + path)].map((url) => ({
+		url,
+		revision: version
+	}))
+);
 
 // The browser wakes this worker when the network is back, also when papadam is
 // closed (Chromium only; elsewhere the page sends when it opens).
@@ -54,7 +56,7 @@ registerRoute(
 	({ url }) =>
 		(url.pathname.startsWith('/api/') && !url.pathname.startsWith('/api/v1/files/')) ||
 		url.pathname === '/auth/users/me/' ||
-		url.pathname === '/config.json',
+		url.pathname === `${resolve('')}config.json`,
 	new NetworkFirst({
 		cacheName: 'api-cache',
 		networkTimeoutSeconds: PATIENCE_SECONDS,

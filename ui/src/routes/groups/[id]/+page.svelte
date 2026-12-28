@@ -1,36 +1,36 @@
 <script lang="ts">
-	import SyncPanel from '$lib/components/SyncPanel.svelte';
-	import CopyText from '$lib/components/CopyText.svelte';
-	import { harvestAddress, podcastAddress } from '$lib/api';
+	import SyncPanel from '#lib/components/SyncPanel.svelte';
+	import CopyText from '#lib/components/CopyText.svelte';
+	import { harvestAddress, podcastAddress } from '#lib/api.ts';
 	import DOMPurify from 'dompurify';
 	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
-	import { base } from '$app/paths';
-	import { page } from '$app/stores';
-	import { auth, groups, isAxiosError, stats } from '$lib/api';
-	import type { Group, MediaStore } from '$lib/api';
-	import { selectedGroup, groupMediaList, dateLocale, canAdd, currentUser } from '$lib/stores';
+	import { resolve } from '$app/paths';
+	import { page } from '$app/state';
+	import { auth, groups, isAxiosError, stats } from '#lib/api.ts';
+	import type { Group, MediaStore } from '#lib/api.ts';
+	import { selectedGroup, groupMediaList, dateLocale, canAdd, currentUser } from '#lib/stores.ts';
 
-	import { allRecordings, recordingsPage } from '$lib/keep';
-	import { playInRow } from '$lib/queue';
-	import * as m from '$lib/i18n/messages';
-	import KeepPanel from '$lib/components/KeepPanel.svelte';
-	import ActivityList from '$lib/components/ActivityList.svelte';
-	import ActivityPanel from '$lib/components/ActivityPanel.svelte';
-	import Mark from '$lib/components/Mark.svelte';
-	import MarkPanel from '$lib/components/MarkPanel.svelte';
-	import AskToJoin from '$lib/components/AskToJoin.svelte';
-	import BinPanel from '$lib/components/BinPanel.svelte';
-	import Cover from '$lib/components/Cover.svelte';
-	import FillTable from '$lib/components/FillTable.svelte';
-	import TakeOut from '$lib/components/TakeOut.svelte';
-	import YearsPanel from '$lib/components/YearsPanel.svelte';
-	import SpeakersPanel from '$lib/components/SpeakersPanel.svelte';
-	import TagPictures from '$lib/components/TagPictures.svelte';
-	import TagsPanel from '$lib/components/TagsPanel.svelte';
-	import MembersPanel from '$lib/components/MembersPanel.svelte';
-	import UploadMediaModal from '$lib/components/UploadMediaModal.svelte';
-	import SearchSort from '$lib/components/SearchSort.svelte';
+	import { allRecordings, recordingsPage } from '#lib/keep.ts';
+	import { playInRow } from '#lib/queue.ts';
+	import * as m from '#lib/i18n/messages.js';
+	import KeepPanel from '#lib/components/KeepPanel.svelte';
+	import ActivityList from '#lib/components/ActivityList.svelte';
+	import ActivityPanel from '#lib/components/ActivityPanel.svelte';
+	import Mark from '#lib/components/Mark.svelte';
+	import MarkPanel from '#lib/components/MarkPanel.svelte';
+	import AskToJoin from '#lib/components/AskToJoin.svelte';
+	import BinPanel from '#lib/components/BinPanel.svelte';
+	import Cover from '#lib/components/Cover.svelte';
+	import FillTable from '#lib/components/FillTable.svelte';
+	import TakeOut from '#lib/components/TakeOut.svelte';
+	import YearsPanel from '#lib/components/YearsPanel.svelte';
+	import SpeakersPanel from '#lib/components/SpeakersPanel.svelte';
+	import TagPictures from '#lib/components/TagPictures.svelte';
+	import TagsPanel from '#lib/components/TagsPanel.svelte';
+	import MembersPanel from '#lib/components/MembersPanel.svelte';
+	import UploadMediaModal from '#lib/components/UploadMediaModal.svelte';
+	import SearchSort from '#lib/components/SearchSort.svelte';
 
 	let error = $state('');
 	let isPrivate = $state(false);
@@ -71,7 +71,7 @@
 		}
 	}
 
-	const groupId = $derived(parseInt($page.params['id'] ?? '0', 10));
+	const groupId = $derived(parseInt(page.params['id'] ?? '0', 10));
 
 	/** The first page, from the start */
 	async function loadMedia(): Promise<void> {
@@ -103,6 +103,7 @@
 		playAllFailed = false;
 		try {
 			const all = await allRecordings(groupId);
+
 			playInRow(
 				all
 					.filter((r) => r.upload && !r.warning && /^(audio|video)\//.test(r.file_extension))
@@ -159,7 +160,7 @@
 			{#if !$currentUser}
 				<p class="mt-4 font-body">
 					{m.collection_visitor_note()}
-					<a href="{base}/auth/login" class="underline">{m.collections_login_to_join()}</a>
+					<a href={resolve('auth/login')} class="underline">{m.collections_login_to_join()}</a>
 				</p>
 			{:else if !isMember}
 				<div class="mt-4 flex flex-wrap items-center gap-3 font-body">
@@ -187,13 +188,18 @@
 					{/if}
 				</div>
 			{/if}
-			{#if $selectedGroup.map_picture}<a
-					href="{base}/groups/{groupId}/map"
+
+			{#if $selectedGroup.map_picture}
+				<a
+					href={resolve(`groups/${groupId}/map`)}
 					class="mt-4 inline-block border border-gray-900 px-5 py-3 font-body"
 				>
 					🗺 {m.map_title()}
-				</a>{/if}
+				</a>
+			{/if}
+
 			<TagPictures pictures={$selectedGroup.tag_pictures ?? []} {groupId} />
+
 			{#if $groupMediaList.length > 1}
 				<button
 					class="mt-4 border border-gray-900 px-5 py-3 font-body disabled:opacity-50"
@@ -215,7 +221,7 @@
 							meId={$currentUser.id}
 							{canManage}
 							onchange={(g: Group) => void membersChanged(g)}
-							onleave={() => void goto(`${base}/groups`)}
+							onleave={() => void goto(resolve('groups'))}
 						/>
 						<ActivityPanel
 							title={m.activity_title()}
@@ -225,25 +231,42 @@
 							]}
 						/>
 					{/if}
-					{#if canManage && !$selectedGroup.map_picture}<p class="my-4 font-body">
-							<a href="{base}/groups/{groupId}/map" class="underline">{m.map_title()}</a>
-						</p>{/if}
-					{#if canManage}<MarkPanel
-							group={$selectedGroup}
-							onchange={(g: Group) => selectedGroup.set(g)}
-						/>{/if}
-					{#if canManage}<SyncPanel {groupId} onnew={loadMedia} />{/if}
-					{#if canManage || $canAdd($selectedGroup.id)}<ActivityList {groupId} />{/if}
-					{#if $currentUser}<KeepPanel {groupId} />{/if}
+
+					{#if canManage && !$selectedGroup.map_picture}
+						<p class="my-4 font-body">
+							<a href={resolve(`groups/${groupId}/map`)} class="underline">{m.map_title()}</a>
+						</p>
+					{/if}
+
+					{#if canManage}
+						<MarkPanel group={$selectedGroup} onchange={(g: Group) => selectedGroup.set(g)} />
+					{/if}
+
+					{#if canManage}
+						<SyncPanel {groupId} onnew={loadMedia} />
+					{/if}
+
+					{#if canManage || $canAdd($selectedGroup.id)}
+						<ActivityList {groupId} />
+					{/if}
+
+					{#if $currentUser}
+						<KeepPanel {groupId} />
+					{/if}
+
 					{#if isMember}
 						<TakeOut {groupId} />
 						<p class="my-4 font-body">
-							<a href="{base}/groups/{groupId}/labels" class="underline">{m.labels_title()}</a>
+							<a href={resolve(`groups/${groupId}/labels`)} class="underline">
+								{m.labels_title()}
+							</a>
 						</p>
 					{/if}
 					{#if $selectedGroup.is_public}
 						<p class="my-4 font-body">
-							<a href="{base}/groups/{groupId}/screen" class="underline">{m.screen_title()}</a>
+							<a href={resolve(`groups/${groupId}/screen`)} class="underline">
+								{m.screen_title()}
+							</a>
 						</p>
 						<details class="my-4 font-body">
 							<summary class="cursor-pointer underline">{m.podcast_title()}</summary>
@@ -256,16 +279,24 @@
 							<CopyText text={harvestAddress()} label={m.oai_title()} />
 						</details>
 					{/if}
-					{#if $canAdd($selectedGroup.id)}<FillTable {groupId} onstored={loadMedia} />{/if}
+
+					{#if $canAdd($selectedGroup.id)}
+						<FillTable {groupId} onstored={loadMedia} />
+					{/if}
+
 					<YearsPanel {groupId} />
 					<SpeakersPanel {groupId} />
+
 					<TagsPanel
 						{groupId}
 						{canManage}
 						pictures={$selectedGroup.tag_pictures ?? []}
 						onchange={(g: Group) => selectedGroup.set(g)}
 					/>
-					{#if $canAdd($selectedGroup.id)}<BinPanel {groupId} onrestored={loadMedia} />{/if}
+
+					{#if $canAdd($selectedGroup.id)}
+						<BinPanel {groupId} onrestored={loadMedia} />
+					{/if}
 				</div>
 			</details>
 		</header>
@@ -281,7 +312,7 @@
 			<div class="mt-6 grid grid-cols-1 gap-x-8 gap-y-10 md:grid-cols-2 lg:grid-cols-3">
 				{#each filteredRecordings as recording, i}
 					<article class={['group border-t border-gray-300 pt-4', i === 0 && 'md:col-span-2']}>
-						<a href="{groupId}/media/{recording.uuid}" class="block">
+						<a href={resolve(`groups/${groupId}/media/${recording.uuid}`)} class="block">
 							<Cover src={recording.cover} class="mb-3 aspect-video w-full" />
 							<h2
 								class={[

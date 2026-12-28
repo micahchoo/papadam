@@ -1,6 +1,6 @@
 <script lang="ts">
-	import * as m from '$lib/i18n/messages';
-	import { setShared, sharedPhone } from '$lib/shared-phone';
+	import * as m from '#lib/i18n/messages.js';
+	import { setShared, sharedPhone } from '#lib/shared-phone.ts';
 </script>
 
 <section class="mt-10 border-t-2 border-gray-900 pt-5">

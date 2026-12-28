@@ -1,13 +1,13 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { base } from '$app/paths';
-	import { page } from '$app/stores';
-	import type { MediaStore } from '$lib/api';
-	import EventScreen from '$lib/components/EventScreen.svelte';
-	import * as m from '$lib/i18n/messages';
-	import { allRecordings } from '$lib/keep';
+	import { resolve } from '$app/paths';
+	import { page } from '$app/state';
+	import type { MediaStore } from '#lib/api.ts';
+	import EventScreen from '#lib/components/EventScreen.svelte';
+	import * as m from '#lib/i18n/messages.js';
+	import { allRecordings } from '#lib/keep.ts';
 
-	const groupId = $derived(Number($page.params['id'] ?? 0));
+	const groupId = $derived(Number(page.params['id'] ?? 0));
 
 	let recordings = $state<MediaStore[]>([]);
 	let status = $state<'loading' | 'ready' | 'failed'>('loading');
@@ -46,10 +46,10 @@
 	onfullscreenchange={() => {
 		if (!document.fullscreenElement) on = false;
 	}}
-/>
+></svelte:document>
 
 <div class="mx-auto max-w-2xl px-4 py-8 font-body">
-	<a href="{base}/groups/{groupId}" class="text-sm underline">
+	<a href={resolve(`groups/${groupId}`)} class="text-sm underline">
 		&larr; {recordings[0]?.group.name ?? m.back_button()}
 	</a>
 	<h1 class="mt-2 font-heading text-3xl font-black tracking-tight">{m.screen_title()}</h1>

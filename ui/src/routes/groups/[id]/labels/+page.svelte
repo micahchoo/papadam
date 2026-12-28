@@ -1,14 +1,14 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { base } from '$app/paths';
-	import { page } from '$app/stores';
-	import { groups } from '$lib/api';
-	import type { Group, MediaStore } from '$lib/api';
-	import QrCode from '$lib/components/QrCode.svelte';
-	import * as m from '$lib/i18n/messages';
-	import { allRecordings } from '$lib/keep';
+	import { resolve } from '$app/paths';
+	import { page } from '$app/state';
+	import { groups } from '#lib/api.ts';
+	import type { Group, MediaStore } from '#lib/api.ts';
+	import QrCode from '#lib/components/QrCode.svelte';
+	import * as m from '#lib/i18n/messages.js';
+	import { allRecordings } from '#lib/keep.ts';
 
-	const groupId = $derived(Number($page.params['id'] ?? 0));
+	const groupId = $derived(Number(page.params['id'] ?? 0));
 
 	let group = $state<Group | null>(null);
 	let recordings = $state<MediaStore[]>([]);
@@ -32,7 +32,7 @@
 	});
 
 	const address = (r: MediaStore): string =>
-		`${window.location.origin}${base}/groups/${groupId}/media/${r.uuid}`;
+		`${window.location.origin}${resolve('')}groups/${groupId}/media/${r.uuid}`;
 
 	function toggle(uuid: string): void {
 		left = left.includes(uuid) ? left.filter((other) => other !== uuid) : [...left, uuid];
@@ -43,10 +43,12 @@
 
 <div class="mx-auto max-w-4xl px-4 py-6 font-body print:max-w-none print:p-0">
 	<div class="print:hidden">
-		<a href="{base}/groups/{groupId}" class="text-sm underline">
+		<a href={resolve(`groups/${groupId}`)} class="text-sm underline">
 			&larr; {group?.name ?? m.back_button()}
 		</a>
+
 		<h1 class="mt-2 font-heading text-3xl font-black tracking-tight">{m.labels_title()}</h1>
+
 		{#if status === 'loading'}
 			<p class="mt-4 text-gray-600">{m.activity_loading()}</p>
 		{:else if status === 'failed'}

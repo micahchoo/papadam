@@ -1,6 +1,6 @@
 <script lang="ts">
-	import type { DailyStat } from '$lib/api';
-	import * as m from '$lib/i18n/messages';
+	import type { DailyStat } from '#lib/api.ts';
+	import * as m from '#lib/i18n/messages.js';
 	import ActivityChart from './ActivityChart.svelte';
 
 	interface Props {

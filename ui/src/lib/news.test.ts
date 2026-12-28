@@ -2,7 +2,7 @@ import { get } from 'svelte/store';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const { getNews } = vi.hoisted(() => ({ getNews: vi.fn() }));
-vi.mock('$lib/api', () => ({ news: { get: getNews } }));
+vi.mock('#lib/api.ts', () => ({ news: { get: getNews } }));
 
 const fresh = async () => {
 	vi.resetModules();

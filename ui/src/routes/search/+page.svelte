@@ -1,31 +1,37 @@
 <script lang="ts">
-	import SavedSearches from '$lib/components/SavedSearches.svelte';
-	import RecordingRow from '$lib/components/RecordingRow.svelte';
-	import { clock } from '$lib/clock';
+	import SavedSearches from '#lib/components/SavedSearches.svelte';
+	import RecordingRow from '#lib/components/RecordingRow.svelte';
+	import { clock } from '#lib/clock.ts';
 	import { goto } from '$app/navigation';
-	import { base } from '$app/paths';
-	import { page } from '$app/stores';
-	import { archive, groups } from '$lib/api';
-	import type { MediaStore } from '$lib/api';
-	import { currentUser } from '$lib/stores';
-	import * as m from '$lib/i18n/messages';
+	import { resolve } from '$app/paths';
+	import { page } from '$app/state';
+	import { archive, groups } from '#lib/api.ts';
+	import type { MediaStore } from '#lib/api.ts';
+	import { currentUser } from '#lib/stores.ts';
+	import * as m from '#lib/i18n/messages.js';
 
 	type Kind = 'audio' | 'video' | 'image';
 	const KINDS: Kind[] = ['audio', 'video', 'image'];
 
 	// The address holds the search, so Back, reload and a shared link all work
-	const q = $derived($page.url.searchParams.get('q') ?? '');
+	const q = $derived(page.url.searchParams.get('q') ?? '');
 	/** Chosen by touch on another page: everything of one speaker, or with one tag */
-	const speaker = $derived($page.url.searchParams.get('speaker') ?? '');
-	const tag = $derived($page.url.searchParams.get('tag') ?? '');
-	const year = $derived($page.url.searchParams.get('year') ?? '');
-	const favourite = $derived($page.url.searchParams.has('favourite'));
+	const speaker = $derived(page.url.searchParams.get('speaker') ?? '');
+	const tag = $derived(page.url.searchParams.get('tag') ?? '');
+	const year = $derived(page.url.searchParams.get('year') ?? '');
+	const favourite = $derived(page.url.searchParams.has('favourite'));
 	const only = $derived({ speaker, tag, year, favourite });
-	type Only = { speaker: string; tag: string; year: string; favourite: boolean };
-	const isOnly = (o: Only): boolean => Boolean(o.speaker || o.tag || o.year || o.favourite);
-	const place = $derived($page.url.searchParams.get('in') ?? 'all');
-	const kind = $derived(KINDS.find((k) => k === $page.url.searchParams.get('kind')));
 
+	type Only = {
+		speaker: string;
+		tag: string;
+		year: string;
+		favourite: boolean;
+	};
+
+	const isOnly = (o: Only): boolean => Boolean(o.speaker || o.tag || o.year || o.favourite);
+	const place = $derived(page.url.searchParams.get('in') ?? 'all');
+	const kind = $derived(KINDS.find((k) => k === page.url.searchParams.get('kind')));
 	let text = $state('');
 	let results = $state<MediaStore[]>([]);
 	let count = $state(0);
@@ -106,7 +112,7 @@
 		if (next.tag) params.set('tag', next.tag);
 		if (next.year) params.set('year', next.year);
 		if (next.favourite) params.set('favourite', '1');
-		void goto(`${base}/search?${params.toString()}`, { keepFocus: true, noScroll: true });
+		void goto(resolve(`search?${params.toString()}`), { reset: false });
 	}
 </script>
 
@@ -183,9 +189,9 @@
 		</div>
 	</form>
 
-	{#if $currentUser}<SavedSearches
-			query={status === 'done' ? $page.url.searchParams.toString() : ''}
-		/>{/if}
+	{#if $currentUser}
+		<SavedSearches query={status === 'done' ? page.url.searchParams.toString() : ''} />
+	{/if}
 
 	<div class="mt-6" aria-live="polite">
 		{#if status === 'failed'}
@@ -203,11 +209,11 @@
 
 	<ul class="mt-2 divide-y divide-gray-300">
 		{#each results as r (r.uuid)}
-			<RecordingRow recording={r} href="{base}/groups/{r.group.id}/media/{r.uuid}">
+			<RecordingRow recording={r} href={resolve(`groups/${r.group.id}/media/${r.uuid}`)}>
 				{#each r.said ?? [] as said (said.start)}
 					<a
 						class="mt-1 block py-1 underline-offset-2 hover:underline"
-						href="{base}/groups/{r.group.id}/media/{r.uuid}?t={Math.floor(said.start)}"
+						href={resolve(`groups/${r.group.id}/media/${r.uuid}?t=${Math.floor(said.start)}`)}
 						aria-label="{m.words_said_at({ time: clock(said.start) })}: {said.text}"
 					>
 						<span class="mr-1 bg-gray-900 px-2 py-0.5 text-sm text-white">

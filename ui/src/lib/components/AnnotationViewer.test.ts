@@ -6,10 +6,10 @@
  * edit button visibility, and sanitized HTML output.
  */
 
-import * as m from '$lib/i18n/messages';
+import * as m from '#lib/i18n/messages.js';
 import { vi, describe, it, expect, beforeEach } from 'vitest';
 import { render, screen } from '@testing-library/svelte';
-import type { Annotation, Me, User } from '$lib/api';
+import type { Annotation, Me, User } from '#lib/api.ts';
 
 // ── Hoisted mocks ──────────────────────────────────────────────────────────────
 const { mockDefaultQuality, mockDateLocale } = vi.hoisted(() => {
@@ -49,7 +49,7 @@ vi.mock('dompurify', () => ({
 }));
 
 // ── Mock api ───────────────────────────────────────────────────────────────────
-vi.mock('$lib/api', () => ({
+vi.mock('#lib/api.ts', () => ({
 	archive: { get: vi.fn() },
 	annotations: {
 		delete: vi.fn().mockResolvedValue({}),
@@ -69,24 +69,24 @@ vi.mock('$lib/api', () => ({
 }));
 
 // ── Mock stores ────────────────────────────────────────────────────────────────
-vi.mock('$lib/stores', async (original) => ({
+vi.mock('#lib/stores.ts', async (original) => ({
 	...(await original<object>()),
 	defaultQuality: mockDefaultQuality,
 	dateLocale: mockDateLocale
 }));
 
 // ── Mock AnnotationMedia primitive ─────────────────────────────────────────────
-vi.mock('$lib/components/primitives/AnnotationMedia.svelte', () => ({
+vi.mock('#lib/components/primitives/AnnotationMedia.svelte', () => ({
 	default: vi.fn()
 }));
 
 // ── Mock EditAnnotationModal ────────────────────────────────────────────────────
-vi.mock('$lib/components/EditAnnotationModal.svelte', () => ({
+vi.mock('#lib/components/EditAnnotationModal.svelte', () => ({
 	default: vi.fn()
 }));
 
-import { archive } from '$lib/api';
-import { currentUser } from '$lib/stores';
+import { archive } from '#lib/api.ts';
+import { currentUser } from '#lib/stores.ts';
 import AnnotationViewer from './AnnotationViewer.svelte';
 
 /** Sign in as a contributor of collection 1, the one of every note here. */

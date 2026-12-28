@@ -1,8 +1,8 @@
 <script lang="ts">
-	import { base } from '$app/paths';
-	import { groups } from '$lib/api';
-	import type { Year } from '$lib/api';
-	import * as m from '$lib/i18n/messages';
+	import { resolve } from '$app/paths';
+	import { groups } from '#lib/api.ts';
+	import type { Year } from '#lib/api.ts';
+	import * as m from '#lib/i18n/messages.js';
 
 	const { groupId }: { groupId: number } = $props();
 
@@ -20,7 +20,7 @@
 	}
 
 	const of = (year: string): string =>
-		`${base}/search?${new URLSearchParams({ year, in: String(groupId) }).toString()}`;
+		resolve(`search?${new URLSearchParams({ year, in: String(groupId) }).toString()}`);
 </script>
 
 <details

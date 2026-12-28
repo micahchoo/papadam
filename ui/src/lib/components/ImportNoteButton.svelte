@@ -1,7 +1,7 @@
 <script lang="ts">
-	import { base } from '$app/paths';
-	import { importexport } from '$lib/api';
-	import * as m from '$lib/i18n/messages';
+	import { resolve } from '$app/paths';
+	import { importexport } from '#lib/api.ts';
+	import * as m from '#lib/i18n/messages.js';
 
 	const { recordingUuid }: { recordingUuid: string } = $props();
 
@@ -27,7 +27,9 @@
 
 {#if status === 'sent'}
 	<p role="status" class="px-4 py-2 font-body text-sm">
-		{m.import_note_sent()} <a href="{base}/settings#files" class="underline">{m.export_where()}</a>
+		{m.import_note_sent()}
+
+		<a href={resolve('settings#files')} class="underline">{m.export_where()}</a>
 	</p>
 {:else}
 	<label

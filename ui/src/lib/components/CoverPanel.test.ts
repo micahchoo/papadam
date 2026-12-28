@@ -1,10 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/svelte';
-import type { MediaStore } from '$lib/api';
-import * as m from '$lib/i18n/messages';
+import type { MediaStore } from '#lib/api.ts';
+import * as m from '#lib/i18n/messages.js';
 
 const { archive } = vi.hoisted(() => ({ archive: { setCover: vi.fn(), removeCover: vi.fn() } }));
-vi.mock('$lib/api', () => ({ archive }));
+vi.mock('#lib/api.ts', () => ({ archive }));
 
 import CoverPanel from './CoverPanel.svelte';
 

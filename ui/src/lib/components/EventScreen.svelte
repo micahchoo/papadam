@@ -1,11 +1,11 @@
 <script lang="ts">
 	import { onDestroy, onMount, untrack } from 'svelte';
-	import { base } from '$app/paths';
-	import type { MediaStore } from '$lib/api';
-	import Mark from '$lib/components/Mark.svelte';
-	import QrCode from '$lib/components/QrCode.svelte';
-	import { attachHls } from '$lib/hls';
-	import * as m from '$lib/i18n/messages';
+	import { resolve } from '$app/paths';
+	import type { MediaStore } from '#lib/api.ts';
+	import Mark from '#lib/components/Mark.svelte';
+	import QrCode from '#lib/components/QrCode.svelte';
+	import { attachHls } from '#lib/hls.ts';
+	import * as m from '#lib/i18n/messages.js';
 
 	/** Plays what it gets, one after the other, for ever. Nobody stands beside it. */
 	const { recordings, onclose }: { recordings: MediaStore[]; onclose: () => void } = $props();
@@ -52,7 +52,7 @@
 	});
 </script>
 
-<svelte:document onvisibilitychange={() => void stayAwake()} />
+<svelte:document onvisibilitychange={() => void stayAwake()}></svelte:document>
 <svelte:window
 	onkeydown={(e: KeyboardEvent) => {
 		if (e.key === 'Escape') onclose();
@@ -115,7 +115,7 @@
 			</span>
 			<span class="w-[clamp(5rem,12vw,11rem)] shrink-0 text-center text-xs">
 				<QrCode
-					text="{window.location.origin}{base}/groups/{now.group.id}/media/{now.uuid}"
+					text="{window.location.origin}{resolve('')}groups/{now.group.id}/media/{now.uuid}"
 					label={m.labels_code({ name: now.name })}
 				/>
 				<span class="mt-1 block">{m.screen_scan()}</span>

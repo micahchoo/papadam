@@ -1,11 +1,11 @@
 <script lang="ts">
 	import { onDestroy } from 'svelte';
-	import { allRecordings } from '$lib/keep';
-	import { markOf, nameOf } from '$lib/many-files';
-	import * as m from '$lib/i18n/messages';
-	import { WaitsInOutbox } from '$lib/outbox';
-	import { sendRecording } from '$lib/send-recording';
-	import { groupMediaList } from '$lib/stores';
+	import { allRecordings } from '#lib/keep.ts';
+	import { markOf, nameOf } from '#lib/many-files.ts';
+	import * as m from '#lib/i18n/messages.js';
+	import { WaitsInOutbox } from '#lib/outbox.ts';
+	import { sendRecording } from '#lib/send-recording.ts';
+	import { groupMediaList } from '#lib/stores.ts';
 
 	interface Props {
 		files: File[];

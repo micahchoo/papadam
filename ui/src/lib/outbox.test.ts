@@ -128,7 +128,7 @@ describe('without a network', () => {
 				)
 			);
 		// Only now: the client copies the settings of axios
-		const { annotations } = await import('$lib/api');
+		const { annotations } = await import('#lib/api.ts');
 		const form = new FormData();
 		form.append('annotation_text', 'hello');
 		await expect(annotations.create(form)).rejects.toThrow(WaitsInOutbox);

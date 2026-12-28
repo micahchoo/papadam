@@ -1,7 +1,7 @@
 /** Can this phone do the work? Each test gives a finding; the page says what to do. */
 
-import { base } from '$app/paths';
-import { canRecord, startRecording } from '$lib/recorder';
+import { asset } from '$app/paths';
+import { canRecord, startRecording } from '#lib/recorder.ts';
 
 export type MicFinding = { is: 'good' | 'quiet'; file: File } | { is: 'cannot' };
 export type SpaceFinding = { is: 'good' | 'bad'; mb: number } | { is: 'unknown' };
@@ -47,6 +47,7 @@ export async function testSpace(): Promise<SpaceFinding> {
 		(await (navigator.storage as StorageManager | undefined)
 			?.estimate?.()
 			.catch(() => undefined)) ?? {};
+
 	if (quota === undefined) return { is: 'unknown' };
 	const mb = Math.floor((quota - usage) / 1_000_000);
 	return { is: mb < ENOUGH_MB ? 'bad' : 'good', mb };
@@ -57,10 +58,11 @@ export async function testNetwork(patience = PATIENCE_MS): Promise<NetFinding> {
 	const began = performance.now();
 	try {
 		// The new address goes past everything that is kept on the phone
-		const answer = await fetch(`${base}/img/cover.jpg?test=${Date.now()}`, {
+		const answer = await fetch(`${asset('img/cover.jpg')}?test=${Date.now()}`, {
 			cache: 'no-store',
 			signal: AbortSignal.timeout(patience)
 		});
+
 		if (!answer.ok) return 'none';
 		const bits = (await answer.arrayBuffer()).byteLength * 8;
 		const speed = bits / Math.max(performance.now() - began, 1);

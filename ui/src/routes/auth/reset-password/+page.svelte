@@ -1,11 +1,11 @@
 <script lang="ts">
-	import { page } from '$app/stores';
-	import { base } from '$app/paths';
-	import { auth, fieldError } from '$lib/api';
-	import * as m from '$lib/i18n/messages';
+	import { page } from '$app/state';
+	import { resolve } from '$app/paths';
+	import { auth, fieldError } from '#lib/api.ts';
+	import * as m from '#lib/i18n/messages.js';
 
 	// The emailed link ends in #<uid>/<token>. A fragment never reaches a server log.
-	const [uid = '', token = ''] = $page.url.hash.slice(1).split('/');
+	const [uid = '', token = ''] = page.url.hash.slice(1).split('/');
 	let password = $state('');
 	let error = $state('');
 	let badLink = $state(!uid || !token);
@@ -32,10 +32,11 @@
 		<h1 class="mb-4 font-heading text-2xl font-bold">{m.reset_title()}</h1>
 		{#if done}
 			<p role="status" class="mb-4">{m.reset_done()}</p>
-			<a href="{base}/auth/login" class="underline">{m.reset_login()}</a>
+			<a href={resolve('auth/login')} class="underline">{m.reset_login()}</a>
 		{:else if badLink}
 			<p role="alert" class="mb-4">{m.reset_bad_link()}</p>
-			<a href="{base}/auth/forgot-password" class="underline">{m.reset_new_link()}</a>
+
+			<a href={resolve('auth/forgot-password')} class="underline">{m.reset_new_link()}</a>
 		{:else}
 			<form
 				onsubmit={(e) => {

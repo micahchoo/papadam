@@ -10,7 +10,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 // Prevent api.ts from firing its module-level resolveBaseUrl() call (which calls fetch)
 // when config.ts is re-imported after vi.resetModules().  config.ts only uses uiconfig.get()
 // in loadUIConfig(), which is not under test here.
-vi.mock('$lib/api', () => ({
+vi.mock('#lib/api.ts', () => ({
 	uiconfig: { get: vi.fn().mockResolvedValue({ data: null }) }
 }));
 
@@ -29,7 +29,7 @@ afterEach(() => {
 
 describe('getUIConfig', () => {
 	it('returns null before loadUIConfig is called', async () => {
-		const { getUIConfig } = await import('$lib/config');
+		const { getUIConfig } = await import('#lib/config.ts');
 		expect(getUIConfig()).toBeNull();
 	});
 });
@@ -42,7 +42,7 @@ describe('loadConfig', () => {
 				json: () => Promise.resolve({ API_URL: 'http://api.test', CRDT_URL: 'ws://crdt.test' })
 			})
 		);
-		const { loadConfig, getConfig } = await import('$lib/config');
+		const { loadConfig, getConfig } = await import('#lib/config.ts');
 		const cfg = await loadConfig();
 		expect(cfg.apiUrl).toBe('http://api.test');
 		expect(cfg.crdtUrl).toBe('ws://crdt.test');
@@ -53,9 +53,9 @@ describe('loadConfig', () => {
 	});
 
 	it('fetches config.json from inside the folder the site is served from', async () => {
-		vi.doMock('$app/paths', () => ({ base: '/papadam' }));
+		vi.doMock('$app/paths', () => ({ resolve: (path: string) => `/papadam/${path}` }));
 		vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ json: () => Promise.resolve({}) }));
-		const { loadConfig } = await import('$lib/config');
+		const { loadConfig } = await import('#lib/config.ts');
 		await loadConfig();
 		expect(fetch).toHaveBeenCalledWith('/papadam/config.json');
 		vi.doUnmock('$app/paths');
@@ -63,7 +63,7 @@ describe('loadConfig', () => {
 
 	it('falls back to empty strings when /config.json fetch throws', async () => {
 		vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('ECONNREFUSED')));
-		const { loadConfig } = await import('$lib/config');
+		const { loadConfig } = await import('#lib/config.ts');
 		const cfg = await loadConfig();
 		expect(cfg.apiUrl).toBe('');
 		expect(cfg.crdtUrl).toBe('');
@@ -74,7 +74,7 @@ describe('loadConfig', () => {
 			json: () => Promise.resolve({ API_URL: 'http://once.test', CRDT_URL: '' })
 		});
 		vi.stubGlobal('fetch', mockFetch);
-		const { loadConfig } = await import('$lib/config');
+		const { loadConfig } = await import('#lib/config.ts');
 		await loadConfig();
 		await loadConfig();
 		expect(mockFetch).toHaveBeenCalledTimes(1);
@@ -84,7 +84,7 @@ describe('loadConfig', () => {
 		vi.stubEnv('VITE_API_URL', 'http://env.test');
 		const mockFetch = vi.fn();
 		vi.stubGlobal('fetch', mockFetch);
-		const { loadConfig } = await import('$lib/config');
+		const { loadConfig } = await import('#lib/config.ts');
 		const cfg = await loadConfig();
 		expect(mockFetch).not.toHaveBeenCalled();
 		expect(cfg.apiUrl).toBe('http://env.test');
@@ -99,7 +99,7 @@ describe('loadConfig — adversarial', () => {
 				json: () => Promise.reject(new SyntaxError('Unexpected token'))
 			})
 		);
-		const { loadConfig } = await import('$lib/config');
+		const { loadConfig } = await import('#lib/config.ts');
 		const cfg = await loadConfig();
 		expect(cfg.apiUrl).toBe('');
 		expect(cfg.crdtUrl).toBe('');
@@ -112,7 +112,7 @@ describe('loadConfig — adversarial', () => {
 				json: () => Promise.resolve({ API_URL: 'http://partial.test' })
 			})
 		);
-		const { loadConfig } = await import('$lib/config');
+		const { loadConfig } = await import('#lib/config.ts');
 		const cfg = await loadConfig();
 		expect(cfg.apiUrl).toBe('http://partial.test');
 		expect(cfg.crdtUrl).toBe('');
@@ -125,7 +125,7 @@ describe('loadConfig — adversarial', () => {
 				json: () => Promise.resolve({})
 			})
 		);
-		const { loadConfig } = await import('$lib/config');
+		const { loadConfig } = await import('#lib/config.ts');
 		const cfg = await loadConfig();
 		expect(cfg.apiUrl).toBe('');
 		expect(cfg.crdtUrl).toBe('');
@@ -136,7 +136,7 @@ describe('loadConfig — adversarial', () => {
 			json: () => Promise.resolve({ API_URL: 'http://concurrent.test', CRDT_URL: '' })
 		});
 		vi.stubGlobal('fetch', mockFetch);
-		const { loadConfig } = await import('$lib/config');
+		const { loadConfig } = await import('#lib/config.ts');
 		// loadConfig caches via _loaded flag set after await, so concurrent
 		// calls before the first resolves will both fetch — but both converge
 		// to the same config values.
@@ -154,7 +154,7 @@ describe('getConfig', () => {
 				json: () => Promise.resolve({ API_URL: 'http://getconfig.test', CRDT_URL: 'ws://gc.test' })
 			})
 		);
-		const { loadConfig, getConfig } = await import('$lib/config');
+		const { loadConfig, getConfig } = await import('#lib/config.ts');
 		await loadConfig();
 		const cfg = getConfig();
 		expect(cfg.apiUrl).toBe('http://getconfig.test');

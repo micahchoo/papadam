@@ -2,23 +2,20 @@
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/svelte';
-import type { Writable } from 'svelte/store';
 
 const { confirmPasswordReset } = vi.hoisted(() => ({ confirmPasswordReset: vi.fn() }));
-vi.mock('$app/stores', async () => {
-	const { writable } = await import('svelte/store');
-	return { page: writable({ url: new URL('http://localhost/') }) };
-});
-vi.mock('$lib/api', () => ({
+vi.mock('#lib/api.ts', () => ({
 	auth: { confirmPasswordReset },
 	fieldError: (err: Record<string, string>, field: string) => err[field] ?? null
 }));
 
-import { page } from '$app/stores';
 import Page from './+page.svelte';
 
+import { page } from '$app/state';
+Object.assign(page, { url: new URL('http://localhost/') });
+
 const at = (hash: string) =>
-	(page as unknown as Writable<{ url: URL }>).set({
+	Object.assign(page, {
 		url: new URL(`http://localhost/auth/reset-password${hash}`)
 	});
 

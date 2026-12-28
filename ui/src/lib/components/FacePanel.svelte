@@ -1,19 +1,22 @@
 <script lang="ts">
 	import { onDestroy } from 'svelte';
-	import { base } from '$app/paths';
-	import { archive } from '$lib/api';
-	import type { HiddenArea, MediaStore } from '$lib/api';
-	import { jobDone } from '$lib/events';
-	import * as m from '$lib/i18n/messages';
-	import { clock } from '$lib/clock';
-	import { spotBetween } from '$lib/spot';
+	import { resolve } from '$app/paths';
+	import { archive } from '#lib/api.ts';
+	import type { HiddenArea, MediaStore } from '#lib/api.ts';
+	import { jobDone } from '#lib/events.ts';
+	import * as m from '#lib/i18n/messages.js';
+	import { clock } from '#lib/clock.ts';
+	import { spotBetween } from '#lib/spot.ts';
 
 	const {
 		recording,
 		onchange
-	}: { recording: MediaStore; onchange: (recording: MediaStore) => void } = $props();
-	const video = $derived(recording.file_extension.startsWith('video/'));
+	}: {
+		recording: MediaStore;
+		onchange: (recording: MediaStore) => void;
+	} = $props();
 
+	const video = $derived(recording.file_extension.startsWith('video/'));
 	let areas = $state<HiddenArea[]>([]);
 	let drawn = $state<HiddenArea | null>(null);
 	// The old name can tell who it is, so it is not the suggestion
@@ -144,9 +147,11 @@
 									? m.faces_whole()
 									: `${clock(area.start ?? 0)} – ${area.end === undefined ? '…' : clock(area.end)}`}
 							</span>
+
 							<button type="button" class={small} onclick={() => (area.start = now)}>
 								{m.faces_from()}
 							</button>
+
 							<button type="button" class={small} onclick={() => (area.end = now)}>
 								{m.faces_until()}
 							</button>
@@ -179,13 +184,27 @@
 			>
 				{m.faces_do()}
 			</button>
-			{#if work === 'busy'}<p role="status" class="mt-2">{m.sound_working()}</p>{/if}
-			{#if work === 'failed'}<p role="alert" class="mt-2 text-red-700">{m.sound_failed()}</p>{/if}
-			{#if made}<p role="status" class="mt-2">
-					✓ <a class="font-bold underline" href="{base}/groups/{recording.group.id}/media/{made}">
+
+			{#if work === 'busy'}
+				<p role="status" class="mt-2">{m.sound_working()}</p>
+			{/if}
+
+			{#if work === 'failed'}
+				<p role="alert" class="mt-2 text-red-700">{m.sound_failed()}</p>
+			{/if}
+
+			{#if made}
+				<p role="status" class="mt-2">
+					✓
+
+					<a
+						class="font-bold underline"
+						href={resolve(`groups/${recording.group.id}/media/${made}`)}
+					>
 						{m.faces_ready()}
 					</a>
-				</p>{/if}
+				</p>
+			{/if}
 		</form>
 	{/if}
 </details>

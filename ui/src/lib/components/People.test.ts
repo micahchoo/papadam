@@ -4,24 +4,25 @@ import { fireEvent, render, screen } from '@testing-library/svelte';
 const asks = vi.hoisted(() => ({ state: vi.fn(), ask: vi.fn(), answer: vi.fn() }));
 const groups = vi.hoisted(() => ({ activity: vi.fn() }));
 const guests = vi.hoisted(() => ({ open: vi.fn(), send: vi.fn(), undo: vi.fn() }));
-vi.mock('$lib/api', () => ({
+vi.mock('#lib/api.ts', () => ({
 	asks,
 	groups,
 	guests,
 	isAxiosError: (e: unknown) => typeof e === 'object' && e !== null && 'response' in e,
 	clearSession: vi.fn()
 }));
-vi.mock('$app/paths', () => ({ base: '' }));
-vi.mock('$app/stores', async () => ({
-	page: (await import('svelte/store')).readable({ params: { token: 'tok' } })
+vi.mock('#lib/stores.ts', async () => ({
+	dateLocale: (await import('svelte/store')).readable('en')
 }));
-vi.mock('$lib/stores', async () => ({ dateLocale: (await import('svelte/store')).readable('en') }));
 
-import * as m from '$lib/i18n/messages';
+import * as m from '#lib/i18n/messages.js';
 import GuestPage from '../../routes/guest/[token]/+page.svelte';
 import ActivityList from './ActivityList.svelte';
 import AskAnswer from './AskAnswer.svelte';
 import AskToJoin from './AskToJoin.svelte';
+
+import { page } from '$app/state';
+Object.assign(page, { params: { token: 'tok' } });
 
 const data = <T>(d: T) => Promise.resolve({ data: d });
 const gone = { response: { status: 404 } };
