@@ -34,7 +34,7 @@ vi.mock('#lib/news.ts', async () => {
 	return { waiting: writable(0), countNews: vi.fn() };
 });
 
-import { waiting } from '#lib/news.ts';
+import { countNews, waiting } from '#lib/news.ts';
 import { isAuthenticated, uiConfig } from '#lib/stores.ts';
 import type { Writable } from 'svelte/store';
 import NavBar from './NavBar.svelte';
@@ -44,6 +44,7 @@ Object.assign(page, { url: new URL('http://localhost/') });
 
 // Aliases retype the mocked stores as Writable so tests can call .set() without per-call casts.
 const mockIsAuthenticated = isAuthenticated as unknown as Writable<boolean>;
+const mockWaiting = waiting as unknown as Writable<number>;
 const mockUiConfig = uiConfig as unknown as Writable<{
 	brand_name?: string;
 	brand_logo_url?: string;
@@ -126,14 +127,26 @@ describe('NavBar', () => {
 
 	it('shows how much waits', () => {
 		(isAuthenticated as unknown as Writable<boolean>).set(true);
-		waiting.set(3);
+		mockWaiting.set(3);
 		render(NavBar);
 		expect(screen.getByRole('link', { name: 'For you (3)' })).toHaveAttribute('href', '/news');
 	});
 
+	it('leaves the counting to the news page while that is open', () => {
+		mockIsAuthenticated.set(true);
+		vi.mocked(countNews).mockClear();
+		Object.assign(page, { url: new URL('http://localhost/news') });
+		const { unmount } = render(NavBar);
+		expect(countNews).not.toHaveBeenCalled();
+		unmount();
+		Object.assign(page, { url: new URL('http://localhost/search') });
+		render(NavBar);
+		expect(countNews).toHaveBeenCalled();
+	});
+
 	it('shows a visitor no number of the person before', () => {
 		(isAuthenticated as unknown as Writable<boolean>).set(false);
-		waiting.set(3);
+		mockWaiting.set(3);
 		render(NavBar);
 		expect(screen.getByRole('link', { name: 'Login' })).toBeInTheDocument();
 	});

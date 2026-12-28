@@ -1,8 +1,11 @@
 """What other people said to me since I last looked."""
 
 import pytest
+from django.utils import timezone
 from rest_framework.test import APIClient
 
+from papadapi.annotate.models import Annotation
+from papadapi.annotate.news import SHOWN
 from papadapi.conftest import (
     AnnotationFactory,
     GroupFactory,
@@ -78,6 +81,23 @@ def test_my_own_and_deleted_notes_are_no_news(client, me, friend, group):
     note(mine, me)
     note(mine, friend).put_in_bin()
     assert client.get(URL).data["items"] == []
+
+
+def test_every_new_note_counts_and_the_newest_are_listed(client, me, friend, group):
+    mine = MediaStoreFactory(group=group, created_by=me)
+    said = [note(mine, friend) for _ in range(SHOWN + 5)]
+    news = client.get(URL).data
+    assert news["new"] == len(said)
+    newest = [str(n.uuid) for n in reversed(said)][:SHOWN]
+    assert [i["uuid"] for i in news["items"]] == newest
+
+
+def test_notes_of_the_same_moment_keep_one_order(client, me, friend, group):
+    mine = MediaStoreFactory(group=group, created_by=me)
+    said = [note(mine, friend) for _ in range(3)]
+    Annotation.objects.update(created_at=timezone.now())
+    items = client.get(URL).data["items"]
+    assert [i["uuid"] for i in items] == [str(n.uuid) for n in reversed(said)]
 
 
 def test_no_news_from_a_collection_that_i_left(client, me, friend, group):
