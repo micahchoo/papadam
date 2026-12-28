@@ -9,15 +9,22 @@ export interface Step {
 	note?: Annotation;
 }
 
-/** A part that the visitor may not open, or that is gone, stays as an empty step */
+/**
+ * A part that the visitor may not open, or that is gone, stays as an empty step.
+ * Only a part that came without what it shows is asked for.
+ */
 export const stepsOf = (blocks: ExhibitBlock[]): Promise<Step[]> =>
 	Promise.all(
 		blocks.map(async (block): Promise<Step> => {
 			try {
-				if (block.media_uuid)
-					return { block, recording: (await archive.get(block.media_uuid)).data };
-				if (block.annotation_uuid)
-					return { block, note: (await annotations.get(block.annotation_uuid)).data };
+				if (block.media_uuid) {
+					const { recording = (await archive.get(block.media_uuid)).data } = block;
+					return recording ? { block, recording } : { block };
+				}
+				if (block.annotation_uuid) {
+					const { note = (await annotations.get(block.annotation_uuid)).data } = block;
+					return note ? { block, note } : { block };
+				}
 			} catch {
 				// As said above
 			}

@@ -21,6 +21,7 @@ from papadapi.common.body import fields_of
 from papadapi.common.models import Group
 from papadapi.common.permissions import user_can_access_group
 from papadapi.common.voice import NoVoiceError, small_voice
+from papadapi.exhibit.items import add_items
 from papadapi.exhibit.models import Exhibit, ExhibitBlock
 from papadapi.exhibit.permissions import IsExhibitGroupMemberOrReadOnly
 from papadapi.exhibit.serializers import (
@@ -72,6 +73,12 @@ class ExhibitViewSet(
         return Exhibit.objects.filter(
             group__in=Group.objects.filter(users__in=[user])
         ).select_related("group") | Exhibit.objects.filter(is_public=True)
+
+    def retrieve(self, request: Request, *args: Any, **kwargs: Any) -> Response:
+        """With what each step shows: asked one by one, that is a request for each."""
+        response = super().retrieve(request, *args, **kwargs)
+        add_items(response.data["blocks"], request.user)
+        return response
 
     def _require_membership(self, serializer: BaseSerializer[Any]) -> None:
         """An exhibit speaks for its collection, so only members may file one."""

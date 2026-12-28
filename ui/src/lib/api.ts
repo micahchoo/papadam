@@ -364,6 +364,13 @@ export interface ExhibitBlock {
 	story: string;
 	order: number;
 	created_at: string;
+	/**
+	 * What it shows, only in the answer for one exhibit. null: it is gone, or this
+	 * person may not open it. Absent: a part that was just added, or an old answer
+	 * that the phone kept.
+	 */
+	recording?: MediaStore | null;
+	note?: Annotation | null;
 }
 
 export interface Exhibit {
