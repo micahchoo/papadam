@@ -56,9 +56,11 @@ class AnnotationRepliesView(APIView):
             return Response(
                 {"detail": "Annotation not found."}, status=status.HTTP_404_NOT_FOUND
             )
-        replies = Annotation.objects.filter(
-            reply_to=parent, is_delete=False
-        ).order_by("created_at")
+        replies = (
+            Annotation.objects.filter(reply_to=parent, is_delete=False)
+            .shown()
+            .order_by("created_at")
+        )
         serializer = AnnotationSerializer(replies, many=True)
         return Response(serializer.data)
 
@@ -119,11 +121,15 @@ class MediaRefAnnotationsView(APIView):
     permission_classes = [IsAuthenticatedOrReadOnly]
 
     def get(self, request: Request, media_uuid: str) -> Response:
-        annotations = Annotation.objects.filter(
-            visible_items(request.user),
-            annotation_type=Annotation.AnnotationType.MEDIA_REF,
-            media_ref_uuid=media_uuid,
-            is_delete=False,
-        ).order_by("created_at")
+        annotations = (
+            Annotation.objects.filter(
+                visible_items(request.user),
+                annotation_type=Annotation.AnnotationType.MEDIA_REF,
+                media_ref_uuid=media_uuid,
+                is_delete=False,
+            )
+            .shown()
+            .order_by("created_at")
+        )
         serializer = AnnotationSerializer(annotations, many=True)
         return Response(serializer.data)

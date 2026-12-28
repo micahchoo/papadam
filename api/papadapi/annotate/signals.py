@@ -51,8 +51,16 @@ def on_media_copied(
         copies[old_id] = annotation
 
 
-def on_media_saved(sender: type, instance: MediaStore, **kwargs: object) -> None:
+def on_media_saved(
+    sender: type,
+    instance: MediaStore,
+    update_fields: frozenset[str] | None = None,
+    **kwargs: object,
+) -> None:
     """Hide or show the notes together with their recording."""
+    # A conversion saves its state many times, and this search reads every note
+    if update_fields is not None and "is_public" not in update_fields:
+        return
     Annotation.objects.filter(
         media_reference_id__contains=str(instance.uuid)
     ).exclude(is_public=instance.is_public).update(is_public=instance.is_public)

@@ -7,7 +7,7 @@ import logging
 import os
 import uuid
 from functools import partial
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, Self
 
 from django.db import models
 from django.urls import reverse
@@ -54,7 +54,17 @@ def upload_to_video(instance: Annotation, filename: str) -> str:
     return f"annotate/video/{uuid.uuid4()}{filename_ext}"
 
 
+class AnnotationQuerySet(models.QuerySet["Annotation"]):
+    def shown(self) -> Self:
+        """With all that AnnotationSerializer reads, so that a list of many notes
+        does not go to the database for each of them."""
+        # No join for the author: a list sorts whole rows to find doubles, and
+        # wider rows made it slower
+        return self.prefetch_related("created_by", "tags")
+
+
 class Annotation(Binnable):
+    objects = AnnotationQuerySet.as_manager()
 
     class AnnotationType(models.TextChoices):
         TEXT = "text", _("Text")

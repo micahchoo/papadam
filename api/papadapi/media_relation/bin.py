@@ -49,7 +49,7 @@ class BinView(APIView):
         )
         notes = [
             n
-            for n in Annotation.objects.filter(waiting).order_by(*newest_first)
+            for n in Annotation.objects.filter(waiting).shown().order_by(*newest_first)
             if to_uuid(n.media_reference_id) in present
             and user_can_change(request.user, group, n.created_by_id)
         ]

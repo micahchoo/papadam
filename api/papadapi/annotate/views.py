@@ -114,6 +114,7 @@ class AnnotationCreateSet(
         if final_query:
             return (
                 Annotation.objects.filter(final_query & Q(is_delete=False))
+                .shown()
                 .distinct()
                 .order_by("created_at")
             )
@@ -293,7 +294,7 @@ class AnnotationByMediaRetreiveSet(mixins.RetrieveModelMixin, viewsets.GenericVi
         media_id = self.kwargs["uuid"]
         queryset = Annotation.objects.filter(
             is_delete=False, media_reference_id=media_id
-        )
+        ).shown()
         serializer = AnnotationSerializer(queryset, many=True)
         return Response(data=serializer.data, status=status.HTTP_200_OK)
 
