@@ -225,7 +225,7 @@
 
 <div class="annotation-viewer font-body">
 	{#if rootAnnotations.length > 0}
-		<ul class="space-y-0">
+		<ul>
 			{#each rootAnnotations as annotation}
 				{@render annotationThread(annotation, 0)}
 			{/each}

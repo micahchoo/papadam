@@ -5,8 +5,8 @@
 	import CopyText from '#lib/components/CopyText.svelte';
 	import { embedLine } from '#lib/api.ts';
 	import { kindName } from '#lib/note-kinds.ts';
-	import { partOf } from '#lib/note-time.ts';
-	import type { SpokenAnswer } from '#lib/note-time.ts';
+	import { partOf, targetText } from '#lib/note-time.ts';
+	import type { SpokenAnswer, TimePart } from '#lib/note-time.ts';
 	import { onMount } from 'svelte';
 	import { whenText } from '#lib/when.ts';
 	import { playInRow } from '#lib/queue.ts';
@@ -31,7 +31,7 @@
 	import { offerUndo } from '#lib/undo.ts';
 	import MediaPlayer from '#lib/components/MediaPlayer.svelte';
 	import type { ImageAnnotation } from '#lib/components/MediaPlayer.svelte';
-	import UploadAnnotationModal from '#lib/components/UploadAnnotationModal.svelte';
+	import NoteWriter from '#lib/components/NoteWriter.svelte';
 	import ConvertAgain from '#lib/components/ConvertAgain.svelte';
 	import ConsentPanel from '#lib/components/ConsentPanel.svelte';
 	import CopyMediaModal from '#lib/components/CopyMediaModal.svelte';
@@ -63,7 +63,13 @@
 	let annotations = $state<Annotation[]>([]);
 	let loading = $state(true);
 	let error = $state('');
-	let showAnnotationModal = $state(false);
+	/** The part that the next note is about, when the person drew one */
+	let marked = $state.raw<TimePart | null>(null);
+	const mayAdd = $derived(recording !== null && $canAdd(recording.group.id));
+	const addNote = (note: Annotation): void => {
+		annotations = [...annotations, note];
+		marked = null;
+	};
 	let showEditModal = $state(false);
 	let showDeleteConfirmation = $state(false);
 
@@ -309,6 +315,8 @@
 					{spokenAnswers}
 					soundShape={recording.sound_shape}
 					{noteParts}
+					{marked}
+					onmark={mayAdd ? (part: TimePart) => (marked = part) : undefined}
 					transcriptUrl={recording.transcript_vtt_url}
 					resumeId={recording.uuid}
 					onleave={keepPlaying}
@@ -318,7 +326,7 @@
 					<SpotPanel
 						recordingUuid={recording.uuid}
 						notes={annotations}
-						mayAdd={$canAdd(recording.group.id)}
+						{mayAdd}
 						timed={plays}
 						bind:pointing
 						bind:drawn
@@ -339,13 +347,22 @@
 						onchange={(changed: MediaStore) => (recording = changed)}
 					/>
 				{/if}
-				{#if !pointing && $canAdd(recording.group.id) && $allowedAnnotationTypes.includes('audio')}
+				{#if !pointing && mayAdd && $allowedAnnotationTypes.includes('audio')}
 					<HoldToAnswer
 						recordingUuid={recording.uuid}
-						target={plays ? undefined : ''}
+						target={plays ? (marked ? targetText(marked) : undefined) : ''}
 						onstart={() => mediaPlayerRef?.pause()}
 						onend={() => mediaPlayerRef?.resume()}
-						onanswer={(note: Annotation) => (annotations = [...annotations, note])}
+						onanswer={addNote}
+					/>
+				{/if}
+				{#if !pointing && mayAdd}
+					<NoteWriter
+						{recording}
+						bind:part={marked}
+						onadd={addNote}
+						onstart={() => mediaPlayerRef?.pause()}
+						onhear={([from, to]: TimePart) => mediaPlayerRef?.playSnippet(from, to)}
 					/>
 				{/if}
 			{:else}
@@ -381,7 +398,7 @@
 					{#if mayChange}<button class="btn" onclick={editMedia}>{m.media_menu_edit()}</button>{/if}
 					<button class="btn" onclick={() => (showCopyModal = true)}>{m.media_menu_copy()}</button>
 					<ExportButton kind="archive" id={recording.uuid} class="btn" />
-					{#if $canAdd(recording.group.id)}<ImportNoteButton recordingUuid={recording.uuid} />{/if}
+					{#if mayAdd}<ImportNoteButton recordingUuid={recording.uuid} />{/if}
 					{#if mayChange}
 						<button class="btn text-red-700" onclick={() => (showDeleteConfirmation = true)}>
 							{m.media_menu_delete()}
@@ -515,7 +532,7 @@
 				{/if}
 				<TagEditor
 					tags={recording.tags}
-					canEdit={$canAdd(recording.group.id)}
+					canEdit={mayAdd}
 					onadd={async (name: string) => {
 						recording = (await archive.addTag(mediaUuid, name)).data;
 					}}
@@ -563,17 +580,11 @@
 			{/if}
 		{:else if part === 'notes'}
 			<section aria-label={m.list_notes()}>
-				<div class="mb-4">
-					{#if $canAdd(recording.group.id)}
-						<button class="btn" onclick={() => (showAnnotationModal = true)}>
-							+ {m.note_new()}
-						</button>
-					{:else}
+				{#if !mayAdd}<p class="mb-4">
 						<a href={resolve(`groups/${recording.group.id}`)} class="underline">
 							{m.media_join_to_add()}
 						</a>
-					{/if}
-				</div>
+					</p>{/if}
 				{#if annotationError}
 					<div class="py-4 text-center">
 						<p class="mb-2 font-body text-sm text-red-700">{annotationError}</p>
@@ -600,10 +611,6 @@
 			</section>
 		{/if}
 	</div>
-
-	{#if showAnnotationModal}
-		<UploadAnnotationModal bind:showAnnotationModal {recording} bind:annotations />
-	{/if}
 
 	{#if showEditModal}
 		<EditMediaModal

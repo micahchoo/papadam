@@ -8,10 +8,10 @@ nav:
   - Home: 'index.md'
   - How to Use:
     - Authentication: 'howtouse/authentication'
-    - Collections: 'howtouse/dashboard'
-    - Groups: 'howtouse/groups'
-    - Upload Media: 'howtouse/uploadmedia'
-    - Annotation: 'howtouse/annotate'
+    - Finding your way: 'howtouse/dashboard'
+    - Collections: 'howtouse/groups'
+    - Recording and adding: 'howtouse/uploadmedia'
+    - Notes and answers: 'howtouse/annotate'
     - Search and Sort: 'howtouse/search'
     - Exhibits: 'howtouse/exhibits'
   - Instance Admin:

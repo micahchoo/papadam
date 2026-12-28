@@ -16,7 +16,7 @@
 			// Whoever used this phone before is done now
 			await forgetPerson();
 			currentUser.set(await startCardSession(secret));
-			await goto(resolve('groups'));
+			await goto(resolve(''));
 		} catch (err) {
 			problem = isAxiosError(err) && err.response?.status === 404 ? 'ended' : 'offline';
 		}

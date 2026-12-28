@@ -4,8 +4,8 @@ An exhibit is a curated, ordered presentation built from items in the archive.
 Published exhibits are publicly viewable — no login required to view.
 
 Exhibits must be enabled for your group before this feature appears.
-If you do not see **Exhibits** in the navigation bar, ask your group admin to enable it
-in **Settings → Features → Enable exhibit builder**.
+If you do not see **Exhibits** under **Explore**, ask your group admin to enable it
+in **Me → This archive**.
 
 ---
 
@@ -14,7 +14,7 @@ in **Settings → Features → Enable exhibit builder**.
 You must have a group selected first. Open **Collections**, pick a group,
 then come back to **Exhibits**.
 
-1. Click **Exhibits** in the navigation bar.
+1. Touch **Explore → Exhibits**.
 2. Click **New Exhibit**.
 3. Fill in:
    - **Title** (required)
@@ -93,10 +93,10 @@ From the exhibit list, click **View** to open the published view.
 
 ## What goes wrong
 
-**"Exhibits" is not in the navigation bar**
+**"Exhibits" is not under Explore**
 
 The exhibit builder is disabled for this group.
-Ask your group admin to enable it: **Settings → Features → Enable exhibit builder**.
+Ask your group admin to enable it: **Me → This archive**.
 
 **"Select a collection first (visit Collections)"**
 

@@ -11,7 +11,7 @@ describe('where to go after log in', () => {
 	it.each(['https://evil.test', '//evil.test', '/\\evil.test', 'javascript:alert(1)', ''])(
 		'never leaves the site: %s',
 		(next) => {
-			expect(after(withNext('/auth/login', next))).toBe('/groups');
+			expect(after(withNext('/auth/login', next))).toBe('/');
 		}
 	);
 });

@@ -15,7 +15,6 @@ import type { Annotation, User } from '#lib/api.ts';
 // ── Hoisted mocks ──────────────────────────────────────────────────────────────
 const {
 	mockAllowed,
-	mockTimeRangeInputMode,
 	mockSelectedMediaDuration,
 	mockPlaybackPosition,
 	mockAnnoGet,
@@ -44,7 +43,6 @@ const {
 	}
 	return {
 		mockAllowed: writable(['text', 'audio']),
-		mockTimeRangeInputMode: writable('slider'),
 		mockSelectedMediaDuration: writable<number | null>(100),
 		mockPlaybackPosition: writable(0),
 		mockAnnoGet: vi.fn(),
@@ -54,7 +52,6 @@ const {
 
 vi.mock('#lib/stores.ts', () => ({
 	allowedAnnotationTypes: mockAllowed,
-	timeRangeInputMode: mockTimeRangeInputMode,
 	selectedMediaDuration: mockSelectedMediaDuration,
 	playbackPosition: mockPlaybackPosition
 }));
@@ -95,7 +92,6 @@ function makeAnnotation(overrides: Partial<Annotation> = {}): Annotation {
 describe('EditAnnotationModal', () => {
 	beforeEach(() => {
 		vi.clearAllMocks();
-		mockTimeRangeInputMode.set('slider');
 		mockSelectedMediaDuration.set(100);
 		mockPlaybackPosition.set(0);
 	});

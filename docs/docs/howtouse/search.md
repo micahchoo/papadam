@@ -2,16 +2,10 @@
 
 You can search and sort media and annotations.
 
-## Getting there
+## Inside one collection
 
-Open a group from the **Collections** page. The search and sort controls appear
-above the media list.
-
-## Media / Annotations toggle
-
-Use the **Media** | **Annotations** toggle to switch between searching the media archive
-and searching annotations across the group. When "Annotations" is selected, results come
-from the global annotations list with filtering by group, type, tag, and search text.
+Open the collection, then **Find in this collection** below the recordings.
+Choose **Recordings** or **Notes**.
 
 ## Search by name
 
@@ -34,17 +28,11 @@ Use the **Sort** dropdown on the right to change the order:
 | **Name Ascending** | A → Z |
 | **Name Descending** | Z → A |
 
-## Global annotations page
+## Search everything
 
-The **Annotations** link in the navigation bar opens a paginated, filterable view of
-all annotations. You can filter by group, annotation type, tag, and search text.
+**Explore** searches all recordings that you may hear: names, descriptions, spoken words, notes
+and speakers. The address of the page holds the search, so you can send it to somebody.
 
-## What is not available yet
+## Your notes
 
-The following search features are planned for a future release:
-
-- Search by description text
-- Search by annotation content
-- Cross-group search
-
-<!-- TODO(loop): Screenshots need recapturing from papadam UI (current images are from upstream papad Vue UI) -->
+**Me → All notes** shows the notes, and filters them by collection, kind and tag.

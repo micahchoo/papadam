@@ -8,7 +8,7 @@
 	import { attachHls } from '#lib/hls.ts';
 	import type { HlsHandle } from '#lib/hls.ts';
 	import { answersDue, partOf } from '#lib/note-time.ts';
-	import type { SpokenAnswer } from '#lib/note-time.ts';
+	import type { SpokenAnswer, TimePart } from '#lib/note-time.ts';
 	import SoundShape from '#lib/components/SoundShape.svelte';
 	import AnnotationMedia from '#lib/components/primitives/AnnotationMedia.svelte';
 	import {
@@ -45,6 +45,8 @@
 		/** How loud each part is, 0 to 100, and where the notes are */
 		soundShape?: number[];
 		noteParts?: [number, number][];
+		marked?: TimePart | null;
+		onmark?: ((part: TimePart) => void) | undefined;
 		/** WebVTT caption URL from the transcript worker. Empty string = no captions. */
 		transcriptUrl?: string;
 		/** The uuid of the recording: the player continues where the person stopped, and uses the copy on this device. */
@@ -67,6 +69,8 @@
 		spokenAnswers = [],
 		soundShape = [],
 		noteParts = [],
+		marked = null,
+		onmark,
 		transcriptUrl = '',
 		resumeId = '',
 		onleave = () => undefined,
@@ -429,6 +433,8 @@
 					duration={$selectedMediaDuration ?? 0}
 					position={$playbackPosition}
 					parts={noteParts}
+					{marked}
+					{...onmark ? { onmark } : {}}
 					onseek={seek}
 				/>
 			{/if}

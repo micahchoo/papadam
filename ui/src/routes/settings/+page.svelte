@@ -370,15 +370,6 @@
 				<legend class="float-left mb-3 w-full text-lg font-semibold">{m.set_notes()}</legend>
 				<div class="clear-both"></div>
 
-				<label class="mb-3 block">
-					<span class="font-body text-sm text-gray-700">{m.set_time()}</span>
-					<select bind:value={timeRangeInput} class="field mt-1 block w-full">
-						<option value="slider">{m.set_time_slider()}</option>
-						<option value="timestamp">{m.set_time_type()}</option>
-						<option value="tap">{m.set_time_tap()}</option>
-					</select>
-				</label>
-
 				<p class="mb-2 font-body text-xs text-gray-500">{m.set_may_hold()}</p>
 				<label class="flex items-center gap-3">
 					<input type="checkbox" bind:checked={allowImages} class="h-4 w-4" />

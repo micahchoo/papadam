@@ -9,5 +9,5 @@
 
 <div class="px-4 py-8 font-body">
 	<h1 class="sr-only">{m.guide_title()}</h1>
-	<FirstVisit onend={() => void goto(resolve('groups'))} />
+	<FirstVisit onend={() => void goto(resolve(''))} />
 </div>

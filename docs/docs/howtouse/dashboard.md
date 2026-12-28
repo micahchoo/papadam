@@ -1,14 +1,16 @@
-# Collections
+# Finding your way
 
-The **Collections** page lists all the groups on this instance.
-Click **Collections** in the navigation bar to reach it (you are also sent here after logging in).
+Five places are always in reach: at the bottom of the screen on a phone, at the top on a computer.
 
-Each group appears as a card showing its name and description. Click any card to open
-that group's media archive.
+| Place | What is there |
+|---|---|
+| **Home** | What you did not finish, the newest recordings, your collections |
+| **Explore** | Search, all collections, and the exhibits |
+| **Record** | Make a recording now |
+| **For you** | Answers to your notes, and requests that wait for you |
+| **Me** | Your favourites, your notes, your account, this phone, log out |
 
-## Landing page
+A person who is not logged in sees **Home**, **Explore** and **Login**.
+The keepers of the whole archive also find **This archive** under **Me**.
 
-The home page (click the site name or **Home** in the nav bar) is a splash page
-with a **View Collections** button. It does not list groups directly.
-
-<!-- TODO(loop): Screenshots need recapturing from papadam UI (current images are from upstream papad Vue UI) -->
+Is the text too small, or is the network expensive? Open **Me → This phone**.

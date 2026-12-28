@@ -23,7 +23,7 @@ After logging in you are taken to the **Collections** page showing the available
 
 ## Logging out
 
-Click **Logout** in the navigation bar. Your session tokens are cleared immediately.
+Touch **Me → Logout**. Your session tokens are cleared immediately.
 
 ## Forgotten password
 

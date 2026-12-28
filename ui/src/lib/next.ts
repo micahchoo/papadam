@@ -4,7 +4,7 @@ import { resolve } from '$app/paths';
 
 export function nextPage(
 	url: { searchParams: Pick<URLSearchParams, 'get'> },
-	otherwise: string = resolve('groups')
+	otherwise: string = resolve('')
 ): string {
 	const next = url.searchParams.get('next') ?? '';
 	// "//host" and "/\host" lead to another site

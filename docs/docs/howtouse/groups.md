@@ -1,34 +1,22 @@
-# Groups
+# Collections
 
-Groups are the primary organisational unit. Each group has its own archive of media,
-its own members, and its own settings.
+A collection holds recordings, and has its own people: some listen, some add, some keep.
 
-## Browsing groups
+## Open one
 
-Click **Collections** in the navigation bar to see available groups. Click a group card
-to open its archive page, where you can view media, upload, and annotate.
+Touch **Explore → Collections**. **Play all** plays it like a radio station.
 
-## Creating a group
+## Make one
 
-Groups are created by instance admins through the Django admin panel at `/nimda/`.
-There is no self-service group creation in the frontend.
+1. Open **Explore → Collections**.
+2. Touch **Make a collection**, and give it a name.
+3. You are its keeper. Invite others under **Look after → Members**.
 
-## Adding users to a group
+## Look after one
 
-User management is handled by instance admins through the admin panel.
-Only admins can add or remove group members.
+Members find the part **Look after** beside **Listen**. What you see there depends on your role.
+A keeper can change the name and the rules, choose the questions for new recordings,
+give each person a role, and bring things back from the bin.
 
-## Customising the workspace
-
-Each group can be configured with its own look and feature set from the **Settings** page.
-Click **Settings** in the navigation bar to:
-
-- Set the instance name, logo, and brand colours
-- Choose an interaction profile (standard, icon, voice, or high-contrast)
-- Control which annotation types (images, audio, video, media references) are available
-- Configure the media player skip intervals
-- Enable or disable the exhibit builder
-
-See [Customising your group's workspace](../admin/settings.md) for a full reference.
-
-<!-- TODO(loop): Screenshots need recapturing from papadam UI (current images are from upstream papad Vue UI) -->
+To close a collection, open **Look after → Name and rules of this collection**.
+A deleted collection stays for at least seven days. Until then a keeper can open it again.

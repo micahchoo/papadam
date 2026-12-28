@@ -22,7 +22,6 @@ import {
 	exhibitEnabled,
 	allowedAnnotationTypes,
 	playerSkipSeconds,
-	timeRangeInputMode,
 	showTranscript,
 	showWaveform,
 	defaultQuality,
@@ -271,19 +270,6 @@ describe('UIConfig derived stores', () => {
 		expect(get(playerSkipSeconds)).toEqual([5, 15]);
 	});
 
-	// ── timeRangeInputMode ────────────────────────────────────────────────────
-	it('timeRangeInputMode defaults to slider when uiConfig is null', () => {
-		expect(get(timeRangeInputMode)).toBe('slider');
-	});
-
-	it('timeRangeInputMode reads from uiConfig', () => {
-		uiConfig.set({
-			...MOCK_UICONFIG,
-			annotations_config: { ...MOCK_UICONFIG.annotations_config, time_range_input: 'tap' }
-		});
-		expect(get(timeRangeInputMode)).toBe('tap');
-	});
-
 	// ── showTranscript ────────────────────────────────────────────────────────
 	it('showTranscript defaults to false when uiConfig is null', () => {
 		expect(get(showTranscript)).toBe(false);
@@ -352,7 +338,6 @@ describe('UIConfig → store completeness', () => {
 		'player_controls.default_quality': 'defaultQuality',
 		// annotations_config
 		'annotations_config.allow_*': 'allowedAnnotationTypes',
-		'annotations_config.time_range_input': 'timeRangeInputMode',
 		// exhibit_config
 		'exhibit_config.enabled': 'exhibitEnabled',
 		// top-level
@@ -362,6 +347,7 @@ describe('UIConfig → store completeness', () => {
 	// Fields that exist in UIConfig but are intentionally NOT yet wired to stores.
 	// When implemented, move them to FIELD_STORE_MAP and this test auto-enforces.
 	const DEFERRED_FIELDS = [
+		'annotations_config.time_range_input', // One way for everybody: PartField.svelte
 		'profile', // TODO(phase5): icon/voice rendering profiles
 		'voice_enabled', // TODO(phase5): TTS / voice UI
 		'offline_first', // TODO(phase5): service worker
@@ -378,7 +364,6 @@ describe('UIConfig → store completeness', () => {
 		exhibitEnabled,
 		allowedAnnotationTypes,
 		playerSkipSeconds,
-		timeRangeInputMode,
 		showTranscript,
 		showWaveform,
 		defaultQuality,

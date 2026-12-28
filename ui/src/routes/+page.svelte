@@ -83,7 +83,7 @@
 		<section class="mb-8">
 			<div class="flex items-baseline justify-between gap-4">
 				<h2>{m.nav_collections()}</h2>
-				<a href={resolve('groups')} class="py-2 underline">{m.search_show_all()}</a>
+				<a href={resolve('groups')} class="py-2 underline">{m.see_all()}</a>
 			</div>
 			<ul class="mt-3 grid grid-cols-2 gap-4 sm:grid-cols-3">
 				{#each collections as g (g.id)}

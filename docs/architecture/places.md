@@ -68,3 +68,13 @@ A visitor sees Home, Explore and Log in.
 | 173 What did she say? | A kind of note, beside the other notes |
 | 191 Many archives, 192 Supporting view | Me > This archive |
 | 194 Safer login | Me > Account |
+
+## A note at a moment
+
+The most important act after listening. It must never need more than: touch, write, add.
+
+- The time is filled in from the place where the person listens, and starts 5 seconds earlier,
+  because people react after they hear something (`partAround` in `ui/src/lib/note-time.ts`).
+- Drawing over the sound marks a part. The voice and the writing both use it.
+- There is one field for time, `PartField.svelte`. The old setting `time_range_input` with its three
+  ways has no effect in the screens any more.

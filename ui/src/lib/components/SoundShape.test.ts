@@ -40,4 +40,26 @@ describe('SoundShape', () => {
 		await fireEvent.click(slider, { clientX: 300 });
 		expect(onseek).not.toHaveBeenCalled();
 	});
+
+	it('marks the part that a person draws, in both directions, and does not jump there', async () => {
+		const onmark = vi.fn();
+		const { onseek, slider } = show({ onmark });
+		await fireEvent.pointerDown(slider, { clientX: 300, button: 0 });
+		await fireEvent.pointerMove(slider, { clientX: 200 });
+		await fireEvent.pointerUp(slider, { clientX: 200 });
+		await fireEvent.click(slider, { clientX: 200 });
+		expect(onmark).toHaveBeenCalledWith([50, 100]);
+		expect(onseek).not.toHaveBeenCalled();
+	});
+
+	it('takes a finger that shakes for a touch', async () => {
+		const onmark = vi.fn();
+		const { onseek, slider } = show({ onmark });
+		await fireEvent.pointerDown(slider, { clientX: 300, button: 0 });
+		await fireEvent.pointerMove(slider, { clientX: 304 });
+		await fireEvent.pointerUp(slider, { clientX: 304 });
+		await fireEvent.click(slider, { clientX: 304 });
+		expect(onmark).not.toHaveBeenCalled();
+		expect(onseek).toHaveBeenCalled();
+	});
 });

@@ -1,64 +1,38 @@
-# Annotating media
+# Notes and answers
 
-Annotations let you add commentary, responses, or context to any point in an audio or video file.
-Annotations can be time-anchored to a specific segment.
+A note belongs to a moment in a recording. Others hear or read it at that place.
 
-## Adding an annotation
+## Answer with your voice
 
-1. Open a media item.
-2. Click **+ Create Annotation** to open the annotation form.
-3. Set the **Start time** and **End time** for the segment this annotation covers.
-   How you do this depends on your group's setting:
-   - **Slider** (default) — drag two sliders along the timeline
-   - **Timestamp (MM:SS)** — type start and end times in MM:SS format
-   - **Tap to mark** — play the media and click **Set start** / **Set end** at the right moments
-4. Choose an **Annotation type** (see below).
-5. Fill in **Description** (required) and **Tags** (optional, comma-separated).
-6. Click **Create Annotation**.
+1. Play the recording.
+2. Hold **Hold to answer** and speak. The recording waits for you.
+3. Let go. The answer is sent.
 
-## Annotation types
+A short touch works too: speak, then touch again to send.
 
-| Type | Description |
-|---|---|
-| **Text** | Standard text annotation |
-| **Image** | An image pinned to a segment — attach an image file |
-| **Audio** | A spoken response — attach an audio file |
-| **Video** | A video response — attach a video file |
-| **Media Reference** | Links an existing archive item — enter its UUID |
+## Write a note
 
-Not all types may be enabled on every group — ask your group admin.
+1. Play the recording. When you hear something, touch **Write a note at…**.
+2. Write. The part is already filled in: it starts a little before your touch.
+3. Touch **Add the note**.
 
-## Viewing annotations
+## Choose the part yourself
 
-All annotations for a media item are listed on the right side of the media page.
-Each annotation shows:
-- The time segment it covers (click the timestamp to jump the player to that segment)
-- The annotation content (text, image, audio, video, or linked media)
-- The username of the person who posted it
+- **Draw** with a finger or the mouse over the picture of the sound. Your next note or answer is
+  about that part.
+- Or open the note and touch **−** and **+**, or type a time such as `1:05`.
+- **Hear this part** plays only that part.
+- While the note is open you can go on listening, and touch **Until now** at the end of the part.
 
-Replies appear indented under their parent annotation, each showing the author's username and the time posted.
+## Add a picture, a video or another recording
 
-## Deleting your own annotation
+Open **More** in the note and choose the kind. To link another recording, search for its name.
 
-A **Delete** button appears under annotations you created.
-Clicking Delete removes the annotation immediately — there is no confirmation dialog.
-You can only delete your own annotations; you cannot delete annotations posted by others.
+## Change or delete a note
 
-## Threaded replies
+Open **More** below the note. After you delete one, a bar offers to bring it back.
+You can change your own notes. A keeper can change every note in the collection.
 
-Any annotation can have replies. Click **Reply** on an annotation to open an inline reply form.
-Type your reply and click **Post Reply**.
-Replies appear indented under the parent annotation.
+## I see no button to add
 
-## Collaborative annotation
-
-If multiple people are viewing the same media at the same time, annotations sync in real time
-using CRDT (conflict-free replicated data). If you are offline, annotations are saved locally
-and sync when you reconnect — no data is lost.
-
-## Annotating audio
-
-The same annotation form applies to audio files. The media player uses your browser's
-native audio controls with skip forward / skip backward buttons.
-
-<!-- TODO(loop): Screenshots need recapturing from papadam UI (current images are from upstream papad Vue UI) -->
+You can listen to this collection but not add to it. Ask a keeper to change your role.

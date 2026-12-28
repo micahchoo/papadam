@@ -1,80 +1,83 @@
 # papadam
 
-Participatory Archive for Participatory Action — a community media annotation,
-media-to-media dialogue, and exhibit platform for low-connectivity, low-literacy communities.
+**An archive that a community makes with its own voices.**
 
-Hard fork of [PLASMA/papad](https://gitlab.com/servelots/papad) by [Janastu/Servelots](https://janastu.org).
+Record a song, a story or a village meeting on a phone. Listen together, and answer at the exact
+moment that matters, with your voice or in writing. papadam keeps the recording and the talk about
+it in one place, on a server that you own.
 
----
+<p align="center">
+  <img src="docs/images/listen.png" width="24%" alt="A recording with its sound drawn as a wave. A part of it is marked. Below are the buttons Hold to answer and About 0:18 to 0:33.">
+  <img src="docs/images/note.png" width="24%" alt="Writing a note about the marked part. Start and end are already filled in.">
+  <img src="docs/images/record.png" width="24%" alt="Recording. One large red button says Stop.">
+  <img src="docs/images/tamil.png" width="24%" alt="A collection, with all buttons in Tamil.">
+</p>
 
-## Get started
+## Why it exists
 
-| I want to...                  | Guide                                                                            |
-| ----------------------------- | -------------------------------------------------------------------------------- |
-| Deploy papadam on a server    | [SETUP.md](./SETUP.md) — step-by-step Docker deployment                          |
-| Run papadam on my own machine | [DEVELOPMENT.md](./DEVELOPMENT.md) — local dev with hot-reload                   |
-| Understand the architecture   | [ARCHITECTURE.md](./ARCHITECTURE.md) — system design, constraints, roadmap       |
+Most archives are made about people. The person who knows the song often cannot use the catalogue:
+it wants typing, a fast network, and English.
 
----
+papadam starts from the other side:
 
-## What papadam adds over papad
+- **Speaking is enough.** Hold a button and answer with your voice. Nobody has to write.
+- **A bad network is normal.** Recordings and notes wait on the phone and go when there is a
+  connection. A collection can be kept on the phone and heard without one.
+- **An old phone is enough.** It runs in the browser. There is no app store, and a low-data mode
+  sends small sound.
+- **The speaker decides.** A recording can carry the spoken yes of the speaker, a day on which it
+  opens, a warning before a hard story, and a way to ask for it back.
 
-| Feature                                                             | papad | papadam    |
-| ------------------------------------------------------------------- | ----- | ---------- |
-| Text annotations on media                                           | ✓     | ✓          |
-| Image annotations pinned to video/audio segments                    | —     | ✓          |
-| Audio/video reply annotations                                       | —     | ✓          |
-| Threaded annotation replies (media-to-media dialogue)               | —     | ✓          |
-| CRDT collaborative + offline annotation                             | —     | ✓          |
-| Exhibit builder with full-archive picker                            | —     | ✓          |
-| UIConfig per-group UI customisation (icon/voice/standard profiles)  | —     | ✓          |
-| Whisper auto-transcription                                          | —     | ✓ optional |
-| Service worker + offline upload queue + background sync              | —     | ✓          |
-| Automatic HTTPS (Caddy)                                             | —     | ✓          |
-| Architecture enforced by linter (import-linter + eslint-boundaries) | —     | ✓          |
-| 80% test coverage gate in CI                                        | —     | ✓          |
-| Automated MinIO bucket init                                         | —     | ✓          |
-| Automated daily backups                                             | —     | ✓ optional |
+## What you can do with it
 
----
+| You want to… | In papadam |
+| --- | --- |
+| **Record** | Touch Record, speak, send. The name and the speaker come after the sound, not before. |
+| **Answer a moment** | Draw over the sound, or just press while you listen. The note or the voice stays on that part. |
+| **Find a voice again** | Search names, words, notes, speakers, tags and years in one place. |
+| **Read along** | Add a transcript, or let the optional Whisper service write one. Touch a line to hear it. |
+| **Tell a bigger story** | Put recordings and notes in an exhibit. People can walk through it, and print it as a booklet. |
+| **Share** | Send a link or a short clip, put a player on a website, or publish a collection as a podcast. |
+| **Look after it** | Choose who listens, who adds and who keeps. Deleted things go to a bin first. |
+| **Leave** | Take everything out as files, and bring it into another papadam. |
 
-## Forks
+The screens speak English, Hindi, Kannada and Tamil. The three translations were made by a machine
+and still need a speaker to check them. [Corrections are very welcome](https://github.com/micahchoo/papadam/issues).
 
-| Directory     | Forked from                                                                     | Original license |
-| ------------- | ------------------------------------------------------------------------------- | ---------------- |
-| `api/`        | [papad-api](https://gitlab.com/servelots/papad/papad-api)                       | AGPLv3           |
-| `ui/`         | [custom-ui-papad](https://github.com/Aruvu-collab/custom-ui-papad) `custom-ui/` | AGPLv3           |
-| `deploy/`     | [papad-docker](https://gitlab.com/servelots/papad/papad-docker)                 | AGPLv3           |
-| `docs/`       | [papad-docs](https://gitlab.com/servelots/papad/papad-docs)                     | CC-BY-SA 4.0     |
-| `crdt/`       | new                                                                             | AGPLv3           |
-| `transcribe/` | new                                                                             | AGPLv3           |
+## Who it is for
 
----
+Community radio, oral history groups, language keepers, schools, museums that share their
+collections with the people in them, and organisations that work with villages.
 
-## Services
+## Try it
 
-| Service | Stack | Notes |
-|---|---|---|
-| `api/` | Python 3.12 · Django 4.2 · DRF · PostgreSQL 16 · ARQ · Redis | [api/README.md](./api/README.md) |
-| `ui/` | SvelteKit 3 · Svelte 5 · TypeScript 6 · HLS.js · Y.js · Paraglide | — |
-| `crdt/` | Node.js · TypeScript · y-websocket · Redis pub/sub | [crdt/README.md](./crdt/README.md) |
-| `transcribe/` | Python · Whisper · ARQ | [transcribe/README.md](./transcribe/README.md) · optional profile |
-| `deploy/` | nginx · Caddy (optional) · PostgreSQL 16 · Redis 7 · MinIO | — |
-| `docs/` | MkDocs | — |
-
----
-
-## Quickstart
+You need a computer or a server with Docker. The script asks a few questions, then starts everything:
 
 ```bash
+git clone https://github.com/micahchoo/papadam.git
+cd papadam
 ./scripts/deploy-setup.sh
 ```
 
-It needs only Docker, and asks a few questions. See [SETUP.md](./SETUP.md).
+| Next step | Guide |
+| --- | --- |
+| Put it on a server, with HTTPS and backups | [SETUP.md](./SETUP.md) |
+| Work on the code | [DEVELOPMENT.md](./DEVELOPMENT.md) |
+| Understand how it is built | [ARCHITECTURE.md](./ARCHITECTURE.md) |
+| Know where a new feature belongs on the screen | [docs/architecture/places.md](./docs/architecture/places.md) |
 
 ---
 
-## Development
+## For developers
+
+| Folder | What it is |
+| --- | --- |
+| [`api/`](./api/README.md) | Python 3.12, Django 5.2, PostgreSQL 16, Redis, ARQ for slow work |
+| `ui/` | SvelteKit 3, Svelte 5, TypeScript 6. A web app that also works offline |
+| [`crdt/`](./crdt/README.md) | Node 24, Yjs. Several people write one text at the same time |
+| [`transcribe/`](./transcribe/README.md) | Whisper. Optional |
+| `deploy/` | Docker Compose, nginx, MinIO for the files, Caddy for HTTPS |
+| `docs/` | MkDocs |
 
 ### Backend (api/)
 
@@ -100,7 +103,7 @@ pre-commit run --all-files
 
 ```bash
 cd ui
-npm install
+npm ci
 
 npm run dev           # dev server
 npm run check         # svelte-check + TypeScript
@@ -114,28 +117,26 @@ npm run test:all      # unit + e2e
 
 ```bash
 cd crdt
-npm install
+npm ci
 npm run dev
 ```
 
 ---
 
-## Architecture
+## Where it comes from
 
-See [ARCHITECTURE.md](./ARCHITECTURE.md) for the full system design:
+papadam is a hard fork of [PLASMA/papad](https://gitlab.com/servelots/papad) by
+[Janastu/Servelots](https://janastu.org), developed at [Aruvu Collaboratory](https://aruvu.org).
 
-- Opinionated backend constraints
-- CRDT layer (Y.js document schema, persistence bridge, offline flow)
-- Media-to-media annotation model (image/audio/video replies, threaded dialogue)
-- Exhibit builder (data model, archive picker, API)
-- UIConfig customisation system (icon/voice/standard/high-contrast profiles)
-- Linting as architecture (import-linter contracts + eslint-boundaries)
-- Infrastructure (Caddy, Docker Compose profiles, automated MinIO init, backups)
-- Roadmap (5 phases)
-
----
+| Directory     | Forked from                                                                     | Original license |
+| ------------- | ------------------------------------------------------------------------------- | ---------------- |
+| `api/`        | [papad-api](https://gitlab.com/servelots/papad/papad-api)                       | AGPLv3           |
+| `ui/`         | [custom-ui-papad](https://github.com/Aruvu-collab/custom-ui-papad) `custom-ui/` | AGPLv3           |
+| `deploy/`     | [papad-docker](https://gitlab.com/servelots/papad/papad-docker)                 | AGPLv3           |
+| `docs/`       | [papad-docs](https://gitlab.com/servelots/papad/papad-docs)                     | CC-BY-SA 4.0     |
+| `crdt/`       | new                                                                             | AGPLv3           |
+| `transcribe/` | new                                                                             | AGPLv3           |
 
 ## License
 
-AGPLv3 — see [LICENSE](./LICENSE).
-Documentation: CC-BY-SA 4.0.
+AGPLv3, see [LICENSE](./api/LICENSE). Documentation: CC-BY-SA 4.0.

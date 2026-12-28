@@ -12,15 +12,7 @@
 import { language } from '#lib/language.ts';
 import { lowData } from '#lib/this-phone.ts';
 import { writable, derived } from 'svelte/store';
-import type {
-	UIConfig,
-	Me,
-	Group,
-	MediaStore,
-	AnnotationType,
-	MediaQuality,
-	TimeRangeInput
-} from '#lib/api.ts';
+import type { UIConfig, Me, Group, MediaStore, AnnotationType, MediaQuality } from '#lib/api.ts';
 
 // ── Auth ──────────────────────────────────────────────────────────────────────
 
@@ -114,12 +106,6 @@ export const allowedAnnotationTypes = derived(uiConfig, ($c): AnnotationType[] =
 export const playerSkipSeconds = derived(
 	uiConfig,
 	($c): [number, number] => $c?.player_controls.skip_seconds ?? [10, 30]
-);
-
-/** Time range input mode from UIConfig.annotations_config; default 'slider'. */
-export const timeRangeInputMode = derived(
-	uiConfig,
-	($c): TimeRangeInput => $c?.annotations_config.time_range_input ?? 'slider'
 );
 
 /** Whether to show the transcript text panel; default false (Phase 5 if needed). */

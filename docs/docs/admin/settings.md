@@ -1,12 +1,12 @@
-# Customising your group's workspace
+# How the archive looks and works
 
-The Settings page lets you change how papadam looks and behaves for your community.
+The page **This archive** lets you change how papadam looks and behaves for your community.
 Changes take effect immediately — no restart, no rebuild.
 
 ## Getting there
 
-Log in, then click **Settings** in the navigation bar.
-You must be logged in to access this page.
+Log in as a person who looks after the whole archive, then touch **Me → This archive**.
+The settings of one collection are in that collection, under **Look after**.
 
 ---
 
@@ -59,7 +59,6 @@ Changes to colours apply immediately in your browser without a page reload.
 
 | Field | What it does |
 |---|---|
-| **Time range input** | How members mark the start/end of a segment: `Slider`, `Timestamp (MM:SS)`, or `Tap to mark` |
 | **Images** | Allow image annotations pinned to a time segment |
 | **Audio clips** | Allow voice reply annotations |
 | **Video clips** | Allow video reply annotations |

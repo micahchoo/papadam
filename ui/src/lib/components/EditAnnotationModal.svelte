@@ -1,15 +1,12 @@
 <script lang="ts">
+	import PartField from '#lib/components/PartField.svelte';
 	import { partOf } from '#lib/note-time.ts';
+	import type { TimePart } from '#lib/note-time.ts';
 	import { spotOf, targetOf } from '#lib/spot.ts';
 	import { annotations as annoApi } from '#lib/api.ts';
 	import type { Annotation, AnnotationType } from '#lib/api.ts';
 	import * as m from '#lib/i18n/messages.js';
-	import {
-		allowedAnnotationTypes,
-		timeRangeInputMode,
-		selectedMediaDuration,
-		playbackPosition
-	} from '#lib/stores.ts';
+	import { allowedAnnotationTypes } from '#lib/stores.ts';
 
 	interface Props {
 		annotation: Annotation;
@@ -20,8 +17,7 @@
 	let { annotation, showModal = $bindable(), onSaved }: Props = $props();
 
 	let editText = $state('');
-	let editStart = $state(0);
-	let editEnd = $state(0);
+	let part = $state<TimePart>([0, 0]);
 	let kind = $state<AnnotationType>('text');
 	let files = $state<FileList | null>(null);
 	let submitting = $state(false);
@@ -47,8 +43,6 @@
 				(k !== 'media_ref' && $allowedAnnotationTypes.includes(k))
 		)
 	);
-
-	const duration = $derived($selectedMediaDuration ?? 100);
 
 	// Load fresh data on open
 	$effect(() => {
@@ -78,23 +72,7 @@
 	});
 
 	function parseTimeRange(target: string) {
-		const part = partOf(target);
-		if (part) [editStart, editEnd] = part;
-	}
-
-	function formatTime(s: number): string {
-		const mins = Math.floor(s / 60);
-		const sc = Math.floor(s % 60);
-		return `${String(mins).padStart(2, '0')}:${String(sc).padStart(2, '0')}`;
-	}
-
-	function parseTimestamp(s: string): number | null {
-		const match = /^(\d{1,2}):(\d{2})$/.exec(s.trim());
-		if (!match?.[1] || !match[2]) return null;
-		const mins = parseInt(match[1], 10);
-		const secs = parseInt(match[2], 10);
-		if (secs >= 60) return null;
-		return mins * 60 + secs;
+		part = partOf(target) ?? [0, 0];
 	}
 
 	async function handleSubmit() {
@@ -113,10 +91,7 @@
 			const { media_target } = freshAnnotation;
 			formData.append(
 				'media_target',
-				targetOf(
-					spotOf(media_target),
-					partOf(media_target) || !spotOf(media_target) ? [editStart, editEnd] : null
-				)
+				targetOf(spotOf(media_target), partOf(media_target) || !spotOf(media_target) ? part : null)
 			);
 			if (!sameKind) formData.append('annotation_type', kind);
 			if (file) formData.append(`annotation_${kind}`, file);
@@ -160,95 +135,8 @@
 					{/key}
 				{/if}
 
-				<!-- Time range respects timeRangeInputMode -->
-				{#if $timeRangeInputMode === 'tap'}
-					<div class="mt-4">
-						<p class="mb-2 font-body text-sm font-medium">{m.note_edit_time()}</p>
-						<div class="flex items-center gap-3">
-							<button
-								onclick={() => {
-									editStart = $playbackPosition;
-									if (editStart > editEnd) editEnd = editStart;
-								}}
-								class="rounded bg-green-100 px-3 py-1 font-body text-sm text-green-800 hover:bg-green-200"
-							>
-								{m.note_edit_set_start({ time: formatTime(editStart) })}
-							</button>
-							<button
-								onclick={() => {
-									editEnd = Math.min($playbackPosition, duration);
-									if (editEnd < editStart) editStart = editEnd;
-								}}
-								class="rounded bg-red-100 px-3 py-1 font-body text-sm text-red-800 hover:bg-red-200"
-							>
-								{m.note_edit_set_end({ time: formatTime(editEnd) })}
-							</button>
-						</div>
-					</div>
-				{:else if $timeRangeInputMode === 'timestamp'}
-					<div class="mt-4">
-						<p class="mb-2 font-body text-sm font-medium">{m.note_edit_time()} (MM:SS)</p>
-						<div class="flex items-center gap-3">
-							<label class="font-body text-sm" for="edit-ts-start">{m.note_edit_start()}</label>
-							<input
-								id="edit-ts-start"
-								type="text"
-								placeholder="00:00"
-								value={formatTime(editStart)}
-								oninput={(e) => {
-									const v = parseTimestamp(e.currentTarget.value);
-									if (v !== null) {
-										editStart = v;
-										if (v > editEnd) editEnd = v;
-									}
-								}}
-								class="w-24 border p-1 font-mono text-sm"
-							/>
-							<label class="font-body text-sm" for="edit-ts-end">{m.note_edit_end()}</label>
-							<input
-								id="edit-ts-end"
-								type="text"
-								placeholder="00:00"
-								value={formatTime(editEnd)}
-								oninput={(e) => {
-									const v = parseTimestamp(e.currentTarget.value);
-									if (v !== null) {
-										const c = Math.min(v, duration);
-										editEnd = c;
-										if (c < editStart) editStart = c;
-									}
-								}}
-								class="w-24 border p-1 font-mono text-sm"
-							/>
-						</div>
-					</div>
-				{:else}
-					<div class="mt-4">
-						<label class="mb-1 block font-body text-sm font-medium" for="edit-start">
-							{m.note_edit_start()} ({formatTime(editStart)})
-						</label>
-						<input
-							id="edit-start"
-							type="range"
-							min="0"
-							max={duration}
-							step="0.1"
-							bind:value={editStart}
-							class="w-full"
-						/>
-						<label class="mb-1 mt-2 block font-body text-sm font-medium" for="edit-end">
-							{m.note_edit_end()} ({formatTime(editEnd)})
-						</label>
-						<input
-							id="edit-end"
-							type="range"
-							min="0"
-							max={duration}
-							step="0.1"
-							bind:value={editEnd}
-							class="w-full"
-						/>
-					</div>
+				{#if partOf(freshAnnotation.media_target) !== null || !spotOf(freshAnnotation.media_target)}
+					<div class="mt-4"><PartField bind:part /></div>
 				{/if}
 
 				<!-- Tags (read-only display — editing via AnnotationViewer chips) -->
