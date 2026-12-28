@@ -5,8 +5,10 @@ archive/tasks.py — ARQ background tasks for the archive app.
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import os
 import subprocess
+import tempfile
 from typing import TYPE_CHECKING
 
 import structlog
@@ -76,15 +78,21 @@ async def _convert(
     """
     m = await MediaStore.objects.aget(id=media_id)
     await _set_status(m, _S.PROCESSING_STARTED)
-    folder = os.path.join(output_folder, str(m.uuid))
-    try:
-        await asyncio.to_thread(os.makedirs, folder, exist_ok=True)
-        await make_streams(internal_url(m.upload), folder)
-    except Exception as exc:
-        await _set_status(m, _S.PROCESSING_ERROR)
-        log.error("conversion_failed", media_id=media_id, error=str(exc))
-        raise
-    await _store(m, folder)
+    # The end of this block removes the folder, also after a failure
+    with contextlib.ExitStack() as at_end:
+        try:
+            await asyncio.to_thread(os.makedirs, output_folder, exist_ok=True)
+            folder = at_end.enter_context(
+                tempfile.TemporaryDirectory(
+                    prefix=f"{m.uuid}-", dir=output_folder, ignore_cleanup_errors=True
+                )
+            )
+            await make_streams(internal_url(m.upload), folder)
+        except Exception as exc:
+            await _set_status(m, _S.PROCESSING_ERROR)
+            log.error("conversion_failed", media_id=media_id, error=str(exc))
+            raise
+        await _store(m, folder)
     await _draw(m)
 
 
