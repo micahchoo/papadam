@@ -8,7 +8,11 @@
 	import * as m from '#lib/i18n/messages.js';
 
 	/** Plays what it gets, one after the other, for ever. Nobody stands beside it. */
-	const { recordings, onclose }: { recordings: MediaStore[]; onclose: () => void } = $props();
+	const {
+		recordings,
+		onclose,
+		onturn = () => undefined
+	}: { recordings: MediaStore[]; onclose: () => void; onturn?: () => void } = $props();
 
 	const PICTURE_MS = 12_000;
 	/** Also keeps a server that is away from getting a request each moment */
@@ -18,13 +22,20 @@
 
 	/** Counts on, so that one recording alone also begins again */
 	let turn = $state(0);
-	const now = $derived(recordings[turn % recordings.length]);
+	/** A new list counts from the next turn on: what plays keeps its sound, name and code */
+	const now = $derived.by(() => {
+		const at = turn;
+		return untrack(() => recordings[at % recordings.length]);
+	});
 	const kind = $derived(now?.file_extension.split('/')[0]);
 
 	let timer: ReturnType<typeof setTimeout> | undefined;
 	function nextIn(ms: number): void {
 		clearTimeout(timer);
-		timer = setTimeout(() => turn++, ms);
+		timer = setTimeout(() => {
+			turn++;
+			onturn();
+		}, ms);
 	}
 
 	function plays(node: HTMLMediaElement): (() => void) | undefined {
