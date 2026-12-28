@@ -153,6 +153,12 @@ class Annotation(Binnable):
         verbose_name = _("Annotation")
         verbose_name_plural = _("Annotations")
         ordering = ["updated_at"]
+        # Here and not db_index: on a CharField that makes a second index
+        indexes = [
+            models.Index(fields=["uuid"], name="note_uuid"),
+            models.Index(fields=["media_reference_id"], name="note_on_recording"),
+            models.Index(fields=["media_ref_uuid"], name="note_points_at"),
+        ]
 
     def __str__(self) -> str:
         return self.media_reference_id
