@@ -2,11 +2,11 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
 
-from django.shortcuts import get_object_or_404
+from django.http import Http404
 from rest_framework.response import Response
 
 from papadapi.common.body import fields_of
-from papadapi.common.functions import create_or_update_tag, recalculate_tag_count
+from papadapi.common.functions import count_tags, tag_with
 
 if TYPE_CHECKING:
     from rest_framework.request import Request
@@ -25,11 +25,7 @@ class TagAddMixin:
         if isinstance(tags, str):
             tags = tags.split(",")  # a form field; without this, one tag a letter
         if tags:
-            for tag in tags:
-                tag_obj = create_or_update_tag(tag)
-                if tag_obj:
-                    m.tags.add(tag_obj)
-                    recalculate_tag_count(tag_obj)
+            tag_with(m, tags)
         serializer = self.get_serializer(m)  # type: ignore[attr-defined]
         return Response(serializer.data)
 
@@ -45,9 +41,10 @@ class TagRemoveMixin:
         m = self.get_object()  # type: ignore[attr-defined]  # TYPE_DEBT: mixin expects GenericViewSet
         tags: list[int] | None = fields_of(request).get("tags")
         if tags:
-            for tag_id in tags:
-                t = get_object_or_404(m.tags, id=tag_id)
-                m.tags.remove(t)
-                recalculate_tag_count(t)
+            found = list(m.tags.filter(id__in=tags))
+            if len(found) < len({str(tag_id) for tag_id in tags}):
+                raise Http404
+            m.tags.remove(*found)
+            count_tags(found)
         serializer = self.get_serializer(m)  # type: ignore[attr-defined]
         return Response(serializer.data)

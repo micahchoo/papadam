@@ -20,6 +20,7 @@ from papadapi.annotate.serializers import AnnotationSerializer
 from papadapi.annotate.views import write_down_note
 from papadapi.common.activity import Did
 from papadapi.common.body import fields_of
+from papadapi.common.functions import add_tags, find_tags
 from papadapi.common.permissions import user_can_access_group, visible_items
 
 if TYPE_CHECKING:
@@ -86,18 +87,14 @@ class AnnotationRepliesView(APIView):
         }
         serializer = AnnotationSerializer(data=data, context={"request": request})
         serializer.is_valid(raise_exception=True)
+        # Before the reply is stored: a wrong tag must not leave half a reply
+        tags = find_tags(fields_of(request).get("tags", "").split(","))
         reply = serializer.save(
             group=parent.group,
             created_by=cast("UserModel", request.user),
         )
 
-        if "tags" in fields_of(request):
-            from papadapi.common.functions import create_or_update_tag
-
-            for tag in fields_of(request)["tags"].split(","):
-                tag_name = tag.strip()
-                if tag_name:
-                    reply.tags.add(create_or_update_tag(tag_name))
+        add_tags(reply, tags)
 
         log.info(
             "reply_annotation_created",

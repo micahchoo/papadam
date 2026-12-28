@@ -19,7 +19,7 @@ from papadapi.archive.places import read_spot
 from papadapi.archive.when import is_when
 from papadapi.archive.words import read_rows, set_words
 from papadapi.common.activity import Did, Kind, write_down
-from papadapi.common.functions import create_or_update_tag
+from papadapi.common.functions import tag_with
 from papadapi.common.marks import MarkForm
 from papadapi.common.models import Group, Membership, Question
 from papadapi.common.permissions import visible_items
@@ -294,10 +294,7 @@ class Importer:
 
     @staticmethod
     def _tag(item: MediaStore | Annotation, row: Row) -> None:
-        for name in str(row.get("tags") or "").split(","):
-            tag = create_or_update_tag(name)
-            if tag:
-                item.tags.add(tag)
+        tag_with(item, str(row.get("tags") or "").split(","))
 
 
 def erased_in(group: Group) -> set[UUID]:

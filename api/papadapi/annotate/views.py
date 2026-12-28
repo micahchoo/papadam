@@ -26,10 +26,11 @@ from papadapi.common.activity import Did, Kind, write_down
 from papadapi.common.bin import IN_BIN
 from papadapi.common.body import fields_of
 from papadapi.common.functions import (
+    add_tags,
     build_group_filter,
     build_text_filter,
-    create_or_update_tag,
-    recalculate_tag_count,
+    count_tags,
+    find_tags,
 )
 from papadapi.common.mixins import TagAddMixin, TagRemoveMixin
 from papadapi.common.models import Group
@@ -128,6 +129,8 @@ class AnnotationCreateSet(
             data=request.data, context={"request": request}
         )
         serializer.is_valid(raise_exception=True)
+        # Before the note is stored: a wrong tag must not leave half a note
+        tags = find_tags(fields_of(request).get("tags", "").split(","))
 
         # The permission class has already proved that this media exists.
         media_uuid = str(to_uuid(serializer.validated_data["media_reference_id"]))
@@ -153,13 +156,7 @@ class AnnotationCreateSet(
         if request.FILES.get("annotation_video"):
             enqueue("transcode_annotation_video", m.id)
 
-        # Tags — comma-separated string
-        for tag in fields_of(request).get("tags", "").split(","):
-            tag = tag.strip()
-            if tag:
-                tag_obj = create_or_update_tag(tag)
-                if tag_obj:
-                    m.tags.add(tag_obj)
+        add_tags(m, tags)
 
         write_down_note(request, Did.ADDED, m)
         return Response(AnnotationSerializer(m).data, status=status.HTTP_201_CREATED)
@@ -201,19 +198,15 @@ class AnnotationRetreiveSet(
             instance, data=data, partial=True, context={"request": request}
         )
         serializer.is_valid(raise_exception=True)
+        # Without the field, the note keeps its tags
+        named = fields_of(request).get("tags")
+        tags = None if named is None else find_tags(named.split(","))
         m = serializer.save(**_only_the_file_of(instance, serializer.validated_data))
 
-        # Tags — comma-separated string replaces existing set
-        if "tags" in fields_of(request):
-            for tag in m.tags.all():
-                m.tags.remove(tag)
-                recalculate_tag_count(tag)
-            for tag_name in fields_of(request)["tags"].split(","):
-                tag_name = tag_name.strip()
-                if tag_name:
-                    tag_obj = create_or_update_tag(tag_name)
-                    if tag_obj:
-                        m.tags.add(tag_obj)
+        if tags is not None:
+            before = list(m.tags.all())
+            m.tags.set(tags)
+            count_tags([*before, *tags])
 
         if request.FILES.get("annotation_audio"):
             enqueue("transcode_annotation_audio", m.id)
