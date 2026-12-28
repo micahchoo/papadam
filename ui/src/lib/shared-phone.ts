@@ -4,36 +4,30 @@ import { get, writable } from 'svelte/store';
 import { clearSession } from '#lib/api.ts';
 import { DEVICE_LANGUAGE } from '#lib/language.ts';
 import { INSTALL_REFUSED } from '#lib/install.ts';
-import { PHONE_CHOICES } from '#lib/this-phone.ts';
+import { eraseKept } from '#lib/kept-lock.ts';
+import { isShared, PHONE_CHOICES, SHARED } from '#lib/this-phone.ts';
 
-const SHARED = 'papadam:shared-phone';
 /** What belongs to the phone. All the rest belongs to the person, and goes with them. */
 const OF_THE_PHONE = new Set([SHARED, DEVICE_LANGUAGE, INSTALL_REFUSED, ...PHONE_CHOICES]);
 export const QUIET_MS = 10 * 60_000;
 
-function stored(): boolean {
-	try {
-		return localStorage.getItem(SHARED) === '1';
-	} catch {
-		return false;
-	}
-}
-
-export const sharedPhone = writable(stored());
+export const sharedPhone = writable(isShared());
 
 export function setShared(on: boolean): void {
 	if (on) localStorage.setItem(SHARED, '1');
 	else localStorage.removeItem(SHARED);
 	sharedPhone.set(on);
+	// What waits for a lost login must not wait among several people
+	if (on && !localStorage.getItem('access_token')) void eraseKept();
 }
 
 /**
  * Take away everything of this person: the login, the kept files, where they
  * stopped listening. What waits in the outbox stays, under their name, and goes
- * out when they come back.
+ * out when they come back. With loseSession the kept files wait too.
  */
-export async function forgetPerson(): Promise<void> {
-	await clearSession();
+export async function forgetPerson(end = clearSession): Promise<void> {
+	await end();
 	for (const key of Object.keys(localStorage))
 		if (!OF_THE_PHONE.has(key)) localStorage.removeItem(key);
 }

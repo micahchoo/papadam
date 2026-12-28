@@ -1,14 +1,15 @@
 /**
  * Keeps a whole collection on this device: what the pages ask the server for,
  * and the files. Without a network the service worker answers from here.
- * clearSession in api.ts erases it, because phones are shared.
+ * Only the person who kept it can open it, and logging out erases it; see kept-lock.ts.
  */
 
 import { resolve } from '$app/paths';
 import axios from 'axios';
 import type { AxiosResponse } from 'axios';
-import { annotations, archive, groups, KEPT_CACHE, mediaRelation } from '#lib/api.ts';
+import { annotations, archive, groups, mediaRelation } from '#lib/api.ts';
 import type { MediaStore } from '#lib/api.ts';
+import { KEPT_CACHE, keptOfPerson, openKept, OWNERLESS_CACHE } from '#lib/kept-lock.ts';
 import { hasStream, isPlayer } from '#lib/late-scripts.ts';
 
 export interface Kept {
@@ -37,8 +38,6 @@ const listKey = (groupId: number): string => `${LISTS}${groupId}`;
 // remembers 250 files, and a long visit loads more.
 if (typeof performance !== 'undefined') performance.setResourceTimingBufferSize?.(5000);
 
-export const canKeep = (): boolean => typeof caches !== 'undefined';
-
 /** What the collection page asks for. It must be the same address there and here. */
 export const recordingsPage = (groupId: number, page = 1) =>
 	archive.list({
@@ -48,8 +47,7 @@ export const recordingsPage = (groupId: number, page = 1) =>
 	});
 
 export async function keptCollection(groupId: number): Promise<Kept | null> {
-	if (!canKeep()) return null;
-	const found = await caches.match(listKey(groupId), { cacheName: KEPT_CACHE });
+	const found = await openKept(listKey(groupId));
 	return found ? ((await found.json()) as Kept) : null;
 }
 
@@ -58,12 +56,12 @@ export async function keptCollection(groupId: number): Promise<Kept | null> {
  * link is what the server gives for a note: it tells if this is a stream, and which.
  */
 export async function keptFile(uuid: string, link = ''): Promise<string | null> {
-	if (!uuid || !canKeep()) return null;
+	if (!uuid) return null;
 	if (isStream(link)) {
 		const list = streamKey(uuid, link);
-		if (await caches.match(list, { cacheName: KEPT_CACHE })) return list;
+		if (await openKept(list)) return list;
 	}
-	const found = await caches.match(fileKey(uuid), { cacheName: KEPT_CACHE });
+	const found = await openKept(fileKey(uuid));
 	return found ? URL.createObjectURL(await found.blob()) : null;
 }
 
@@ -111,7 +109,8 @@ export async function keepCollection(
 	signal: AbortSignal,
 	onprogress: (done: number, of: number) => void
 ): Promise<Kept> {
-	const cache = await caches.open(KEPT_CACHE);
+	const cache = await keptOfPerson();
+	const ownerless = await caches.open(OWNERLESS_CACHE);
 	const before = (await keptCollection(groupId))?.entries ?? [];
 	const now = new Set<string>();
 	let bytes = 0;
@@ -136,7 +135,10 @@ export async function keepCollection(
 	const saveFile = async (key: string, link: string): Promise<void> => {
 		let file = await cache.match(key);
 		if (!file) {
-			await put(key, await get(link));
+			// The server has just given us its link, so this person may have it
+			const older = await ownerless.match(key);
+			await put(key, older ?? (await get(link)));
+			await ownerless.delete(key);
 			file = await cache.match(key);
 		}
 		now.add(key);
@@ -212,4 +214,7 @@ export async function removeKept(groupId: number): Promise<void> {
 	const cache = await caches.open(KEPT_CACHE);
 	await forget(cache, groupId, (await keptCollection(groupId))?.entries ?? []);
 	await cache.delete(listKey(groupId));
+	const more = (await cache.keys()).some(({ url }) => new URL(url).pathname.startsWith(LISTS));
+	// Else the login page would speak of things that are not here
+	if (!more) await caches.delete(KEPT_CACHE);
 }

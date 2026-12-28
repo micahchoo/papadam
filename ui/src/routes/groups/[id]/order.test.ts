@@ -4,6 +4,8 @@ import axios, { AxiosError } from 'axios';
 import type { InternalAxiosRequestConfig } from 'axios';
 import { page } from '$app/state';
 import * as m from '#lib/i18n/messages.js';
+import { KEPT_CACHE } from '#lib/kept-lock.ts';
+import { fakeCaches } from '../../../../tests/mocks/caches';
 
 const PAGE = 5;
 interface Made {
@@ -47,8 +49,13 @@ axios.defaults.adapter = async (config: InternalAxiosRequestConfig) => {
 	});
 };
 vi.stubGlobal('fetch', () => Promise.resolve(new Response('{}')));
-const kept = new Map<string, Response>();
-vi.stubGlobal('caches', { match: (key: string) => Promise.resolve(kept.get(key)?.clone()) });
+const phone = fakeCaches();
+vi.stubGlobal('caches', phone);
+vi.mock('#lib/outbox.ts', async (original) => ({
+	...(await original<object>()),
+	personHere: () => Promise.resolve('1')
+}));
+const kept = phone.of(KEPT_CACHE);
 
 // Only now: api.ts takes the server from above when it loads
 const { default: Collection } = await import('./+page.svelte');
@@ -148,6 +155,7 @@ describe('without a network', () => {
 	const keep = () => {
 		const list = '?searchFrom=selected_collections&searchCollections=3';
 		offline = new Set([list, ...[2, 3, 4].map((nr) => `${list}&page=${nr}`)]);
+		kept.set('/kept/owner', new Response('1'));
 		kept.set('/kept/collection/3', new Response(JSON.stringify({ complete: true, entries: [] })));
 	};
 
