@@ -6,6 +6,7 @@
 
 	let wifi = $state(false);
 	const knows = knowsWifi();
+	const lowByPhone = lowData.byPhone;
 	onMount(async () => {
 		wifi = await onlyOnWifi();
 	});
@@ -18,7 +19,8 @@
 	note: string,
 	checked: boolean,
 	change: (on: boolean) => void,
-	cannot = false
+	cannot = false,
+	why = ''
 )}
 	<div class="border-b border-line py-4">
 		<label class="flex min-h-11 items-center gap-3 text-lg font-bold">
@@ -32,11 +34,19 @@
 			{title}
 		</label>
 		<p class="mt-1 text-gray-700">{note}</p>
+		{#if why}<p class="mt-1 text-gray-700">{why}</p>{/if}
 	</div>
 {/snippet}
 
 {@render choice(m.phone_large(), m.phone_large_note(), $large, large.set)}
-{@render choice(m.phone_low(), m.phone_low_note(), $lowData, lowData.set)}
+{@render choice(
+	m.phone_low(),
+	m.phone_low_note(),
+	$lowData,
+	lowData.set,
+	false,
+	$lowByPhone ? m.phone_low_by_phone() : ''
+)}
 {@render choice(
 	m.phone_wifi(),
 	knows ? m.phone_wifi_note() : m.phone_wifi_cannot(),

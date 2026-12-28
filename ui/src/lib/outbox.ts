@@ -182,8 +182,8 @@ export function renewAccess(refused: string, ask: AskNewTokens): Promise<string 
 
 // ── Only on Wi-Fi ─────────────────────────────────────────────────────────────
 
-type Connection = EventTarget & { type?: string };
-/** Only Chromium on a phone tells what kind of network it is */
+type Connection = EventTarget & { type?: string; saveData?: boolean };
+/** Only Chromium has it, and only on a phone it tells what kind of network this is */
 export const connection = (): Connection | undefined =>
 	(navigator as Navigator & { connection?: Connection }).connection;
 export const knowsWifi = (): boolean => connection()?.type !== undefined;
