@@ -174,9 +174,9 @@ class Annotation(Binnable):
             return None
 
     def save(self, *args: Any, **kwargs: Any) -> None:
+        self._follow_recording()
         if not self.group:
             self.group = self.compute_group_id()
-        self._follow_recording()
         super().save(*args, **kwargs)
 
     def _follow_recording(self) -> None:
@@ -184,6 +184,8 @@ class Annotation(Binnable):
         media_uuid = to_uuid(str(self.media_reference_id))
         if media_uuid is None:
             return
+        # One spelling, so that an exact and fast search finds all the notes
+        self.media_reference_id = str(media_uuid)
         media = MediaStore.objects.filter(uuid=media_uuid).only("is_public").first()
         if media is not None:
             self.is_public = media.is_public

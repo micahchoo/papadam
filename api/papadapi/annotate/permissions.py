@@ -20,8 +20,9 @@ from papadapi.common.permissions import (
 
 _MEMBERSHIP_MSG = "User does not belong to the group. Cannot modify any data."
 
-# media_reference_id may be stored as a bare UUID or as a full URL
+# A request may name the media with a bare UUID or with a full URL
 # (e.g. "http://host/api/v1/archive/<uuid>/").  This helper normalises it.
+# A stored note holds the bare UUID, or an old text without any UUID.
 _UUID_RE = re.compile(
     r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}",
     re.IGNORECASE,

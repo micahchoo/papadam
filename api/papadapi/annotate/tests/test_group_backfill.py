@@ -5,6 +5,7 @@ import importlib
 import pytest
 from django.apps import apps
 
+from papadapi.annotate.models import Annotation
 from papadapi.conftest import AnnotationFactory, GroupFactory, MediaStoreFactory
 
 fill_group = importlib.import_module(
@@ -19,7 +20,11 @@ pytestmark = pytest.mark.django_db
 def test_annotation_takes_the_collection_of_its_media(form: str, stored: str) -> None:
     media = MediaStoreFactory()
     old = None if stored == "nothing" else GroupFactory()
-    note = AnnotationFactory(media_reference_id=form.format(media.uuid), group=old)
+    note = AnnotationFactory(group=old)
+    # update(), because save() fills in the bare uuid and the collection
+    Annotation.objects.filter(pk=note.pk).update(
+        media_reference_id=form.format(media.uuid), group=old
+    )
     fill_group(apps, None)
     note.refresh_from_db()
     assert note.group == media.group
