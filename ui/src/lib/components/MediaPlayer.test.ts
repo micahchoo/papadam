@@ -7,7 +7,7 @@ import { vi, describe, it, expect, beforeEach } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/svelte';
 
 vi.mock('#lib/hls.ts', () => ({
-	attachHls: vi.fn(() => ({ hls: null, destroy: vi.fn() }))
+	attachHls: vi.fn(() => ({ destroy: vi.fn() }))
 }));
 
 vi.mock('#lib/stores.ts', async () => {
@@ -257,7 +257,6 @@ describe('MediaPlayer', () => {
 			const onleave = vi.fn();
 			// As the real one: the end of the stream stops the player and sets it back
 			vi.mocked(attachHls).mockImplementationOnce((media) => ({
-				hls: null,
 				destroy: () => {
 					Object.defineProperty(media, 'paused', { value: true, configurable: true });
 					media.currentTime = 0;
