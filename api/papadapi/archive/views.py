@@ -118,7 +118,7 @@ class MediaStoreUpdateSet(
     Update a given media set
     """
 
-    queryset = MediaStore.objects.filter(is_delete=False)
+    queryset = MediaStore.objects.filter(is_delete=False).shown()
     serializer_class = MediaStoreSerializer
     permission_classes = [IsArchiveUpdateOrReadOnly]
 
@@ -363,6 +363,7 @@ class MediaStoreCreateSet(
         if final_query:
             return (
                 MediaStore.objects.filter(final_query & Q(is_delete=False))
+                .shown()
                 .distinct()
                 .order_by("created_at")
             )

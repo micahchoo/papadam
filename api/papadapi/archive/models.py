@@ -4,7 +4,7 @@ import hashlib
 import os
 import uuid
 from functools import partial
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Self
 
 from django.db import models
 
@@ -47,7 +47,19 @@ def cover_path(instance: MediaStore, filename: str) -> str:
     return f"cover/{uuid.uuid4().hex}.jpg"
 
 
+class MediaStoreQuerySet(models.QuerySet["MediaStore"]):
+    def shown(self) -> Self:
+        """With all that MediaStoreSerializer reads, so that a list of many
+        recordings does not go to the database for each of them."""
+        # No join for the collection and the maker: a search sorts whole rows to
+        # find doubles, and wider rows made it slower
+        return self.prefetch_related(
+            "tags", "created_by", "group__extra_group_questions"
+        )
+
+
 class MediaStore(Binnable):
+    objects = MediaStoreQuerySet.as_manager()
 
     class ProcessingStatus(models.TextChoices):
         YET_TO_PROCESS = "Yet to process", _("Media processing yet to start")

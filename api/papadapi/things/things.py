@@ -5,11 +5,12 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Any, ClassVar, cast
 
 from django.db import transaction
-from django.db.models import Max, Q
+from django.db.models import Max, Prefetch, Q
 from django.shortcuts import get_object_or_404
 from rest_framework import serializers, status
 from rest_framework.response import Response
 
+from papadapi.archive.models import MediaStore
 from papadapi.archive.serializers import MediaStoreSerializer
 from papadapi.common.bin import erase_at_once
 from papadapi.common.body import fields_of
@@ -96,7 +97,9 @@ class _ThingsView(CollectionItemView):
     def show(self, request: Request, item: OfCollection) -> dict[str, Any]:
         thing = cast("Thing", item)
         readable = readable_recordings(request.user)
-        links = thing.links.filter(recording__in=readable).select_related("recording")
+        links = thing.links.filter(recording__in=readable).prefetch_related(
+            Prefetch("recording", MediaStore.objects.shown())
+        )
         steps = ThingStep.objects.filter(thing=thing)
         return {
             **_short(thing),
