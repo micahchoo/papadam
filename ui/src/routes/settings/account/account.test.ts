@@ -15,7 +15,6 @@ import Account from './+page.svelte';
 
 const asha: Me = {
 	is_superuser: false,
-	users_count: 1,
 	groups: [],
 	id: '1',
 	username: 'asha',
