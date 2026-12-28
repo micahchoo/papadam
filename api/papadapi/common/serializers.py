@@ -2,13 +2,10 @@ from __future__ import annotations
 
 from typing import Any
 
-from django.db.models import Count, F
 from rest_framework import serializers
 from rest_framework.pagination import PageNumberPagination
 
-from papadapi.annotate.models import Annotation
 from papadapi.archive.models import MediaStore
-from papadapi.common.functions import get_final_tags_count
 
 from .models import Group, Membership, Question, TagPicture, Tags
 
@@ -35,41 +32,6 @@ class QuestionsSerializer(serializers.ModelSerializer):
     class Meta:
         model = Question
         fields = ("id", "question", "question_type", "question_mandatory")
-
-
-class GroupTagSerializer(serializers.Serializer):
-    id = serializers.IntegerField(source="tag_id")
-    name = serializers.CharField(source="tags__name")
-    count = serializers.IntegerField()
-
-
-def _get_group_tags(group_id: int) -> list[dict[str, Any]]:
-    """Return tag counts for a group, merging media and annotation tags.
-
-    Everybody who can open the group sees these, so private items do not count,
-    and neither does what is in the bin.
-    """
-    media_tags_count = (
-        MediaStore.objects.filter(
-            group=group_id, is_public=True, is_delete=False, tags__isnull=False
-        )
-        .annotate(count=Count("tags"))
-        .annotate(tag_id=F("tags__id"))
-        .values("tag_id", "tags__name", "count")
-        .order_by("-count")
-    )
-    annotation_tags_count = (
-        Annotation.objects.filter(
-            group=group_id, is_public=True, is_delete=False, tags__isnull=False
-        )
-        .values("tags")
-        .annotate(count=Count("tags"))
-        .annotate(tag_id=F("tags__id"))
-        .values("tag_id", "tags__name", "count")
-        .order_by("-count")
-    )
-    tags_count = get_final_tags_count(media_tags_count, annotation_tags_count)
-    return GroupTagSerializer(tags_count, many=True).data  # type: ignore[return-value]
 
 
 class MemberSerializer(serializers.ModelSerializer):
@@ -113,7 +75,6 @@ class GroupInListSerializer(serializers.ModelSerializer):
 class GroupSerializer(serializers.ModelSerializer):
     users = serializers.SerializerMethodField()
     extra_group_questions = QuestionsSerializer(many=True)
-    tags = serializers.SerializerMethodField()
     media_count = serializers.SerializerMethodField()
     tag_pictures = serializers.SerializerMethodField()
 
@@ -133,7 +94,6 @@ class GroupSerializer(serializers.ModelSerializer):
             "extra_group_questions",
             "delete_wait_for",
             "delete_at",
-            "tags",
             "tag_pictures",
             "mark",
             "map_picture",
@@ -153,9 +113,6 @@ class GroupSerializer(serializers.ModelSerializer):
 
     def get_media_count(self, obj: Group) -> int:
         return MediaStore.objects.filter(group=obj.id, is_delete=False).count()
-
-    def get_tags(self, obj: Group) -> list[dict[str, Any]]:
-        return _get_group_tags(obj.id)
 
     def get_tag_pictures(self, obj: Group) -> list[dict[str, Any]]:
         """Only those that lead to a recording which everybody here can open."""

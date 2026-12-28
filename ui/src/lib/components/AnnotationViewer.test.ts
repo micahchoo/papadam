@@ -95,7 +95,6 @@ const signIn = (user: User) =>
 		...user,
 		email: '',
 		is_superuser: false,
-		users_count: 1,
 		groups: [{ id: 1, name: 'Songs', is_public: true, role: 'contributor' }]
 	} satisfies Me);
 

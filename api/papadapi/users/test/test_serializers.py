@@ -1,13 +1,12 @@
 """Tests for users.serializers — UserSerializer, UserMEApiSerializer,
-DailyStatsSerializer, GroupTagSerializer, UsersAPIGroupSerializer."""
+DailyStatsSerializer, UsersAPIGroupSerializer."""
 
 import datetime
 
 import pytest
 
-from papadapi.common.serializers import GroupTagSerializer
 from papadapi.common.stats import DailyStatsSerializer
-from papadapi.conftest import GroupFactory, UserFactory
+from papadapi.conftest import GroupFactory
 from papadapi.users.serializers import (
     UserMEApiSerializer,
     UsersAPIGroupSerializer,
@@ -34,13 +33,13 @@ class TestUserSerializer:
 
 @pytest.mark.django_db
 class TestUserMEApiSerializer:
-    """UserMEApiSerializer — includes groups (method) and users_count (method)."""
+    """UserMEApiSerializer — includes groups (method)."""
 
     def test_fields(self, user):
         data = UserMEApiSerializer(user).data
         expected = {
             "id", "username", "first_name", "last_name", "email",
-            "is_superuser", "groups", "users_count",
+            "is_superuser", "groups",
         }
         assert set(data.keys()) == expected
 
@@ -69,29 +68,6 @@ class TestUserMEApiSerializer:
         data = UserMEApiSerializer(user).data
         assert len(data["groups"]) == 2
 
-    def test_users_count_zero_when_no_groups(self, user):
-        data = UserMEApiSerializer(user).data
-        assert data["users_count"] == 0
-
-    def test_users_count_counts_distinct_users(self, user):
-        """Two groups sharing the same user should count that user once."""
-        other = UserFactory()
-        g1 = GroupFactory()
-        g2 = GroupFactory()
-        g1.users.add(user, other)
-        g2.users.add(user)
-        data = UserMEApiSerializer(user).data
-        # user is in g1 and g2, other is in g1 -> distinct users across groups = 2
-        assert data["users_count"] == 2
-
-    def test_users_count_single_group(self, user):
-        other1 = UserFactory()
-        other2 = UserFactory()
-        g = GroupFactory()
-        g.users.add(user, other1, other2)
-        data = UserMEApiSerializer(user).data
-        assert data["users_count"] == 3
-
     def test_username_is_read_only(self):
         ser = UserMEApiSerializer()
         assert ser.fields["username"].read_only is True
@@ -112,22 +88,6 @@ class TestUsersAPIGroupSerializer:
     def test_excludes_users_field(self, group):
         data = UsersAPIGroupSerializer(group).data
         assert "users" not in data
-
-
-class TestGroupTagSerializer:
-    """GroupTagSerializer — plain Serializer for aggregated tag data."""
-
-    def test_valid_data(self):
-        raw = {"tag_id": 1, "tags__name": "nature", "count": 5}
-        ser = GroupTagSerializer(raw)
-        assert ser.data == {"id": 1, "name": "nature", "count": 5}
-
-    def test_source_mapping(self):
-        """id comes from tag_id, name from tags__name."""
-        raw = {"tag_id": 42, "tags__name": "culture", "count": 0}
-        data = GroupTagSerializer(raw).data
-        assert data["id"] == 42
-        assert data["name"] == "culture"
 
 
 class TestDailyStatsSerializer:
@@ -162,8 +122,3 @@ class TestAdversarial:
         """Serializer has no min-value validation, so -1 passes (document behavior)."""
         ser = DailyStatsSerializer(data={"created_date": "2024-01-01", "total": -1})
         assert ser.is_valid()
-
-    def test_group_tag_serializer_zero_count(self):
-        raw = {"tag_id": 1, "tags__name": "empty", "count": 0}
-        data = GroupTagSerializer(raw).data
-        assert data["count"] == 0

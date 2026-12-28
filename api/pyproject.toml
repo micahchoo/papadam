@@ -232,7 +232,6 @@ ignored_imports = [
     "papadapi.*.test.* -> papadapi.**",
     "papadapi.common.functions -> papadapi.annotate.models",
     "papadapi.common.functions -> papadapi.archive.models",
-    "papadapi.common.serializers -> papadapi.annotate.models",
     "papadapi.common.serializers -> papadapi.archive.models",
     "papadapi.common.views -> papadapi.annotate.models",
     "papadapi.common.views -> papadapi.archive.models",
@@ -286,7 +285,6 @@ ignored_imports = [
     # A test may use everything
     "papadapi.*.tests.* -> papadapi.**",
     "papadapi.*.test.* -> papadapi.**",
-    "papadapi.common.serializers -> papadapi.annotate.models",
     "papadapi.common.functions -> papadapi.annotate.models",
 ]
 
