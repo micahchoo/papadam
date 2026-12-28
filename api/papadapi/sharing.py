@@ -20,6 +20,7 @@ from django.utils.text import Truncator
 from django.views.decorators.http import require_safe
 
 from papadapi.annotate.models import Annotation
+from papadapi.annotate.permissions import to_uuid
 from papadapi.archive.models import MediaStore
 from papadapi.common.functions import plain
 from papadapi.common.permissions import visible_items
@@ -111,7 +112,8 @@ def _pictures(item: _Item) -> Iterator[str]:
         *notes.filter(media_reference_id__in=item.recordings).order_by("id"),
     ):
         name = note.annotation_image.name
-        if name and recordings.filter(uuid=note.media_reference_id).exists():
+        on = to_uuid(note.media_reference_id)
+        if name and on and recordings.filter(uuid=on).exists():
             yield name
 
 

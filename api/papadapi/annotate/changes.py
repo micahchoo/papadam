@@ -29,10 +29,12 @@ from papadapi.common.permissions import (
 )
 
 from .models import Annotation, NoteChange
+from .permissions import to_uuid
 from .views import write_down_note
 
 if TYPE_CHECKING:
     import uuid
+    from collections.abc import Iterable
 
     from django.db.models import QuerySet
     from rest_framework.request import Request
@@ -63,14 +65,29 @@ def changes_to_decide(me: User) -> QuerySet[NoteChange]:
     )
 
 
+def recordings_of(notes: Iterable[Annotation]) -> dict[str, tuple[str, str]]:
+    """The uuid and the name of each recording that is still there.
+
+    The key is what its notes hold: an old note holds a full address, not a uuid.
+    """
+    held = {
+        note.media_reference_id: uuid
+        for note in notes
+        if (uuid := to_uuid(note.media_reference_id))
+    }
+    names = dict(
+        MediaStore.objects.filter(
+            uuid__in=set(held.values()), is_delete=False
+        ).values_list("uuid", "name")
+    )
+    return {
+        text: (str(uuid), names[uuid]) for text, uuid in held.items() if uuid in names
+    }
+
+
 def _describe(changes: QuerySet[NoteChange]) -> list[dict[str, Any]]:
     found = list(changes.select_related("note", "proposed_by"))
-    names = {
-        str(uuid): name
-        for uuid, name in MediaStore.objects.filter(
-            uuid__in={c.note.media_reference_id for c in found}, is_delete=False
-        ).values_list("uuid", "name")
-    }
+    recordings = recordings_of(c.note for c in found)
     return [
         {
             "uuid": str(c.uuid),
@@ -78,12 +95,12 @@ def _describe(changes: QuerySet[NoteChange]) -> list[dict[str, Any]]:
             "now": c.note.annotation_text,
             "text": c.text,
             "decision": c.decision,
-            "recording": c.note.media_reference_id,
-            "recording_name": names[c.note.media_reference_id],
+            "recording": recordings[c.note.media_reference_id][0],
+            "recording_name": recordings[c.note.media_reference_id][1],
             "group": c.note.group_id,
         }
         for c in found
-        if c.note.media_reference_id in names
+        if c.note.media_reference_id in recordings
     ]
 
 
