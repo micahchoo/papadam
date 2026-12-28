@@ -24,6 +24,15 @@ Done this session, in the working tree:
 - `config.json` loads from deep pages and from a subfolder.
 - The ctx_ section is gone from `CLAUDE.md`.
 
+## Packages (modernized 2026-12-28)
+
+- `ui/`: SvelteKit 3, Vite 8, TypeScript 6, Vitest 5. Tailwind stays at 3.4: version 4 needs Chrome 111, and people use old phones. `vite.config.js` pins the oldest browsers; `app.html` has the helpers that they lack.
+- An address in the app is `resolve('groups/…')`. `resolve('')` is `/`, so `{resolve('')}/groups` is another website.
+- `crdt/`: `@y/websocket-server` is pinned at 0.1.1. Newer versions want yjs 14, which is not finished.
+- `api/`: Django stays at 5.2, the long-term version. `requirements/*.lock` is what gets installed, with checksums; `make lock` renews it. Then run `./test-postgres.sh` and `mypy papadapi`.
+- A JSON body must be an object (`common/body.py`); the tests share that setting through `config/parsers.py`.
+- Not tried: the Pages workflow with its new actions, because a run publishes the site.
+
 ## Running copy
 
 http://localhost:5173, accounts from `seed_dev`. It does not start again after a reboot.
@@ -81,7 +90,7 @@ Always pass those ports: Portainer uses 9000.
    Erasing for ever also deletes the stored files that nothing else uses (`common/bin.py`, approved by the owner).
    The worker must restart after an update: its daily job has a new name (`erase_daily`).
    Request limits (`common/throttling.py`): reads 6000 an hour, visitor writes (password attempts too) 100 an hour. Not fixed: `NUM_PROXIES` is not set, so a caller can escape the limit with a false X-Forwarded-For header. The right number depends on the proxies in front of the server.
-2. eslint 1, mypy 69, import contracts 3, coverage 77% to 80%, dependency alerts on GitHub.
+2. import contracts 3, coverage 77% to 80%, 21 eslint warnings.
 3. The other approved tickets (`sd list`): the design of live editing, then the ideas with label `idea`, priority 2 first.
    After those: the ideas the user checks in the decision inbox (`answers/ideas`, https://claude.ai/artifact/Qtvp7uJgPqNQfy2rARzYAk).
 4. Seen in the browser, not fixed: the site name is dark on dark blue; internal links ignore the subfolder base.

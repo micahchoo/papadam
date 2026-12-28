@@ -15,7 +15,7 @@ class InternalServiceKeyAuthentication(BaseAuthentication):
     downstream code can inspect it if needed.
     """
 
-    def authenticate(self, request: Any) -> tuple[None, str] | None:  # type: ignore[override]  # TYPE_DEBT: DRF types are incomplete
+    def authenticate(self, request: Any) -> tuple[None, str] | None:
         expected: str = getattr(settings, "INTERNAL_SERVICE_KEY", "")
         key: str = request.headers.get("X-Internal-Key", "")
         if not expected or key != expected:

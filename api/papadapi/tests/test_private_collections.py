@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import base64
 import uuid
+from typing import TYPE_CHECKING
 from unittest.mock import patch
 
 import pytest
@@ -27,6 +28,9 @@ from papadapi.crdt.models import YDocState
 from papadapi.exhibit.models import Exhibit
 from papadapi.importexport.models import IERequest
 from papadapi.importexport.tasks import _export_sync
+
+if TYPE_CHECKING:
+    from papadapi.users.models import User
 
 pytestmark = pytest.mark.django_db
 
@@ -87,7 +91,7 @@ def hidden(request: pytest.FixtureRequest) -> World:
     return World(by_item=request.param == "private item")
 
 
-def client_for(user: object | None) -> APIClient:
+def client_for(user: User | None) -> APIClient:
     client = APIClient()
     if user is not None:
         client.force_authenticate(user)

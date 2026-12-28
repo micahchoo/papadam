@@ -56,7 +56,7 @@ def take_out(person, **body):
     _export_sync(enqueue.call_args.args[1])
     request = IERequest.objects.get(request_id=r.data["request_id"])
     assert request.is_authorized, request.detail
-    assert request.requested_file.name.endswith(".zip")
+    assert str(request.requested_file).endswith(".zip")
     with request.requested_file.open("rb") as f, zipfile.ZipFile(f) as z:
         return {name: z.read(name) for name in z.namelist()}
 
@@ -214,7 +214,7 @@ def test_a_person_removes_only_their_own_file(keeper, songs):
     record(songs, "Rain")
     take_out(keeper, id=songs.id)
     request = IERequest.objects.get()
-    name = request.requested_file.name
+    name = str(request.requested_file)
     client = APIClient()
     client.force_authenticate(UserFactory())
     url = f"/api/v1/myierequests/{request.request_id}/"

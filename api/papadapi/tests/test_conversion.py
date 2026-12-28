@@ -147,7 +147,7 @@ async def test_when_the_job_ends_the_recording_is_ready_or_failed(tmp_path, stor
     async def upload(folder, prefix):
         if not stored:
             raise OSError("the storage is full")
-        sent.extend(prefix + p.name for p in Path(folder).iterdir())
+        sent.extend(prefix + p.name for p in Path(folder).iterdir())  # noqa: ASYNC240
 
     with (
         patch("papadapi.archive.tasks.internal_url", return_value=source),

@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import uuid
 from datetime import datetime, timedelta
-from typing import IO, TYPE_CHECKING, Any, TypeVar
+from typing import IO, TYPE_CHECKING, Any
 
 import structlog
 from django.core.files.base import ContentFile
@@ -24,6 +24,7 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from papadapi.common.body import fields_of
 from papadapi.common.models import PartialUpload
 
 if TYPE_CHECKING:
@@ -33,7 +34,6 @@ if TYPE_CHECKING:
     from rest_framework.request import Request
 
 log = structlog.get_logger(__name__)
-Made = TypeVar("Made", bound=Model)
 
 PART_SIZE = 2 * 1024 * 1024
 MAX_SIZE = 5 * 1024**3
@@ -46,7 +46,7 @@ def find_upload(request: Request, upload_id: object) -> PartialUpload:
     return get_object_or_404(PartialUpload, pk=pk, user=request.user)
 
 
-def sent_before(
+def sent_before[Made: Model](
     made: QuerySet[Made], request: Request
 ) -> tuple[uuid.UUID, Made | None]:
     """The id that the phone chose, and what an earlier try made of it.
@@ -54,9 +54,9 @@ def sent_before(
     A phone that got no answer cannot know if its note arrived, so it sends it again
     with the same id (ui/src/lib/outbox.ts).
     """
-    if "uuid" not in request.data:
+    if "uuid" not in fields_of(request):
         return uuid.uuid4(), None
-    chosen = serializers.UUIDField().run_validation(request.data["uuid"])
+    chosen = serializers.UUIDField().run_validation(fields_of(request)["uuid"])
     earlier = made.filter(uuid=chosen).first()
     if earlier and getattr(earlier, "created_by_id", None) != request.user.pk:
         raise serializers.ValidationError({"uuid": "This id is in use."})

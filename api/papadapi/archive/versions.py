@@ -23,6 +23,7 @@ from papadapi.archive.conversion import start_conversion
 from papadapi.archive.models import MediaStore
 from papadapi.archive.serializers import MediaStoreSerializer
 from papadapi.common.bin import erase_files
+from papadapi.common.body import fields_of
 from papadapi.common.face_tools import (
     Area,
     hide_in_photo,
@@ -184,7 +185,7 @@ class HideFacesView(_ChangeView):
         form.is_valid(raise_exception=True)
         if _kind(media) not in ("image", "video"):
             raise serializers.ValidationError({"areas": "Nothing to see here."})
-        areas = read_areas(request.data.get("areas"))
+        areas = read_areas(fields_of(request).get("areas"))
         if areas is None:
             raise serializers.ValidationError({"areas": "Mark each face."})
         rows = [list(area) for area in areas]
@@ -259,7 +260,7 @@ class ClipView(APIView):
 class ChaptersView(_ChangeView):
     def put(self, request: Request, uuid: uuid.UUID) -> Response:
         media = self._media(request, uuid)
-        chapters = read_chapters(request.data.get("chapters"))
+        chapters = read_chapters(fields_of(request).get("chapters"))
         if chapters is None:
             raise serializers.ValidationError(
                 {"chapters": "Each needs its own time and a name."}

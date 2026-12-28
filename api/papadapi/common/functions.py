@@ -2,9 +2,10 @@ from __future__ import annotations
 
 import re
 from html import unescape
+from itertools import chain
 from typing import TYPE_CHECKING, Any
 
-from django.contrib.auth.models import AnonymousUser  # noqa: TCH002
+from django.contrib.auth.models import AnonymousUser  # noqa: TC002
 from django.db.models import Q
 from django.utils.html import strip_tags
 
@@ -14,6 +15,8 @@ from papadapi.common.models import Tags
 from papadapi.common.permissions import visible_groups, visible_items
 
 if TYPE_CHECKING:
+    from collections.abc import Iterable, Mapping
+
     from papadapi.users.models import User
 
 
@@ -86,16 +89,16 @@ def recalculate_tag_count(tag_instance: Tags) -> None:
 
 
 def get_final_tags_count(
-    media_tags_count: list[dict[str, Any]],
-    annotation_tags_count: list[dict[str, Any]],
+    media_tags_count: Iterable[Mapping[str, Any]],
+    annotation_tags_count: Iterable[Mapping[str, Any]],
 ) -> list[dict[str, Any]]:
     data: dict[Any, dict[str, Any]] = {}
-    for val in media_tags_count + annotation_tags_count:
+    for val in chain(media_tags_count, annotation_tags_count):
         key = val["tag_id"]
         if key in data:
             data[key]["count"] += val["count"]
         else:
-            data[key] = val
+            data[key] = dict(val)
     return list(data.values())
 
 

@@ -1,6 +1,6 @@
 # Core
 pytz
-Django>=5.2,<5.3
+Django>=5.2,<5.3           # the long-term version: repaired until April 2028
 gunicorn
 Pillow
 
@@ -23,7 +23,7 @@ djangorestframework-simplejwt
 drf-spectacular
 
 # Storage
-django-storages==1.14.2
+django-storages
 boto3
 minio
 

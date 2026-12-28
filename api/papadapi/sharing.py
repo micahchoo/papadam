@@ -110,8 +110,9 @@ def _pictures(item: _Item) -> Iterator[str]:
         *notes.filter(uuid__in=item.notes),
         *notes.filter(media_reference_id__in=item.recordings).order_by("id"),
     ):
-        if recordings.filter(uuid=note.media_reference_id).exists():
-            yield note.annotation_image.name
+        name = note.annotation_image.name
+        if name and recordings.filter(uuid=note.media_reference_id).exists():
+            yield name
 
 
 def _moment(seconds: str) -> str:

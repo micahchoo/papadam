@@ -6,12 +6,14 @@ configured server token and falls through for everything else, leaving
 JWTAuthentication to handle regular user sessions.
 """
 
+from typing import Any
+
 from django.test import override_settings
 from rest_framework.test import APIRequestFactory
 
 from papadapi.crdt.views import CrdtServerTokenAuthentication, _CrdtServerUser
 
-factory = APIRequestFactory()
+factory: Any = APIRequestFactory()
 
 
 class TestCrdtServerTokenAuthentication:

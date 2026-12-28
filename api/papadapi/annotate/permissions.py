@@ -11,6 +11,7 @@ if TYPE_CHECKING:
     from rest_framework.views import APIView
 
 from papadapi.archive.models import MediaStore
+from papadapi.common.body import fields_of
 from papadapi.common.permissions import (
     user_can_access_group,
     user_can_change,
@@ -45,7 +46,7 @@ class IsAnnotateCreateOrReadOnly(BasePermission):
         # Always allow GET, HEAD or OPTIONS requests.
         # User must be a part of the group.
 
-        data = request.data
+        data = fields_of(request)
         if request.method in SAFE_METHODS:
             # The URL names the media that is read. It must win over the query
             # string, or a public media id there would unlock a private one.

@@ -13,6 +13,7 @@ if TYPE_CHECKING:
 
     from papadapi.users.models import User
 
+from papadapi.common.body import fields_of
 from papadapi.common.models import Group, Membership
 
 
@@ -44,6 +45,8 @@ def visible_items(user: User | AnonymousUser) -> Q:
 
 def role_in(user: User | AnonymousUser, group: Group) -> str | None:
     """Return the role of *user* in *group*, or None for an outsider."""
+    if user.pk is None:
+        return None
     return (
         Membership.objects.filter(group=group, user_id=user.pk)
         .values_list("role", flat=True)
@@ -138,7 +141,7 @@ class IsGroupOwnerMemberOrReadOnly(BasePermission):
                 return user_can_access_group(user, group, is_safe_method=True)
             leaving = (
                 getattr(view, "action", None) == "remove_user"
-                and str(request.data.get("user")) == str(user.pk)
+                and str(fields_of(request).get("user")) == str(user.pk)
                 and role_in(user, group) is not None
             )
             return leaving or user_can_manage(user, group)

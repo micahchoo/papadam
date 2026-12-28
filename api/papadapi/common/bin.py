@@ -69,8 +69,7 @@ class HoldsFiles(models.Model):
 
 def file_holders() -> list[type[HoldsFiles]]:
     """Every model with files, also one that does not go through the bin."""
-    # TYPE_DEBT: mypy forbids abstract models here; the last line leaves them out
-    every: list[type[HoldsFiles]] = [*HoldsFiles.__subclasses__()]  # type: ignore[type-abstract]
+    every: list[type[HoldsFiles]] = [*HoldsFiles.__subclasses__()]
     every += Binnable.__subclasses__()
     return [model for model in every if not model._meta.abstract]
 

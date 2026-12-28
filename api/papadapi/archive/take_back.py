@@ -135,7 +135,7 @@ class TakeBackView(APIView):
             return Response(status=status.HTTP_409_CONFLICT)
         form = AnswerSerializer(asked, data=request.data)
         form.is_valid(raise_exception=True)
-        form.save(decided_at=timezone.now(), decided_by=request.user)
+        asked = form.save(decided_at=timezone.now(), decided_by=request.user)
         recording = asked.recording
         gone = asked.decision == TakeBack.Decision.REMOVED
         if gone and recording and not recording.is_delete:

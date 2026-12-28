@@ -511,7 +511,7 @@ ffmpeg HLS pipeline, MinIO/S3 layer, and group permission system exactly — the
 | Transcription | none | Whisper worker (optional Docker profile, VTT captions) |
 | Architecture enforcement | none | import-linter (backend) + eslint-boundaries (frontend) |
 | Test coverage gate | no gate | 80% pytest + 80% Vitest, enforced in CI |
-| Frontend framework | Vue 2 | SvelteKit 2 + Svelte 5, adapter-static PWA |
+| Frontend framework | Vue 2 | SvelteKit 3 + Svelte 5, adapter-static PWA |
 | Media player | video.js | HLS.js adaptive bitrate |
 | Infrastructure | single compose | one stack, profiles minio and docs |
 

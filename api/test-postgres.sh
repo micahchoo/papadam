@@ -4,7 +4,7 @@
 # test_ databases; the real one is not touched.
 set -euo pipefail
 cd "$(dirname "$0")"
-TEST_DATABASE_URL=$(DJANGO_SETTINGS_MODULE=papadapi.config.local DJANGO_CONFIGURATION=Local .venv/bin/python - <<'PY'
+TEST_DATABASE_URL=$(DJANGO_SETTINGS_MODULE=papadapi.config.local DJANGO_CONFIGURATION=Local "${PY:-.venv/bin/python}" - <<'PY'
 import configurations; configurations.setup()
 from urllib.parse import quote
 from django.conf import settings
@@ -13,4 +13,4 @@ print(f"postgres://{quote(d['USER'])}:{quote(d['PASSWORD'])}@{d['HOST']}:{d['POR
 PY
 )
 export TEST_DATABASE_URL
-exec .venv/bin/python -m pytest "${@:-papadapi}" -n "${TEST_WORKERS:-14}" --dist worksteal -q --no-cov
+exec "${PY:-.venv/bin/python}" -m pytest "${@:-papadapi}" -n "${TEST_WORKERS:-14}" --dist worksteal -q --no-cov

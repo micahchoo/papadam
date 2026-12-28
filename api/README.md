@@ -30,6 +30,7 @@ All `make` targets use `.venv` automatically — no manual `source activate` nee
 
 | File | Purpose |
 |---|---|
+| `requirements/*.lock` | Every version with its checksum; this is what gets installed. `make lock` renews both |
 | `requirements/requirements.txt` | Runtime dependencies |
 | `requirements/requirements-dev.txt` | Lint / type-check / arch (`-r requirements.txt`) |
 | `requirements/requirements-test.txt` | Test runner (`-r requirements.txt`) |

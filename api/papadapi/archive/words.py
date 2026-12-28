@@ -24,6 +24,7 @@ from rest_framework.views import APIView
 from papadapi.archive.models import MediaStore, SpokenLine
 from papadapi.common.activity import Did, Kind, write_down
 from papadapi.common.bin import erase_files
+from papadapi.common.body import fields_of
 from papadapi.common.permissions import user_can_change, visible_items
 
 if TYPE_CHECKING:
@@ -192,13 +193,13 @@ class WordsView(APIView):
         sent = request.FILES.get("file")
         lines: list[Line] | None
         if sent:
-            lines = read_file(sent.read()) if sent.size <= LARGEST_FILE else None
+            lines = read_file(sent.read()) if (sent.size or 0) <= LARGEST_FILE else None
             if not lines or len(lines) > MOST_LINES:
                 raise serializers.ValidationError(
                     {"file": "A file with words and times is needed (VTT or SRT)."}
                 )
         else:
-            lines = read_rows(request.data.get("lines"))
+            lines = read_rows(fields_of(request).get("lines"))
             if lines is None:
                 raise serializers.ValidationError(
                     {"lines": "Each needs a start, a later end, and words."}

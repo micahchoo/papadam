@@ -34,6 +34,8 @@ if TYPE_CHECKING:
     from collections.abc import Iterator
     from pathlib import Path
 
+    from django.db.models import Model
+
 log = structlog.get_logger(__name__)
 
 KEEP_DAYS = 30
@@ -97,7 +99,7 @@ def restored(source: Path) -> Iterator[str]:
 
 
 def _counts(using: str) -> dict[str, int]:
-    models = [Group, *Binnable.__subclasses__()]
+    models: list[type[Model]] = [Group, *Binnable.__subclasses__()]
     return {m.__name__: m._default_manager.using(using).count() for m in models}
 
 

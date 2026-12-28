@@ -125,7 +125,7 @@ def test_a_photo_of_an_iphone_loses_its_place():
 
 
 def test_a_cut_photo_of_an_iphone_is_stored_as_it_is():
-    data, tiff = heic()
+    data, _ = heic()
     for end in range(16, len(data), 7):
         without_place(ContentFile(data[:end], "a.heic")).read()
 

@@ -19,6 +19,7 @@ from papadapi.annotate.models import Annotation
 from papadapi.annotate.serializers import AnnotationSerializer
 from papadapi.annotate.views import write_down_note
 from papadapi.common.activity import Did
+from papadapi.common.body import fields_of
 from papadapi.common.permissions import user_can_access_group, visible_items
 
 if TYPE_CHECKING:
@@ -76,9 +77,9 @@ class AnnotationRepliesView(APIView):
         # Build data dict with parent context defaults
         data = {
             "media_reference_id": parent.media_reference_id,
-            "annotation_text": request.data.get("annotation_text", ""),
-            "media_target": request.data.get("media_target", ""),
-            "annotation_type": request.data.get("annotation_type", "text"),
+            "annotation_text": fields_of(request).get("annotation_text", ""),
+            "media_target": fields_of(request).get("media_target", ""),
+            "annotation_type": fields_of(request).get("annotation_type", "text"),
             "reply_to": parent.pk,
         }
         serializer = AnnotationSerializer(data=data, context={"request": request})
@@ -88,10 +89,10 @@ class AnnotationRepliesView(APIView):
             created_by=cast("UserModel", request.user),
         )
 
-        if "tags" in request.data:
+        if "tags" in fields_of(request):
             from papadapi.common.functions import create_or_update_tag
 
-            for tag in request.data["tags"].split(","):
+            for tag in fields_of(request)["tags"].split(","):
                 tag_name = tag.strip()
                 if tag_name:
                     reply.tags.add(create_or_update_tag(tag_name))

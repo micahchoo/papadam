@@ -1,5 +1,7 @@
 """Tests for users.permissions — IsUserOrReadOnly and IsSuperUser."""
 
+from typing import Any
+
 import pytest
 from django.test import RequestFactory
 from rest_framework.test import force_authenticate
@@ -7,7 +9,10 @@ from rest_framework.test import force_authenticate
 from papadapi.conftest import UserFactory
 from papadapi.users.permissions import IsSuperUser, IsUserOrReadOnly
 
-rf = RequestFactory()
+rf: Any = RequestFactory()
+
+# A permission gets a view, but these never look at it
+NO_VIEW: Any = None
 
 
 # ── IsUserOrReadOnly ─────────────────────────────────────────────────────────
@@ -22,7 +27,7 @@ class TestIsUserOrReadOnly:
         force_authenticate(request, user=user)
         request.user = user
         perm = IsUserOrReadOnly()
-        return perm.has_object_permission(request, view=None, obj=obj)
+        return perm.has_object_permission(request, view=NO_VIEW, obj=obj)
 
     def test_get_allowed_for_any_user(self, user):
         other = UserFactory()
@@ -78,7 +83,7 @@ class TestIsSuperUser:
         force_authenticate(request, user=user)
         request.user = user
         perm = IsSuperUser()
-        return perm.has_permission(request, view=None)
+        return perm.has_permission(request, view=NO_VIEW)
 
     def test_superuser_allowed(self, admin_user):
         assert self._check(admin_user) is True
@@ -106,7 +111,8 @@ class TestAdversarial:
         request.user = user
         perm = IsUserOrReadOnly()
         non_user_obj = {"id": 1, "name": "not a user"}
-        assert perm.has_object_permission(request, view=None, obj=non_user_obj) is False
+        allowed = perm.has_object_permission(request, view=NO_VIEW, obj=non_user_obj)
+        assert allowed is False
 
     def test_is_superuser_with_anonymous_user(self):
         """AnonymousUser.is_superuser is False — should be rejected."""
@@ -115,7 +121,7 @@ class TestAdversarial:
         request = rf.get("/fake/")
         request.user = AnonymousUser()
         perm = IsSuperUser()
-        assert perm.has_permission(request, view=None) is False
+        assert perm.has_permission(request, view=NO_VIEW) is False
 
     def test_is_user_or_read_only_safe_methods_pass_even_for_anonymous(self):
         """GET on object-level perm passes regardless of user identity."""
@@ -125,4 +131,4 @@ class TestAdversarial:
         request.user = AnonymousUser()
         perm = IsUserOrReadOnly()
         some_obj = object()
-        assert perm.has_object_permission(request, view=None, obj=some_obj) is True
+        assert perm.has_object_permission(request, view=NO_VIEW, obj=some_obj) is True

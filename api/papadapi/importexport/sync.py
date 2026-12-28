@@ -30,7 +30,7 @@ from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from rest_framework import serializers, status
 from rest_framework.exceptions import PermissionDenied
-from rest_framework.parsers import BaseParser, JSONParser
+from rest_framework.parsers import BaseParser
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -38,6 +38,7 @@ from rest_framework.views import APIView
 from papadapi.annotate.models import Annotation
 from papadapi.archive.from_link import LinkError, connected
 from papadapi.archive.models import MediaStore
+from papadapi.common.body import FieldsParser, fields_of
 from papadapi.common.models import Group
 from papadapi.common.permissions import user_can_manage
 from papadapi.importexport.bundle import (
@@ -172,7 +173,7 @@ class SyncDoorView(APIView):
 
     authentication_classes: list[Any] = []
     permission_classes = [AllowAny]
-    parser_classes = [JSONParser, _TarParser]
+    parser_classes = [FieldsParser, _TarParser]
 
     def _door(self, request: Request) -> SyncDoor:
         kind, _, secret = request.headers.get("Authorization", "").partition(" ")
@@ -189,9 +190,9 @@ class SyncDoorView(APIView):
     def post(self, request: Request) -> FileResponse:
         """Give one recording."""
         door = self._door(request)
-        file = TemporaryFile()
+        file = TemporaryFile()  # noqa: SIM115 - the answer closes it
         try:
-            ask = request.data if isinstance(request.data, dict) else {}
+            ask = fields_of(request) if isinstance(request.data, dict) else {}
             pack(door.group, door.created_by, ask, file)
         except BadBundleError as exc:
             file.close()
@@ -202,7 +203,7 @@ class SyncDoorView(APIView):
         """Take one recording."""
         door = self._door(request)
         with TemporaryFile() as file:
-            sent = request.data
+            sent = fields_of(request)
             if isinstance(sent, dict):  # JSON, and not a bundle
                 raise serializers.ValidationError({"detail": "A bundle is needed."})
             while part := sent.read(1 << 20):

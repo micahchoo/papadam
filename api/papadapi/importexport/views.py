@@ -17,6 +17,7 @@ if TYPE_CHECKING:
 
 from papadapi.annotate.models import Annotation
 from papadapi.archive.models import MediaStore
+from papadapi.common.body import fields_of
 from papadapi.common.models import Group
 from papadapi.common.permissions import (
     role_in,
@@ -86,7 +87,7 @@ class ExportGroupCreateListSet(
     pagination_class = CustomPageNumberPagination
 
     def create(self, request: Request, *args: object, **kwargs: object) -> Response:
-        data = request.data
+        data = fields_of(request)
         requested_by: User = self.request.user  # type: ignore[assignment]
 
         kind, source_id = data.get("type"), data.get("id")
@@ -126,9 +127,9 @@ class ImportGroupCreateSet(OwnRequestsViewSet, mixins.CreateModelMixin):
 
     def create(self, request: Request, *args: object, **kwargs: object) -> Response:
         files, partial = request.FILES.get("upload", None), None
-        if request.data.get("upload_id"):
+        if fields_of(request).get("upload_id"):
             # A whole collection is larger than what a server takes in one piece
-            partial = find_upload(request, request.data["upload_id"])
+            partial = find_upload(request, fields_of(request)["upload_id"])
             if partial.finished_as:
                 earlier = get_object_or_404(
                     self.get_queryset(), request_id=partial.finished_as
@@ -139,7 +140,8 @@ class ImportGroupCreateSet(OwnRequestsViewSet, mixins.CreateModelMixin):
             return Response(
                 {"detail": "Media missing"}, status=status.HTTP_400_BAD_REQUEST
             )
-        form = ImportScopeSerializer(data=_parse_scope(request.data.get("ie_metadata")))
+        scope = _parse_scope(fields_of(request).get("ie_metadata"))
+        form = ImportScopeSerializer(data=scope)
         form.is_valid(raise_exception=True)
         target = _import_target(form.validated_data)
         if target and not user_can_access_group(

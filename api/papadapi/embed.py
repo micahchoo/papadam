@@ -62,7 +62,7 @@ ol{list-style:none;margin:10px 0 0;padding:0}
 li{border-top:1px solid #ddd;padding:8px 0;overflow-wrap:anywhere}
 button{font:inherit;font-size:14px;background:#1e3a5f;color:#fff;border:0;
 padding:6px 10px;margin-right:8px;cursor:pointer}
-""")  # noqa: S308 — no words of a person in it
+""")
 
 _SCRIPT = mark_safe("""
 const player=document.querySelector('.main');
@@ -72,7 +72,7 @@ player.closest('details')?.setAttribute('open','');
 player.currentTime=Number(at);player.play();});
 document.addEventListener('play',e=>{for(const other of
 document.querySelectorAll('audio,video'))if(other!==e.target)other.pause();},true);
-""")  # noqa: S308 — no words of a person in it
+""")
 
 
 def _start(target: str) -> int | None:
@@ -104,8 +104,8 @@ def _note(note: Annotation) -> SafeString:
                 '<audio controls preload="none"><source src="{}"{}>'
                 '<source src="/api/v1/embed/note/{}/" type="audio/mp4"></audio>',
                 note.annotation_audio.url,
-                mark_safe(' type="application/vnd.apple.mpegurl"')  # noqa: S308
-                if note.annotation_audio.name.endswith(".m3u8")
+                mark_safe(' type="application/vnd.apple.mpegurl"')
+                if (note.annotation_audio.name or "").endswith(".m3u8")
                 else "",
                 note.uuid,
             )

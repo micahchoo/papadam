@@ -56,7 +56,7 @@ Hard fork of [PLASMA/papad](https://gitlab.com/servelots/papad) by [Janastu/Serv
 | Service | Stack | Notes |
 |---|---|---|
 | `api/` | Python 3.12 · Django 4.2 · DRF · PostgreSQL 16 · ARQ · Redis | [api/README.md](./api/README.md) |
-| `ui/` | SvelteKit 2 · Svelte 5 · TypeScript · HLS.js · Y.js · Paraglide | — |
+| `ui/` | SvelteKit 3 · Svelte 5 · TypeScript 6 · HLS.js · Y.js · Paraglide | — |
 | `crdt/` | Node.js · TypeScript · y-websocket · Redis pub/sub | [crdt/README.md](./crdt/README.md) |
 | `transcribe/` | Python · Whisper · ARQ | [transcribe/README.md](./transcribe/README.md) · optional profile |
 | `deploy/` | nginx · Caddy (optional) · PostgreSQL 16 · Redis 7 · MinIO | — |
@@ -81,7 +81,7 @@ It needs only Docker, and asks a few questions. See [SETUP.md](./SETUP.md).
 ```bash
 cd api
 python -m venv .venv && source .venv/bin/activate
-pip install -r requirements/requirements-dev.txt
+pip install --require-hashes -r requirements/dev.lock
 
 # Run tests
 pytest

@@ -51,7 +51,7 @@ def read_answers(group: Group, raw: object, old: Answers | None = None) -> Answe
     return kept + checked
 
 
-def _parse(raw: object) -> dict[int, str]:
+def _parse(raw: Any) -> dict[int, str]:
     try:
         data = json.loads(raw) if isinstance(raw, str) else raw
         if not data:

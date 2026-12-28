@@ -10,6 +10,7 @@ if TYPE_CHECKING:
     from rest_framework.views import APIView
 
 from papadapi.archive.models import MediaStore
+from papadapi.common.body import fields_of
 from papadapi.common.models import Group
 from papadapi.common.permissions import (
     user_can_access_group,
@@ -25,7 +26,7 @@ class IsArchiveCreateOrReadOnly(BasePermission):
         # Always allow GET, HEAD or OPTIONS requests.
         # User must be a part of the group.
 
-        data = request.data
+        data = fields_of(request)
         if request.method == 'GET':
             group_id = request.query_params.get('group')
         else:
@@ -49,7 +50,7 @@ class IsArchiveCopyAllowed(BasePermission):
 
     def has_permission(self, request: Request, view: APIView) -> bool:
         if request.method == "PUT":
-            data = request.data
+            data = fields_of(request)
             from_group_id = data.get("from_group")
             to_group_id = data.get("to_group")
             if not from_group_id or not to_group_id:

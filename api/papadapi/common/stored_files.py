@@ -19,8 +19,10 @@ if TYPE_CHECKING:
 
 
 @contextmanager
-def fetched(stored: str) -> Iterator[str]:
+def fetched(stored: str | None) -> Iterator[str]:
     """A stored file on the disk, for as long as the block runs."""
+    if not stored:
+        raise FileNotFoundError("This item has no stored file.")
     with TemporaryDirectory() as folder:
         if stored.endswith(".m3u8"):
             yield _join_stream(stored, folder)

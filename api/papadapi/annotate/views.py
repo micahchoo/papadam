@@ -24,6 +24,7 @@ from papadapi.annotate.permissions import (
 from papadapi.archive.models import MediaStore
 from papadapi.common.activity import Did, Kind, write_down
 from papadapi.common.bin import IN_BIN
+from papadapi.common.body import fields_of
 from papadapi.common.functions import (
     build_group_filter,
     build_text_filter,
@@ -152,7 +153,7 @@ class AnnotationCreateSet(
             enqueue("transcode_annotation_video", m.id)
 
         # Tags — comma-separated string
-        for tag in request.data.get("tags", "").split(","):
+        for tag in fields_of(request).get("tags", "").split(","):
             tag = tag.strip()
             if tag:
                 tag_obj = create_or_update_tag(tag)
@@ -192,7 +193,7 @@ class AnnotationRetreiveSet(
         instance = self.get_object()
         # A note stays where it is. Otherwise its author could put it on a
         # recording of a collection that they may not add to.
-        data = request.data.copy()
+        data = fields_of(request).copy()
         for fixed in ("media_reference_id", "reply_to"):
             data.pop(fixed, None)
         serializer = AnnotationSerializer(
@@ -202,11 +203,11 @@ class AnnotationRetreiveSet(
         m = serializer.save(**_only_the_file_of(instance, serializer.validated_data))
 
         # Tags — comma-separated string replaces existing set
-        if "tags" in request.data:
+        if "tags" in fields_of(request):
             for tag in m.tags.all():
                 m.tags.remove(tag)
                 recalculate_tag_count(tag)
-            for tag_name in request.data["tags"].split(","):
+            for tag_name in fields_of(request)["tags"].split(","):
                 tag_name = tag_name.strip()
                 if tag_name:
                     tag_obj = create_or_update_tag(tag_name)

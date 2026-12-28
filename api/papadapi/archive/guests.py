@@ -21,6 +21,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from papadapi.common.activity import Did, Kind, write_down
+from papadapi.common.body import fields_of
 from papadapi.common.models import Group
 from papadapi.common.permissions import managed_groups, user_can_manage
 
@@ -146,7 +147,7 @@ class GuestUndoView(APIView):
 
     def post(self, request: Request) -> Response:
         try:
-            slip = str(request.data.get("undo", ""))
+            slip = str(fields_of(request).get("undo", ""))
             uuid = signing.loads(slip, salt=_SALT, max_age=_UNDO_SECONDS)
         except signing.BadSignature:
             return Response(status=status.HTTP_404_NOT_FOUND)

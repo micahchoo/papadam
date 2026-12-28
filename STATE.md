@@ -8,10 +8,10 @@ _Ephemeral metrics snapshot. Updated after every session. For accumulated knowle
 |-------|--------|
 | `svelte-check` | **0 errors, 0 warnings** |
 | `eslint` | **1 error, 7 warnings** — service-worker.ts is not in the tsconfig |
-| `vitest run` | **645/645 tests** |
-| `pytest` | **1134/1134 on Postgres** (`api/test-postgres.sh`), about 26 s, no Redis needed. Coverage last measured 77%, below the 80% gate |
+| `vitest run` | **647/647 tests** |
+| `pytest` | **1157/1157 on Postgres** (`api/test-postgres.sh`), about 26 s, no Redis needed. Coverage last measured 77%, below the 80% gate |
 | `ruff` | **clean** |
-| `mypy` | **72 errors, almost all in old permission tests** |
+| `mypy` | **0 errors** (tests included). A new error is a fault, not a baseline |
 | `lint-imports` | **3 of 10 contracts broken** — tests reach other apps through conftest; seed_demo sits in users |
 | `npm run build` | **passes** |
 

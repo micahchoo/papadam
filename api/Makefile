@@ -10,20 +10,19 @@ PYTEST = $(VENV)/bin/pytest
 LINT   = $(VENV)/bin/lint-imports
 BANDIT = $(VENV)/bin/bandit
 
-.PHONY: install upgrade lint lint-arch lint-full test test-cov clean help
+.PHONY: install lock lint lint-arch lint-full test test-cov clean help
 
 # ── setup ──────────────────────────────────────────────────────────────────────
 
 install: ## Create .venv and install all dev + test dependencies
 	python3 -m venv $(VENV)
-	$(PIP) install --quiet --upgrade pip
-	$(PIP) install --quiet -r requirements/requirements-dev.txt
-	$(PIP) install --quiet -r requirements/requirements-test.txt
+	$(PIP) install --quiet --require-hashes -r requirements/dev.lock
 	@echo "venv ready — activate with: source $(VENV)/bin/activate"
 
-upgrade: ## Upgrade all pinned packages in-place
-	$(PIP) install --quiet --upgrade -r requirements/requirements-dev.txt
-	$(PIP) install --quiet --upgrade -r requirements/requirements-test.txt
+lock: ## Look for new package versions and write them in the lock files (needs uv)
+	for f in prod dev; do UV_CUSTOM_COMPILE_COMMAND="make lock" uv pip compile -q \
+	  --upgrade --python-version 3.12 --generate-hashes \
+	  requirements/requirements-$$f.txt -o requirements/$$f.lock || exit 1; done
 
 # ── lint ───────────────────────────────────────────────────────────────────────
 

@@ -165,8 +165,9 @@ class TestRoundTrip:
 
         question = group.extra_group_questions.get()
         assert question not in songs.extra_group_questions.all()
-        assert copy.extra_group_response[0]["question_id"] == question.id
-        assert copy.extra_group_response[0]["response"] == "Hampi"
+        [answer] = copy.extra_group_response or []
+        assert answer["question_id"] == question.id
+        assert answer["response"] == "Hampi"
 
         notes = Annotation.objects.filter(media_reference_id=str(copy.uuid))
         note, reply = notes.order_by("id")
@@ -186,8 +187,9 @@ class TestRoundTrip:
         assert done.is_authorized, done.detail
         copy = MediaStore.objects.get(group=target)
         # The target does not ask this question, so the answer keeps no real id
-        assert copy.extra_group_response[0]["response"] == "Hampi"
-        assert copy.extra_group_response[0]["question_id"] < 0
+        [answer] = copy.extra_group_response or []
+        assert answer["response"] == "Hampi"
+        assert answer["question_id"] < 0
 
     def test_a_note_goes_onto_another_recording(self, client, songs, rain):
         other = MediaStoreFactory(group=songs)

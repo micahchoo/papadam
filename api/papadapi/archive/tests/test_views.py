@@ -453,8 +453,8 @@ class TestMediaStoreCreateSet:
         )
         assert resp.status_code == 200
         m = MediaStore.objects.get(name="With Extra")
-        assert len(m.extra_group_response) == 1
-        assert m.extra_group_response[0]["response"] == "Here"
+        [answer] = m.extra_group_response or []
+        assert answer["response"] == "Here"
 
     def test_list_search_by_name(self):
         """GET with search param filters by name."""

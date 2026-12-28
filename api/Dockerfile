@@ -4,15 +4,14 @@ ENV PYTHONUNBUFFERED 1
 
 # ffmpeg converts the recordings; pg_dump and pg_restore make the backup, and must not
 # be older than the server in docker-compose.yml
-RUN apk add --update --no-cache gcc musl-dev libffi-dev libc-dev bash curl git \
+RUN apk add --update --no-cache gcc musl-dev libffi-dev libc-dev bash curl \
     ffmpeg postgresql16-client
 
 WORKDIR /app
-COPY requirements/ requirements/
-RUN pip install --no-cache-dir --upgrade pip \
-    && pip install --no-cache-dir -r requirements/requirements-prod.txt \
-    && pip install --no-cache-dir django-configurations@git+https://github.com/jazzband/django-configurations@2.5.1 \
-    && apk del git
+# The lock names every version with its checksum: a build of next year is the same as
+# the one that was tested. "make lock" in this folder renews it.
+COPY requirements/prod.lock requirements/
+RUN pip install --no-cache-dir --require-hashes -r requirements/prod.lock
 
 COPY . .
 

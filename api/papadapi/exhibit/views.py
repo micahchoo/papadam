@@ -17,6 +17,7 @@ from rest_framework.response import Response
 from rest_framework.serializers import BaseSerializer
 
 from papadapi.common.bin import erase_at_once
+from papadapi.common.body import fields_of
 from papadapi.common.models import Group
 from papadapi.common.permissions import user_can_access_group
 from papadapi.common.voice import NoVoiceError, small_voice
@@ -160,7 +161,7 @@ class ExhibitViewSet(
                 {"detail": "Block not found."}, status=status.HTTP_404_NOT_FOUND
             )
         if request.method == "PATCH":
-            block.caption = str(request.data.get("caption", block.caption))
+            block.caption = str(fields_of(request).get("caption", block.caption))
             block.save(update_fields=["caption"])
             return Response(ExhibitBlockSerializer(block).data)
         block.delete()
@@ -183,7 +184,7 @@ class ExhibitViewSet(
         in the supplied list.  All IDs must belong to this exhibit.
         """
         exhibit = self.get_object()
-        block_ids: Any = request.data.get("block_ids")
+        block_ids: Any = fields_of(request).get("block_ids")
         if not isinstance(block_ids, list) or not all(
             isinstance(i, int) for i in block_ids
         ):

@@ -2,16 +2,20 @@
 -r requirements-test.txt
 
 # Linting & formatting
-ruff==0.6.9                # replaces flake8 + isort + pyupgrade
-mypy==1.11.2               # type checking
-django-stubs==5.1.0        # Django type stubs for mypy
-djangorestframework-stubs==3.15.1
+ruff                       # replaces flake8 + isort + pyupgrade
+mypy                       # type checking
+django-stubs               # Django type stubs for mypy
+djangorestframework-stubs
 
 # Architecture enforcement
-import-linter==2.1         # dependency contract enforcement (architecture as code)
+import-linter              # dependency contract enforcement (architecture as code)
 
 # Security
-bandit==1.7.10             # security linting
+bandit                     # security linting
 
 # Dev server
 django-silk                # profiling (dev only)
+
+# Types of packages that bring none
+types-PyYAML
+types-requests

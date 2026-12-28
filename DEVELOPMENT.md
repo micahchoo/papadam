@@ -128,7 +128,7 @@ Your prompt should now show `(.venv)`.
 Install dependencies:
 
 ```bash
-pip install -r requirements/requirements-dev.txt
+pip install --require-hashes -r requirements/dev.lock
 ```
 
 This takes a few minutes the first time.

@@ -1,17 +1,17 @@
 -r requirements.txt
 
 # Test runner
-pytest==8.3.3
-pytest-django==4.9.0
-pytest-cov==5.0.0
-pytest-xdist==3.6.1        # parallel test execution
-pytest-randomly==3.15.0    # randomise test order to catch order-dependence
+pytest
+pytest-django
+pytest-cov
+pytest-xdist               # parallel test execution
+pytest-randomly            # randomise test order to catch order-dependence
 
 # Fixtures
-factory-boy==3.3.1
+factory-boy
 
 # Async test support
-pytest-asyncio==0.24.0
+pytest-asyncio
 
 # HTTP mocking
-responses==0.25.3
+responses

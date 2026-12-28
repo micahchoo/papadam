@@ -20,6 +20,8 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 from rest_framework_simplejwt.tokens import RefreshToken
 
+from papadapi.common.body import fields_of
+
 from .models import LoginCard, User
 
 if TYPE_CHECKING:
@@ -52,7 +54,7 @@ class MyCardView(APIView):
         if me.is_superuser or me.is_staff:
             self.permission_denied(request)
         # Else a phone that was left open would give a way in for ever
-        if not me.check_password(str(request.data.get("password", ""))):
+        if not me.check_password(str(fields_of(request).get("password", ""))):
             return Response(
                 {"password": "Wrong password."}, status=status.HTTP_400_BAD_REQUEST
             )
@@ -86,7 +88,7 @@ class CardLoginView(APIView):
 
     def post(self, request: Request) -> Response:
         cards = LoginCard.objects.select_related("user")
-        secret = str(request.data.get("secret", ""))
+        secret = str(fields_of(request).get("secret", ""))
         card = get_object_or_404(cards, fingerprint=_fingerprint(secret))
         if not _still_good(card):
             return Response(status=status.HTTP_404_NOT_FOUND)

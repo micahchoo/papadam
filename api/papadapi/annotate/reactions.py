@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import math
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, cast
 
 from django.shortcuts import get_object_or_404
 from rest_framework import serializers, status
@@ -20,6 +20,8 @@ if TYPE_CHECKING:
     import uuid
 
     from rest_framework.request import Request
+
+    from papadapi.users.models import User
 
 # A second touch so soon after the first is a trembling finger
 _SAME_TOUCH = 2
@@ -68,7 +70,7 @@ class ReactionsView(APIView):
         at = form.validated_data["at"]
         same = Reaction.objects.filter(
             recording=recording,
-            user_id=request.user.pk,
+            user=cast("User", request.user),
             kind=form.validated_data["kind"],
             at__range=(at - _SAME_TOUCH, at + _SAME_TOUCH),
         ).first()

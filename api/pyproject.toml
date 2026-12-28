@@ -32,7 +32,6 @@ ignore = [
     "B008",   # DRF uses function calls as default args (e.g. openapi_schema_field)
     "RUF012", # Django class attributes (Meta.ordering, permission_classes, etc.) are fine as lists
     "ANN401", # Any is sometimes required at external API / library call boundaries
-    "ANN101", # deprecated — type checkers infer self without annotation (removed in future ruff)
 ]
 
 [tool.ruff.lint.per-file-ignores]
@@ -116,6 +115,11 @@ disallow_incomplete_defs = false
 [[tool.mypy.overrides]]
 module = "*.migrations.*"
 ignore_errors = true
+
+# Its types say that UserFactory() gives a UserFactory; it gives a User.
+[[tool.mypy.overrides]]
+module = "factory.*"
+follow_imports = "skip"
 
 [tool.django-stubs]
 django_settings_module = "papadapi.config.test"

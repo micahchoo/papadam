@@ -7,8 +7,11 @@ no Redis, no S3/MinIO).  SQLite in-memory + dummy cache + in-memory storage.
 
 import os
 from datetime import timedelta
+from typing import Any
 
 import dj_database_url
+
+from papadapi.config.parsers import PARSERS
 
 # ── Core ──────────────────────────────────────────────────────────────────────
 
@@ -25,7 +28,7 @@ USE_L10N = True
 
 # ── Database ──────────────────────────────────────────────────────────────────
 
-DATABASES = {
+DATABASES: dict[str, Any] = {
     "default": {
         "ENGINE": "django.db.backends.sqlite3",
         "NAME": ":memory:",
@@ -157,6 +160,7 @@ DJOSER = {
 # ── DRF ───────────────────────────────────────────────────────────────────────
 
 REST_FRAMEWORK = {
+    "DEFAULT_PARSER_CLASSES": PARSERS,
     "DEFAULT_AUTHENTICATION_CLASSES": (
         "rest_framework_simplejwt.authentication.JWTAuthentication",
     ),

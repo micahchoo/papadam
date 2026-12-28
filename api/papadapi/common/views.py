@@ -29,6 +29,7 @@ from papadapi.archive.models import MediaStore
 from papadapi.common.activity import Did, Kind, write_down
 from papadapi.common.answers import Answers, answer_to
 from papadapi.common.bin import erase_time
+from papadapi.common.body import fields_of
 from papadapi.common.functions import is_truthy
 from papadapi.common.permissions import (
     IsGroupOwnerMemberOrReadOnly,
@@ -152,9 +153,11 @@ class GroupViewSet(
         return found.order_by("name", "id").prefetch_related("memberships__user")
 
     def create(self, request: Request, *args: Any, **kwargs: Any) -> Response:
-        data = request.data
-        name = data["name"]
-        description = data["description"]
+        data = fields_of(request)
+        name = data.get("name")
+        if not name:
+            raise ValidationError({"name": "A collection needs a name."})
+        description = data.get("description", "")
         extra_questions = (
             json.loads(data["group_extra_questions"])
             if "group_extra_questions" in data
@@ -221,7 +224,7 @@ class GroupManagementViewSet(
     lookup_url_kwarg = "id"
 
     def update(self, request: Request, *args: Any, **kwargs: Any) -> Response:
-        data = request.data
+        data = fields_of(request)
         g = self.get_object()
 
         g.name = data.get("name", g.name)
@@ -263,7 +266,7 @@ class GroupManagementViewSet(
     )
     def add_user(self, request: Request, *args: Any, **kwargs: Any) -> Response:
         self.kwargs["id"] = kwargs["id"]
-        data = request.data
+        data = fields_of(request)
         g = self.get_object()
 
         u = _user_from(data)
@@ -279,7 +282,7 @@ class GroupManagementViewSet(
     )
     def remove_user(self, request: Request, *args: Any, **kwargs: Any) -> Response:
         self.kwargs["id"] = kwargs["id"]
-        data = request.data
+        data = fields_of(request)
         g = self.get_object()
 
         u = _user_from(data)
@@ -297,8 +300,8 @@ class GroupManagementViewSet(
         """Make a member a listener, a contributor or a keeper."""
         self.kwargs["id"] = kwargs["id"]
         g = self.get_object()
-        member = _user_from(request.data)
-        role = request.data.get("role")
+        member = _user_from(fields_of(request))
+        role = fields_of(request).get("role")
         if role not in Membership.Role.values:
             raise ValidationError({"role": "Unknown role."})
         if role != Membership.Role.KEEPER:
@@ -316,7 +319,7 @@ class GroupManagementViewSet(
     def remove_question(self, request: Request, *args: Any, **kwargs: Any) -> Response:
         """Remove a custom question from group."""
         self.kwargs["id"] = kwargs["id"]
-        data = request.data
+        data = fields_of(request)
         g = self.get_object()
 
         question_id = data.get("question_id")
@@ -337,7 +340,7 @@ class GroupManagementViewSet(
     )
     def add_question(self, request: Request, *args: Any, **kwargs: Any) -> Response:
         self.kwargs["id"] = kwargs["id"]
-        data = request.data
+        data = fields_of(request)
         g = self.get_object()
 
         form = QuestionsSerializer(
@@ -364,7 +367,7 @@ class GroupManagementViewSet(
     )
     def update_question(self, request: Request, *args: Any, **kwargs: Any) -> Response:
         self.kwargs["id"] = kwargs["id"]
-        data = request.data
+        data = fields_of(request)
         g = self.get_object()
 
         question_id = data.get("question_id")
@@ -409,8 +412,8 @@ class TagPictureView(APIView):
 
     def put(self, request: Request, id: int) -> Response:
         group = get_object_or_404(Group, id=id)
-        tag = get_object_or_404(Tags, id=request.data.get("tag"))
-        picture = request.data.get("picture")
+        tag = get_object_or_404(Tags, id=fields_of(request).get("tag"))
+        picture = fields_of(request).get("picture")
         if not isinstance(picture, str) or len(picture) > 16 or not _no_words(picture):
             return Response(
                 {"picture": "One emoji is needed."}, status=status.HTTP_400_BAD_REQUEST

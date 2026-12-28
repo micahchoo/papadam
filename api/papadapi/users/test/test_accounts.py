@@ -19,8 +19,13 @@ PASSWORD = "testpass123"
 NEW = "monsoon-lantern-42"
 
 
+class Phone(APIClient):
+    status: int
+    refresh: str
+
+
 def login(user, password=PASSWORD):
-    client = APIClient()
+    client = Phone()
     r = client.post(
         "/auth/jwt/create/", {"username": user.username, "password": password}
     )
@@ -98,7 +103,7 @@ class TestForgottenPassword:
         return APIClient().post("/auth/users/reset_password/", {"email": email})
 
     def confirm(self, body):
-        uid, token = re.search(r"/auth/reset-password#([^/\s]+)/(\S+)", body).groups()
+        [(uid, token)] = re.findall(r"/auth/reset-password#([^/\s]+)/(\S+)", body)
         return {"uid": uid, "token": token, "new_password": NEW}
 
     def test_the_link_in_the_email_sets_a_new_password_once(self, user):
@@ -130,7 +135,7 @@ class TestForgottenPassword:
         UserFactory(username="ravi", email="Home@example.com")
         assert self.ask("home@example.com").status_code == 204
         assert len(mail.outbox) == 2
-        text = "".join(m.body for m in mail.outbox)
+        text = "".join(str(m.body) for m in mail.outbox)
         assert "asha" in text
         assert "ravi" in text
 

@@ -8,6 +8,8 @@ from configurations import Configuration
 from django.core.exceptions import ImproperlyConfigured
 from environs import Env
 
+from papadapi.config.parsers import PARSERS
+
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 env = Env()
@@ -246,6 +248,7 @@ class Common(Configuration):
             "rest_framework.renderers.JSONRenderer",
             "rest_framework.renderers.BrowsableAPIRenderer",
         ),
+        "DEFAULT_PARSER_CLASSES": PARSERS,
         "DEFAULT_PERMISSION_CLASSES": [
             "rest_framework.permissions.IsAuthenticated",
         ],

@@ -96,8 +96,7 @@ else
 fi
 
 step "Installing python dependencies"
-.venv/bin/pip install --quiet --upgrade pip
-.venv/bin/pip install --quiet -r requirements/requirements-dev.txt
+.venv/bin/pip install --quiet --require-hashes -r requirements/dev.lock
 ok "python deps installed"
 
 step "Running database migrations"

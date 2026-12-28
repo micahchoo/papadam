@@ -12,7 +12,7 @@ from django.db import transaction
 from django.db.models import Q
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
-from rest_framework import mixins, status, viewsets
+from rest_framework import mixins, serializers, status, viewsets
 from rest_framework.decorators import action
 from rest_framework.permissions import (
     AllowAny,
@@ -41,6 +41,7 @@ from papadapi.common.activity import Did, Kind, write_down
 from papadapi.common.answers import read_answers
 from papadapi.common.authentication import InternalServiceKeyAuthentication
 from papadapi.common.bin import IN_BIN, erase_files
+from papadapi.common.body import fields_of
 from papadapi.common.functions import (
     build_group_filter,
     build_text_filter,
@@ -124,7 +125,7 @@ class MediaStoreUpdateSet(
     pagination_class = CustomPageNumberPagination
 
     def update(self, request: Request, *args: Any, **kwargs: Any) -> Response:
-        data = request.data
+        data = fields_of(request)
         m = self.get_object()
 
         m.name = data.get("name", m.name)
@@ -277,6 +278,8 @@ class MediaStoreUploadFileView(
     def update(self, request: Request, *args: Any, **kwargs: Any) -> Response:
         my_file = request.FILES.get('upload')
         media = self.get_object()
+        if not my_file:
+            raise serializers.ValidationError({"upload": "A file is needed."})
 
         media.upload = my_file
         media.orig_name = my_file.name
@@ -368,7 +371,7 @@ class MediaStoreCreateSet(
         return response
 
     def create(self, request: Request, *args: Any, **kwargs: Any) -> Response:
-        data = request.data
+        data = fields_of(request)
         chosen, earlier = sent_before(MediaStore.objects.all(), request)
         if earlier:
             return Response({**MediaStoreSerializer(earlier).data, "job_id": None})
@@ -379,8 +382,8 @@ class MediaStoreCreateSet(
                 made = get_object_or_404(MediaStore, uuid=partial.finished_as)
                 return Response({**MediaStoreSerializer(made).data, "job_id": None})
             files: UploadedFile = whole_file(partial)
-        elif "upload" in request.FILES:
-            files = request.FILES["upload"]
+        elif sent := request.FILES.get("upload"):
+            files = sent
         else:
             return Response(
                 {"detail": "Media missing"}, status=status.HTTP_400_BAD_REQUEST
@@ -464,7 +467,7 @@ class MediaStoreCopySet(
     pagination_class = CustomPageNumberPagination
 
     def update(self, request: Request, *args: Any, **kwargs: Any) -> Response:
-        data = request.data
+        data = fields_of(request)
         obj_uuid = self.kwargs["uuid"]
         group_to = Group.objects.get(id=data["to_group"])
         old_media = MediaStore.objects.get(uuid=obj_uuid)
@@ -517,7 +520,8 @@ class FavouriteView(APIView):
 
     def put(self, request: Request, uuid: uuid.UUID) -> Response:
         media = self._media(request, uuid)
-        Favourite.objects.get_or_create(user_id=request.user.pk, recording=media)
+        user = cast("User", request.user)
+        Favourite.objects.get_or_create(user=user, recording=media)
         return Response(status=status.HTTP_204_NO_CONTENT)
 
     def delete(self, request: Request, uuid: uuid.UUID) -> Response:

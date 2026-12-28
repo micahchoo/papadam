@@ -19,6 +19,7 @@ from rest_framework.views import APIView
 from papadapi.archive.guests import new_from_guests
 from papadapi.archive.models import MediaStore, TakeBack
 from papadapi.common.asks import waiting_requests
+from papadapi.common.body import fields_of
 from papadapi.common.disk import LEAST_FREE, free_share
 from papadapi.common.models import Membership
 from papadapi.common.permissions import managed_groups, visible_items
@@ -124,7 +125,7 @@ class NewsView(APIView):
     def post(self, request: Request) -> Response:
         """The person has seen everything up to the time ``at`` of the list."""
         try:
-            seen = parse_datetime(str(request.data.get("seen")))
+            seen = parse_datetime(str(fields_of(request).get("seen")))
         except ValueError:
             seen = None
         if seen is None or timezone.is_naive(seen) or seen > timezone.now():

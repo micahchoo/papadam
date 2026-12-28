@@ -56,7 +56,7 @@ class BundleReader:
     def __init__(self, source: IO[bytes]) -> None:
         try:
             # Uncompressed only: a small compressed file can unpack without end
-            self._tar = tarfile.open(fileobj=source, mode="r:")
+            self._tar = tarfile.open(fileobj=source, mode="r:")  # noqa: SIM115 - open as long as self
             self.data = json.load(self.open("data.json"))
         except (tarfile.TarError, ValueError) as exc:
             raise BadBundleError(str(exc)) from exc
@@ -82,7 +82,7 @@ class BundleReader:
 
 class BundleWriter:
     def __init__(self, target: IO[bytes]) -> None:
-        self._tar = tarfile.open(fileobj=target, mode="w")
+        self._tar = tarfile.open(fileobj=target, mode="w")  # noqa: SIM115 - see close()
         self._names: set[str] = set()
 
     def close(self, data: dict[str, Any]) -> None:
