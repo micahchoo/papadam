@@ -45,10 +45,12 @@ from papadapi.common.authentication import InternalServiceKeyAuthentication
 from papadapi.common.bin import IN_BIN, erase_files
 from papadapi.common.body import fields_of
 from papadapi.common.functions import (
+    add_tags,
     build_group_filter,
     build_text_filter,
-    create_or_update_tag,
+    find_tags,
     is_truthy,
+    tag_with,
     with_any,
 )
 from papadapi.common.mixins import TagAddMixin, TagRemoveMixin
@@ -366,12 +368,15 @@ class MediaStoreCreateSet(
             media_type_q = Q(file_extension__startswith=media_type_param)
             final_query = final_query & media_type_q if final_query else media_type_q
 
+        # Without the id, pages can repeat or skip a recording
+        newest_first = self.request.GET.get("order") == "newest"
+        order = ("-created_at", "-id") if newest_first else ("created_at", "id")
+
         if final_query:
             return (
                 MediaStore.objects.filter(final_query & Q(is_delete=False))
                 .shown()
-                # Without the id, pages can repeat or skip a recording
-                .order_by("created_at", "id")
+                .order_by(*order)
             )
         else:
             return None
@@ -417,6 +422,8 @@ class MediaStoreCreateSet(
             group_extra_response = read_answers(
                 group_instance, data.get("extra_group_response")
             )
+            # Before the recording is stored: a wrong tag must not cost the upload
+            tags = find_tags(data.get("tags", "").split(","))
 
             try:
                 m = MediaStore.objects.create(
@@ -441,17 +448,10 @@ class MediaStoreCreateSet(
                     files.seek(0)
                 m.save()
 
-                for tag in data.get("tags", "").split(","):
-                    tag_obj = create_or_update_tag(tag)
-                    if tag_obj:
-                        m.tags.add(tag_obj)
-
                 job_id = start_conversion(m)
                 if partial:
                     finish(partial, m.uuid)
                 _write_down(request, Did.ADDED, m)
-                serializer = MediaStoreSerializer(m)
-                return Response({**serializer.data, "job_id": job_id})
 
             except Exception as e:  # noqa: BLE001 — cleanup handler for any file-upload failure; narrowing is impractical
                 # Clean up: delete metadata if the file upload failed
@@ -461,6 +461,9 @@ class MediaStoreCreateSet(
                     {"detail": f"An error occurred: {e!s}"},
                     status=status.HTTP_500_INTERNAL_SERVER_ERROR,
                 )
+            # After the clean-up above: a problem with a tag never costs a recording
+            add_tags(m, tags)
+            return Response({**MediaStoreSerializer(m).data, "job_id": job_id})
         else:
             return Response(
                 {"detail": "Group data missing"}, status=status.HTTP_400_BAD_REQUEST
@@ -500,10 +503,7 @@ class MediaStoreCopySet(
         index(m, [Line(n.start, n.end, n.text) for n in old_media.spoken.all()])
         _write_down(request, Did.ADDED, m)
         if is_truthy(data.get("copy_tags", False)):
-            for tag in old_media.tags.all():
-                tag_obj = create_or_update_tag(tag.name)
-                if tag_obj:
-                    m.tags.add(tag_obj)
+            tag_with(m, [tag.name for tag in old_media.tags.all()])
         if is_truthy(data.get("copy_annotations", False)):
             media_copied.send(
                 sender=self.__class__,

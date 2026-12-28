@@ -5,6 +5,17 @@
 		# Read the list from its end: a visitor can write anything at its start
 		trusted_proxies_strict
 	}
+	# An address can be a key: a link to a recording, or to the page of a guest. It
+	# is also in the headers (Referer). Status, method and service stay.
+	log {
+		format filter {
+			wrap json
+			fields {
+				request>uri delete
+				request>headers delete
+			}
+		}
+	}
 }
 
 {$DOMAIN} {

@@ -24,7 +24,6 @@ class UsersAPIGroupSerializer(serializers.ModelSerializer):
 
 class UserMEApiSerializer(serializers.ModelSerializer):
     groups = serializers.SerializerMethodField()
-    users_count = serializers.SerializerMethodField()
     current_password = serializers.CharField(write_only=True, required=False)
 
     class Meta:
@@ -38,7 +37,6 @@ class UserMEApiSerializer(serializers.ModelSerializer):
             "current_password",
             "is_superuser",
             "groups",
-            "users_count",
         )
         read_only_fields = ("username", "is_superuser")
 
@@ -65,11 +63,6 @@ class UserMEApiSerializer(serializers.ModelSerializer):
         return [
             {**UsersAPIGroupSerializer(m.group).data, "role": m.role} for m in mine
         ]
-
-    def get_users_count(self, obj: User) -> int:
-        """Count of distinct users across all groups this user belongs to."""
-        user_groups = Group.objects.filter(users__in=[obj])
-        return User.objects.filter(group__in=user_groups).distinct().count()
 
 
 class UserSerializer(serializers.ModelSerializer):

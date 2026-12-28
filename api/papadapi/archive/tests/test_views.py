@@ -659,7 +659,6 @@ class TestArchiveViewsAdversarial:
         initial_count = media.tags.count()
         resp = client.put(url, data={"tags": [""]}, format="json")
         assert resp.status_code == 200
-        # create_or_update_tag returns None for empty string, so no tag added
         assert media.tags.count() == initial_count
 
     @patch("papadapi.archive.conversion.enqueue_after", return_value="job-1")

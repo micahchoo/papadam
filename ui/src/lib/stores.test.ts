@@ -32,7 +32,6 @@ import type { Me, Group, MediaStore, UIConfig } from '#lib/api.ts';
 const MOCK_USER: Me = {
 	email: 'someone@example.com',
 	is_superuser: false,
-	users_count: 1,
 	groups: [
 		{ id: 1, name: 'Songs', is_public: true, role: 'keeper' },
 		{ id: 2, name: 'Tools', is_public: true, role: 'contributor' },

@@ -25,7 +25,9 @@ def start_conversion(media: MediaStore) -> str | None:
     """Queue the work and return the job id; None for a picture or a document."""
     job = _JOBS.get(media.file_extension.split("/")[0])
     media.media_processing_status = _S.YET_TO_PROCESS if job else _S.MEDIA_UNKNOWN
-    media.save()
+    # Only this, so that an edit since *media* was read stays. The time too: a
+    # conversion that is stuck is known by it.
+    media.save(update_fields=["media_processing_status", "updated_at"])
     if job is None:
         return None
     return enqueue_after(job, media.pk, "/tmp/upload/", delay=1)  # noqa: S108

@@ -13,7 +13,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from papadapi.common.activity import Did, Kind, write_down
-from papadapi.common.functions import create_or_update_tag
+from papadapi.common.functions import count_tags, find_tags
 from papadapi.common.models import Group
 from papadapi.common.permissions import user_can_change
 
@@ -65,14 +65,14 @@ class ChangeManyView(APIView):
             user_can_change(request.user, group, m.created_by_id) for m in chosen
         ):
             self.permission_denied(request)
-        tag = create_or_update_tag(tag_name) if tag_name else None
+        tags = find_tags([tag_name])
         for media in chosen:
             for field, value in changes.items():
                 setattr(media, field, value)
             media.save()
-            if tag:
-                media.tags.add(tag)
+            media.tags.add(*tags)
             write_down(
                 request.user, group, Did.CHANGED, Kind.RECORDING, media.name, media.uuid
             )
+        count_tags(tags)
         return Response({"changed": len(chosen)})

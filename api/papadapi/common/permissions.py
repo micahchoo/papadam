@@ -79,8 +79,17 @@ def user_can_read(
 def user_can_change(
     user: User | AnonymousUser, group: Group, author_id: object
 ) -> bool:
-    """Contributors change what they made. Keepers change everything."""
-    role = role_in(user, group)
+    """The rule of ``role_can_change`` for one item."""
+    return role_can_change(role_in(user, group), user, author_id)
+
+
+def role_can_change(
+    role: str | None, user: User | AnonymousUser, author_id: object
+) -> bool:
+    """Contributors change what they made. Keepers change everything.
+
+    For a list: ask ``role_in`` once, then this for each item.
+    """
     if role == Membership.Role.CONTRIBUTOR:
         return author_id == user.pk
     return role == Membership.Role.KEEPER

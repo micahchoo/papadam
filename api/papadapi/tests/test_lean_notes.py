@@ -174,3 +174,12 @@ def test_a_recording_that_stores_its_state_does_not_look_for_notes(song):
     table = Annotation._meta.db_table
     assert asked.captured_queries
     assert not [q for q in asked.captured_queries if table in q["sql"]]
+
+
+def test_a_new_recording_does_not_look_for_notes(song):
+    notes_on(song, 1)
+    with CaptureQueriesContext(connection) as asked:
+        MediaStoreFactory(group=song.group)
+    table = Annotation._meta.db_table
+    assert asked.captured_queries
+    assert not [q for q in asked.captured_queries if table in q["sql"]]

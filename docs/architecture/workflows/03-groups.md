@@ -18,7 +18,7 @@ Group is the multi-tenant boundary of papadam. Media, annotations, UIConfig, exh
 |---|---|---|
 | `GET /api/v1/group/` | `GroupViewSet.list` | Paginated; respects visibility; light: no members, tags or questions |
 | `POST /api/v1/group/` | `GroupViewSet.create` | Authenticated user → admin of new group |
-| `GET /api/v1/group/<id>/` | `GroupViewSet.retrieve` | Includes `media_count`, `users_count`, derived `tags` |
+| `GET /api/v1/group/<id>/` | `GroupViewSet.retrieve` | Includes `media_count`, `users_count`; the tags come from the tag graph |
 | `PATCH /api/v1/group/<id>/` | `GroupManagementViewSet.update` | Group-admin only |
 | `POST /api/v1/group/<id>/add_user/` | `GroupManagementViewSet.add_user` | Custom action |
 | `POST /api/v1/group/<id>/remove_user/` | `GroupManagementViewSet.remove_user` | Custom action |
@@ -28,7 +28,7 @@ Group is the multi-tenant boundary of papadam. Media, annotations, UIConfig, exh
 | `GET /api/v1/grouptaggraph/<id>/` | `GroupTagGraphView` | Returns merged media + annotation tag counts for visualisation |
 | Models | `papadapi.common.models.Group`, `Question`, `Tags` | Group has `extra_group_questions`, `extra_group_response` (on Media) |
 
-`GroupSerializer` enriches with `media_count`, `users_count`, and tag aggregates (`_get_group_tags`). The list uses `GroupInListSerializer`; the view counts for it with subqueries.
+`GroupSerializer` enriches with `media_count` and `users_count`. The list uses `GroupInListSerializer`; the view counts for it with subqueries.
 
 ## Flow — landing on a group
 

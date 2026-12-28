@@ -117,16 +117,91 @@ describe('attachHls', () => {
 		expect(Library.players[0]?.config).toMatchObject({ startLevel: level });
 	});
 
-	describe('on a phone that uses little data', () => {
-		/** The largest quality that this element may fetch (-1: any), and how far ahead */
-		const limits = (
-			el: HTMLMediaElement
-		): Partial<Record<'quality' | 'ahead', number | undefined>> => {
-			const p = Library.players.find((x) => x.media === el);
-			return { quality: p?.autoLevelCapping, ahead: p?.config.maxMaxBufferLength };
-		};
-		const normal = { quality: -1, ahead: Library.DefaultConfig.maxMaxBufferLength };
+	/** The largest quality that this element may fetch (-1: any), and how far ahead */
+	const limits = (
+		el: HTMLMediaElement
+	): Partial<Record<'quality' | 'ahead', number | undefined>> => {
+		const p = Library.players.find((x) => x.media === el);
+		return { quality: p?.autoLevelCapping, ahead: p?.config.maxMaxBufferLength };
+	};
+	const normal = { quality: -1, ahead: Library.DefaultConfig.maxMaxBufferLength };
+	const press = (el: HTMLMediaElement): boolean => el.dispatchEvent(new Event('play'));
 
+	describe('before a person presses play', () => {
+		/** Seconds in the shortest full piece that the server makes. A second piece comes
+		 * when the first one is shorter than the limit. */
+		const PIECE = 9.98;
+
+		it('fetches one piece, and the rest after the press', async () => {
+			const el = player();
+			attachHls(el, STREAM);
+			await streams(el);
+			expect(limits(el).ahead).toBeLessThan(PIECE);
+			press(el);
+			expect(limits(el)).toEqual(normal);
+		});
+
+		it('does not fetch the first piece twice to measure the line', async () => {
+			const el = player();
+			attachHls(el, STREAM);
+			await streams(el);
+			expect(Library.players[0]?.config).toMatchObject({ testBandwidth: false });
+		});
+
+		it('still fetches one piece when a person looks for a place', async () => {
+			const el = player();
+			attachHls(el, STREAM);
+			await streams(el);
+			el.dispatchEvent(new Event('seeking'));
+			el.dispatchEvent(new Event('seeked'));
+			expect(limits(el).ahead).toBeLessThan(PIECE);
+		});
+
+		it('knows a press that came before the library', async () => {
+			const el = player();
+			attachHls(el, STREAM);
+			vi.spyOn(el, 'paused', 'get').mockReturnValue(false);
+			press(el);
+			await streams(el);
+			expect(limits(el)).toEqual(normal);
+		});
+
+		it('waits again for a press when the next recording comes', async () => {
+			const el = player();
+			const { destroy } = attachHls(el, STREAM);
+			await streams(el);
+			press(el);
+			destroy();
+			attachHls(el, 'https://cdn.example.com/b/master.m3u8');
+			await streams(el, 'https://cdn.example.com/b/master.m3u8');
+			expect(limits(el).ahead).toBeLessThan(PIECE);
+		});
+
+		it('keeps the limits of a phone that uses little data, also after the press', async () => {
+			const el = player();
+			lowData.set(true);
+			attachHls(el, STREAM);
+			await streams(el);
+			expect(limits(el).quality).toBe(0);
+			expect(limits(el).ahead).toBeLessThan(PIECE);
+			press(el);
+			expect(limits(el).quality).toBe(0);
+			expect(limits(el).ahead).toBeGreaterThan(PIECE);
+			expect(limits(el).ahead).toBeLessThan(normal.ahead);
+		});
+
+		it('leaves a stream alone that was closed', async () => {
+			const el = player();
+			const { destroy } = attachHls(el, STREAM);
+			await streams(el);
+			const before = Library.players[0]?.config.maxMaxBufferLength;
+			destroy();
+			press(el);
+			expect(Library.players[0]?.config.maxMaxBufferLength).toBe(before);
+		});
+	});
+
+	describe('on a phone that uses little data', () => {
 		it('stays at the smallest stream, and fetches less ahead', async () => {
 			const el = player();
 			lowData.set(true);
@@ -141,6 +216,7 @@ describe('attachHls', () => {
 			const el = player();
 			attachHls(el, STREAM);
 			await streams(el);
+			press(el);
 			expect(limits(el)).toEqual(normal);
 		});
 
@@ -148,6 +224,7 @@ describe('attachHls', () => {
 			const el = player();
 			attachHls(el, STREAM);
 			await streams(el);
+			press(el);
 			lowData.set(true);
 			expect(limits(el).quality).toBe(0);
 			expect(limits(el).ahead).toBeLessThan(normal.ahead);

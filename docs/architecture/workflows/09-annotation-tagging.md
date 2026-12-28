@@ -25,7 +25,7 @@ Tags list is consumed read-only on the frontend — creation today happens by na
 | `POST /api/v1/archive/add_tag/` | `MediaStoreAddTag.create` | — |
 | `POST /api/v1/archive/remove_tag/` | `MediaStoreRemoveTag.create` | — |
 | `GET /api/v1/grouptaggraph/<id>/` | `GroupTagGraphView.retrieve` | Merged counts of media tags + annotation tags for a group; powers group-level tag visualisation |
-| Helper | `papadapi.common.serializers._get_group_tags` | Aggregates `MediaStore.tags` + `Annotation.tags` for `group_id` |
+| Helper | `papadapi.common.tag_graph.tag_graph` | Counts `MediaStore.tags` + `Annotation.tags` of the items that this person may read |
 | Model | `papadapi.common.models.Tags` | `name`, `count` (denormalized — see gotcha) |
 
 `TagsViewSet` only inherits `CreateModelMixin, ListModelMixin, GenericViewSet` (see `api/papadapi/common/views.py:39–48`) — there is **no** `UpdateModelMixin` or `DestroyModelMixin`, so PATCH/PUT/DELETE on a tag returns 405.
@@ -46,8 +46,8 @@ Tags list is consumed read-only on the frontend — creation today happens by na
 | User sees / does | Wire / server |
 |---|---|
 | Lands on group page | (optional viz mount) `GET /api/v1/grouptaggraph/<group_id>/` |
-| Waits for chart to render | Server merges media + annotation tag counts via `_get_group_tags` |
-| Sees bar chart / chip list of tags by count | Response `[{ id, name, count }, …]` rendered client-side |
+| Waits for chart to render | Server merges media + annotation tag counts via `tag_graph` |
+| Sees bar chart / chip list of tags by count | Response `{ nodes: [{ id, name, value }, …], links }` rendered client-side |
 
 ## Rename & delete UX
 
@@ -57,12 +57,12 @@ Tags list is consumed read-only on the frontend — creation today happens by na
 
 **Cascade behavior if a `Tags` row is deleted (e.g. via admin or shell):** both `Annotation.tags` and `MediaStore.tags` are declared as `models.ManyToManyField("common.Tags", ...)` (`api/papadapi/annotate/models.py:79`, `api/papadapi/archive/models.py:70`) with **no explicit `through=` table**. Django auto-generates the through model with `ForeignKey(..., on_delete=CASCADE)` on both sides. Deleting a `Tags` row therefore **silently removes every M2M relation** to it from every annotation and every media item — no signal fires, no audit trail, no UI notification. `Tags` has no `pre_delete`/`post_delete` receivers (verified — `common/signals.py` does not exist; `common/models.py` only registers a `post_save` for `Group`).
 
-**Confirmation UX recommendation:** even once rename/delete endpoints exist, neither destination surface has a "this affects N media + M annotations" preview today. A safe rollout would compute `MediaStore.tags.filter(id=tag_id).count() + Annotation.tags.filter(id=tag_id).count()` via `_get_group_tags`-style aggregation and show it before confirm. Rename also needs duplicate-name handling because `Tags.name` is not unique-constrained (see Gotchas — case-sensitivity).
+**Confirmation UX recommendation:** even once rename/delete endpoints exist, neither destination surface has a "this affects N media + M annotations" preview today. A safe rollout would compute `MediaStore.tags.filter(id=tag_id).count() + Annotation.tags.filter(id=tag_id).count()` as `tag_graph` counts and show it before confirm. Rename also needs duplicate-name handling because `Tags.name` is not unique-constrained (see Gotchas — case-sensitivity).
 
 ## Gotchas
 
 - **Tags are case-sensitive at the DB layer** — `Tags.name` has no normalization; "Fieldwork" and "fieldwork" become two rows. `SearchSort` lowercases for client comparison but storage doesn't.
-- **`Tags.count` is denormalized but not updated by signals** in current code — the authoritative count comes from aggregation in `_get_group_tags`. Don't read `Tags.count` and expect it to be current.
+- **`Tags.count` is denormalized but not updated by signals** in current code — the authoritative count comes from `tag_graph`. Don't read `Tags.count` and expect it to be current.
 - **Add/remove endpoints are POST, not PATCH** — they're action endpoints, not REST CRUD. Status codes are 201/200 not 204.
 - **Tags M2M is shared between MediaStore and Annotation** — renaming or deleting a tag affects both surfaces. No cascading clean-up of unused tags; if usage drops to zero the row remains.
 - **i18n — tag UI strings are hardcoded English, not routed through paraglide `m.*()`**:

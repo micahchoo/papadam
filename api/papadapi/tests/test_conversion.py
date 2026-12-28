@@ -1,15 +1,20 @@
 """Conversion of real files with the real ffmpeg."""
 
+import asyncio
 import contextlib
 import subprocess
+import threading
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from unittest.mock import AsyncMock, patch
 
 import pytest
+import structlog
 
 from papadapi.archive.conversion import conversion_failed
 from papadapi.archive.tasks import convert_to_hls, convert_to_hls_audio
 from papadapi.common import ffmpeg
+from papadapi.common.sound_tools import short_part
 from papadapi.conftest import MediaStoreFactory
 from papadapi.events import views as events
 
@@ -135,6 +140,56 @@ async def test_a_broken_file_ends_as_an_error_and_not_as_started(tmp_path, task)
     assert media.media_processing_status == "Processing error"
 
 
+@pytest.fixture
+def broken_link():
+    """A signed link, as the storage makes it, to a file that is no sound."""
+
+    class Broken(BaseHTTPRequestHandler):
+        def do_GET(self):
+            self.send_response(200)
+            self.send_header("Content-Length", "16")
+            self.end_headers()
+            self.wfile.write(b"this is no sound")
+
+        def log_message(self, *_):
+            pass
+
+    with ThreadingHTTPServer(("127.0.0.1", 0), Broken) as storage:
+        threading.Thread(target=storage.serve_forever, daemon=True).start()
+        # So long that a cut at 500 letters falls inside the link
+        name = "%E0%AE%AA" * 60
+        yield (
+            f"http://127.0.0.1:{storage.server_port}/papadam/{name}.mp3"
+            "?AWSAccessKeyId=the-user&Signature=the-secret%3D&Expires=1"
+        )
+        storage.shutdown()
+
+
+@pytest.mark.django_db(transaction=True)
+async def test_a_broken_file_does_not_put_its_link_in_the_log(broken_link, tmp_path):
+    from asgiref.sync import sync_to_async
+
+    media = await sync_to_async(MediaStoreFactory)()
+    with (
+        structlog.testing.capture_logs() as lines,
+        patch("papadapi.archive.tasks.internal_url", return_value=broken_link),
+        pytest.raises(ffmpeg.ConversionError) as raised,
+    ):
+        await convert_to_hls_audio({}, media.id, str(tmp_path))
+    # The queue writes the error too
+    said = f"{lines} {raised.value}"
+    assert "<link>" in said
+    for part in ("the-secret", "the-user", "%E0"):
+        assert part not in said
+
+
+def test_a_part_of_a_broken_file_does_not_show_its_link(broken_link, tmp_path):
+    with pytest.raises(ffmpeg.ConversionError) as raised:
+        short_part(broken_link, 0, 1, str(tmp_path / "a.m4a"), video=False)
+    assert "<link>" in str(raised.value)
+    assert "the-secret" not in str(raised.value)
+
+
 @pytest.mark.django_db(transaction=True)
 @pytest.mark.parametrize("stored", [True, False])
 async def test_when_the_job_ends_the_recording_is_ready_or_failed(tmp_path, stored):
@@ -158,6 +213,39 @@ async def test_when_the_job_ends_the_recording_is_ready_or_failed(tmp_path, stor
     await media.arefresh_from_db()
     assert (media.stream_name in sent) is stored
     assert conversion_failed(media) is not stored
+
+
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.parametrize(
+    "fails", [None, "conversion", "time is over", "storage"]
+)
+async def test_a_conversion_leaves_nothing_on_the_disk(tmp_path, fails):
+    from asgiref.sync import sync_to_async
+
+    source = make(tmp_path, "a.mp3", TONE)
+    media = await sync_to_async(MediaStoreFactory)(file_extension="audio/mpeg")
+    parts = []
+
+    async def streams(url, folder):
+        await ffmpeg.audio_streams(url, folder)
+        parts.extend(Path(folder).iterdir())  # noqa: ASYNC240
+        if fails == "conversion":
+            raise ffmpeg.ConversionError("the disk is full")
+        if fails == "time is over":
+            raise asyncio.CancelledError
+
+    with (
+        patch("papadapi.archive.tasks.internal_url", return_value=source),
+        patch("papadapi.archive.tasks.audio_streams", streams),
+        patch(
+            "papadapi.archive.tasks.upload_hls_folder",
+            AsyncMock(side_effect=OSError if fails == "storage" else None),
+        ),
+        contextlib.suppress(ffmpeg.ConversionError, asyncio.CancelledError, OSError),
+    ):
+        await convert_to_hls_audio({}, media.id, str(tmp_path / "out"))
+    assert parts
+    assert list((tmp_path / "out").iterdir()) == []
 
 
 @pytest.mark.parametrize(

@@ -17,7 +17,7 @@ from papadapi.archive.models import MediaStore
 from papadapi.archive.serializers import MediaStoreSerializer
 from papadapi.common.bin import IN_BIN
 from papadapi.common.models import Group
-from papadapi.common.permissions import user_can_change
+from papadapi.common.permissions import role_can_change, role_in
 from papadapi.things.models import Thing, ToDo
 
 if TYPE_CHECKING:
@@ -35,12 +35,13 @@ class BinView(APIView):
 
     def get(self, request: Request, group_id: int) -> Response:
         group = get_object_or_404(Group, id=group_id)
+        role = role_in(request.user, group)
         newest_first = ("-delete_at", "-id")
         waiting = Q(group=group, **IN_BIN)
         recordings = [
             r
             for r in MediaStore.objects.filter(waiting).shown().order_by(*newest_first)
-            if user_can_change(request.user, group, r.created_by_id)
+            if role_can_change(role, request.user, r.created_by_id)
         ]
         present = set(
             MediaStore.objects.filter(group=group, is_delete=False).values_list(
@@ -51,7 +52,7 @@ class BinView(APIView):
             n
             for n in Annotation.objects.filter(waiting).shown().order_by(*newest_first)
             if to_uuid(n.media_reference_id) in present
-            and user_can_change(request.user, group, n.created_by_id)
+            and role_can_change(role, request.user, n.created_by_id)
         ]
         others = {
             name: [
@@ -59,7 +60,7 @@ class BinView(APIView):
                 for item in model._default_manager.filter(waiting).order_by(
                     *newest_first
                 )
-                if user_can_change(request.user, group, item.created_by_id)
+                if role_can_change(role, request.user, item.created_by_id)
             ]
             for name, model in (("things", Thing), ("to_do", ToDo))
         }

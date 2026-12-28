@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 import json
 import os
+import re
 import subprocess
 from array import array
 from dataclasses import dataclass
@@ -37,6 +38,13 @@ class Source:
     audio_rate: int | None
 
 
+def _reason(stderr: bytes) -> str:
+    """The end of what ffmpeg said. It names its source, and the signed link to a
+    file is a key: half of one, after the cut, would still show the signature."""
+    said = re.sub(r"https?://\S+", "<link>", stderr.decode(errors="replace"))
+    return said.strip()[-500:]
+
+
 async def probe(url: str) -> Source:
     process = await asyncio.create_subprocess_exec(
         "ffprobe", "-v", "error",
@@ -47,7 +55,7 @@ async def probe(url: str) -> Source:
     )
     stdout, stderr = await process.communicate()
     if process.returncode != 0:
-        raise ConversionError(stderr.decode(errors="replace").strip()[-500:])
+        raise ConversionError(_reason(stderr))
     streams = json.loads(stdout).get("streams", [])
     video = next((s for s in streams if s.get("codec_type") == "video"), None)
     audio = next((s for s in streams if s.get("codec_type") == "audio"), None)
@@ -62,11 +70,11 @@ async def probe(url: str) -> Source:
 
 def output_of(command: list[str], timeout: int = 300) -> str:
     done = subprocess.run(  # noqa: S603 — a fixed program, and paths of our own
-        command, capture_output=True, text=True, timeout=timeout, check=False
+        command, capture_output=True, timeout=timeout, check=False
     )
     if done.returncode != 0:
-        raise ConversionError(done.stderr.strip()[-500:])
-    return done.stdout
+        raise ConversionError(_reason(done.stderr))
+    return done.stdout.decode()
 
 
 def cut(path: str, start: float | None, end: float | None, out: str) -> None:
@@ -109,7 +117,7 @@ async def _run(url: str, outputs: Sequence[str]) -> None:
     _, stderr = await process.communicate()
     if process.returncode != 0:
         raise subprocess.CalledProcessError(
-            process.returncode or 1, "ffmpeg", stderr=stderr[-500:]
+            process.returncode or 1, "ffmpeg", stderr=_reason(stderr)
         )
 
 
