@@ -15,3 +15,6 @@ pytest-asyncio
 
 # HTTP mocking
 responses
+
+# The server has it; a test starts the server with it
+sentry-sdk

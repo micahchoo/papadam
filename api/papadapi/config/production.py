@@ -1,12 +1,24 @@
+from __future__ import annotations
 
+from typing import TYPE_CHECKING, Any
 from urllib.parse import urlparse
 
 from environs import Env
 
 from .common import Common
 
+if TYPE_CHECKING:
+    from sentry_sdk.types import Event
+
 env = Env()
 env.read_env("service_config.env", recurse=False)
+
+
+def _without_addresses(event: Event, _hint: dict[str, Any]) -> Event:
+    """An address can hold a key: a link to a file, or to a page for a guest."""
+    event.pop("request", None)
+    event.pop("breadcrumbs", None)
+    return event
 
 
 class Production(Common):
@@ -63,7 +75,11 @@ class Production(Common):
 
             sentry_sdk.init(
                 dsn="https://" + SENTRY_KEY + ".ingest.de.sentry.io/4507826585862224",
-                traces_sample_rate=1.0,
-                profiles_sample_rate=1.0,
                 environment=SENTRY_ENV,
+                # Errors only. A trace is one event for each request, and a phone
+                # asks for each few seconds of a recording.
+                traces_sample_rate=0,
+                before_send=_without_addresses,
+                # A signed link or a password can be in a variable
+                data_collection={"stack_frame_variables": False},
             )
