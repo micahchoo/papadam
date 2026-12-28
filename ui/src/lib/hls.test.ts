@@ -10,19 +10,22 @@ class Library {
 	static supported = true;
 	static Events = { ERROR: 'hlsError' };
 	static isSupported = (): boolean => Library.supported;
+	static DefaultConfig = { maxMaxBufferLength: 600 };
 
 	url = '';
 	media: HTMLMediaElement | null = null;
 	autoLevelCapping = -1;
 	fail: (event: string, data: { fatal: boolean; type: string }) => void = () => undefined;
-	config: Record<string, unknown>;
+	config: Record<string, unknown> & { maxMaxBufferLength: number };
 
 	constructor(config: Record<string, unknown>) {
-		this.config = config;
+		this.config = { ...Library.DefaultConfig, ...config };
 		Library.players.push(this);
 	}
 	loadSource(url: string): void {
 		this.url = url;
+		// The real one also forgets the limit with each new stream
+		this.autoLevelCapping = -1;
 	}
 	attachMedia(media: HTMLMediaElement): void {
 		this.media = media;
@@ -50,6 +53,7 @@ beforeEach(async () => {
 	Library.players = [];
 	Library.supported = true;
 	arrives.mockClear();
+	localStorage.clear();
 	vi.stubGlobal('MediaSource', class {});
 	HTMLMediaElement.prototype.load = vi.fn();
 	// Each test is a page that was just opened: the library is not there yet
@@ -113,18 +117,52 @@ describe('attachHls', () => {
 		expect(Library.players[0]?.config).toMatchObject({ startLevel: level });
 	});
 
-	it('stays at the smallest stream when the phone uses little data', async () => {
-		const [little, normal] = [player(), player()];
-		lowData.set(true);
-		attachHls(little, STREAM, Infinity);
-		await streams(little);
-		lowData.set(false);
-		attachHls(normal, STREAM);
-		await streams(normal);
-		expect(Library.players.map((p) => p.autoLevelCapping)).toEqual([0, -1]);
-		expect(Library.players[0]?.config).toMatchObject({ startLevel: 0 });
-		expect(Library.players[0]?.config).toHaveProperty('maxMaxBufferLength');
-		expect(Library.players[1]?.config).not.toHaveProperty('maxMaxBufferLength');
+	describe('on a phone that uses little data', () => {
+		/** The largest quality that this element may fetch (-1: any), and how far ahead */
+		const limits = (
+			el: HTMLMediaElement
+		): Partial<Record<'quality' | 'ahead', number | undefined>> => {
+			const p = Library.players.find((x) => x.media === el);
+			return { quality: p?.autoLevelCapping, ahead: p?.config.maxMaxBufferLength };
+		};
+		const normal = { quality: -1, ahead: Library.DefaultConfig.maxMaxBufferLength };
+
+		it('stays at the smallest stream, and fetches less ahead', async () => {
+			const el = player();
+			lowData.set(true);
+			attachHls(el, STREAM, Infinity);
+			await streams(el);
+			expect(Library.players[0]?.config).toMatchObject({ startLevel: 0 });
+			expect(limits(el).quality).toBe(0);
+			expect(limits(el).ahead).toBeLessThan(normal.ahead);
+		});
+
+		it('has no limit when the phone does not ask for it', async () => {
+			const el = player();
+			attachHls(el, STREAM);
+			await streams(el);
+			expect(limits(el)).toEqual(normal);
+		});
+
+		it('follows the choice while a stream plays', async () => {
+			const el = player();
+			attachHls(el, STREAM);
+			await streams(el);
+			lowData.set(true);
+			expect(limits(el).quality).toBe(0);
+			expect(limits(el).ahead).toBeLessThan(normal.ahead);
+			lowData.set(false);
+			expect(limits(el)).toEqual(normal);
+		});
+
+		it('leaves a stream alone that was closed', async () => {
+			const el = player();
+			const { destroy } = attachHls(el, STREAM);
+			await streams(el);
+			destroy();
+			lowData.set(true);
+			expect(Library.players[0]?.autoLevelCapping).toBe(-1);
+		});
 	});
 
 	it('stops the stream when it is destroyed', async () => {
