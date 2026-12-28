@@ -21,7 +21,7 @@ beforeEach(() => {
 	HTMLMediaElement.prototype.play = vi.fn().mockResolvedValue(undefined);
 	HTMLMediaElement.prototype.pause = vi.fn();
 	get.mockImplementation((uuid: string) => Promise.resolve(file(uuid)));
-	attachHls.mockReturnValue({ hls: null, destroy: vi.fn() });
+	attachHls.mockReturnValue({ destroy: vi.fn() });
 });
 
 const addresses = (): unknown[] => attachHls.mock.calls.map((c) => c[1] as unknown);
@@ -47,7 +47,7 @@ describe('the player at the bottom', () => {
 	it('plays the original when the stream fails, and speaks up when that fails too', async () => {
 		attachHls.mockImplementation((_el, _url, _level, failed: () => void) => {
 			queueMicrotask(failed);
-			return { hls: null, destroy: vi.fn() };
+			return { destroy: vi.fn() };
 		});
 		playInRow(tracks.slice(0, 1));
 		render(BottomPlayer);

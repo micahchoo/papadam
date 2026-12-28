@@ -12,7 +12,6 @@ import { render, screen } from '@testing-library/svelte';
 // ── Mock HLS ───────────────────────────────────────────────────────────────────
 vi.mock('#lib/hls.ts', () => ({
 	attachHls: vi.fn(() => ({
-		hls: null,
 		destroy: vi.fn()
 	}))
 }));
