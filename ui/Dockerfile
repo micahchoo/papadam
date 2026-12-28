@@ -12,6 +12,7 @@ COPY <<'EOF' /etc/nginx/conf.d/default.conf
 server {
     listen 80;
     root /usr/share/nginx/html;
+    access_log off;  # addresses such as /guest/… hold a secret
 
     gzip on;
     gzip_types text/plain text/css application/javascript application/json image/svg+xml;
