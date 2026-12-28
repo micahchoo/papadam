@@ -66,6 +66,7 @@ from .conversion import conversion_failed, start_conversion
 from .cutting import cut_file
 from .models import Favourite, MediaStore
 from .serializers import CareSerializer, MediaStoreSerializer
+from .words import Line, index, index_stored, said_where
 
 log = structlog.get_logger(__name__)
 
@@ -312,6 +313,7 @@ class MediaStoreCreateSet(
                     "description": "description",
                     "tags": "tags__name",
                     "speaker": "speaker",
+                    "words": "spoken__text",
                 },
                 search_where,
             )
@@ -357,6 +359,13 @@ class MediaStoreCreateSet(
             )
         else:
             return None
+
+    def list(self, request: Request, *args: Any, **kwargs: Any) -> Response:
+        response = super().list(request, *args, **kwargs)
+        word = request.GET.get("search")
+        if word:
+            said_where(response.data["results"], word)
+        return response
 
     def create(self, request: Request, *args: Any, **kwargs: Any) -> Response:
         data = request.data
@@ -469,6 +478,7 @@ class MediaStoreCopySet(
         m.uuid = uuid.uuid4()
         m.created_by = cast("User", request.user)
         m.save()
+        index(m, [Line(n.start, n.end, n.text) for n in old_media.spoken.all()])
         _write_down(request, Did.ADDED, m)
         if is_truthy(data.get("copy_tags", False)):
             for tag in old_media.tags.all():
@@ -591,5 +601,6 @@ class MediaStoreTranscriptView(APIView):
         vtt_path = default_storage.save(f"transcripts/{uuid}.vtt", vtt_file)
         m.transcript_name = vtt_path
         m.save(update_fields=["transcript_name"])
+        index_stored(m)
         log.info("transcript_saved", media_uuid=uuid, name=vtt_path)
         return Response({"transcript_vtt_url": default_storage.url(vtt_path)})

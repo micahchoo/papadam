@@ -12,6 +12,7 @@ from papadapi.annotate.serializers import AnnotationSerializer
 from papadapi.archive.chapters import read_chapters
 from papadapi.archive.models import MediaStore
 from papadapi.archive.when import is_when
+from papadapi.archive.words import read_rows, set_words
 from papadapi.common.activity import Did, Kind, write_down
 from papadapi.common.functions import create_or_update_tag
 from papadapi.common.marks import MarkForm
@@ -141,6 +142,9 @@ class Importer:
             media.consent = self.bundle.open(str(row["consent_file_name"]))
             media.consent_at = _moment(row.get("consent_at")) or timezone.now()
         media.save()
+        words = read_rows(row.get("words"))
+        if words:
+            set_words(media, words)
         self._tag(media, row)
         self._new_uuid[key] = str(media.uuid)
         self.recordings.append(media)

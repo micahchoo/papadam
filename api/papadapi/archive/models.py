@@ -298,3 +298,17 @@ class GuestLink(models.Model):
 
     def __str__(self) -> str:
         return f"Guests of {self.group}"
+
+
+class SpokenLine(models.Model):
+    """One line of what is said; made from the stored file, see words.py."""
+
+    recording = models.ForeignKey(
+        MediaStore, on_delete=models.CASCADE, related_name="spoken"
+    )
+    start = models.FloatField()
+    end = models.FloatField()
+    text = models.TextField()
+
+    class Meta:
+        ordering = ("start", "id")

@@ -1,13 +1,13 @@
 <script lang="ts">
 	import SavedSearches from '$lib/components/SavedSearches.svelte';
-	import { whenText } from '$lib/when';
-	import Cover from '$lib/components/Cover.svelte';
+	import RecordingRow from '$lib/components/RecordingRow.svelte';
+	import { clock } from '$lib/clock';
 	import { goto } from '$app/navigation';
 	import { base } from '$app/paths';
 	import { page } from '$app/stores';
 	import { archive, groups } from '$lib/api';
 	import type { MediaStore } from '$lib/api';
-	import { currentUser, dateLocale } from '$lib/stores';
+	import { currentUser } from '$lib/stores';
 	import * as m from '$lib/i18n/messages';
 
 	type Kind = 'audio' | 'video' | 'image';
@@ -172,16 +172,13 @@
 
 	<ul class="mt-2 divide-y divide-gray-300">
 		{#each results as r (r.uuid)}
-			<li class="flow-root py-4">
-				<Cover src={r.cover} class="float-right ml-3 h-16 w-24" />
-				<a href="{base}/groups/{r.group.id}/media/{r.uuid}" class="font-heading text-lg font-bold hover:underline">{r.name}</a>
-				<p class="text-sm text-gray-600">
-					{r.speaker ? `${r.speaker} · ` : ''}{r.group.name} &middot; {r.happened ? whenText(r.happened, $dateLocale) : new Date(r.created_at).toLocaleDateString($dateLocale, { dateStyle: 'medium' })}
-				</p>
-				{#if r.tags.length > 0}
-					<p class="mt-1 text-sm text-gray-600">{r.tags.map((t) => t.name).join(', ')}</p>
-				{/if}
-			</li>
+			<RecordingRow recording={r} href="{base}/groups/{r.group.id}/media/{r.uuid}">
+				{#each r.said ?? [] as said (said.start)}
+					<a class="mt-1 block py-1 underline-offset-2 hover:underline" href="{base}/groups/{r.group.id}/media/{r.uuid}?t={Math.floor(said.start)}" aria-label="{m.words_said_at({ time: clock(said.start) })}: {said.text}">
+						<span class="mr-1 bg-gray-900 px-2 py-0.5 text-sm text-white">▶ {clock(said.start)}</span> “{said.text}”
+					</a>
+				{/each}
+			</RecordingRow>
 		{/each}
 	</ul>
 	{#if hasMore && results.length > 0}

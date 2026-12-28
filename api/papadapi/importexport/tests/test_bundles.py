@@ -15,6 +15,7 @@ from rest_framework.test import APIClient
 
 from papadapi.annotate.models import Annotation
 from papadapi.archive.models import MediaStore
+from papadapi.archive.words import Line, lines_of, set_words
 from papadapi.common.models import Group, Question, Tags
 from papadapi.conftest import (
     AnnotationFactory,
@@ -75,6 +76,7 @@ def rain(songs):
         ],
     )
     media.tags.add(Tags.objects.create(name="monsoon"))
+    set_words(media, [Line(1.5, 3, "It rains & <pours>")])
     note = AnnotationFactory(
         media_reference_id=str(media.uuid),
         group=songs,
@@ -156,6 +158,7 @@ class TestRoundTrip:
         copy = MediaStore.objects.get(group=group)
         assert (copy.name, copy.is_public, copy.created_by) == ("Rain", False, keeper)
         assert [t.name for t in copy.tags.all()] == ["monsoon"]
+        assert lines_of(copy) == lines_of(rain) != []
         with copy.upload.open("rb") as f:
             assert f.read() == SOUND
         assert copy.file_extension == "audio/mpeg"

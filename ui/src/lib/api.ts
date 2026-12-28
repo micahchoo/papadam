@@ -171,6 +171,13 @@ export interface Group {
 	updated_at: string;
 }
 
+/** One line of what somebody says */
+export interface SpokenLine {
+	start: number;
+	end: number;
+	text: string;
+}
+
 export type MediaProcessingStatus =
 	| 'Yet to process'
 	| 'Video identified'
@@ -192,6 +199,8 @@ export interface Chapter {
 }
 
 export interface MediaStore {
+	/** Only in the answer of a search: the first places where the word is said */
+	said?: Pick<SpokenLine, 'start' | 'text'>[];
 	id: number;
 	uuid: string;
 	name: string;
@@ -753,6 +762,15 @@ export const groups = {
 
 // ── Archive (media) ───────────────────────────────────────────────────────────
 
+/** Why the server cannot fetch a link; see archive/from_link.py */
+const LINK_PROBLEMS = ['no_recording', 'unreachable', 'not_public', 'no_address', 'too_large'] as const;
+export type LinkProblem = (typeof LINK_PROBLEMS)[number];
+
+export function linkProblem(err: unknown): LinkProblem | undefined {
+	const code = axios.isAxiosError<{ code?: string }>(err) ? err.response?.data.code : undefined;
+	return LINK_PROBLEMS.find((p) => p === code);
+}
+
 export const archive = {
 	/**
 	 * List media — backend filters by searchFrom/searchCollections, not by group id directly.
@@ -800,6 +818,22 @@ export const archive = {
 
 	clip: (uuid: string, start: number, seconds: number) =>
 		http.post<Blob>(`/api/v1/archive/${uuid}/clip/`, { start, seconds }, { responseType: 'blob' }),
+
+	words: (uuid: string) => http.get<SpokenLine[]>(`/api/v1/archive/${uuid}/words/`),
+
+	/** A list or a file replaces everything that is there */
+	setWords: (uuid: string, words: SpokenLine[] | File) => {
+		if (!(words instanceof File)) return http.put<SpokenLine[]>(`/api/v1/archive/${uuid}/words/`, { lines: words });
+		const form = new FormData();
+		form.append('file', words);
+		return http.put<SpokenLine[]>(`/api/v1/archive/${uuid}/words/`, form, { headers: { 'Content-Type': 'multipart/form-data' } });
+	},
+
+	similar: (uuid: string) => http.get<MediaStore[]>(`/api/v1/archive/${uuid}/similar/`),
+
+	/** The recording has this uuid when the job is complete */
+	fromLink: (url: string, group: number, name: string) =>
+		http.post<{ job_id: string; uuid: string }>('/api/v1/from-link/', { url, group, name }),
 
 	proof: (uuid: string) => http.get<{ proof: FileProof | null }>(`/api/v1/archive/${uuid}/proof/`),
 

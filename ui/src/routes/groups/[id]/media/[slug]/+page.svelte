@@ -14,7 +14,7 @@
 	import DOMPurify from 'dompurify';
 	import { archive, annotations as annoApi, mediaRelation } from '$lib/api';
 	import type { MediaStore, Annotation, Tag } from '$lib/api';
-	import { allowedAnnotationTypes, canAdd, canChange, currentUser, showTranscript, dateLocale } from '$lib/stores';
+	import { allowedAnnotationTypes, canAdd, canChange, currentUser, dateLocale } from '$lib/stores';
 	import AnnotationViewer from '$lib/components/AnnotationViewer.svelte';
 	import * as m from '$lib/i18n/messages';
 	import { offerUndo } from '$lib/undo';
@@ -26,6 +26,8 @@
 	import CopyMediaModal from '$lib/components/CopyMediaModal.svelte';
 	import HoldToAnswer from '$lib/components/HoldToAnswer.svelte';
 	import ImportNoteButton from '$lib/components/ImportNoteButton.svelte';
+	import SimilarRecordings from '$lib/components/SimilarRecordings.svelte';
+	import WordsPanel from '$lib/components/WordsPanel.svelte';
 	import Cover from '$lib/components/Cover.svelte';
 	import Chapters from '$lib/components/Chapters.svelte';
 	import ClipMaker from '$lib/components/ClipMaker.svelte';
@@ -85,8 +87,6 @@
 	const startAt = Math.max(0, Number($page.url.searchParams.get('t')) || 0);
 
 	let mediaPlayerRef = $state<{ playSnippet: (start: number, end: number) => void; pause: () => void; resume: () => void; seek: (seconds: number) => void } | null>(null);
-	let transcriptText = $state<string | null>(null);
-	let loadingTranscript = $state(false);
 
 	// Cross-media references (marginalia)
 	let mediaRefs = $state<Annotation[]>([]);
@@ -160,31 +160,6 @@
 
 	function handlePlaySnippet(start: number, end: number) {
 		mediaPlayerRef?.playSnippet(start, end);
-	}
-
-	/** Strip VTT metadata lines; return joined cue text. */
-	function parseVtt(raw: string): string {
-		return raw
-			.split('\n')
-			.filter(
-				(l) => l && !l.startsWith('WEBVTT') && !/^\d+$/.test(l) && !l.includes(' --> ')
-			)
-			.join(' ')
-			.replace(/\s+/g, ' ')
-			.trim();
-	}
-
-	async function loadTranscript(url: string) {
-		loadingTranscript = true;
-		try {
-			const resp = await fetch(url);
-			if (!resp.ok) throw new Error(`${resp.status}`);
-			transcriptText = parseVtt(await resp.text());
-		} catch {
-			transcriptText = '';
-		} finally {
-			loadingTranscript = false;
-		}
 	}
 
 	function handleAnnotationDeleted(id: number) {
@@ -359,28 +334,8 @@
 					{/if}
 				</HardStory>
 
-				{#if $showTranscript && recording.transcript_vtt_url}
-					<div class="mt-3">
-						{#if transcriptText === null}
-							<button
-								class="font-body text-sm text-gray-500 underline"
-								onclick={() => {
-									if (recording?.transcript_vtt_url) void loadTranscript(recording.transcript_vtt_url);
-								}}
-							>
-								{m.transcript_show()}
-							</button>
-						{:else if loadingTranscript}
-							<p class="font-body text-sm text-gray-400">{m.activity_loading()}</p>
-						{:else if transcriptText}
-							<details open>
-								<summary class="cursor-pointer font-body text-sm font-medium text-gray-700">{m.transcript_title()}</summary>
-								<p class="mt-2 font-body text-sm leading-relaxed text-gray-600">{transcriptText}</p>
-							</details>
-						{:else}
-							<p class="font-body text-sm text-gray-400">{m.transcript_failed()}</p>
-						{/if}
-					</div>
+				{#if plays}
+					<WordsPanel uuid={recording.uuid} canEdit={$canChange(recording.group.id, recording.created_by?.id)} onseek={(to: number) => mediaPlayerRef?.seek(to)} />
 				{/if}
 
 				<header class="mt-6 border-b border-gray-200 pb-4">
@@ -448,11 +403,13 @@
 						{/each}
 					</dl>
 				{/if}
+				{#if plays}<p class="my-4 font-body"><a class="underline" href="{base}/compare?a={recording.uuid}">{m.compare_with()}</a></p>{/if}
 				<div class="large-hides">
 					{#if plays}<ClipMaker {recording} />{/if}
 					<FileProof uuid={recording.uuid} />
 				</div>
 				{#if !$canChange(recording.group.id, recording.created_by?.id)}<TakeBackAsk uuid={recording.uuid} kind="take_back" /><TakeBackAsk uuid={recording.uuid} kind="problem" />{/if}
+				<SimilarRecordings uuid={recording.uuid} />
 			</div>
 
 			<!-- Right column: annotations as editorial marginalia -->

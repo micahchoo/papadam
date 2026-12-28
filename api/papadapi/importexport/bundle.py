@@ -18,6 +18,7 @@ import structlog
 from django.core.files import File
 
 from papadapi.annotate.models import Annotation
+from papadapi.archive.words import lines_of
 from papadapi.common.permissions import user_can_change
 from papadapi.common.stored_files import fetched
 
@@ -139,6 +140,7 @@ def describe_recording(
         "licence": media.licence,
         "warning": media.warning,
         "chapters": media.chapters,
+        "words": lines_of(media),
         "opens_on": media.opens_on.isoformat() if media.opens_on else None,
         "tags": ",".join(t.name for t in media.tags.all()),
         "is_public": media.is_public,

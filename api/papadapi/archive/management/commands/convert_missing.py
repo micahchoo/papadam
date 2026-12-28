@@ -8,6 +8,7 @@ from django.core.management.base import BaseCommand
 
 from papadapi.archive.conversion import start_conversion, without_stream
 from papadapi.archive.models import MediaStore
+from papadapi.archive.words import index_stored
 from papadapi.queue import enqueue_after
 
 if TYPE_CHECKING:
@@ -30,3 +31,6 @@ class Command(BaseCommand):
         flat = MediaStore.objects.filter(sound_shape=[], is_delete=False)
         for media in flat.exclude(stream_name=""):
             enqueue_after("draw_sound", media.pk, delay=1)
+        # What is said was only a file before it could be searched
+        for media in MediaStore.objects.exclude(transcript_name="").filter(spoken=None):
+            index_stored(media)

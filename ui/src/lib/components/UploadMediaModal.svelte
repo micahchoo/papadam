@@ -14,6 +14,8 @@
 	import * as m from '$lib/i18n/messages';
 	import { canRecord } from '$lib/recorder';
 	import { dateLocale, selectedGroupDetails, groupMediaList } from '$lib/stores';
+	import AddFromLink from '$lib/components/AddFromLink.svelte';
+	import type { MediaStore } from '$lib/api';
 	import { changePaper } from '$lib/paper';
 	import { isRecording } from '$lib/many-files';
 	import { sendRecording } from '$lib/send-recording';
@@ -303,6 +305,16 @@
 							{m.many_choose()}
 							<input type="file" webkitdirectory class="sr-only" onchange={handleFileChange} />
 						</label>
+					{/if}
+					{#if selectedGroupId && !mediaFile && !many.length}
+						<AddFromLink
+							groupId={selectedGroupId}
+							name={mediaName}
+							onadded={(made: MediaStore) => {
+								groupMediaList.update((list) => [...list, made]);
+								closeUploadModal();
+							}}
+						/>
 					{/if}
 					{#if leftOut && !many.length && !mediaFile}<p role="alert" class="text-red-700">{m.many_none()}</p>
 					{:else if leftOut}<p class="text-sm text-gray-700">{m.many_left_out({ count: String(leftOut) })}</p>{/if}

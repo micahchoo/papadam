@@ -24,12 +24,14 @@ from papadapi.annotate.views import (
     GroupAnnotationStats,
     InstanceAnnotationStats,
 )
+from papadapi.archive.from_link import FromLinkView
 from papadapi.archive.guests import (
     GroupGuestLinkView,
     GuestUndoView,
     GuestView,
 )
 from papadapi.archive.saved_searches import SavedSearchesView, SavedSearchView
+from papadapi.archive.similar import SimilarView
 from papadapi.archive.take_back import AskView, TakeBackListView, TakeBackView
 from papadapi.archive.versions import (
     ChaptersView,
@@ -53,6 +55,7 @@ from papadapi.archive.views import (
     SpeakersView,
 )
 from papadapi.archive.when import YearsView
+from papadapi.archive.words import WordsView
 from papadapi.common.activity import ActivityView
 from papadapi.common.asks import AskToJoinView, JoinRequestsView, JoinRequestView
 from papadapi.common.files import serve_file
@@ -210,6 +213,9 @@ urlpatterns = [
     path("api/v1/annotate/<uuid:uuid>/to-recording/", ToRecordingView.as_view()),
     path("api/v1/note-changes/", ChangesView.as_view()),
     path("api/v1/note-changes/<uuid:uuid>/", ChangeView.as_view()),
+    path("api/v1/archive/<uuid:uuid>/words/", WordsView.as_view()),
+    path("api/v1/archive/<uuid:uuid>/similar/", SimilarView.as_view()),
+    path("api/v1/from-link/", FromLinkView.as_view()),
     path("api/v1/archive/<uuid:uuid>/proof/", ProofView.as_view()),
     path("api/v1/archive/<uuid:uuid>/clean-sound/", CleanSoundView.as_view()),
     path("api/v1/archive/<uuid:uuid>/hide-voice/", HideVoiceView.as_view()),
