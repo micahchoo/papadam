@@ -10,8 +10,9 @@
 	const { ready = true }: { ready?: boolean } = $props();
 
 	$effect(() => {
-		void page.url.pathname;
-		if ($isAuthenticated) void countNews();
+		// The news page counts by itself
+		const counts = page.url.pathname !== resolve('news');
+		if ($isAuthenticated && counts) void countNews();
 	});
 	const wait = $derived($isAuthenticated ? $waiting : 0);
 
