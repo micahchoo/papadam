@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING
 
 from django.db.models import Q
 from django.utils import timezone
+from redis.exceptions import RedisError
 
 from papadapi.archive.models import MediaStore
 from papadapi.queue import enqueue_after
@@ -22,7 +23,10 @@ _STUCK_AFTER = timedelta(hours=2)
 
 
 def start_conversion(media: MediaStore) -> str | None:
-    """Queue the work and return the job id; None for a picture or a document."""
+    """Queue the work and return the job id.
+
+    None for a picture or a document, and when the queue is away.
+    """
     job = _JOBS.get(media.file_extension.split("/")[0])
     media.media_processing_status = _S.YET_TO_PROCESS if job else _S.MEDIA_UNKNOWN
     # Only this, so that an edit since *media* was read stays. The time too: a
@@ -30,7 +34,14 @@ def start_conversion(media: MediaStore) -> str | None:
     media.save(update_fields=["media_processing_status", "updated_at"])
     if job is None:
         return None
-    return enqueue_after(job, media.pk, "/tmp/upload/", delay=1)  # noqa: S108
+    try:
+        return enqueue_after(job, media.pk, "/tmp/upload/", delay=1)  # noqa: S108
+    except (OSError, RedisError):
+        # The recording is safe. Now its page offers to try again, and the health
+        # page counts it.
+        media.media_processing_status = _S.PROCESSING_ERROR
+        media.save(update_fields=["media_processing_status", "updated_at"])
+        return None
 
 
 def conversion_failed(media: MediaStore) -> bool:

@@ -12,6 +12,7 @@ from papadapi.archive.models import MediaStore
 from papadapi.common import uploads
 from papadapi.common.models import PartialUpload
 from papadapi.conftest import GroupFactory, UserFactory
+from papadapi.tests.storage import InMemoryLinkedStorage
 
 pytestmark = pytest.mark.django_db
 SOUND = bytes(range(25))
@@ -110,6 +111,26 @@ def test_when_the_answer_was_lost_a_second_try_makes_no_second_recording(
     first = create(client, group, upload).data["uuid"]
     assert create(client, group, upload).data["uuid"] == first
     assert MediaStore.objects.count() == 1
+
+
+# Without the one transaction of a test, which the failure would break
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.parametrize("fails", ["note of the end", "deleting the parts"])
+def test_a_failure_at_the_end_makes_no_second_recording(client, group, upload, fails):
+    for number in range(3):
+        send(client, upload, number)
+    client.raise_request_exception = False
+    with (
+        patch.object(PartialUpload, "save", side_effect=RuntimeError)
+        if fails == "note of the end"
+        else patch.object(InMemoryLinkedStorage, "delete", side_effect=OSError)
+    ):
+        assert create(client, group, upload).status_code == 500
+    # The page was opened again: it knows the upload, but not the id of before
+    assert create(client, group, upload).status_code == 200
+    media = MediaStore.objects.get()
+    with media.upload.open() as stored:
+        assert stored.read() == SOUND
 
 
 def test_nobody_else_can_see_fill_or_use_it(client, group, upload):
