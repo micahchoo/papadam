@@ -471,29 +471,47 @@ export interface TokenPair {
 
 // ── Client setup ──────────────────────────────────────────────────────────────
 
-async function resolveBaseUrl(): Promise<string> {
-	if (import.meta.env.VITE_API_URL) return import.meta.env.VITE_API_URL;
+/** What /config.json tells; deploy/startup.sh makes it */
+export interface SiteConfig {
+	API_URL?: string;
+	CRDT_URL?: string;
+	EMAIL?: boolean;
+}
+
+let siteConfigAsked: Promise<SiteConfig> | null = null;
+
+/** Asks once for the whole page. After a bad network or a busy server the next caller asks again. */
+export function siteConfig(): Promise<SiteConfig> {
+	siteConfigAsked ??= askSiteConfig().catch((err: unknown) => {
+		siteConfigAsked = null;
+		throw err;
+	});
+	return siteConfigAsked;
+}
+
+async function askSiteConfig(): Promise<SiteConfig> {
+	const resp = await fetch(`${resolve('')}config.json`);
+	if (resp.status >= 500) throw new Error(`[dev] config.json: ${resp.status}`);
 	try {
-		const resp = await fetch(`${resolve('')}config.json`);
-		const cfg = (await resp.json()) as { API_URL?: string };
-		return cfg.API_URL ?? '';
+		return ((await resp.json()) as SiteConfig | null) ?? {};
 	} catch {
-		return '';
+		// A site without the file; to ask again would not help
+		return {};
 	}
 }
 
-let baseURL = '';
+let baseURL = import.meta.env.VITE_API_URL ?? '';
 const http = axios.create({ baseURL });
 
-// Lazy URL resolution — fires on the first request, not at module init.
-// This prevents an extra fetch() when the module is re-imported in tests.
-let _urlReady: Promise<void> | null = null;
-function ensureBaseUrl(): Promise<void> {
-	_urlReady ??= resolveBaseUrl().then((url) => {
-		baseURL = url;
-		http.defaults.baseURL = url;
-	});
-	return _urlReady;
+// Asked at the first request, not when the module loads: tests load it many times.
+async function ensureBaseUrl(): Promise<void> {
+	if (import.meta.env.VITE_API_URL) return;
+	try {
+		baseURL = (await siteConfig()).API_URL ?? '';
+	} catch {
+		// Try the address that we have; the next request asks again
+	}
+	http.defaults.baseURL = baseURL;
 }
 
 /** Collections that the person keeps on this device; see keep.ts */
@@ -514,6 +532,8 @@ export async function clearSession(): Promise<void> {
 // Attach access token and resolve base URL on every request
 http.interceptors.request.use(async (config) => {
 	await ensureBaseUrl();
+	// axios filled this in before we knew the address
+	config.baseURL = baseURL;
 	const token = localStorage.getItem('access_token');
 	if (token) config.headers.Authorization = `Bearer ${token}`;
 	return config;

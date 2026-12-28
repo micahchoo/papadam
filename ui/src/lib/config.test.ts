@@ -1,18 +1,11 @@
 /**
  * Unit tests for $lib/config
  *
- * config.ts holds module-level state (_loaded, _runtime). Each test resets
- * the module via vi.resetModules() + dynamic import to get a clean slate.
+ * config.ts and api.ts hold module-level state. Each test resets the modules
+ * via vi.resetModules() + dynamic import to get a clean slate.
  */
 
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-
-// Prevent api.ts from firing its module-level resolveBaseUrl() call (which calls fetch)
-// when config.ts is re-imported after vi.resetModules().  config.ts only uses uiconfig.get()
-// in loadUIConfig(), which is not under test here.
-vi.mock('#lib/api.ts', () => ({
-	uiconfig: { get: vi.fn().mockResolvedValue({ data: null }) }
-}));
 
 beforeEach(() => {
 	vi.resetModules();
@@ -131,18 +124,71 @@ describe('loadConfig — adversarial', () => {
 		expect(cfg.crdtUrl).toBe('');
 	});
 
-	it('concurrent loadConfig calls both resolve to same values', async () => {
-		const mockFetch = vi.fn().mockResolvedValue({
-			json: () => Promise.resolve({ API_URL: 'http://concurrent.test', CRDT_URL: '' })
-		});
-		vi.stubGlobal('fetch', mockFetch);
+	it('takes an answer that is not an object as an empty one', async () => {
+		vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response('null')));
 		const { loadConfig } = await import('#lib/config.ts');
-		// loadConfig caches via _loaded flag set after await, so concurrent
-		// calls before the first resolves will both fetch — but both converge
-		// to the same config values.
-		const [cfg1, cfg2] = await Promise.all([loadConfig(), loadConfig()]);
-		expect(cfg1.apiUrl).toBe(cfg2.apiUrl);
-		expect(cfg1.apiUrl).toBe('http://concurrent.test');
+		expect((await loadConfig()).apiUrl).toBe('');
+	});
+});
+
+describe('one config.json for the whole page', () => {
+	const API = 'http://api.test';
+	let sentTo: string[];
+
+	/** The site opens: its settings, and the first thing it asks of the API */
+	async function open() {
+		const { default: axios } = await import('axios');
+		axios.defaults.adapter = (config) => {
+			sentTo.push(axios.getUri(config));
+			return Promise.resolve({ data: {}, status: 200, statusText: '', headers: {}, config });
+		};
+		const { loadConfig, getConfig } = await import('#lib/config.ts');
+		const { uiconfig } = await import('#lib/api.ts');
+		return { loadConfig, getConfig, ask: () => uiconfig.get() };
+	}
+	const good = () => new Response(JSON.stringify({ API_URL: API }));
+
+	beforeEach(() => {
+		sentTo = [];
+	});
+
+	it('asks once for the settings and all requests, also when they come together', async () => {
+		const mockFetch = vi.fn(() => Promise.resolve(good()));
+		vi.stubGlobal('fetch', mockFetch);
+		const { loadConfig, ask } = await open();
+		await Promise.all([loadConfig(), loadConfig(), ask(), ask()]);
+		await ask();
+		expect(mockFetch).toHaveBeenCalledTimes(1);
+		expect(sentTo.every((url) => url.startsWith(API))).toBe(true);
+	});
+
+	it.each([
+		['there was no network', () => Promise.reject(new TypeError('Failed to fetch'))],
+		['the server was starting', () => Promise.resolve(new Response('busy', { status: 502 }))]
+	])('asks again after %s, and then uses the answer', async (_when, bad) => {
+		vi.stubGlobal('fetch', vi.fn(good).mockImplementationOnce(bad as never));
+		const { loadConfig, ask } = await open();
+		expect((await loadConfig()).apiUrl).toBe('');
+		await ask();
+		expect(sentTo).toHaveLength(1);
+		expect(sentTo[0]).toContain(API);
+		expect((await loadConfig()).apiUrl).toBe(API);
+	});
+
+	it('does not ask again at a site without the file', async () => {
+		const mockFetch = vi.fn(() => Promise.resolve(new Response('<html>', { status: 404 })));
+		vi.stubGlobal('fetch', mockFetch);
+		const { loadConfig, ask } = await open();
+		await loadConfig();
+		await ask();
+		expect(mockFetch).toHaveBeenCalledTimes(1);
+	});
+
+	it('still sends the request when there are no settings', async () => {
+		vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('Failed to fetch')));
+		const { ask } = await open();
+		await ask();
+		expect(sentTo).toHaveLength(1);
 	});
 });
 

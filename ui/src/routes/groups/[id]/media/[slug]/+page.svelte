@@ -207,24 +207,29 @@
 			}))
 	);
 
-	onMount(async () => {
+	async function loadRecording(): Promise<void> {
 		try {
-			const mediaResp = await archive.get(mediaUuid);
-			recording = mediaResp.data;
+			recording = (await archive.get(mediaUuid)).data;
 		} catch {
 			error = m.recording_failed();
 		} finally {
 			loading = false;
 		}
-		// Load annotations independently — don't block player render
-		await loadAnnotations();
-		// Load cross-media references
+	}
+
+	async function loadMediaRefs(): Promise<void> {
 		try {
-			const { data } = await mediaRelation.mediaRefs(mediaUuid);
-			mediaRefs = data;
+			mediaRefs = (await mediaRelation.mediaRefs(mediaUuid)).data;
 		} catch {
 			// Silently fail — marginalia is supplementary
 		}
+	}
+
+	// None needs the answer of another
+	onMount(() => {
+		void loadRecording();
+		void loadAnnotations();
+		void loadMediaRefs();
 	});
 
 	function formatTime(seconds: number): string {
