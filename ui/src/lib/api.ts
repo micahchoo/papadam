@@ -39,7 +39,6 @@ export interface User {
 export interface Me extends User {
 	email: string;
 	is_superuser: boolean;
-	users_count: number;
 	groups: { id: number; name: string; is_public: boolean; role: Role }[];
 }
 
@@ -200,7 +199,6 @@ export interface Group {
 	delete_wait_for: number;
 	/** When a deleted collection will be erased; null if nobody deleted it. */
 	delete_at: string | null;
-	tags?: Tag[];
 	/** Only tags that a keeper gave a picture */
 	tag_pictures?: TagPicture[];
 	/** Empty while no keeper chose it; read it with markOf() */
@@ -213,7 +211,7 @@ export interface Group {
 }
 
 /** GroupInListSerializer — the list leaves out what only the page of one collection shows */
-export type GroupInList = Omit<Group, 'users' | 'extra_group_questions' | 'tags' | 'tag_pictures'>;
+export type GroupInList = Omit<Group, 'users' | 'extra_group_questions' | 'tag_pictures'>;
 
 /** One line of what somebody says */
 export interface SpokenLine {

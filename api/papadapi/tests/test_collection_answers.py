@@ -16,7 +16,7 @@ from papadapi.conftest import (
 pytestmark = pytest.mark.django_db
 
 JOINED = "/api/v1/group/?membership=joined"
-ONLY_IN_ONE_COLLECTION = {"users", "extra_group_questions", "tags", "tag_pictures"}
+ONLY_IN_ONE_COLLECTION = {"users", "extra_group_questions", "tag_pictures"}
 
 
 @pytest.fixture
@@ -125,4 +125,5 @@ def test_what_is_in_the_bin_is_not_counted(client, keeper):
     assert whole["media_count"] == 1
     assert client.get(JOINED).data["results"][0]["media_count"] == 1
     # One recording and one note
-    assert [(t["name"], t["count"]) for t in whole["tags"]] == [("rain", 2)]
+    tags = client.get(f"/api/v1/group/taggraph/{group.pk}/").data["nodes"]
+    assert [(t["name"], t["value"]) for t in tags] == [("rain", 2)]
