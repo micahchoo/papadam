@@ -7,6 +7,8 @@ from datetime import timedelta
 import pytest
 from django.core.files.storage import default_storage
 from django.core.files.uploadedfile import SimpleUploadedFile
+from django.db import connection
+from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
 from PIL import Image
 from rest_framework.test import APIClient
@@ -237,3 +239,49 @@ def test_the_bin_of_the_collection_shows_a_person_what_they_can_take_back(group,
     assert [t["name"] for t in mine["to_do"]] == ["Dry well"]
     other = person(group, Membership.Role.CONTRIBUTOR).get(address).data
     assert other["things"] == other["to_do"] == []
+
+
+def promises(group, author, count):
+    """Each with a recording, from *author* and from somebody else in turn."""
+    for number in range(count):
+        ToDo.objects.create(
+            group=group,
+            text="Call them",
+            recording=MediaStoreFactory(group=group),
+            created_by=UserFactory() if number % 2 else author,
+        )
+
+
+def test_each_role_may_change_its_own_part_of_the_list(group):
+    author = UserFactory()
+    promises(group, author, 4)
+
+    def may_change(client):
+        return [row["may_change"] for row in client.get(to_do(group)).data]
+
+    roles = Membership.Role
+    assert may_change(person(group, roles.KEEPER)) == [True] * 4
+    for client in (
+        person(group, roles.CONTRIBUTOR),
+        person(group, roles.LISTENER),
+        person(),
+    ):
+        assert may_change(client) == [False] * 4
+    maker = APIClient()
+    maker.force_authenticate(author)
+    # They left the collection: what they made is no longer theirs to change
+    assert may_change(maker) == [False] * 4
+    group.users.add(author, through_defaults={"role": roles.CONTRIBUTOR})
+    for row in maker.get(to_do(group)).data:
+        assert row["may_change"] is (row["by"] == author.username)
+
+
+def test_a_long_list_does_not_take_more_trips(adder):
+    def trips(count):
+        group = GroupFactory(is_public=True)
+        promises(group, UserFactory(), count)
+        with CaptureQueriesContext(connection) as asked:
+            assert len(adder.get(to_do(group)).data) == count
+        return len(asked)
+
+    assert trips(2) == trips(20)

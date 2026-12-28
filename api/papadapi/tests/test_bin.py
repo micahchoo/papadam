@@ -5,6 +5,8 @@ from datetime import timedelta
 import pytest
 from django.core.files.base import ContentFile
 from django.core.files.storage import default_storage
+from django.db import connection
+from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
 from rest_framework.test import APIClient
 
@@ -18,6 +20,7 @@ from papadapi.conftest import (
     MediaStoreFactory,
     UserFactory,
 )
+from papadapi.things.models import Thing, ToDo
 
 pytestmark = pytest.mark.django_db
 
@@ -258,3 +261,52 @@ def test_an_erased_collection_takes_its_files(
         erase_closed_collections(timezone.now() + timedelta(days=8))
     assert not MediaStore.objects.filter(pk=media.pk).exists()
     assert left(files) == set()
+
+
+def fill_bin(group, author, count):
+    """Something of each kind from each of two people. Returns what *author* made."""
+    mine = set()
+    for maker in (author.user, UserFactory()):
+        gone = {"group": group, "created_by": maker, "is_delete": True}
+        gone["delete_at"] = timezone.now()
+        for _ in range(count):
+            there = MediaStoreFactory(group=group)
+            made = [
+                MediaStoreFactory(**gone),
+                AnnotationFactory(media_reference_id=str(there.uuid), **gone),
+                Thing.objects.create(name="Pot", **gone),
+                ToDo.objects.create(text="Call them", **gone),
+            ]
+            if maker == author.user:
+                mine |= {str(item.uuid) for item in made}
+    return mine
+
+
+def all_in_bin(client, group):
+    data = client.get(f"/api/v1/media-relation/bin/{group.id}/").data
+    return {str(item["uuid"]) for kind in data.values() for item in kind}
+
+
+def test_each_role_sees_its_own_part_of_the_bin(author, group):
+    mine = fill_bin(group, author, 2)
+    everything = all_in_bin(person(group, "keeper"), group)
+    assert mine < everything
+    assert len(everything) == 2 * len(mine)
+    assert all_in_bin(author, group) == mine
+    for role in ("contributor", "listener"):
+        assert all_in_bin(person(group, role), group) == set()
+    stranger = APIClient()
+    stranger.force_authenticate(UserFactory())
+    assert all_in_bin(stranger, group) == set()
+
+
+def test_a_full_bin_does_not_take_more_trips(author):
+    def trips(count):
+        group = GroupFactory()
+        group.users.add(author.user, through_defaults={"role": "contributor"})
+        mine = fill_bin(group, author, count)
+        with CaptureQueriesContext(connection) as asked:
+            assert all_in_bin(author, group) == mine
+        return len(asked)
+
+    assert trips(2) == trips(20)
