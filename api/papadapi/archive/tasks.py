@@ -18,6 +18,7 @@ if TYPE_CHECKING:
     from datetime import date
     from uuid import UUID
 
+from papadapi.archive import telegram, whatsapp
 from papadapi.archive.from_link import fetch_link
 from papadapi.archive.models import MediaStore
 from papadapi.archive.play_lists import make_programme
@@ -184,3 +185,11 @@ async def hide_faces_task(
 ) -> None:
     """ARQ task: a new photo or video in which some faces cannot be seen."""
     await sync_to_async(make_faceless)(media_id, new, by, name, public, areas)
+
+
+async def telegram_often(ctx: dict) -> None:
+    await sync_to_async(telegram.fetch_new)()
+
+
+async def whatsapp_task(ctx: dict, message: dict) -> None:
+    await sync_to_async(whatsapp.receive)(message)

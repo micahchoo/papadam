@@ -45,6 +45,12 @@ if os.environ.get("TEST_DATABASE_URL"):
 
 CACHES = {"default": {"BACKEND": "django.core.cache.backends.dummy.DummyCache"}}
 
+# ── Telegram and WhatsApp: off ───────────────────────────────────────────────
+
+TELEGRAM_BOT_TOKEN = TELEGRAM_BOT_NAME = TELEGRAM_API = ""
+WHATSAPP_TOKEN = WHATSAPP_NUMBER = WHATSAPP_NUMBER_ID = WHATSAPP_API = ""
+WHATSAPP_APP_SECRET = WHATSAPP_VERIFY_WORD = ""
+
 # ── Storage ───────────────────────────────────────────────────────────────────
 
 STORAGES = {

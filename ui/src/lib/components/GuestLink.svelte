@@ -4,6 +4,7 @@
 	import { guests } from '#lib/api.ts';
 	import type { GuestLink } from '#lib/api.ts';
 	import { dateLocale } from '#lib/stores.ts';
+	import CopyText from './CopyText.svelte';
 	import LinkToShare from './LinkToShare.svelte';
 	import * as m from '#lib/i18n/messages.js';
 
@@ -26,6 +27,12 @@
 			busy = false;
 		}
 	}
+	const chats = $derived(
+		[
+			{ service: 'WhatsApp', address: link?.chats.whatsapp },
+			{ service: 'Telegram', address: link?.chats.telegram }
+		].flatMap(({ service, address }) => (address === undefined ? [] : [{ service, address }]))
+	);
 	onMount(() => void run(() => guests.link(groupId)));
 </script>
 
@@ -46,6 +53,12 @@
 					date: new Date(link.expires_at).toLocaleDateString($dateLocale, { dateStyle: 'medium' })
 				})}
 			</p>
+			{#if chats.length > 0}
+				<p class="mt-4">{m.guest_chats()}</p>
+				{#each chats as { service, address } (service)}
+					<div class="mt-2"><CopyText text={address} label={m.guest_chat_link({ service })} /></div>
+				{/each}
+			{/if}
 		</LinkToShare>
 	{:else if loaded}
 		<p class="mb-3">{m.guest_question()}</p>

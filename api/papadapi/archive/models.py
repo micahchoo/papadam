@@ -379,3 +379,19 @@ class SpokenLine(models.Model):
 
     class Meta:
         ordering = ("start", "id")
+
+
+class ChatDoor(models.Model):
+    """A chat in Telegram or WhatsApp with a guest link. See chats.py."""
+
+    # A fingerprint: enough to know the chat again, not enough to call anybody
+    chat = models.CharField(max_length=64, unique=True)
+    token = models.CharField(max_length=40)
+    # What they can take back
+    last = models.ForeignKey(
+        MediaStore, on_delete=models.SET_NULL, null=True, blank=True, related_name="+"
+    )
+    used_at = models.DateTimeField(auto_now=True)
+
+    def __str__(self) -> str:
+        return f"Chat of {self.used_at:%Y-%m-%d}"

@@ -42,6 +42,17 @@ give each person a role, and bring things back from the bin.
 To close a collection, open **Look after → Name and rules of this collection**.
 A deleted collection stays for at least seven days. Until then a keeper can open it again.
 
+## A story from somebody without an account
+
+1. Open **Look after → Members → Let a guest record**.
+2. Choose one person, or up to 30 for an event.
+3. Send the link, or show the square code.
+
+The guest speaks, and only the members hear it until a keeper opens it to everybody.
+Is this archive connected to WhatsApp or Telegram? Then you see a link for that chat too:
+the guest opens it, sends the message that is ready there, and then sends a voice note.
+To take the last one back, they write `undo`.
+
 ## Papers for a land or forest claim
 
 1. Open **Look after → Choose many recordings**, and choose them.

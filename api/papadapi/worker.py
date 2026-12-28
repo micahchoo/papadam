@@ -25,6 +25,8 @@ log = structlog.get_logger()
 
 # ── Task functions (imported after Django setup) ──────────────────────────────
 
+from django.conf import settings  # noqa: E402
+
 from papadapi.annotate.tasks import (  # noqa: E402
     delete_annotate_post_schedule,
     transcode_annotation_audio,
@@ -41,7 +43,9 @@ from papadapi.archive.tasks import (  # noqa: E402
     hide_voice_task,
     open_hourly,
     programme_task,
+    telegram_often,
     upload_to_storage,
+    whatsapp_task,
 )
 from papadapi.common.tasks import (  # noqa: E402
     back_up_nightly,
@@ -78,6 +82,7 @@ class WorkerSettings:
         draw_sound,
         func(clean_sound_task, timeout=3 * 3600, max_tries=1),
         func(programme_task, timeout=3 * 3600, max_tries=1),
+        func(whatsapp_task, timeout=600, max_tries=1),
         func(fetch_link_task, timeout=3600, max_tries=1),
         func(hide_faces_task, timeout=4 * 3600, max_tries=1),
         func(hide_voice_task, timeout=3 * 3600, max_tries=1),
@@ -95,6 +100,10 @@ class WorkerSettings:
         cron(open_hourly, minute=5),
         cron(sync_hourly, minute=35, timeout=6 * 3600, max_tries=1),
     ]
+    if settings.TELEGRAM_BOT_TOKEN:
+        cron_jobs.append(
+            cron(telegram_often, second=set(range(0, 60, 10)), max_tries=1)
+        )
     on_startup = startup
     on_shutdown = shutdown
     max_jobs = 4

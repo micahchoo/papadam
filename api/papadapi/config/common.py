@@ -273,6 +273,20 @@ class Common(Configuration):
         "COMPONENT_SPLIT_REQUEST": True,
     }
 
+    # ── Voice notes from Telegram and WhatsApp; see archive/chats.py ──────────
+
+    TELEGRAM_BOT_TOKEN = env.str("TELEGRAM_BOT_TOKEN", "")
+    TELEGRAM_BOT_NAME = env.str("TELEGRAM_BOT_NAME", "").lstrip("@")
+    TELEGRAM_API = env.str("TELEGRAM_API", "https://api.telegram.org")
+    WHATSAPP_TOKEN = env.str("WHATSAPP_TOKEN", "")
+    # The number as in wa.me/919876543210, and its id at Meta
+    WHATSAPP_NUMBER = env.str("WHATSAPP_NUMBER", "").lstrip("+")
+    WHATSAPP_NUMBER_ID = env.str("WHATSAPP_NUMBER_ID", "")
+    WHATSAPP_APP_SECRET = env.str("WHATSAPP_APP_SECRET", "")
+    # A word that you make up and give to Meta once
+    WHATSAPP_VERIFY_WORD = env.str("WHATSAPP_VERIFY_WORD", "")
+    WHATSAPP_API = env.str("WHATSAPP_API", "https://graph.facebook.com/v23.0")
+
     # ── Storage ───────────────────────────────────────────────────────────────
 
     # ── Internal service key — shared by transcribe worker ───────────────────

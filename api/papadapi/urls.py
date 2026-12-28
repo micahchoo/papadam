@@ -66,6 +66,7 @@ from papadapi.archive.views import (
     ProofView,
     SpeakersView,
 )
+from papadapi.archive.whatsapp import WhatsAppView
 from papadapi.archive.when import YearsView
 from papadapi.archive.words import WordsView
 from papadapi.common.activity import ActivityView
@@ -219,6 +220,7 @@ urlpatterns = [
     path("api/v1/group/<int:group_id>/ask/", AskToJoinView.as_view()),
     path("api/v1/group/<int:group_id>/hellos/", HellosView.as_view()),
     path("api/v1/group/<int:group_id>/guest-link/", GroupGuestLinkView.as_view()),
+    path("api/v1/whatsapp/", WhatsAppView.as_view()),
     path("api/v1/guest/undo/", GuestUndoView.as_view()),
     path("api/v1/guest/<str:token>/", GuestView.as_view()),
     path("api/v1/join-requests/", JoinRequestsView.as_view()),

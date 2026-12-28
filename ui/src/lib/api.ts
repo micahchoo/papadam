@@ -733,6 +733,8 @@ export interface GuestLink {
 	/** How many people can still use it */
 	left: number;
 	expires_at: string;
+	/** The same link in the chats that this archive is connected to */
+	chats: { telegram?: string; whatsapp?: string };
 }
 
 type GuestLinkAnswer = { link: GuestLink | null };

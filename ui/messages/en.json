@@ -1306,5 +1306,7 @@
 	"paper_check": "How to check a file",
 	"paper_check_how": "Ask the archive for the file. On a computer, run the command sha256sum with the name of the file. The same letters and numbers mean that not one second was changed since that day. They do not prove who speaks or what is true.",
 	"paper_sign": "Name and signature",
-	"paper_private": "Careful: {count} of these recordings are not open to everyone. Did the speaker agree to this use?"
+	"paper_private": "Careful: {count} of these recordings are not open to everyone. Did the speaker agree to this use?",
+	"guest_chats": "They can also send a voice note in a chat:",
+	"guest_chat_link": "Link for {service}"
 }

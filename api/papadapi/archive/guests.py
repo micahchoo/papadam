@@ -9,7 +9,9 @@ from __future__ import annotations
 
 from datetime import timedelta
 from typing import TYPE_CHECKING, Any
+from urllib.parse import quote
 
+from django.conf import settings
 from django.core import signing
 from django.db import transaction
 from django.db.models import F
@@ -42,10 +44,22 @@ _UNDO_SECONDS = 24 * 3600
 
 class LinkSerializer(serializers.ModelSerializer):
     people = serializers.ChoiceField([1, 30], write_only=True)
+    chats = serializers.SerializerMethodField()
+
+    def get_chats(self, link: GuestLink) -> dict[str, str]:
+        """The same link for people who already have Telegram or WhatsApp."""
+        found = {}
+        if settings.TELEGRAM_BOT_TOKEN and settings.TELEGRAM_BOT_NAME:
+            bot = quote(settings.TELEGRAM_BOT_NAME)
+            found["telegram"] = f"https://t.me/{bot}?start={link.token}"
+        if settings.WHATSAPP_TOKEN and settings.WHATSAPP_NUMBER:
+            text = quote(f"{link.group.name} {link.token}")
+            found["whatsapp"] = f"https://wa.me/{settings.WHATSAPP_NUMBER}?text={text}"
+        return found
 
     class Meta:
         model = GuestLink
-        fields = ("token", "left", "expires_at", "people")
+        fields = ("token", "left", "expires_at", "people", "chats")
         read_only_fields = ("token", "left", "expires_at")
 
 
@@ -62,7 +76,7 @@ class GuestForm(serializers.Serializer):
         return file
 
 
-def _usable() -> QuerySet[GuestLink]:
+def usable_links() -> QuerySet[GuestLink]:
     now = timezone.now()
     return GuestLink.objects.filter(
         expires_at__gt=now, left__gt=0, group__is_active=True
@@ -81,7 +95,7 @@ class GroupGuestLinkView(APIView):
         return group
 
     def get(self, request: Request, group_id: int) -> Response:
-        link = _usable().filter(group=self._group(request, group_id)).first()
+        link = usable_links().filter(group=self._group(request, group_id)).first()
         return Response({"link": link and LinkSerializer(link).data})
 
     def post(self, request: Request, group_id: int) -> Response:
@@ -107,37 +121,51 @@ class GuestView(APIView):
     permission_classes = [AllowAny]
 
     def get(self, request: Request, token: str) -> Response:
-        link = get_object_or_404(_usable().select_related("group"), token=token)
+        link = get_object_or_404(usable_links().select_related("group"), token=token)
         return Response({"group_name": link.group.name})
 
     def post(self, request: Request, token: str) -> Response:
-        link = get_object_or_404(_usable().select_related("group"), token=token)
+        link = get_object_or_404(usable_links().select_related("group"), token=token)
         form = GuestForm(data=request.data)
         form.is_valid(raise_exception=True)
         said = form.validated_data
-        file = said["upload"]
-        with transaction.atomic():
-            # In the database, so that two guests cannot use the last place
-            if not _usable().filter(pk=link.pk).update(left=F("left") - 1):
-                return Response(status=status.HTTP_404_NOT_FOUND)
-            media = MediaStore(
-                name=said["name"] or said["who"],
-                speaker=said["who"],
-                group=link.group,
-                from_guest=True,
-                is_public=False,
-                orig_name=(file.name or "")[:500],
-                orig_size=file.size,
-                file_extension=file.content_type[:50],
-            )
-            media.upload = file
-            media.save()
-            write_down(
-                None, link.group, Did.ADDED, Kind.RECORDING, media.name, media.uuid
-            )
-        start_conversion(media)
+        name = said["name"] or said["who"]
+        media = take_from_guest(link.token, said["who"], name, said["upload"])
+        if media is None:
+            return Response(status=status.HTTP_404_NOT_FOUND)
         undo = signing.dumps(str(media.uuid), salt=_SALT)
         return Response({"undo": undo}, status=status.HTTP_201_CREATED)
+
+
+def take_from_guest(token: str, who: str, name: str, file: Any) -> MediaStore | None:
+    """Keep it for the members. None when the link is used up, old or stopped."""
+    with transaction.atomic():
+        link = usable_links().select_related("group").filter(token=token).first()
+        # In the database, so that two guests cannot use the last place
+        if not link or not usable_links().filter(pk=link.pk).update(left=F("left") - 1):
+            return None
+        media = MediaStore(
+            name=name[:300],
+            speaker=who[:200],
+            group=link.group,
+            from_guest=True,
+            is_public=False,
+            orig_name=(file.name or "")[:500],
+            orig_size=file.size,
+            file_extension=file.content_type[:50],
+        )
+        media.upload = file
+        media.save()
+        write_down(None, link.group, Did.ADDED, Kind.RECORDING, media.name, media.uuid)
+    start_conversion(media)
+    return media
+
+
+def take_out_again(media: MediaStore) -> None:
+    if media.is_delete:
+        return
+    media.put_in_bin()
+    write_down(None, media.group, Did.REMOVED, Kind.RECORDING, media.name, media.uuid)
 
 
 class GuestUndoView(APIView):
@@ -152,11 +180,7 @@ class GuestUndoView(APIView):
         except signing.BadSignature:
             return Response(status=status.HTTP_404_NOT_FOUND)
         media = get_object_or_404(MediaStore, uuid=uuid, from_guest=True)
-        if not media.is_delete:
-            media.put_in_bin()
-            write_down(
-                None, media.group, Did.REMOVED, Kind.RECORDING, media.name, media.uuid
-            )
+        take_out_again(media)
         return Response(status=status.HTTP_204_NO_CONTENT)
 
 
