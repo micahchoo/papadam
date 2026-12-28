@@ -96,3 +96,24 @@ def test_the_command_takes_all_old_recordings_and_nothing_else(make, queue):
     make(S.MEDIA_UNKNOWN, file_extension="image/png")
     call_command("convert_missing")
     assert [call.args[1] for call in queue.call_args_list] == [old.pk]
+
+
+def test_an_edit_during_the_start_of_a_conversion_stays(make, owner, queue):
+    recordings = [make(S.PROCESSING_ERROR, name="Rain") for _ in range(2)]
+    addresses = [f"/api/v1/archive/{media.uuid}/" for media in recordings]
+    client = client_for(owner)
+
+    def edit_all(*args, **kwargs):
+        """The command has read both, and stored only the first."""
+        for address in addresses:
+            assert client.patch(address, {"name": "The flood"}).status_code == 200
+        queue.side_effect = None
+        return "j1"
+
+    queue.side_effect = edit_all
+    call_command("convert_missing")
+    assert queue.call_count == len(recordings)
+    for address in addresses:
+        seen = client.get(address).data
+        assert seen["name"] == "The flood"
+        assert seen["media_processing_status"] == S.YET_TO_PROCESS

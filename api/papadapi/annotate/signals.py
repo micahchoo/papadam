@@ -54,11 +54,15 @@ def on_media_copied(
 def on_media_saved(
     sender: type,
     instance: MediaStore,
+    created: bool = False,
     update_fields: frozenset[str] | None = None,
     **kwargs: object,
 ) -> None:
     """Hide or show the notes together with their recording."""
-    # A conversion saves its state many times, and this search reads every note
+    # This search reads every note. A new recording has none yet, and a conversion
+    # saves its state many times.
+    if created:
+        return
     if update_fields is not None and "is_public" not in update_fields:
         return
     Annotation.objects.filter(
