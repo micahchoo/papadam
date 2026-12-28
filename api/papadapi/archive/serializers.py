@@ -54,8 +54,12 @@ class MediaStoreSerializer(serializers.ModelSerializer):
             "transcript_vtt_url",
             "delete_at",
             "consent_at",
+            "cover",
+            "sound_shape",
         )
         read_only_fields = (
+            "sound_shape",
+            "cover",
             "uuid",
             "created_at",
             "updated_at",

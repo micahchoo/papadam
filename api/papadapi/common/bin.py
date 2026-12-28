@@ -14,6 +14,7 @@ from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 
 from papadapi.common.files import hls_folder
+from papadapi.common.photos import without_place
 
 if TYPE_CHECKING:
     from django.db.models import QuerySet
@@ -53,6 +54,13 @@ class Binnable(models.Model):
 
     # Fields with a file name that are not a FileField
     more_file_fields: ClassVar[tuple[str, ...]] = ()
+
+    def save(self, *args: Any, **kwargs: Any) -> None:
+        for field in self._meta.fields:
+            new = isinstance(field, models.FileField) and getattr(self, field.name)
+            if new and not new._committed:
+                new.file = without_place(new.file)
+        super().save(*args, **kwargs)
 
     @classmethod
     def file_fields(cls: type[Self]) -> list[str]:

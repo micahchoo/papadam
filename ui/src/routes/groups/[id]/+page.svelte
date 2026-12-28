@@ -13,6 +13,7 @@
 	import KeepPanel from '$lib/components/KeepPanel.svelte';
 	import ActivityPanel from '$lib/components/ActivityPanel.svelte';
 	import BinPanel from '$lib/components/BinPanel.svelte';
+	import Cover from '$lib/components/Cover.svelte';
 	import TakeOut from '$lib/components/TakeOut.svelte';
 	import TagsPanel from '$lib/components/TagsPanel.svelte';
 	import MembersPanel from '$lib/components/MembersPanel.svelte';
@@ -160,7 +161,10 @@
 				/>
 			{/if}
 			{#if $currentUser}<KeepPanel {groupId} />{/if}
-			{#if isMember}<TakeOut {groupId} />{/if}
+			{#if isMember}
+				<TakeOut {groupId} />
+				<p class="my-4 font-body"><a href="{base}/groups/{groupId}/labels" class="underline">{m.labels_title()}</a></p>
+			{/if}
 			<TagsPanel {groupId} />
 			{#if $canAdd($selectedGroup.id)}<BinPanel {groupId} onrestored={loadMedia} />{/if}
 		</header>
@@ -181,6 +185,7 @@
 						class:lg:col-span-2={i === 0}
 					>
 						<a href="{groupId}/media/{recording.uuid}" class="block">
+							<Cover src={recording.cover} class="mb-3 aspect-video w-full" />
 							<h2
 								class="font-heading font-bold leading-tight text-gray-900 group-hover:underline"
 								class:text-2xl={i === 0}

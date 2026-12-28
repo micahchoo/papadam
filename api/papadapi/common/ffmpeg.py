@@ -6,7 +6,9 @@ import asyncio
 import json
 import os
 import subprocess
+from array import array
 from dataclasses import dataclass
+from itertools import pairwise
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
@@ -81,6 +83,41 @@ async def _run(url: str, outputs: Sequence[str]) -> None:
         raise subprocess.CalledProcessError(
             process.returncode or 1, "ffmpeg", stderr=stderr[-500:]
         )
+
+
+async def sound_shape(url: str, bars: int = 200) -> list[int]:
+    """How loud each part is, from 0 to 100. Empty when the file has no sound."""
+    rate, window = 4000, 200  # one look in each twentieth of a second
+    process = await asyncio.create_subprocess_exec(
+        "ffmpeg", "-nostdin", "-v", "error", "-i", url,
+        "-map", "0:a:0?", "-ac", "1", "-ar", str(rate), "-f", "s16le", "-",
+        stdout=asyncio.subprocess.PIPE,
+        # Not a pipe: a full one that nobody reads would stop the program
+        stderr=asyncio.subprocess.DEVNULL,
+    )  # fmt: skip
+    assert process.stdout is not None
+    peaks: list[int] = []
+    more = True
+    while more:
+        try:
+            part = await process.stdout.readexactly(window * 2)
+        except asyncio.IncompleteReadError as end:
+            part, more = end.partial[: len(end.partial) // 2 * 2], False
+        if part:
+            samples = array("h", part)
+            peaks.append(max(max(samples), -min(samples)))
+    code = await process.wait()
+    if code != 0 and not peaks and (await probe(url)).has_audio:
+        raise subprocess.CalledProcessError(code, "ffmpeg")
+    if not peaks:
+        return []
+    bars = min(bars, len(peaks))
+    loudest = max(peaks) or 1
+    edges = [i * len(peaks) // bars for i in range(bars + 1)]
+    return [
+        max(peaks[a:b]) * 100 // loudest
+        for a, b in pairwise(edges)
+    ]
 
 
 def _hls(playlist: str) -> list[str]:

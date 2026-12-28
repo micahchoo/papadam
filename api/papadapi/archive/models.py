@@ -38,6 +38,10 @@ def consent_path(instance: MediaStore, filename: str) -> str:
     return f"consent/{uuid.uuid4().hex}{os.path.splitext(filename)[1][:10]}"
 
 
+def cover_path(instance: MediaStore, filename: str) -> str:
+    return f"cover/{uuid.uuid4().hex}.jpg"
+
+
 class MediaStore(Binnable):
 
     class ProcessingStatus(models.TextChoices):
@@ -125,6 +129,9 @@ class MediaStore(Binnable):
         editable=False,
     )
 
+    # How loud each part is, 0 to 100; see sound_shape in common/ffmpeg.py
+    sound_shape = models.JSONField(default=list, blank=True, editable=False)
+
     # The speaker says yes in their own voice. Often with a name, so only those
     # who may change the recording can hear it.
     consent = models.FileField(
@@ -135,6 +142,11 @@ class MediaStore(Binnable):
         default="",
     )
     consent_at = models.DateTimeField(blank=True, null=True)
+
+    # A face or a place, to recognise the recording in a list
+    cover = models.FileField(
+        _("Cover photo"), max_length=100, upload_to=cover_path, blank=True, default=""
+    )
 
     more_file_fields = ("transcript_name", "stream_name")
 

@@ -12,9 +12,11 @@
 		noteId?: string;
 		/** HLS startLevel: -1 = auto, 0 = lowest, Infinity = highest. */
 		hlsStartLevel?: number;
+		autoplay?: boolean;
+		onended?: () => void;
 	}
 
-	const { src, mediaType, noteId = '', hlsStartLevel = -1 }: Props = $props();
+	const { src, mediaType, noteId = '', hlsStartLevel = -1, autoplay = false, onended }: Props = $props();
 
 	let mediaEl = $state<HTMLMediaElement | null>(null);
 	let hlsHandle: HlsHandle | null = null;
@@ -45,11 +47,11 @@
 </script>
 
 {#if mediaType === 'audio'}
-	<audio bind:this={mediaEl} onerror={() => void useKept()} controls class="mt-2 w-full">
+	<audio bind:this={mediaEl} onerror={() => void useKept()} {autoplay} {onended} controls class="mt-2 w-full">
 		{m.player_cannot()}
 	</audio>
 {:else}
-	<video bind:this={mediaEl} onerror={() => void useKept()} controls class="mt-2 w-full bg-black">
+	<video bind:this={mediaEl} onerror={() => void useKept()} {autoplay} {onended} controls class="mt-2 w-full bg-black">
 		<track kind="captions" />
 		{m.player_cannot()}
 	</video>

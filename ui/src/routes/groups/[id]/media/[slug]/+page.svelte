@@ -1,5 +1,7 @@
 <script lang="ts">
 	import { kindName } from '$lib/note-kinds';
+	import { partOf } from '$lib/note-time';
+	import type { SpokenAnswer } from '$lib/note-time';
 	import { onMount } from 'svelte';
 	import { page } from '$app/stores';
 	import { goto } from '$app/navigation';
@@ -18,6 +20,8 @@
 	import CopyMediaModal from '$lib/components/CopyMediaModal.svelte';
 	import HoldToAnswer from '$lib/components/HoldToAnswer.svelte';
 	import ImportNoteButton from '$lib/components/ImportNoteButton.svelte';
+	import Cover from '$lib/components/Cover.svelte';
+	import CoverPanel from '$lib/components/CoverPanel.svelte';
 	import ExportButton from '$lib/components/ExportButton.svelte';
 	import ShareLink from '$lib/components/ShareLink.svelte';
 	import TagEditor from '$lib/components/TagEditor.svelte';
@@ -67,6 +71,14 @@
 	}
 
 	/** Image annotations whose annotation_image is set — passed to MediaPlayer for overlay. */
+	const noteParts = $derived(annotations.flatMap((a): [number, number][] => { const part = partOf(a.media_target); return part ? [part] : []; }));
+	const spokenAnswers = $derived(
+		annotations.flatMap((a): SpokenAnswer[] =>
+			a.annotation_audio
+				? [{ uuid: a.uuid, media_target: a.media_target, src: a.annotation_audio, author: a.created_by?.username ?? '' }]
+				: []
+		)
+	);
 	const imageAnnotations = $derived(
 		annotations
 			.filter(
@@ -239,6 +251,9 @@
 				{#if recording.conversion_failed && $canChange(recording.group.id, recording.created_by?.id)}
 					<ConvertAgain uuid={recording.uuid} ondone={(ready: MediaStore) => (recording = ready)} />
 				{/if}
+				{#if recording.file_extension.startsWith('audio/')}
+					<Cover src={recording.cover} class="mb-3 max-h-80 w-full" />
+				{/if}
 				{#if recording.upload}
 					<MediaPlayer
 						bind:this={mediaPlayerRef}
@@ -247,6 +262,9 @@
 						sound={recording.file_extension.startsWith('audio/')}
 						controls={true}
 						{imageAnnotations}
+						{spokenAnswers}
+						soundShape={recording.sound_shape}
+						{noteParts}
 						transcriptUrl={recording.transcript_vtt_url}
 						resumeId={recording.uuid}
 					/>
@@ -310,6 +328,7 @@
 						onremove={async (tag: Tag) => { recording = (await archive.removeTag(mediaUuid, tag.id)).data; }}
 					/>
 					{#if $canChange(recording.group.id, recording.created_by?.id)}
+						<CoverPanel {recording} onchange={(changed: MediaStore) => (recording = changed)} />
 						<ConsentPanel {recording} onchange={(changed: MediaStore) => (recording = changed)} />
 					{/if}
 				</header>

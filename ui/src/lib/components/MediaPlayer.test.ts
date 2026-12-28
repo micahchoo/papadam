@@ -16,7 +16,8 @@ vi.mock('$lib/stores', async () => {
 		selectedMediaDuration: writable(null),
 		playbackPosition: writable(0),
 		playerSkipSeconds: writable([10, 30]),
-		defaultQuality: writable('auto')
+		defaultQuality: writable('auto'),
+		showWaveform: writable(true)
 	};
 });
 
@@ -151,5 +152,61 @@ describe('MediaPlayer', () => {
 		const second = play('rec');
 		await second.ready();
 		expect(second.el.currentTime).toBe(300);
+	});
+
+	describe('answers in between', () => {
+		const spokenAnswers = [
+			{ uuid: 'a', media_target: 't=5,10', src: 'https://example.com/a.mp3', author: 'Asha' },
+			{ uuid: 'b', media_target: 't=5,10', src: 'https://example.com/b.mp3', author: 'Ravi' }
+		];
+
+		function listen() {
+			const { container } = render(MediaPlayer, { props: { src: 'https://example.com/t.mp3', spokenAnswers } });
+			const el = container.querySelector('audio') as HTMLAudioElement;
+			let time = 0;
+			let paused = false;
+			Object.defineProperties(el, {
+				duration: { value: 600 },
+				paused: { get: () => paused },
+				currentTime: { get: () => time, set: (t: number) => (time = t) }
+			});
+			el.play = () => ((paused = false), Promise.resolve());
+			el.pause = () => void (paused = true);
+			const at = (seconds: number) => ((time = seconds), fireEvent(el, new Event('timeupdate')));
+			const answer = () => container.querySelector('[role=status] audio') as HTMLAudioElement | null;
+			return { at, answer, isPaused: () => paused };
+		}
+		const turnOn = () => fireEvent.click(screen.getByLabelText(m.answers_between({ count: '2' })));
+
+		it('waits for each answer in turn, then goes on', async () => {
+			const { at, answer, isPaused } = listen();
+			await turnOn();
+			await at(9.8);
+			expect(isPaused()).toBe(false);
+			await at(10.05);
+			expect(isPaused()).toBe(true);
+			expect(screen.getByText(m.answers_of({ name: 'Asha' }))).toBeInTheDocument();
+			await fireEvent(answer() as HTMLAudioElement, new Event('ended'));
+			expect(screen.getByText(m.answers_of({ name: 'Ravi' }))).toBeInTheDocument();
+			expect(isPaused()).toBe(true);
+			// Where the browser refuses to start the sound by itself, this is the way on
+			await fireEvent.click(screen.getByText(m.answers_skip()));
+			expect(answer()).toBeNull();
+			expect(isPaused()).toBe(false);
+		});
+
+		it('does not stop until the person asks for it', async () => {
+			const { at, isPaused } = listen();
+			await at(9.8);
+			await at(10.05);
+			expect(isPaused()).toBe(false);
+		});
+	});
+
+	it('plays at the speed that the person chose', async () => {
+		const { container } = render(MediaPlayer, { props: { src: 'https://example.com/t.mp3' } });
+		await fireEvent.change(screen.getByLabelText(m.player_speed()), { target: { value: '0.5' } });
+		const el = container.querySelector('audio') as HTMLAudioElement;
+		expect([el.playbackRate, el.defaultPlaybackRate]).toEqual([0.5, 0.5]);
 	});
 });

@@ -30,7 +30,7 @@ _DEFAULT: dict[str, Any] = {
     "offline_first": False,
     "player_controls": {
         "skip_seconds": [10, 30],
-        "show_waveform": False,
+        "show_waveform": True,
         "show_transcript": False,
         "default_quality": "auto",
     },

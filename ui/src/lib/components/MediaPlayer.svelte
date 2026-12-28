@@ -5,11 +5,16 @@
 	import { placeIn, rememberPlace } from '$lib/resume';
 	import { attachHls } from '$lib/hls';
 	import type { HlsHandle } from '$lib/hls';
+	import { answersDue, partOf } from '$lib/note-time';
+	import type { SpokenAnswer } from '$lib/note-time';
+	import SoundShape from '$lib/components/SoundShape.svelte';
+	import AnnotationMedia from '$lib/components/primitives/AnnotationMedia.svelte';
 	import {
 		selectedMediaDuration,
 		playbackPosition,
 		playerSkipSeconds,
-		defaultQuality
+		defaultQuality,
+		showWaveform
 	} from '$lib/stores';
 
 	/** Minimal annotation shape MediaPlayer needs for image overlays. */
@@ -29,6 +34,11 @@
 		controls?: boolean;
 		/** Image annotations to overlay during playback (type='image', annotation_image set). */
 		imageAnnotations?: ImageAnnotation[];
+		/** Spoken notes, to play between the parts of the recording */
+		spokenAnswers?: SpokenAnswer[];
+		/** How loud each part is, 0 to 100, and where the notes are */
+		soundShape?: number[];
+		noteParts?: [number, number][];
 		/** WebVTT caption URL from the transcript worker. Empty string = no captions. */
 		transcriptUrl?: string;
 		/** The uuid of the recording: the player continues where the person stopped, and uses the copy on this device. */
@@ -42,6 +52,9 @@
 		autoplay = false,
 		controls = true,
 		imageAnnotations = [],
+		spokenAnswers = [],
+		soundShape = [],
+		noteParts = [],
 		transcriptUrl = '',
 		resumeId = ''
 	}: Props = $props();
@@ -59,32 +72,10 @@
 		/\.(jpe?g|png|gif|webp|bmp|svg)(\?|$)/i.test(src)
 	);
 
-	/** Parse "t=start,end" → [start, end] in seconds, or null if malformed.
-	 *  Accepts both decimal seconds (t=1.5,10) and MM:SS format (t=01:30,10:00). */
-	function parseMediaTarget(target: string): [number, number] | null {
-		const clean = target.replace(/\s+/g, '').replace(/^t=/, '');
-		// Try MM:SS,MM:SS first
-		const mmss = /^(\d{1,2}):(\d{2}),(\d{1,2}):(\d{2})$/.exec(clean);
-		if (mmss?.[1] && mmss[2] && mmss[3] && mmss[4]) {
-			return [
-				parseInt(mmss[1]) * 60 + parseInt(mmss[2]),
-				parseInt(mmss[3]) * 60 + parseInt(mmss[4])
-			];
-		}
-		// Decimal seconds
-		const parts = clean.split(',').map(Number);
-		const start = parts[0];
-		const end = parts[1];
-		if (parts.length === 2 && start !== undefined && end !== undefined && !isNaN(start) && !isNaN(end)) {
-			return [start, end];
-		}
-		return null;
-	}
-
 	/** Image URL of the annotation whose time range covers the current position, or null. */
 	const activeOverlayImage = $derived(
 		imageAnnotations.find((a) => {
-			const range = parseMediaTarget(a.media_target);
+			const range = partOf(a.media_target);
 			return range !== null && $playbackPosition >= range[0] && $playbackPosition <= range[1];
 		})?.annotation_image ?? null
 	);
@@ -144,6 +135,37 @@
 		};
 	});
 
+	const SPEEDS = [0.5, 0.75, 1, 1.25, 1.5, 2];
+	let speed = $state(1);
+	$effect(() => {
+		const el = isAudio ? audioEl : videoEl;
+		if (!el) return;
+		// A new stream starts at the default speed
+		el.defaultPlaybackRate = speed;
+		el.playbackRate = speed;
+	});
+
+	let withAnswers = $state(false);
+	/** The answers that play now, one after the other, while the recording waits */
+	let answers = $state<SpokenAnswer[]>([]);
+	let heardUntil = 0;
+
+	function playAnswers(el: HTMLMediaElement, ended = false): void {
+		const before = heardUntil;
+		heardUntil = el.currentTime;
+		if (!withAnswers || inSnippet || el.seeking || (el.paused && !ended)) return;
+		const due = answersDue(spokenAnswers, before, el.currentTime, ended);
+		if (!due.length) return;
+		answers = due;
+		el.pause();
+	}
+
+	function nextAnswer(): void {
+		answers = answers.slice(1);
+		const el = isAudio ? audioEl : videoEl;
+		if (!answers.length && el && !el.ended) void el.play();
+	}
+
 	let resumedAt = $state<number | null>(null);
 	let savedAt = 0;
 	/** A clip of a note is not the place where the person stopped */
@@ -177,6 +199,7 @@
 	function onTimeUpdate(e: Event) {
 		const el = e.target as HTMLMediaElement;
 		playbackPosition.set(el.currentTime);
+		playAnswers(el);
 		if (resumeId && !el.paused && !inSnippet && Math.abs(el.currentTime - savedAt) >= 5) {
 			savedAt = el.currentTime;
 			rememberPlace(resumeId, el.currentTime, el.duration);
@@ -214,6 +237,13 @@
 		resumeLater = false;
 	}
 
+	function seek(seconds: number): void {
+		const el = isAudio ? audioEl : videoEl;
+		if (!el) return;
+		el.currentTime = seconds;
+		playbackPosition.set(seconds);
+	}
+
 	/** Skip playback by delta seconds (negative = rewind). */
 	function skip(delta: number): void {
 		const el = isAudio ? audioEl : videoEl;
@@ -238,6 +268,8 @@
 						{controls}
 						{autoplay}
 						class="w-full"
+						onplay={() => (answers = [])}
+						onended={(e) => playAnswers(e.currentTarget, true)}
 						onloadedmetadata={onLoadedMetadata}
 						onerror={useOriginal}
 						ontimeupdate={onTimeUpdate}
@@ -250,6 +282,8 @@
 						{controls}
 						{autoplay}
 						class="h-full w-full bg-black"
+						onplay={() => (answers = [])}
+						onended={(e) => playAnswers(e.currentTarget, true)}
 						onloadedmetadata={onLoadedMetadata}
 						onerror={useOriginal}
 						ontimeupdate={onTimeUpdate}
@@ -270,14 +304,26 @@
 					</div>
 				{/if}
 			</div>
+			{#if answers[0]}
+				{@const answer = answers[0]}
+				<div class="mt-2 border-l-4 border-gray-900 py-1 pl-3 font-body" role="status">
+					{answer.author ? m.answers_of({ name: answer.author }) : m.answers_one()}
+					{#key answer.uuid}
+						<AnnotationMedia src={answer.src} mediaType="audio" noteId={answer.uuid} autoplay onended={nextAnswer} />
+					{/key}
+					<button class="mt-1 border border-gray-900 px-4 py-2 text-sm" onclick={nextAnswer}>{m.answers_skip()}</button>
+				</div>
+			{/if}
 			{#if resumedAt !== null}
 				<p class="mt-2 font-body text-sm">
 					{m.resume_note({ time: clock(resumedAt) })}
 					<button class="px-2 py-1 underline" onclick={fromTheStart}>{m.resume_start()}</button>
 				</p>
 			{/if}
-			<!-- Phase 5: waveform renderer — gated by showWaveform store -->
-			<div class="mt-2 flex items-center justify-center gap-4">
+			{#if $showWaveform && soundShape.length}
+				<SoundShape shape={soundShape} duration={$selectedMediaDuration ?? 0} position={$playbackPosition} parts={noteParts} onseek={seek} />
+			{/if}
+			<div class="mt-2 flex flex-wrap items-center justify-center gap-4">
 				<button
 					onclick={() => skip(-$playerSkipSeconds[0])}
 					class="rounded bg-gray-200 px-3 py-1 text-sm text-gray-700 hover:bg-gray-300"
@@ -292,7 +338,19 @@
 				>
 					{$playerSkipSeconds[1]}s →
 				</button>
+				<label class="font-body text-sm">
+					{m.player_speed()}
+					<select bind:value={speed} class="ml-1 border border-gray-400 bg-white px-2 py-1">
+						{#each SPEEDS as s (s)}<option value={s}>{s}×</option>{/each}
+					</select>
+				</label>
 			</div>
+			{#if spokenAnswers.length}
+				<label class="mt-3 flex items-center justify-center gap-2 font-body text-sm">
+					<input type="checkbox" bind:checked={withAnswers} class="h-5 w-5" />
+					{m.answers_between({ count: String(spokenAnswers.length) })}
+				</label>
+			{/if}
 			{#if hlsError}
 				<p class="mt-2 rounded bg-red-100 px-3 py-2 text-sm text-red-700" role="alert">{hlsError}</p>
 			{/if}

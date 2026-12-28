@@ -96,6 +96,8 @@ class _Writer:
             or user_can_change(self._person, group, media.created_by_id)
         ):
             self._file(media.consent.name, f"{here}/the speaker says yes")
+        if media.cover:
+            self._file(media.cover.name, f"{here}/cover")
         return {
             "Collection": group.name,
             "Name": media.name,
@@ -136,7 +138,7 @@ class _Writer:
                     "Collection": group.name,
                     "Recording": media.name,
                     "Note": numbers[note.pk],
-                    "Answers note": numbers.get(note.reply_to_id, ""),
+                    "Answers note": numbers.get(note.reply_to_id or 0, ""),
                     "From": start,
                     "To": end,
                     "Text": plain(note.annotation_text),

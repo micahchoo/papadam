@@ -55,9 +55,11 @@
 
 <!-- Another language draws everything again -->
 {#key $language}
-	<NavBar />
-	<UndoBar />
-	{#if $currentUser}<OutboxBar />{/if}
+	<div class="contents print:hidden">
+		<NavBar />
+		<UndoBar />
+		{#if $currentUser}<OutboxBar />{/if}
+	</div>
 
 	<!-- Main Content -->
 	<main class="min-h-screen bg-[var(--scheme-bg,#f3f4f6)]">
@@ -70,7 +72,7 @@
 		{/if}
 	</main>
 
-	<footer class="w-full bg-gray-900 p-10 text-gray-400">
+	<footer class="w-full bg-gray-900 p-10 text-gray-400 print:hidden">
 		<LanguageChoice />
 		<div
 			class="mx-auto flex max-w-6xl flex-col items-center justify-between gap-6 text-sm lg:flex-row lg:items-start"

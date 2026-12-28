@@ -121,6 +121,8 @@ class Importer:
         # Set, not .save(): the storage name comes from a hash of the content,
         # and that needs the field to have the file first
         media.upload = content
+        if row.get("cover_file_name"):
+            media.cover = self.bundle.open(str(row["cover_file_name"]))
         if row.get("consent_file_name"):
             media.consent = self.bundle.open(str(row["consent_file_name"]))
             media.consent_at = _moment(row.get("consent_at")) or timezone.now()

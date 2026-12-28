@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Cover from '$lib/components/Cover.svelte';
 	import { goto } from '$app/navigation';
 	import { base } from '$app/paths';
 	import { page } from '$app/stores';
@@ -145,7 +146,8 @@
 
 	<ul class="mt-2 divide-y divide-gray-300">
 		{#each results as r (r.uuid)}
-			<li class="py-4">
+			<li class="flow-root py-4">
+				<Cover src={r.cover} class="float-right ml-3 h-16 w-24" />
 				<a href="{base}/groups/{r.group.id}/media/{r.uuid}" class="font-heading text-lg font-bold hover:underline">{r.name}</a>
 				<p class="text-sm text-gray-600">
 					{r.group.name} &middot; {new Date(r.created_at).toLocaleDateString($dateLocale, { dateStyle: 'medium' })}

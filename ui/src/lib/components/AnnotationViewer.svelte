@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { kindName } from '$lib/note-kinds';
+	import { partOf } from '$lib/note-time';
 	import DOMPurify from 'dompurify';
 	import { annotations as annoApi, mediaRelation, MAX_REPLY_DEPTH } from '$lib/api';
 	import type { Annotation, Tag } from '$lib/api';
@@ -39,30 +40,11 @@
 		return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
 	}
 
-	function getTimeParts(mediaTarget: string): [number, number] | null {
-		try {
-			const clean = mediaTarget.replace(/\s+/g, '').replace(/^t=/, '');
-			const match = clean.match(/^(\d{2}):(\d{2}),(\d{2}):(\d{2})$/);
-			if (match) {
-				const [, g1, g2, g3, g4] = match;
-				if (g1 && g2 && g3 && g4)
-					return [parseInt(g1) * 60 + parseInt(g2), parseInt(g3) * 60 + parseInt(g4)];
-			}
-			const parts = clean.split(',').map(Number);
-			const [p0, p1] = parts;
-			if (parts.length === 2 && p0 !== undefined && p1 !== undefined && !isNaN(p0) && !isNaN(p1))
-				return [p0, p1];
-		} catch {
-			/* fall through */
-		}
-		return null;
-	}
-
 	// Separate root annotations from replies
 	const rootAnnotations = $derived(
 		annotations
 			.filter((a) => a.reply_to === null)
-			.map((a) => ({ ...a, timeParts: getTimeParts(a.media_target) }))
+			.map((a) => ({ ...a, timeParts: partOf(a.media_target) }))
 	);
 
 	// Index prop-supplied replies by parent id (O(1) lookup)
@@ -241,7 +223,7 @@
 			</span>
 			{#if depth > 0}
 				<span class="font-body text-xs text-gray-400">
-					replying{#if parentAuthor} to {parentAuthor}{/if}
+					{parentAuthor ? m.reply_to({ name: parentAuthor }) : m.reply_plain()}
 				</span>
 			{/if}
 		</div>
@@ -384,7 +366,7 @@
 		{#if depth < MAX_REPLY_DEPTH && allRepliesFor(annotation.id).length > 0}
 			<ul class="mt-3 space-y-0">
 				{#each allRepliesFor(annotation.id) as reply}
-					{@render annotationThread({ ...reply, timeParts: getTimeParts(reply.media_target) }, depth + 1, annotation.created_by?.username)}
+					{@render annotationThread({ ...reply, timeParts: partOf(reply.media_target) }, depth + 1, annotation.created_by?.username)}
 				{/each}
 			</ul>
 		{/if}

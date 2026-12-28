@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import asyncio
 import os
+import subprocess
 from typing import TYPE_CHECKING
 
 import structlog
@@ -14,7 +15,13 @@ if TYPE_CHECKING:
     from collections.abc import Awaitable, Callable
 
 from papadapi.archive.models import MediaStore
-from papadapi.common.ffmpeg import MAIN_PLAYLIST, audio_streams, video_streams
+from papadapi.common.ffmpeg import (
+    MAIN_PLAYLIST,
+    ConversionError,
+    audio_streams,
+    sound_shape,
+    video_streams,
+)
 from papadapi.common.storage import internal_url, upload_hls_folder
 
 log = structlog.get_logger(__name__)
@@ -52,6 +59,17 @@ async def _convert(
         log.error("conversion_failed", media_id=media_id, error=str(exc))
         raise
     await _store(m, folder)
+    await _draw(m)
+
+
+async def _draw(m: MediaStore) -> None:
+    """Without its shape a recording still plays, so a failure stops nothing."""
+    try:
+        m.sound_shape = await sound_shape(internal_url(m.upload))
+    except (OSError, subprocess.CalledProcessError, ConversionError) as exc:
+        log.warning("sound_not_drawn", media_id=m.pk, error=str(exc))
+        return
+    await m.asave(update_fields=["sound_shape"])
 
 
 async def _store(m: MediaStore, folder: str) -> None:
@@ -94,6 +112,11 @@ async def convert_to_hls(ctx: dict, media_id: int, output_folder: str) -> None:
 async def convert_to_hls_audio(ctx: dict, media_id: int, output_folder: str) -> None:
     """ARQ task: transcode an audio upload to adaptive HLS streams."""
     await _convert(media_id, output_folder, audio_streams)
+
+
+async def draw_sound(ctx: dict, media_id: int) -> None:
+    """ARQ task: for a recording that was converted before shapes existed."""
+    await _draw(await MediaStore.objects.aget(id=media_id))
 
 
 async def upload_to_storage(ctx: dict, media_id: int, folder_path: str) -> None:

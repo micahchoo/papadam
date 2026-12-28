@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { partOf } from '$lib/note-time';
 	import { annotations as annoApi } from '$lib/api';
 	import type { Annotation, AnnotationType } from '$lib/api';
 	import * as m from '$lib/i18n/messages';
@@ -68,13 +69,8 @@
 	});
 
 	function parseTimeRange(target: string) {
-		const clean = target.replace(/\s+/g, '').replace(/^t=/, '');
-		const parts = clean.split(',').map(Number);
-		const [p0, p1] = parts;
-		if (parts.length === 2 && p0 !== undefined && p1 !== undefined && !isNaN(p0) && !isNaN(p1)) {
-			editStart = p0;
-			editEnd = p1;
-		}
+		const part = partOf(target);
+		if (part) [editStart, editEnd] = part;
 	}
 
 	function formatTime(s: number): string {

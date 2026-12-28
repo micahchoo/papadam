@@ -164,7 +164,7 @@ class Invite(models.Model):
 def _default_player_controls() -> dict[str, Any]:
     return {
         "skip_seconds": [10, 30],
-        "show_waveform": False,
+        "show_waveform": True,
         "show_transcript": False,
         "default_quality": "auto",
     }

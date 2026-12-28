@@ -171,6 +171,10 @@ export interface MediaStore {
 	conversion_failed: boolean;
 	/** When the speaker said yes; null when nobody recorded it */
 	consent_at: string | null;
+	/** A photo to recognise the recording in a list */
+	cover: string | null;
+	/** How loud each part is, 0 to 100; empty until the conversion is finished */
+	sound_shape: number[];
 	/** Only for a recording in the bin: when it will be erased */
 	delete_at?: string | null;
 	extra_group_response: ExtraGroupAnswer[] | null;
@@ -605,6 +609,16 @@ export const archive = {
 	delete: (uuid: string) => http.delete<void>(`/api/v1/archive/${uuid}/`),
 
 	restore: (uuid: string) => http.post<MediaStore>(`/api/v1/archive/${uuid}/restore/`),
+
+	setCover: (uuid: string, photo: File) => {
+		const form = new FormData();
+		form.append('cover', photo);
+		return http.post<MediaStore>(`/api/v1/archive/${uuid}/cover/`, form, {
+			headers: { 'Content-Type': 'multipart/form-data' }
+		});
+	},
+
+	removeCover: (uuid: string) => http.delete<void>(`/api/v1/archive/${uuid}/cover/`),
 
 	/** Only for those who may change the recording: it can hold a name */
 	consent: (uuid: string) => http.get<{ url: string }>(`/api/v1/archive/${uuid}/consent/`),

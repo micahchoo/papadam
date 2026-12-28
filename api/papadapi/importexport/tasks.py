@@ -121,7 +121,7 @@ def _export(request: IERequest) -> None:
         request.requested_file.save(f"{request.request_id}.tar", File(file), save=False)
 
 
-def _export_folders(request: IERequest, target: object) -> None:
+def _export_folders(request: IERequest, target: str | int | None) -> None:
     """One collection of the person, or all of them, for a computer without papad."""
     groups = Group.objects.filter(users=request.requested_by)
     if target:

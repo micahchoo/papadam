@@ -5,6 +5,7 @@ from datetime import timedelta
 from typing import TYPE_CHECKING, Any, cast
 
 import structlog
+from django.core.files.base import ContentFile
 from django.core.files.storage import default_storage
 from django.db import transaction
 from django.db.models import Q
@@ -46,6 +47,7 @@ from papadapi.common.permissions import (
     user_can_change,
     visible_items,
 )
+from papadapi.common.photos import small_photo
 from papadapi.common.serializers import (
     CustomPageNumberPagination,
 )
@@ -153,8 +155,8 @@ class MediaStoreUpdateSet(
         return Response({**MediaStoreSerializer(media).data, "job_id": job_id})
 
 
-class ConsentView(APIView):
-    """The voice of the speaker who says yes to a recording."""
+class _OfRecordingView(APIView):
+    """A file that belongs to a recording; for who may change the recording."""
 
     permission_classes = [IsAuthenticated]
 
@@ -163,6 +165,38 @@ class ConsentView(APIView):
         if not user_can_change(request.user, media.group, media.created_by_id):
             self.permission_denied(request)
         return media
+
+
+class CoverView(_OfRecordingView):
+    """The photo that shows a recording in a list."""
+
+    def post(self, request: Request, uuid: uuid.UUID) -> Response:
+        media = self._media(request, uuid)
+        photo = request.FILES.get("cover")
+        small = small_photo(photo) if photo else None
+        if small is None:
+            return Response(
+                {"cover": "A photo is needed."}, status=status.HTTP_400_BAD_REQUEST
+            )
+        self._change(media, ContentFile(small, "cover.jpg"))
+        return Response(MediaStoreSerializer(media).data)
+
+    def delete(self, request: Request, uuid: uuid.UUID) -> Response:
+        self._change(self._media(request, uuid), "")
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+    @staticmethod
+    def _change(media: MediaStore, cover: ContentFile | str) -> None:
+        old = media.cover.name
+        media.cover = cover
+        media.save(update_fields=["cover"])
+        if old:
+            soon = timezone.now() + timedelta(days=2)
+            transaction.on_commit(lambda: erase_files({old}, soon))
+
+
+class ConsentView(_OfRecordingView):
+    """The voice of the speaker who says yes to a recording."""
 
     def get(self, request: Request, uuid: uuid.UUID) -> Response:
         media = self._media(request, uuid)

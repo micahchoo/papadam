@@ -47,7 +47,9 @@ Always pass those ports: Portainer uses 9000.
    The production stack was started from a clean copy for the first time. To try it again, copy the repository and set COMPOSE_PROJECT_NAME; the folder name `deploy` is also the project of the dev containers.
    In production `papadam-web` is now the only door. An installation behind Nginx Proxy Manager must point there after the update.
    The Portainer file was changed only for the backup and was not tried; it still uses published images, which are old.
-   Languages (36) are built; the translations need a speaker to read them. Next ideas: the priority 2 ones in `sd list --label idea` (12, 17, 69, 4, 11, 41, 44, 56, 62, 73), then priority 3.
+   Languages (36) are built; the translations need a speaker to read them. Next ideas: 62, 56, 44, 41, then the priority 3 ones in `sd list --label idea`.
+   Built after that: sharing (75), folders to take out (97), photos lose their place when they are stored (69, `common/photos.py`), speed (12), spoken answers in between (17), cover photo (4), shape of the sound (11, drawn by the worker), labels with codes (73, `/groups/<id>/labels`).
+   After an update `convert_missing` also draws the shape of older recordings.
    All ffmpeg work is in `common/ffmpeg.py`. The player uses the converted streams (`stream_url`, main playlist `main.m3u8`).
    After the update run `manage.py convert_missing` once: it queues every recording without a main playlist, also those that failed before.
    Erasing for ever also deletes the stored files that nothing else uses (`common/bin.py`, approved by the owner).

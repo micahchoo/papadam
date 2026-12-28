@@ -46,7 +46,7 @@ export async function keptFile(uuid: string): Promise<string | null> {
 	return found ? URL.createObjectURL(await found.blob()) : null;
 }
 
-async function allRecordings(groupId: number, save: (r: AxiosResponse) => Promise<void>): Promise<MediaStore[]> {
+export async function allRecordings(groupId: number, save: (r: AxiosResponse) => Promise<void> = () => Promise.resolve()): Promise<MediaStore[]> {
 	const found: MediaStore[] = [];
 	for (let page = 1; ; page++) {
 		const response = await recordingsPage(groupId, page);
@@ -58,7 +58,7 @@ async function allRecordings(groupId: number, save: (r: AxiosResponse) => Promis
 
 /** About how much it needs. Notes with sound come on top. */
 export async function sizeOf(groupId: number): Promise<number> {
-	return (await allRecordings(groupId, () => Promise.resolve())).reduce((sum, r) => sum + r.orig_size, 0);
+	return (await allRecordings(groupId)).reduce((sum, r) => sum + r.orig_size, 0);
 }
 
 /**

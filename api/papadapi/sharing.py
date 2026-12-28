@@ -8,7 +8,6 @@ knows only what every visitor may see.
 
 from __future__ import annotations
 
-import io
 from typing import TYPE_CHECKING, NamedTuple
 
 from django.conf import settings
@@ -19,12 +18,12 @@ from django.shortcuts import get_object_or_404
 from django.utils.html import format_html
 from django.utils.text import Truncator
 from django.views.decorators.http import require_safe
-from PIL import Image, ImageOps
 
 from papadapi.annotate.models import Annotation
 from papadapi.archive.models import MediaStore
 from papadapi.common.functions import plain
 from papadapi.common.permissions import visible_items
+from papadapi.common.photos import small_photo
 from papadapi.exhibit.models import Exhibit
 
 if TYPE_CHECKING:
@@ -34,8 +33,6 @@ if TYPE_CHECKING:
     from django.db.models import QuerySet
     from django.http import HttpRequest
 
-# WhatsApp leaves out a picture of more than about 600 KB
-_WIDEST = 1200
 _PICTURES = (".png", ".jpg", ".jpeg", ".webp", ".gif")
 
 _PAGE = """<!doctype html>
@@ -87,11 +84,13 @@ def _find(kind: str, uuid: UUID) -> _Item:
 
 
 def _pictures(item: _Item) -> Iterator[str]:
-    """Stored pictures that every visitor may see: of the item, then of its notes."""
+    """Stored pictures that every visitor may see: covers first, then those of notes."""
     recordings = _public_recordings()
     own = recordings.filter(uuid__in=item.recordings)
-    for name in own.values_list("upload", flat=True):
-        if name and name.lower().endswith(_PICTURES):
+    for cover, name in own.values_list("cover", "upload"):
+        if cover:
+            yield cover
+        elif name and name.lower().endswith(_PICTURES):
             yield name
     notes = Annotation.objects.filter(
         visible_items(AnonymousUser()), is_delete=False
@@ -129,17 +128,12 @@ def share_picture(request: HttpRequest, kind: str, uuid: UUID) -> HttpResponse:
     name = next(_pictures(_find(kind, uuid)), None)
     if name is None:
         raise Http404
-    out = io.BytesIO()
-    try:
-        with default_storage.open(name) as stored, Image.open(stored) as full:
-            # A new picture also leaves the place where the photo was taken behind
-            small = ImageOps.exif_transpose(full).convert("RGB")
-            small.thumbnail((_WIDEST, _WIDEST))
-            small.save(out, "JPEG", quality=80)
-    except (OSError, Image.DecompressionBombError) as exc:
-        raise Http404 from exc
+    with default_storage.open(name) as stored:
+        picture = small_photo(stored)
+    if picture is None:
+        raise Http404
     return HttpResponse(
-        out.getvalue(),
+        picture,
         content_type="image/jpeg",
         headers={"Cache-Control": "public, max-age=3600"},
     )

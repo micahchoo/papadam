@@ -163,8 +163,10 @@ def describe_recording(
             "consent_file_name": bundle.add_file(media.consent),
             "consent_at": media.consent_at.isoformat() if media.consent_at else None,
         }
+    cover = {"cover_file_name": bundle.add_file(media.cover)} if media.cover else {}
     return {
         **consent,
+        **cover,
         "name": media.name,
         "description": media.description,
         "tags": ",".join(t.name for t in media.tags.all()),

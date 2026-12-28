@@ -34,6 +34,7 @@ from papadapi.archive.tasks import (  # noqa: E402
     convert_to_hls,
     convert_to_hls_audio,
     delete_media_post_schedule,
+    draw_sound,
     upload_to_storage,
 )
 from papadapi.common.tasks import back_up_nightly, erase_daily  # noqa: E402
@@ -63,6 +64,7 @@ class WorkerSettings:
         convert_to_hls,
         convert_to_hls_audio,
         upload_to_storage,
+        draw_sound,
         # All the collections of a person can take hours
         func(export_request_task, timeout=6 * 3600),
         import_request_task,
