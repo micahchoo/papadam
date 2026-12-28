@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { onMount } from 'svelte';
+	import { onMount, untrack } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import {
@@ -36,15 +36,22 @@
 
 	const emailChanged = $derived($currentUser !== null && email !== $currentUser.email);
 
-	onMount(async () => {
+	onMount(() => {
+		if (!$currentUser) void goto(resolve('auth/login'));
+	});
+
+	/** What the fields got from the account; it can be from the last visit, and change */
+	let filled = { first_name: '', last_name: '', email: '' };
+	$effect(() => {
 		const me = $currentUser;
-		if (!me) {
-			await goto(resolve('auth/login'));
-			return;
-		}
-		firstName = me.first_name;
-		lastName = me.last_name;
-		email = me.email;
+		if (!me) return;
+		untrack(() => {
+			// What the person typed stays
+			if (firstName === filled.first_name) firstName = me.first_name;
+			if (lastName === filled.last_name) lastName = me.last_name;
+			if (email === filled.email) email = me.email;
+		});
+		filled = me;
 	});
 
 	function explain(err: unknown): string {

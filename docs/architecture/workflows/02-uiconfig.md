@@ -26,7 +26,7 @@ Per-group customization served from the backend as JSON, applied to the page as 
 
 | User sees / does | Wire / server |
 |---|---|
-| Loads any route — sees "Loading…" placeholder | `+layout.svelte` mounts; `loadConfig()` reads `/config.json`; `Promise.all([auth.me(), loadUIConfig()])` fires |
+| Loads any route — sees "Loading…" placeholder | `+layout.svelte` mounts; `start()` (`lib/start.ts`) reads `/config.json`, then `auth.me()` and `loadUIConfig()` together. On a phone that was here before, it draws at once from the answers in `api-cache`, and asks all three behind the page |
 | (waits) | `GET /auth/users/me/` and `GET /api/v1/uiconfig/` resolve concurrently |
 | First paint shows branded tokens (logo, colours, font scale, profile-specific layout) | `+layout.svelte` sets `--brand-primary`, `--brand-accent`, `--font-scale` on `:root`; sets `data-profile`, `data-color-scheme`, `data-voice`; flips `layoutReady = true` so `{@render children()}` runs |
 

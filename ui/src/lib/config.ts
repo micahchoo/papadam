@@ -39,7 +39,7 @@ let _runtime: RuntimeConfig = { ...DEFAULT_RUNTIME };
 /**
  * Load runtime config from /config.json.
  * Safe to call multiple times — siteConfig() keeps a good answer.
- * Called once from +layout.svelte on mount.
+ * Called from start.ts.
  */
 export async function loadConfig(): Promise<RuntimeConfig> {
 	// Env vars take precedence (local dev / Docker build-time injection)
@@ -69,7 +69,7 @@ let _uiConfig: UIConfig | null = null;
 
 /**
  * Fetch UIConfig from the API and cache it in module state.
- * Called from +layout.svelte on mount; subsequent callers get the cached value.
+ * Called from start.ts; subsequent callers get the cached value.
  */
 export async function loadUIConfig(): Promise<UIConfig | null> {
 	try {

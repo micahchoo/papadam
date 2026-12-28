@@ -69,7 +69,7 @@ export async function forgetTokens(): Promise<void> {
 }
 
 /** The person of a token */
-function ownerOf(token: string | undefined): string | null {
+export function ownerOf(token: string | undefined): string | null {
 	try {
 		const middle = (token ?? '').split('.')[1] ?? '';
 		const about = JSON.parse(atob(middle.replace(/-/g, '+').replace(/_/g, '/'))) as {

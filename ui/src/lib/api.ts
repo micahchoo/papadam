@@ -489,8 +489,28 @@ export function siteConfig(): Promise<SiteConfig> {
 	return siteConfigAsked;
 }
 
+/** Start from what the last visit saved; follow with siteConfigAgain() */
+export function beginWithSite(saved: SiteConfig): void {
+	siteConfigAsked = Promise.resolve(saved);
+}
+
+/** Asks the server, whatever we know. A good answer counts from then on; null: there was none. */
+export async function siteConfigAgain(): Promise<SiteConfig | null> {
+	try {
+		const resp = await fetch(siteConfigUrl());
+		// The login page of a Wi-Fi is not an answer
+		const site = resp.ok ? ((await resp.json()) as SiteConfig | null) : null;
+		if (site) siteConfigAsked = Promise.resolve(site);
+		return site;
+	} catch {
+		return null;
+	}
+}
+
+export const siteConfigUrl = (): string => `${resolve('')}config.json`;
+
 async function askSiteConfig(): Promise<SiteConfig> {
-	const resp = await fetch(`${resolve('')}config.json`);
+	const resp = await fetch(siteConfigUrl());
 	if (resp.status >= 500) throw new Error(`[dev] config.json: ${resp.status}`);
 	try {
 		return ((await resp.json()) as SiteConfig | null) ?? {};
@@ -514,6 +534,8 @@ async function ensureBaseUrl(): Promise<void> {
 	http.defaults.baseURL = baseURL;
 }
 
+/** The last answers of the server; the service worker writes them */
+export const ANSWERS_CACHE = 'api-cache';
 /** Collections that the person keeps on this device; see keep.ts */
 export const KEPT_CACHE = 'kept';
 
@@ -526,7 +548,7 @@ export async function clearSession(): Promise<void> {
 	localStorage.removeItem('refresh_token');
 	await forgetTokens();
 	if (typeof caches === 'undefined') return;
-	await Promise.all(['api-cache', KEPT_CACHE, 'media-cache'].map((name) => caches.delete(name)));
+	await Promise.all([ANSWERS_CACHE, KEPT_CACHE, 'media-cache'].map((name) => caches.delete(name)));
 }
 
 // Attach access token and resolve base URL on every request
@@ -624,13 +646,15 @@ async function createOrWait<T>(
 
 // ── Auth ──────────────────────────────────────────────────────────────────────
 
+export const ME = '/auth/users/me/';
+
 export const auth = {
 	login: (username: string, password: string, code = '') =>
 		http.post<TokenPair>('/auth/jwt/create/', { username, password, ...(code && { code }) }),
 
 	// auth.refresh removed — token refresh is handled by the 401 interceptor above.
 
-	me: () => http.get<Me>('/auth/users/me/'),
+	me: () => http.get<Me>(ME),
 
 	register: (payload: {
 		username: string;
@@ -1633,8 +1657,10 @@ export const mediaRelation = {
 
 // ── UIConfig ──────────────────────────────────────────────────────────────────
 
+export const UICONFIG = '/api/v1/uiconfig/';
+
 export const uiconfig = {
-	get: () => http.get<UIConfig>('/api/v1/uiconfig/'),
+	get: () => http.get<UIConfig>(UICONFIG),
 	patch: (payload: Partial<Omit<UIConfig, 'updated_at' | 'may_change'>>) =>
 		http.patch<UIConfig>('/api/v1/uiconfig/', payload)
 };
