@@ -45,17 +45,24 @@ export function attachHls(
 		}
 		const hls = new Hls({
 			enableWorker: false,
-			startLevel: startLevel ?? -1,
-			...(get(lowData) ? { startLevel: 0, maxMaxBufferLength: LITTLE } : {})
+			startLevel: get(lowData) ? 0 : (startLevel ?? -1)
 		});
-		stop = () => hls.destroy();
-		if (get(lowData)) hls.autoLevelCapping = 0;
 		hls.on(Hls.Events.ERROR, (_event, data) => {
 			if (data.fatal) {
 				onError?.(`Playback error: ${data.type}`);
 			}
 		});
 		hls.loadSource(url);
+		// Only now, because loadSource() takes the limit away. 0 is always the smallest:
+		// the library sorts the streams. Also reaches what plays when the choice changes.
+		const forget = lowData.subscribe((low) => {
+			hls.autoLevelCapping = low ? 0 : -1;
+			hls.config.maxMaxBufferLength = low ? LITTLE : Hls.DefaultConfig.maxMaxBufferLength;
+		});
+		stop = () => {
+			forget();
+			hls.destroy();
+		};
 		hls.attachMedia(el);
 	}
 	void start().catch(() => {
