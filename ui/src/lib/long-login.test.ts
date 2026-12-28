@@ -5,12 +5,13 @@ import { fakeCaches } from '../../tests/mocks/caches';
 import type { AxiosResponse, InternalAxiosRequestConfig } from 'axios';
 
 const goneTo = vi.fn();
+let address = 'http://test/';
 vi.stubGlobal('location', {
 	set href(to: string) {
 		goneTo(to);
 	},
 	get href() {
-		return 'http://test/';
+		return address;
 	},
 	origin: 'http://test'
 });
@@ -48,7 +49,8 @@ async function serve(url: string, bearer: string, sent: unknown): Promise<[numbe
 	if (path === '/auth/jwt/refresh/') {
 		const { refresh } = JSON.parse(String(sent)) as { refresh: string };
 		const taken = unused.delete(refresh);
-		const answer = taken ? pair() : { detail: 'Token is blacklisted' };
+		const { user_id } = JSON.parse(atob(refresh.split('.')[1] ?? '')) as { user_id: string };
+		const answer = taken ? pair(user_id) : { detail: 'Token is blacklisted' };
 		await meanwhile?.();
 		return [taken ? 200 : 401, answer];
 	}
@@ -126,6 +128,7 @@ beforeEach(async () => {
 	unused = new Set();
 	network = true;
 	meanwhile = null;
+	address = 'http://test/';
 	asked = [];
 	localStorage.clear();
 	page = await openPage();
@@ -243,6 +246,68 @@ describe('the end of a login', () => {
 		anHourLater();
 		await page.auth.me();
 		expect(atob((localStorage.getItem('access_token') ?? '').split('.')[1] ?? '')).toContain('ann');
+	});
+});
+
+describe('a request of the person before, refused after somebody else came', () => {
+	const now = () => page.ownerOf(localStorage.getItem('access_token') ?? undefined);
+	const benIsHere = async (): Promise<void> => {
+		expect(goneTo).not.toHaveBeenCalled();
+		expect(now()).toBe('ben');
+		expect(await page.personHere()).toBe('ben');
+		expect((await page.auth.me()).status).toBe(200);
+	};
+
+	it.each([
+		['a password', () => page.startSession('ben', 'x')],
+		['a card', () => page.startCardSession('ben')]
+	])(
+		'does not end the login with %s, and is not sent again as the new person',
+		async (_, login) => {
+			anHourLater();
+			const late = page.auth.me();
+			const [answer] = await Promise.allSettled([late, login()]);
+			expect(answer.status).toBe('rejected');
+			await benIsHere();
+		}
+	);
+
+	it('does not end it when the refresh is refused, or answered, after the login', async () => {
+		for (const refuse of [true, false]) {
+			await page.startSession('ann', 'x');
+			anHourLater();
+			if (refuse) unused.clear();
+			meanwhile = async () => {
+				meanwhile = null;
+				await page.startSession('ben', 'x');
+			};
+			await expect(page.auth.me(), String(refuse)).rejects.toThrow();
+			await benIsHere();
+		}
+	});
+
+	it.each(['with the old token', 'without a token'])(
+		'does not end it when it is refused while the card is read, %s',
+		async (how) => {
+			address = 'http://test/auth/card';
+			anHourLater();
+			unused.clear();
+			if (how === 'without a token') await page.loseSession();
+			const late = page.auth.me();
+			if (how === 'with the old token') meanwhile = () => page.loseSession();
+			await expect(late).rejects.toThrow();
+			expect(goneTo).not.toHaveBeenCalled();
+			meanwhile = null;
+			await page.startCardSession('ben');
+			await benIsHere();
+		}
+	);
+
+	it('still opens the login page when the person has logged out in another page', async () => {
+		anHourLater();
+		meanwhile = () => page.clearSession();
+		await expect(page.auth.me()).rejects.toThrow();
+		expect(goneTo).toHaveBeenCalled();
 	});
 });
 
