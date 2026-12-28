@@ -196,3 +196,27 @@ def test_an_old_note_on_an_open_recording_stays_as_it_is(form, song):
     Annotation.objects.filter(pk=private.pk).update(is_public=False)
     run_the_migration()
     assert seen_by_a_visitor(song) == {str(note.uuid)}
+
+
+@pytest.mark.parametrize("form", list(FORMS.values()), ids=list(FORMS))
+def test_a_removed_note_that_comes_back_alone_stays_out_of_sight(form, song, keeper):
+    removed, withheld = (old_note(song, form(song.uuid)) for _ in range(2))
+    keeper.delete(f"{A}/annotate/{removed.uuid}/")
+    by_admin("admin_withhold_annotation", withheld)
+    change(keeper, song, is_public="false")
+    both = Annotation.objects.filter(pk__in=[removed.pk, withheld.pk])
+    # The old search did not find them, so they kept their public mark
+    both.update(is_public=True, media_reference_id=form(song.uuid))
+    marks = ("is_delete", "delete_at", "is_instance_admin_withheld")
+    before = list(both.order_by("pk").values_list(*marks))
+
+    run_the_migration()
+    assert list(both.order_by("pk").values_list(*marks)) == before
+
+    r = keeper.post(f"{A}/annotate/{removed.uuid}/restore/")
+    assert r.status_code == 200
+    by_admin("admin_unblock_annotation", withheld)
+    assert not both.filter(is_delete=True).exists()
+    assert seen_by_a_visitor(song) == set()
+    change(keeper, song, is_public="true")
+    assert seen_by_a_visitor(song) == {str(removed.uuid), str(withheld.uuid)}

@@ -40,18 +40,17 @@ def shorten(apps, schema_editor):
 def follow(apps, schema_editor):
     """For all notes: one rule, and a note that already follows does not change.
 
-    It only hides. A deleted note keeps its own time, or none, and is left alone.
+    It only hides. A deleted note stays deleted, with its own time or none. But on a
+    closed recording it becomes private too: somebody can take back only the note.
     """
     Annotation = apps.get_model("annotate", "Annotation")
     MediaStore = apps.get_model("archive", "MediaStore")
 
-    def hide(uuids, only, **marks):
+    def hide(uuids, still, **marks):
         texts = [str(uuid) for uuid in uuids]
         for start in range(0, len(texts), 500):
             Annotation.objects.filter(
-                media_reference_id__in=texts[start : start + 500],
-                is_delete=False,
-                **only,
+                media_reference_id__in=texts[start : start + 500], **still
             ).update(**marks)
 
     closed = MediaStore.objects.filter(is_public=False)
@@ -62,7 +61,7 @@ def follow(apps, schema_editor):
     ):
         gone[delete_at or WITH_ITS_RECORDING].append(uuid)
     for delete_at, uuids in gone.items():
-        hide(uuids, {}, is_delete=True, delete_at=delete_at)
+        hide(uuids, {"is_delete": False}, is_delete=True, delete_at=delete_at)
 
 
 class Migration(migrations.Migration):
