@@ -134,6 +134,7 @@ def describe_recording(
         "name": media.name,
         "description": media.description,
         "speaker": media.speaker,
+        "happened": media.happened,
         "licence": media.licence,
         "warning": media.warning,
         "opens_on": media.opens_on.isoformat() if media.opens_on else None,

@@ -1,4 +1,6 @@
 <script lang="ts">
+	import SavedSearches from '$lib/components/SavedSearches.svelte';
+	import { whenText } from '$lib/when';
 	import Cover from '$lib/components/Cover.svelte';
 	import { goto } from '$app/navigation';
 	import { base } from '$app/paths';
@@ -16,7 +18,11 @@
 	/** Chosen by touch on another page: everything of one speaker, or with one tag */
 	const speaker = $derived($page.url.searchParams.get('speaker') ?? '');
 	const tag = $derived($page.url.searchParams.get('tag') ?? '');
+	const year = $derived($page.url.searchParams.get('year') ?? '');
 	const favourite = $derived($page.url.searchParams.has('favourite'));
+	const only = $derived({ speaker, tag, year, favourite });
+	type Only = { speaker: string; tag: string; year: string; favourite: boolean };
+	const isOnly = (o: Only): boolean => Boolean(o.speaker || o.tag || o.year || o.favourite);
 	const place = $derived($page.url.searchParams.get('in') ?? 'all');
 	const kind = $derived(KINDS.find((k) => k === $page.url.searchParams.get('kind')));
 
@@ -35,7 +41,7 @@
 
 	$effect(() => {
 		text = q;
-		void run(q, place, kind, 1, { speaker, tag, favourite });
+		void run(q, place, kind, 1, only);
 	});
 
 	$effect(() => {
@@ -47,10 +53,10 @@
 		);
 	});
 
-	async function run(word: string, where: string, type: Kind | undefined, number: number, only: { speaker: string; tag: string; favourite: boolean }): Promise<void> {
+	async function run(word: string, where: string, type: Kind | undefined, number: number, only: Only): Promise<void> {
 		latest += 1;
 		const mark = latest;
-		if (!word && !only.speaker && !only.tag && !only.favourite) {
+		if (!word && !isOnly(only)) {
 			status = 'idle';
 			results = [];
 			return;
@@ -62,6 +68,7 @@
 				...(word ? { search: word } : {}),
 				...(only.speaker ? { speaker: only.speaker } : {}),
 				...(only.tag ? { tag: only.tag } : {}),
+				...(only.year ? { year: only.year } : {}),
 				...(only.favourite ? { favourite: 1 as const } : {}),
 				page: number,
 				...(type ? { mediaType: type } : {}),
@@ -83,14 +90,15 @@
 		}
 	}
 
-	function search(change: { q?: string; in?: string; kind?: string; speaker?: string; tag?: string; favourite?: boolean }): void {
-		const next = { q: text.trim(), in: place, kind: kind ?? '', speaker, tag, favourite, ...change };
+	function search(change: { q?: string; in?: string; kind?: string } & Partial<Only>): void {
+		const next = { q: text.trim(), in: place, kind: kind ?? '', ...only, ...change };
 		const params = new URLSearchParams();
 		if (next.q) params.set('q', next.q);
 		if (next.in !== 'all') params.set('in', next.in);
 		if (next.kind) params.set('kind', next.kind);
 		if (next.speaker) params.set('speaker', next.speaker);
 		if (next.tag) params.set('tag', next.tag);
+		if (next.year) params.set('year', next.year);
 		if (next.favourite) params.set('favourite', '1');
 		void goto(`${base}/search?${params.toString()}`, { keepFocus: true, noScroll: true });
 	}
@@ -99,11 +107,11 @@
 <svelte:head><title>{m.search_title()}</title></svelte:head>
 
 <div class="mx-auto max-w-3xl px-4 py-6 font-body">
-	<h1 class="mb-4 font-heading text-3xl font-black tracking-tight">{speaker || tag || (favourite ? m.favourite_title() : m.search_title())}</h1>
-	{#if speaker || tag || favourite}
+	<h1 class="mb-4 font-heading text-3xl font-black tracking-tight">{speaker || tag || year || (favourite ? m.favourite_title() : m.search_title())}</h1>
+	{#if isOnly(only)}
 		<p class="mb-4">
-			{speaker ? m.search_only_speaker() : tag ? m.search_only_tag() : m.favourite_note()}
-			<button class="ml-2 underline" onclick={() => search({ speaker: '', tag: '', favourite: false })}>{m.search_show_all()}</button>
+			{speaker ? m.search_only_speaker() : tag ? m.search_only_tag() : year ? m.search_only_year() : m.favourite_note()}
+			<button class="ml-2 underline" onclick={() => search({ speaker: '', tag: '', year: '', favourite: false })}>{m.search_show_all()}</button>
 		</p>
 	{/if}
 
@@ -148,6 +156,8 @@
 		</div>
 	</form>
 
+	{#if $currentUser}<SavedSearches query={status === 'done' ? $page.url.searchParams.toString() : ''} />{/if}
+
 	<div class="mt-6" aria-live="polite">
 		{#if status === 'failed'}
 			<p role="alert" class="text-red-700">{m.search_failed()}</p>
@@ -166,7 +176,7 @@
 				<Cover src={r.cover} class="float-right ml-3 h-16 w-24" />
 				<a href="{base}/groups/{r.group.id}/media/{r.uuid}" class="font-heading text-lg font-bold hover:underline">{r.name}</a>
 				<p class="text-sm text-gray-600">
-					{r.speaker ? `${r.speaker} · ` : ''}{r.group.name} &middot; {new Date(r.created_at).toLocaleDateString($dateLocale, { dateStyle: 'medium' })}
+					{r.speaker ? `${r.speaker} · ` : ''}{r.group.name} &middot; {r.happened ? whenText(r.happened, $dateLocale) : new Date(r.created_at).toLocaleDateString($dateLocale, { dateStyle: 'medium' })}
 				</p>
 				{#if r.tags.length > 0}
 					<p class="mt-1 text-sm text-gray-600">{r.tags.map((t) => t.name).join(', ')}</p>
@@ -175,6 +185,6 @@
 		{/each}
 	</ul>
 	{#if hasMore && results.length > 0}
-		<button class="mt-4 w-full border border-gray-900 px-4 py-2.5 hover:bg-gray-100" disabled={status === 'loading'} onclick={() => void run(q, place, kind, pages + 1, { speaker, tag, favourite })}>{m.search_more()}</button>
+		<button class="mt-4 w-full border border-gray-900 px-4 py-2.5 hover:bg-gray-100" disabled={status === 'loading'} onclick={() => void run(q, place, kind, pages + 1, only)}>{m.search_more()}</button>
 	{/if}
 </div>

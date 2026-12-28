@@ -134,6 +134,11 @@ class MediaStore(Binnable):
         _("Who speaks"), max_length=200, blank=True, default="", db_index=True
     )
 
+    # When it was: "1974", "1974-05" or "1974-05-12". Often only the year is known.
+    happened = models.CharField(
+        _("When it was"), max_length=10, blank=True, default="", db_index=True
+    )
+
     class Licence(models.TextChoices):
         UNSAID = "", _("Nobody said it")
         ASK = "ask", _("Ask the community first")
@@ -240,3 +245,21 @@ class Favourite(models.Model):
 
     def __str__(self) -> str:
         return f"{self.user} {self.recording}"
+
+
+class SavedSearch(models.Model):
+    """A search with a name, ready for its owner on every device."""
+
+    user = models.ForeignKey("users.User", on_delete=models.CASCADE)
+    name = models.CharField(max_length=80)
+    # The part of the address after "?": the search page can open it as it is
+    query = models.TextField()
+
+    class Meta:
+        ordering = ["name"]
+        constraints = [
+            models.UniqueConstraint(fields=["user", "name"], name="one_search_a_name")
+        ]
+
+    def __str__(self) -> str:
+        return self.name

@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { archive } from '$lib/api';
 	import type { ExtraGroupAnswer, MediaStore, Question } from '$lib/api';
+	import WhenField from '$lib/components/WhenField.svelte';
 	import SpeakerField from '$lib/components/SpeakerField.svelte';
 	import CustomQuestionsFields from '$lib/components/CustomQuestionsFields.svelte';
 	import { findProblems, startAnswers, toFormField } from '$lib/custom-questions';
@@ -12,7 +13,7 @@
 		showEditModal: boolean;
 		mediaName: string;
 		mediaDescription: string;
-		care?: Pick<MediaStore, 'speaker' | 'licence' | 'warning' | 'opens_on'>;
+		care?: Pick<MediaStore, 'speaker' | 'happened' | 'licence' | 'warning' | 'opens_on'>;
 		groupId: number;
 		isPublic?: boolean;
 		collectionIsPublic?: boolean;
@@ -25,7 +26,7 @@
 		showEditModal = $bindable(),
 		mediaName = $bindable(),
 		mediaDescription = $bindable(),
-		care = { speaker: '', licence: '', warning: '', opens_on: null },
+		care = { speaker: '', happened: '', licence: '', warning: '', opens_on: null },
 		groupId,
 		isPublic = $bindable(true),
 		collectionIsPublic = true,
@@ -38,7 +39,7 @@
 	let error = $state('');
 	let saving = $state(false);
 	// svelte-ignore state_referenced_locally
-	let { speaker, licence, warning } = $state({ ...care });
+	let { speaker, happened, licence, warning } = $state({ ...care });
 	// svelte-ignore state_referenced_locally
 	let opensOn = $state(care.opens_on ?? '');
 	// The day of this place: toISOString alone gives the day in London
@@ -61,6 +62,7 @@
 		const formData = new FormData();
 		formData.append('name', mediaName);
 		formData.append('speaker', speaker);
+		formData.append('happened', happened);
 		formData.append('licence', licence);
 		formData.append('warning', warning);
 		formData.append('opens_on', isPublic ? '' : opensOn);
@@ -93,6 +95,7 @@
 			class="mb-4 w-full rounded border p-2"
 		/>
 		<SpeakerField bind:value={speaker} {groupId} />
+		<WhenField bind:value={happened} />
 		<label class="block text-sm font-medium" for="edit-description">{m.upload_description()}</label>
 		<textarea
 			id="edit-description"

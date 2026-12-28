@@ -8,6 +8,7 @@ from rest_framework import serializers
 
 from papadapi.archive.conversion import conversion_failed
 from papadapi.archive.models import MediaStore
+from papadapi.archive.when import is_when
 from papadapi.common.serializers import GroupSerializer, TagsSerializer
 from papadapi.users.serializers import UserSerializer
 
@@ -28,6 +29,11 @@ class CareSerializer(serializers.ModelSerializer):
             sent["opens_on"] = None
         return super().to_internal_value(sent)
 
+    def validate_happened(self, when: str) -> str:
+        if when and not is_when(when):
+            raise serializers.ValidationError("A year, a month or a day of the past.")
+        return when
+
     def validate_opens_on(self, day: date | None) -> date | None:
         if day and day <= timezone.localdate():
             raise serializers.ValidationError("Choose a day after today.")
@@ -35,7 +41,7 @@ class CareSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = MediaStore
-        fields = ("speaker", "licence", "warning", "opens_on")
+        fields = ("speaker", "happened", "licence", "warning", "opens_on")
 
 
 class MediaStoreSerializer(serializers.ModelSerializer):
@@ -66,6 +72,7 @@ class MediaStoreSerializer(serializers.ModelSerializer):
             "name",
             "description",
             "speaker",
+            "happened",
             "licence",
             "warning",
             "opens_on",

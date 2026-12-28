@@ -32,6 +32,7 @@ from papadapi.archive.permissions import (
     IsArchiveUpdateOrReadOnly,
 )
 from papadapi.archive.signals import media_copied
+from papadapi.archive.when import in_year
 from papadapi.common.answers import read_answers
 from papadapi.common.authentication import InternalServiceKeyAuthentication
 from papadapi.common.bin import IN_BIN, erase_files
@@ -318,6 +319,10 @@ class MediaStoreCreateSet(
                 exact = Q(**{f"{field}__iexact": wanted})
                 final_query = final_query & exact if final_query else exact
 
+        year = self.request.GET.get("year")
+        if year:
+            final_query = final_query & in_year(year) if final_query else in_year(year)
+
         if "favourite" in self.request.GET:
             mine = Favourite.objects.filter(user=self.request.user.pk)
             chosen = Q(pk__in=mine.values("recording"))
@@ -381,6 +386,7 @@ class MediaStoreCreateSet(
                     name=name,
                     description=description,
                     speaker=care.validated_data.get("speaker", ""),
+                    happened=care.validated_data.get("happened", ""),
                     group=group_instance,
                     extra_group_response=group_extra_response,
                     created_by=request.user,  # type: ignore[misc]  # TYPE_DEBT: view requires auth; user is always User

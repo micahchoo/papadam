@@ -11,6 +11,7 @@ from rest_framework_simplejwt.views import (
 )
 
 from papadapi.annotate.changes import ChangesView, ChangeView, ProposeChangeView
+from papadapi.annotate.merge_tags import MergeTagsView
 from papadapi.annotate.news import NewsView
 from papadapi.annotate.reactions import ReactionsView, ReactionView
 from papadapi.annotate.to_recording import ToRecordingView
@@ -23,6 +24,7 @@ from papadapi.annotate.views import (
     GroupAnnotationStats,
     InstanceAnnotationStats,
 )
+from papadapi.archive.saved_searches import SavedSearchesView, SavedSearchView
 from papadapi.archive.take_back import AskView, TakeBackListView, TakeBackView
 from papadapi.archive.views import (
     ConsentView,
@@ -38,6 +40,7 @@ from papadapi.archive.views import (
     MediaStoreUpdateSet,
     SpeakersView,
 )
+from papadapi.archive.when import YearsView
 from papadapi.common.files import serve_file
 from papadapi.common.invites import GroupInviteView, InviteView
 from papadapi.common.uiconfig_views import UIConfigView
@@ -148,6 +151,10 @@ urlpatterns = [
     # ── API v1 ────────────────────────────────────────────────────────────────
     path("api/v1/", include(router.urls)),
     path("api/v1/group/<int:id>/speakers/", SpeakersView.as_view()),
+    path("api/v1/group/<int:id>/years/", YearsView.as_view()),
+    path("api/v1/group/<int:id>/merge-tags/", MergeTagsView.as_view()),
+    path("api/v1/saved-searches/", SavedSearchesView.as_view()),
+    path("api/v1/saved-searches/<int:pk>/", SavedSearchView.as_view()),
     path("api/v1/group/<int:id>/tag-picture/", TagPictureView.as_view()),
     path("api/v1/group/<int:group_id>/invite/", GroupInviteView.as_view()),
     path("api/v1/invite/<str:token>/", InviteView.as_view()),

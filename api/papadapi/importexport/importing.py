@@ -10,6 +10,7 @@ from django.utils.dateparse import parse_date, parse_datetime
 
 from papadapi.annotate.serializers import AnnotationSerializer
 from papadapi.archive.models import MediaStore
+from papadapi.archive.when import is_when
 from papadapi.common.functions import create_or_update_tag
 from papadapi.common.models import Group, Question
 from papadapi.common.permissions import visible_items
@@ -105,11 +106,13 @@ class Importer:
         name, file_name = row.get("name"), row.get("media_file_name")
         if not isinstance(name, str) or not isinstance(file_name, str):
             raise BadBundleError("a recording has no name or no file")
+        when = str(row.get("happened") or "")
         kind = mimetypes.guess_type(file_name)[0] or row.get("media_type") or ""
         media = MediaStore(
             name=name[:300],
             description=str(row.get("description") or ""),
             speaker=str(row.get("speaker") or "").strip()[:200],
+            happened=when if is_when(when) else "",
             licence=_licence(row.get("licence")),
             warning=str(row.get("warning") or "")[:300],
             opens_on=_day(row.get("opens_on")),

@@ -3,6 +3,7 @@
 	import { partOf } from '$lib/note-time';
 	import type { SpokenAnswer } from '$lib/note-time';
 	import { onMount } from 'svelte';
+	import { whenText } from '$lib/when';
 	import { playInRow } from '$lib/queue';
 	import ReactionBar from '$lib/components/ReactionBar.svelte';
 	import FavouriteButton from '$lib/components/FavouriteButton.svelte';
@@ -337,6 +338,9 @@
 							{m.speaker_is()}
 							<a class="underline" href="{base}/search?{new URLSearchParams({ speaker: recording.speaker, in: String(recording.group.id) }).toString()}">{recording.speaker}</a>
 						</p>
+					{/if}
+					{#if recording.happened}
+						<p class="mt-1 font-body">{m.when_was({ when: whenText(recording.happened, $dateLocale) })}</p>
 					{/if}
 					{#if recording.licence}
 						<p class="mt-1 font-body text-sm">

@@ -188,6 +188,8 @@ export interface MediaStore {
 	consent_at: string | null;
 	/** Whose voice it is; empty when nobody wrote it */
 	speaker: string;
+	/** When it was: "1974", "1974-05" or "1974-05-12"; empty when nobody said it */
+	happened: string;
 	/** How others may use it; empty when nobody said it */
 	licence: Licence;
 	/** Words before a hard story; empty when there is no warning */
@@ -563,6 +565,11 @@ export const groups = {
 
 	speakers: (id: number) => http.get<Speaker[]>(`/api/v1/group/${id}/speakers/`),
 
+	years: (id: number) => http.get<Year[]>(`/api/v1/group/${id}/years/`),
+
+	mergeTags: (id: number, tags: number[], name: string) =>
+		http.post<void>(`/api/v1/group/${id}/merge-tags/`, { tags, name }),
+
 	/** An empty picture takes it away */
 	setTagPicture: (id: number, tag: number, picture: string) =>
 		http.put<Group>(`/api/v1/group/${id}/tag-picture/`, { tag, picture }),
@@ -626,6 +633,7 @@ export const archive = {
 		speaker?: string;
 		tag?: string;
 		favourite?: 1;
+		year?: string;
 		page?: number;
 		page_size?: number;
 	}) => http.get<PaginatedResponse<MediaStore>>('/api/v1/archive/', { params }),
@@ -799,6 +807,24 @@ export const noteChanges = {
 	propose: (note: string, text: string) => http.post<void>(`/api/v1/annotate/${note}/change/`, { text }),
 	list: () => http.get<{ waiting: NoteChange[]; decided: NoteChange[] }>('/api/v1/note-changes/'),
 	decide: (uuid: string, accept: boolean) => http.post<void>(`/api/v1/note-changes/${uuid}/`, { accept })
+};
+
+export interface Year {
+	year: string;
+	count: number;
+}
+
+export interface SavedSearch {
+	id: number;
+	name: string;
+	/** The part of the address of /search after the question mark */
+	query: string;
+}
+
+export const savedSearches = {
+	list: () => http.get<SavedSearch[]>('/api/v1/saved-searches/'),
+	save: (name: string, query: string) => http.post<SavedSearch>('/api/v1/saved-searches/', { name, query }),
+	remove: (id: number) => http.delete<void>(`/api/v1/saved-searches/${id}/`)
 };
 
 export type RequestKind = 'take_back' | 'problem';

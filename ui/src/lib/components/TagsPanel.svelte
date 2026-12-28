@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { base } from '$app/paths';
 	import { groups } from '$lib/api';
+	import JoinTags from '$lib/components/JoinTags.svelte';
 	import TagPictureChoice from '$lib/components/TagPictureChoice.svelte';
 	import type { Group, TagGraph, TagPicture } from '$lib/api';
 	import * as m from '$lib/i18n/messages';
@@ -40,6 +41,13 @@
 		}
 	}
 
+	/** A tag that is gone can also be on the page around: its picture, the recordings */
+	async function joined(): Promise<void> {
+		chosen = null;
+		await load();
+		await groups.get(groupId).then((r) => onchange(r.data), () => undefined);
+	}
+
 	const searchFor = (name: string): string =>
 		`${base}/search?${new URLSearchParams({ q: name, in: String(groupId) }).toString()}`;
 </script>
@@ -69,6 +77,7 @@
 	{:else if graph.nodes.length === 0}
 		<p class="mt-3 text-gray-600">{m.tags_none()}</p>
 	{:else}
+		{#if canManage && graph.nodes.length > 1}<JoinTags {groupId} tags={graph.nodes} onjoined={joined} />{/if}
 		<div class="mt-3 flex flex-wrap items-center gap-2">
 			{#each graph.nodes as n (n.id)}{@render chip(n, 0.9 + (0.6 * n.value) / top)}{/each}
 		</div>

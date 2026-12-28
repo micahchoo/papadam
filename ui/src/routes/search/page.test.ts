@@ -2,8 +2,11 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/svelte';
 import type { Writable } from 'svelte/store';
 
-const { list, get, goto } = vi.hoisted(() => ({ list: vi.fn(), get: vi.fn(), goto: vi.fn() }));
-vi.mock('$lib/api', () => ({ archive: { list }, groups: { get } }));
+const { list, get, goto, saved } = vi.hoisted(() => ({
+	list: vi.fn(), get: vi.fn(), goto: vi.fn(),
+	saved: { list: vi.fn(), save: vi.fn(), remove: vi.fn() }
+}));
+vi.mock('$lib/api', () => ({ archive: { list }, groups: { get }, savedSearches: saved }));
 vi.mock('$app/navigation', () => ({ goto }));
 vi.mock('$app/stores', async () => {
 	const { writable } = await import('svelte/store');
@@ -37,6 +40,7 @@ const answer = (names: string[], next: string | null = null) => ({
 beforeEach(() => {
 	vi.clearAllMocks();
 	list.mockResolvedValue(answer([]));
+	saved.list.mockResolvedValue({ data: [] });
 	get.mockResolvedValue({ data: { name: 'World Voices' } });
 });
 
@@ -119,5 +123,31 @@ describe('search page', () => {
 		render(Page);
 		await fireEvent.click(screen.getByRole('button', { name: m.search_show_all() }));
 		expect(goto).toHaveBeenCalledWith('/search?in=2', expect.anything());
+	});
+
+	it('keeps a search under a name, and opens it again by touch', async () => {
+		at('?q=rain&year=1974');
+		list.mockResolvedValue(answer(['Rain song']));
+		saved.save.mockResolvedValue({ data: { id: 1, name: 'Old rain', query: 'q=rain&year=1974' } });
+		render(Page);
+		expect(list).toHaveBeenCalledWith(expect.objectContaining({ search: 'rain', year: '1974' }));
+		await fireEvent.click(await screen.findByRole('button', { name: m.saved_button() }));
+		await fireEvent.input(screen.getByLabelText(m.saved_name()), { target: { value: ' Old rain ' } });
+		await fireEvent.click(screen.getByRole('button', { name: m.saved_keep() }));
+		expect(saved.save).toHaveBeenCalledWith('Old rain', 'q=rain&year=1974');
+		expect(await screen.findByRole('link', { name: 'Old rain' })).toHaveAttribute('href', '/search?q=rain&year=1974');
+		// It is kept already: nothing more to do
+		expect(screen.queryByRole('button', { name: m.saved_button() })).toBeNull();
+	});
+
+	it('keeps the name when the search was not saved', async () => {
+		at('?q=rain');
+		saved.save.mockRejectedValue(new Error('offline'));
+		render(Page);
+		await fireEvent.click(await screen.findByRole('button', { name: m.saved_button() }));
+		await fireEvent.input(screen.getByLabelText(m.saved_name()), { target: { value: 'Rain' } });
+		await fireEvent.click(screen.getByRole('button', { name: m.saved_keep() }));
+		expect(await screen.findByRole('alert')).toBeInTheDocument();
+		expect(screen.getByLabelText(m.saved_name())).toHaveValue('Rain');
 	});
 });
