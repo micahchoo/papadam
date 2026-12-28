@@ -109,10 +109,49 @@ def count_of(client, name):
     return count
 
 
+def made_alone(client, song, note, tags):
+    return client.post(f"{A}/tags/", {"name": tags}, format="json")
+
+
 @every_way
-def test_where_a_tag_has_two_rows_the_oldest_is_used(client, song, note, put):
-    oldest, _ = TagFactory(name="rain"), TagFactory(name="rain")
-    assert ids(put(client, song, note, "Rain")) == [oldest.pk]
+def test_a_tag_that_is_there_is_used_again(client, song, note, put):
+    rain = TagFactory(name="rain")
+    assert ids(put(client, song, note, " Rain")) == [rain.pk]
+
+
+def test_a_tag_made_alone_is_the_same_tag(client, song, note):
+    made = made_alone(client, song, note, " Rain ")
+    assert (made.status_code, made.data["name"]) == (201, "rain")
+    again = made_alone(client, song, note, "RAIN")
+    assert (again.status_code, again.data) == (201, made.data)
+    assert ids(added_to_note(client, song, note, "rain")) == [made.data["id"]]
+
+
+@pytest.mark.parametrize("name", ["", "  ", TOO_LONG])
+def test_a_tag_made_alone_needs_a_good_name(client, song, note, name):
+    assert made_alone(client, song, note, name).status_code == 400
+
+
+def test_the_admin_pages_make_no_second_tag(admin_client):
+    TagFactory(name="rain")
+    sent = {"name": "Rain", "count": 1}
+    refused = admin_client.post("/nimda/common/tags/add/", sent)
+    assert refused.status_code == 200  # the form again, with what is wrong
+    assert refused.context["errors"]
+
+
+def test_a_tag_that_somebody_else_makes_at_this_moment_is_used(client, song, note):
+    """Theirs arrives after we looked for it and before we store ours."""
+    theirs = []
+
+    def first(execute, sql, params, many, context):
+        if not theirs and sql.startswith("INSERT") and "common_tags" in sql:
+            theirs.append(None)
+            theirs[0] = TagFactory(name="rain").pk
+        return execute(sql, params, many, context)
+
+    with connection.execute_wrapper(first):
+        assert ids(added_to_note(client, song, note, "rain")) == theirs
 
 
 @every_way

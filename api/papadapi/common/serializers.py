@@ -6,6 +6,7 @@ from rest_framework import serializers
 from rest_framework.pagination import PageNumberPagination
 
 from papadapi.archive.models import MediaStore
+from papadapi.common.functions import find_tags
 
 from .models import Group, Membership, Question, TagPicture, Tags
 
@@ -15,13 +16,18 @@ class CustomPageNumberPagination(PageNumberPagination):
 
 
 class TagsSerializer(serializers.ModelSerializer):
+    # Written out: the field of the model refuses a name that is there already
+    name = serializers.CharField(max_length=100)
+
     def create(self, validated_data: dict[str, Any]) -> Tags:
-        tag = Tags.objects.create(**validated_data)
+        """A tag that is there already is the answer, not a fault."""
+        [tag] = find_tags([validated_data["name"]])
         return tag
 
     class Meta:
         model = Tags
         fields = ("id", "name", "count")
+        read_only_fields = ("count",)
 
 
 class QuestionsSerializer(serializers.ModelSerializer):
