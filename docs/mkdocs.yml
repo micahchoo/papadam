@@ -17,4 +17,5 @@ nav:
   - Instance Admin:
     - Creating superuser: admin/create_admin_user.md
     - Voice notes from WhatsApp and Telegram: admin/chats.md
+    - Help several archives: admin/helping.md
     - Customising the workspace: admin/settings.md

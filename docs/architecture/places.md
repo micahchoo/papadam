@@ -66,7 +66,8 @@ A visitor sees Home, Explore and Log in.
 | 152, 169 | Collection > Look after > Choose |
 | 158, 187 | Me > My lists |
 | 173 What did she say? | A kind of note, beside the other notes |
-| 191 Many archives, 192 Supporting view | Me > This archive |
+| 191 Many archives | `scripts/archives.sh` on the server. No screen: an archive must not know its neighbours |
+| 192 Supporting view | Me > This archive gives the link; Me > Archives I help shows the numbers |
 | 194 Safer login | Me > Account |
 
 ## A note at a moment

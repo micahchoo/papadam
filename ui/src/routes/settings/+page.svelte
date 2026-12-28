@@ -17,6 +17,7 @@
 	import { LANGUAGES, languages } from '#lib/language.ts';
 	import ActivityPanel from '#lib/components/ActivityPanel.svelte';
 	import HealthPanel from '#lib/components/HealthPanel.svelte';
+	import NumbersLink from '#lib/components/NumbersLink.svelte';
 	import UpdatePanel from '#lib/components/UpdatePanel.svelte';
 
 	let saving = $state(false);
@@ -410,8 +411,10 @@
 		<section class="mt-12 border-t border-line pt-6">
 			<HealthPanel />
 			<UpdatePanel />
+			<NumbersLink />
 			<p class="mb-8 font-body">
-				<a href={resolve('settings/wall')} class="underline">{m.wall_title()}</a>
+				<a href={resolve('settings/wall')} class="underline">{m.wall_title()}</a> ·
+				<a href={resolve('me/helped')} class="underline">{m.nums_helped()}</a>
 			</p>
 			<ActivityPanel
 				title={m.activity_site_title()}

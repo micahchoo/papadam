@@ -14,6 +14,13 @@ set -euo pipefail
 
 cd "$(dirname "${BASH_SOURCE[0]}")/../deploy"
 CONFIG=service_config.env
+# Set by archives.sh: one more archive on this computer, with everything of its own
+ARCHIVE=${ARCHIVE:-}
+if [ -n "$ARCHIVE" ]; then
+  CONFIG=archives/$ARCHIVE/service_config.env
+  unset COMPOSE_PROJECT_NAME  # the settings hold it
+  export COMPOSE_ENV_FILES=$CONFIG
+fi
 
 bold=$'\033[1m'; red=$'\033[31m'; reset=$'\033[0m'
 step() { printf '\n%s%s%s\n' "$bold" "$*" "$reset"; }
@@ -56,21 +63,24 @@ if [ -f "$CONFIG" ]; then
       if [[ $PUBLIC == http://* ]]; then echo "DJANGO_APP_HTTPS=False"; fi
     } >> "$CONFIG"
   fi
-  [ -e .env ] || ln -s "$CONFIG" .env
+  [ -n "$ARCHIVE" ] || [ -e .env ] || ln -s "$CONFIG" .env
 else
   PROJECT=${COMPOSE_PROJECT_NAME:-$(basename "$PWD")}
+  [ -z "$ARCHIVE" ] || PROJECT=papadam-$ARCHIVE
   if docker volume inspect "${PROJECT}_pg-data" > /dev/null 2>&1; then
     die "There is data of an earlier papadam (${PROJECT}_pg-data), but the settings are gone:
 deploy/$CONFIG. Put that file back and run this again. Without its passwords the data
 cannot be opened. Nothing was changed."
   fi
 
+  if [ -n "$ARCHIVE" ]; then WHERE=proxy HTTP_PORT=127.0.0.1:0; else
   step "Where will people open it?"
   echo "  internet  at an address such as songs.example.org, which points to this computer"
   echo "  proxy     the same, but another web server here has the ports 80 and 443"
   echo "  home      only on this computer, or in this building"
   if in_use 80; then echo "  (Port 80 is in use here, so \"internet\" cannot work.)"; ask WHERE "Your choice:" proxy
   else ask WHERE "Your choice:" internet; fi
+  fi
 
   case $WHERE in
     internet)
@@ -89,7 +99,7 @@ cannot be opened. Nothing was changed."
     *) die "Write internet, proxy or home." ;;
   esac
   [[ $DOMAIN =~ ^[A-Za-z0-9.-]+$ ]] || die "This is not an address: $DOMAIN"
-  if in_use "$HTTP_PORT"; then die "Port $HTTP_PORT is in use."; fi
+  if [ -z "$ARCHIVE" ] && in_use "$HTTP_PORT"; then die "Port $HTTP_PORT is in use."; fi
 
   ask SITE_NAME "The name of your archive" "Community Archive"
   # Compose reads this name from the settings: these signs would change it
@@ -132,8 +142,16 @@ SITE_NAME='$SITE_NAME'
 SEED_GROUP_NAME='$SITE_NAME'
 SEED_BRAND_NAME='$SITE_NAME'
 SETTINGS
+  if [ -n "$ARCHIVE" ]; then
+    cat >> "$CONFIG.new" <<SETTINGS
+
+COMPOSE_PROJECT_NAME=$PROJECT
+CONTAINER_PREFIX=$PROJECT
+SETTINGS_FILE=$CONFIG
+SETTINGS
+  fi
   mv "$CONFIG.new" "$CONFIG"
-  [ -e .env ] || ln -s "$CONFIG" .env
+  [ -n "$ARCHIVE" ] || [ -e .env ] || ln -s "$CONFIG" .env
 fi
 
 # Compose would take these from the environment before it looks in the settings
@@ -159,6 +177,15 @@ if [ "$ADMINS" = 0 ]; then
   export ADMIN_PASSWORD
   docker compose exec -T -e ADMIN_PASSWORD api python manage-prod.py seed_prod > /dev/null
 fi
+
+[ -z "$ARCHIVE" ] || exit 0
+
+for settings in archives/*/service_config.env; do
+  folder=$(dirname "$settings")
+  if [ ! -f "$settings" ] || [ -e "$folder/stopped" ]; then continue; fi
+  ARCHIVE=$(basename "$folder") ../scripts/deploy-setup.sh < /dev/null ||
+    die "The archive \"$(basename "$folder")\" did not start."
+done
 
 PUBLIC=$(setting PUBLIC_API_URL)
 step "It works."

@@ -40,3 +40,6 @@
 		reverse_proxy ui:80
 	}
 }
+
+# The other archives on this computer, each with its own address
+import doors/*.caddy

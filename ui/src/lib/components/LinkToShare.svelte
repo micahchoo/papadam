@@ -14,7 +14,7 @@
 		busy: boolean;
 		onstop: () => void;
 		/** What the link allows */
-		children: Snippet;
+		children?: Snippet;
 	}
 	const { link, label, title, text, busy, onstop, children }: Props = $props();
 
@@ -30,7 +30,7 @@
 </script>
 
 <QrCode text={link} {label} />
-{@render children()}
+{@render children?.()}
 <div class="mt-3"><CopyText text={link} label={m.invite_link()} /></div>
 <div class="mt-3 flex flex-wrap gap-3">
 	{#if canShare}<button onclick={() => void share()} class="btn btn-main">

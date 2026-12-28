@@ -7,3 +7,6 @@ service_config.env
 build/
 tasks/
 papad-assets/
+
+archives/
+doors/*.caddy

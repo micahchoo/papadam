@@ -93,6 +93,8 @@ def test_only_known_wishes_and_only_from_an_administrator(store, admin):
 DOCKER = """#!/usr/bin/env bash
 KEY=papadam:update
 echo "$*" >> "$FAKE/docker"
+[ -z "${COMPOSE_ENV_FILES:-}" ] ||
+  basename "$(dirname "$COMPOSE_ENV_FILES")" >> "$FAKE/settings"
 case "$*" in
   *GETDEL*) cat "$FAKE/wish" 2> /dev/null; rm -f "$FAKE/wish" ;;
   *"HGET $KEY state"*) cat "$FAKE/state" 2> /dev/null ;;
@@ -185,6 +187,20 @@ def test_without_a_backup_nothing_changes(site):
     assert site.program == "one"
     assert site.lines("states")[-1] == "backup_failed"
     assert site.lines("started") == []
+
+
+def test_each_archive_on_the_computer_gets_a_backup_first(site):
+    for name in ("river", "hill"):
+        folder = site.here / "deploy" / "archives" / name
+        folder.mkdir(parents=True)
+        (folder / "service_config.env").touch()
+    (site.here / "deploy" / "archives" / "hill" / "stopped").touch()
+    site.publish("feat: a map", program="two")
+    assert site.update().returncode == 0
+    asked = site.lines("docker")
+    backups = [line for line in asked if line.endswith("manage-prod.py backup")]
+    assert len(backups) == 2, "the first archive and the river; the hill is stopped"
+    assert site.lines("settings") == ["river"]
 
 
 def test_a_new_version_that_does_not_start_gives_way_to_the_old_one(site):

@@ -52,6 +52,13 @@ update() {
   tell backup
   compose exec -T bg-app python manage-prod.py backup || { tell backup_failed; return 1; }
 
+  local settings
+  for settings in "$SITE"/deploy/archives/*/service_config.env; do
+    if [ ! -f "$settings" ] || [ -e "$(dirname "$settings")/stopped" ]; then continue; fi
+    (unset COMPOSE_PROJECT_NAME; export COMPOSE_ENV_FILES="$settings"
+      compose exec -T bg-app python manage-prod.py backup) || { tell backup_failed; return 1; }
+  done
+
   tell updating
   repo merge --quiet --ff-only "$new" || { tell changed_here; return 1; }
   if "$SITE/scripts/deploy-setup.sh" < /dev/null; then

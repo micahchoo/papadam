@@ -379,3 +379,31 @@ class OwnWords(models.Model):
 
     def __str__(self) -> str:
         return f"{self.language}: {self.key}"
+
+
+class NumbersLink(models.Model):
+    """The link with the numbers of this archive, one at most. See numbers.py."""
+
+    token = models.CharField(max_length=40, unique=True, default=new_token)
+    made_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self) -> str:
+        return f"Numbers since {self.made_at:%Y-%m-%d}"
+
+
+class HelpedArchive(models.Model):
+    """An archive somewhere else that a person helps: the link with its numbers."""
+
+    person = models.ForeignKey(
+        "users.User", on_delete=models.CASCADE, related_name="helped_archives"
+    )
+    link = models.URLField(max_length=500)
+
+    class Meta:
+        ordering = ["pk"]
+        constraints = [
+            models.UniqueConstraint(fields=["person", "link"], name="helped_once")
+        ]
+
+    def __str__(self) -> str:
+        return self.link

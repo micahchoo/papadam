@@ -22,6 +22,7 @@ import {
 	WaitsInOutbox,
 	waitsForWifi
 } from '#lib/outbox.ts';
+import type { ArchiveNumbers } from '#lib/numbers.ts';
 import type { Waiting } from '#lib/outbox.ts';
 
 // ── Types ─────────────────────────────────────────────────────────────────────
@@ -798,6 +799,25 @@ export const ownWords = {
 		http.get<OwnSentence[]>(`/api/v1/own-words/${encodeURIComponent(language)}/`),
 	save: (language: string, sentence: OwnSentence) =>
 		http.put<OwnSentence>(`/api/v1/own-words/${encodeURIComponent(language)}/`, sentence)
+};
+
+interface NumbersToken {
+	token: string | null;
+}
+
+/** For an organisation that helps archives; see numbers.py */
+export const numbers = {
+	link: () => http.get<NumbersToken>('/api/v1/numbers-link/'),
+	/** The link of before stops */
+	makeLink: () => http.post<NumbersToken>('/api/v1/numbers-link/'),
+	stopLink: () => http.delete<NumbersToken>('/api/v1/numbers-link/'),
+	of: (token: string) => http.get<ArchiveNumbers>(`/api/v1/numbers/${encodeURIComponent(token)}/`),
+	/** The address of this server; empty when it is the address of the page */
+	server: () => ensureBaseUrl().then(() => baseURL),
+	helped: () => http.get<{ id: number; link: string }[]>('/api/v1/helped-archives/'),
+	help: (link: string) =>
+		http.post<{ id: number; link: string }>('/api/v1/helped-archives/', { link }),
+	stopHelp: (id: number) => http.delete<void>(`/api/v1/helped-archives/${id}/`)
 };
 
 export const groups = {

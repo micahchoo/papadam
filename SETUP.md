@@ -51,6 +51,26 @@ Good to know:
 Choose `proxy`, then send all of the address to the port that the script shows. In Nginx
 Proxy Manager: host `papadam-web`, port `80`, "Websockets Support" on, no special locations.
 
+## More archives on one computer
+
+Each community can have its own archive here, with its own name, look, address and people.
+
+```bash
+./scripts/archives.sh add river     # asks for the address, the name and a password
+./scripts/archives.sh               # shows them all
+./scripts/archives.sh stop river    # stops one; everything in it stays
+```
+
+- Nothing is shared but the door and the programs. Each archive has its own database, files,
+  passwords and backup, so a mistake in one cannot show the recordings of another.
+- The first archive must have an address on the internet (`internet` or `proxy`). Each new address
+  must point to the same computer.
+- `./scripts/update.sh` updates them all, after a backup of each one.
+- Each archive runs its own programs, so it needs memory of its own. Look at `docker stats` after the
+  first one, before you add ten.
+- For one of them, name its settings before a command, in the folder `deploy`:
+  `COMPOSE_ENV_FILES=archives/river/service_config.env docker compose logs api`
+
 ## Email
 
 People who forget their password need it. Add the `EMAIL_…` lines from

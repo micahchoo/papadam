@@ -159,6 +159,19 @@ def _answer(name: str, admin: User) -> Answer:
         return {"state": "bad"}
 
 
+def bad_parts() -> list[str]:
+    """Only the names of what does not work: no recording, no collection."""
+
+    def state(name: str) -> str:
+        try:
+            return _CHECKS[name]()["state"]
+        except Exception as exc:  # noqa: BLE001 — it does not work
+            log.error("health_check_failed", check=name, error=str(exc))
+            return "bad"
+
+    return [name for name in _CHECKS if state(name) == "bad"]
+
+
 class HealthReportView(APIView):
     permission_classes = [IsSuperUser]
 

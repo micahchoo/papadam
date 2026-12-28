@@ -1,7 +1,20 @@
 <script lang="ts">
+	import { onMount } from 'svelte';
 	import { resolve } from '$app/paths';
+	import { numbers } from '#lib/api.ts';
 	import * as m from '#lib/i18n/messages.js';
 	import { currentUser, uiConfig } from '#lib/stores.ts';
+
+	/** Few people help other archives, so the others do not see it */
+	let helps = $state(false);
+	onMount(async () => {
+		if ($currentUser === null) return;
+		try {
+			helps = (await numbers.helped()).data.length > 0;
+		} catch {
+			// The page works without it
+		}
+	});
 
 	const places = $derived([
 		{ to: resolve('search?favourite=1'), name: m.favourite_title() },
@@ -10,6 +23,7 @@
 		{ to: resolve('me/files'), name: m.files_title() },
 		{ to: resolve('settings/account'), name: m.account_title() },
 		{ to: resolve('settings/phone'), name: m.phone_title() },
+		...(helps ? [{ to: resolve('me/helped'), name: m.nums_helped() }] : []),
 		...($currentUser?.is_superuser || $uiConfig?.may_change
 			? [{ to: resolve('settings'), name: m.me_archive() }]
 			: []),

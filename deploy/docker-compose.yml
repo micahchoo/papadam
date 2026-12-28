@@ -2,6 +2,8 @@
 #
 # ../scripts/deploy-setup.sh writes the settings and starts all of this.
 #
+# More archives on the same computer run from this file too: ../scripts/archives.sh
+#
 # Profiles:
 #   (none)         — postgres, redis, api, bg-app, crdt, ui, web
 #   minio          — MinIO object storage + its private bucket
@@ -11,7 +13,7 @@ x-api-base: &api-base
   build:
     context: ../api
     target: api
-  env_file: service_config.env
+  env_file: ${SETTINGS_FILE:-service_config.env}
   environment:
     # A backup every night, proven by a restore. For another disk, set BACKUP_PATH
     # in .env to a folder that user 100 may write.
@@ -88,13 +90,13 @@ services:
         mc anonymous set none local/papadam &&
         echo bucket_ready
       "
-    env_file: service_config.env
+    env_file: ${SETTINGS_FILE:-service_config.env}
 
   # ── Application ─────────────────────────────────────────────────────────
 
   api:
     <<: *api-base
-    container_name: papadam-api
+    container_name: ${CONTAINER_PREFIX:-papadam}-api
     restart: unless-stopped
     command: bash startup.sh
     healthcheck:
@@ -119,9 +121,9 @@ services:
 
   crdt:
     build: ../crdt
-    container_name: papadam-crdt
+    container_name: ${CONTAINER_PREFIX:-papadam}-crdt
     restart: unless-stopped
-    env_file: service_config.env
+    env_file: ${SETTINGS_FILE:-service_config.env}
     environment:
       PORT: 1234  # the settings file has the port of the API
     depends_on:
@@ -137,7 +139,7 @@ services:
 
   ui:
     build: ../ui
-    container_name: papadam-ui
+    container_name: ${CONTAINER_PREFIX:-papadam}-ui
     restart: unless-stopped
     healthcheck:
       test: ["CMD", "wget", "-qO-", "http://127.0.0.1:80/"]
@@ -148,7 +150,7 @@ services:
   # The only door: everything comes in here, also behind another proxy
   web:
     image: caddy:2-alpine
-    container_name: papadam-web
+    container_name: ${CONTAINER_PREFIX:-papadam}-web
     restart: unless-stopped
     environment:
       DOMAIN: ${DOMAIN}
@@ -157,6 +159,7 @@ services:
       - "${HTTPS_PORT:-443}:443"
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./doors:/etc/caddy/doors:ro  # the other archives here; see scripts/archives.sh
       - caddy-data:/data
       - caddy-config:/config
     networks:
@@ -176,7 +179,7 @@ services:
   #   build: ../transcribe
   #   profiles: [transcribe]
   #   restart: unless-stopped
-  #   env_file: service_config.env
+  #   env_file: ${SETTINGS_FILE:-service_config.env}
   #   depends_on:
   #     api:
   #       condition: service_healthy

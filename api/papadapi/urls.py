@@ -106,6 +106,12 @@ from papadapi.importexport.views import (
     ImportGroupCreateSet,
     UserImportExportViewer,
 )
+from papadapi.numbers import (
+    HelpedArchivesView,
+    HelpedArchiveView,
+    NumbersLinkView,
+    NumbersView,
+)
 from papadapi.oai import oai
 from papadapi.podcast import podcast_feed
 from papadapi.sharing import open_file, share_page, share_picture
@@ -228,6 +234,10 @@ urlpatterns = [
     path("api/v1/me/hello/", HelloView.as_view()),
     path("api/v1/me/card/", MyCardView.as_view()),
     path("api/v1/me/second-step/", MySecondStepView.as_view()),
+    path("api/v1/numbers-link/", NumbersLinkView.as_view()),
+    path("api/v1/numbers/<str:token>/", NumbersView.as_view()),
+    path("api/v1/helped-archives/", HelpedArchivesView.as_view()),
+    path("api/v1/helped-archives/<int:pk>/", HelpedArchiveView.as_view()),
     path("api/v1/own-words/", LanguagesOfWordsView.as_view()),
     path("api/v1/own-words/<str:language>/", OwnWordsView.as_view()),
     path("api/v1/card-login/", CardLoginView.as_view()),
