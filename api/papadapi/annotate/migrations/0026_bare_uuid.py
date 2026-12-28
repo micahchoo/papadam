@@ -1,8 +1,15 @@
-"""An old note holds the bare uuid of its recording, as a new one does."""
+"""An old note holds the bare uuid of its recording, as a new one does.
+
+Before, a note with an uppercase uuid stayed in sight when its recording was closed,
+binned or withheld. Now that it can be found, it follows.
+"""
 
 import re
+from collections import defaultdict
 
 from django.db import migrations
+
+from papadapi.common.bin import WITH_ITS_RECORDING
 
 # A copy: a migration must not change when the code of today does
 UUID = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
@@ -30,7 +37,41 @@ def shorten(apps, schema_editor):
     Annotation.objects.bulk_update(changed, ["media_reference_id"], batch_size=500)
 
 
-class Migration(migrations.Migration):
-    dependencies = [("annotate", "0025_withheld_in_the_bin")]
+def follow(apps, schema_editor):
+    """For all notes: one rule, and a note that already follows does not change.
 
-    operations = [migrations.RunPython(shorten, migrations.RunPython.noop)]
+    It only hides. A deleted note keeps its own time, or none, and is left alone.
+    """
+    Annotation = apps.get_model("annotate", "Annotation")
+    MediaStore = apps.get_model("archive", "MediaStore")
+
+    def hide(uuids, only, **marks):
+        texts = [str(uuid) for uuid in uuids]
+        for start in range(0, len(texts), 500):
+            Annotation.objects.filter(
+                media_reference_id__in=texts[start : start + 500],
+                is_delete=False,
+                **only,
+            ).update(**marks)
+
+    closed = MediaStore.objects.filter(is_public=False)
+    hide(closed.values_list("uuid", flat=True), {"is_public": True}, is_public=False)
+    gone = defaultdict(list)
+    for uuid, delete_at in MediaStore.objects.filter(is_delete=True).values_list(
+        "uuid", "delete_at"
+    ):
+        gone[delete_at or WITH_ITS_RECORDING].append(uuid)
+    for delete_at, uuids in gone.items():
+        hide(uuids, {}, is_delete=True, delete_at=delete_at)
+
+
+class Migration(migrations.Migration):
+    dependencies = [
+        ("annotate", "0025_withheld_in_the_bin"),
+        ("archive", "0045_cover_small"),
+    ]
+
+    operations = [
+        migrations.RunPython(shorten, migrations.RunPython.noop),
+        migrations.RunPython(follow, migrations.RunPython.noop),
+    ]
