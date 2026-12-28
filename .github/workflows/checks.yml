@@ -43,7 +43,10 @@ jobs:
           python-version: "3.12"  # the one in api/Dockerfile
           cache: pip
           cache-dependency-path: api/requirements/dev.lock
-      - run: sudo apt-get update -qq && sudo apt-get install -qq -y ffmpeg
+      # The package server sometimes answers nothing for ever
+      - run: |
+          get() { sudo timeout 120 sh -c "apt-get update -qq && apt-get install -qq -y ffmpeg"; }
+          get || get
       - run: pip install -q --require-hashes -r requirements/dev.lock
       - run: ruff check papadapi --output-format github
       - run: mypy papadapi
