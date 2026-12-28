@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { kindName } from '#lib/note-kinds.ts';
 	import { annotations as annoApi } from '#lib/api.ts';
-	import type { MediaStore, Annotation } from '#lib/api.ts';
+	import type { ListOrder, MediaStore, Annotation } from '#lib/api.ts';
 	import { resolve } from '$app/paths';
 	import * as m from '#lib/i18n/messages.js';
 	import { selectedGroupMedia, dateLocale } from '#lib/stores.ts';
@@ -13,14 +13,18 @@
 		sortedRecordings?: MediaStore[];
 		filteredRecordings?: MediaStore[];
 		groupId?: number;
+		sortOrder?: ListOrder;
+		/** The list has only the pages that were asked for: the page may need others now */
+		onorder?: (order: ListOrder) => void;
 	}
 	let {
 		sortedRecordings = $bindable([]),
 		filteredRecordings = $bindable([]),
-		groupId
+		groupId,
+		sortOrder = $bindable('newest'),
+		onorder
 	}: Props = $props();
 
-	let sortOrder = $state<'newest' | 'oldest' | 'ascending' | 'descending'>('newest');
 	let searchQuery = $state('');
 	let searchBy = $state<'name' | 'tags'>('name');
 	let mediaTypeFilter = $state<MediaTypeFilter>('all');
@@ -187,6 +191,7 @@
 					<select
 						id="sortOrder"
 						bind:value={sortOrder}
+						onchange={() => onorder?.(sortOrder)}
 						class="border border-line px-2 py-1 font-body text-sm focus:outline-none focus:ring focus:ring-gray-200"
 					>
 						<option value="newest">{m.list_newest()}</option>

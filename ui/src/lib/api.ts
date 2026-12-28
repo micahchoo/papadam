@@ -1011,6 +1011,9 @@ export interface HiddenArea extends Record<'x' | 'y' | 'w' | 'h', number> {
 	end?: number;
 }
 
+/** How a person can put a list of recordings in order */
+export type ListOrder = 'newest' | 'oldest' | 'ascending' | 'descending';
+
 export const archive = {
 	/**
 	 * List media — backend filters by searchFrom/searchCollections, not by group id directly.
