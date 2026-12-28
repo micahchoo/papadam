@@ -91,8 +91,9 @@ describe('ExhibitWalk', () => {
 	it('the recording begins only after the guide has spoken', async () => {
 		const { next } = await walk([block(1, { story: '/guide' })]);
 		await next();
-		const [guide, song] = sounds();
-		expect([guide?.autoplay, song?.autoplay]).toEqual([true, false]);
+		const [guide, ...others] = sounds();
+		expect(guide?.autoplay).toBe(true);
+		expect(others).toEqual([]);
 		if (guide) await fireEvent.ended(guide);
 		await waitFor(() => expect(sounds()[1]?.autoplay).toBe(true));
 	});

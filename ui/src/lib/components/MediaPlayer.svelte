@@ -469,6 +469,7 @@
 						<AnnotationMedia
 							src={answer.src}
 							mediaType="audio"
+							name={answer.author}
 							noteId={answer.uuid}
 							autoplay
 							onended={nextAnswer}

@@ -41,7 +41,12 @@
 			/>{/if}
 		{#if sound && (kind === 'audio' || kind === 'video')}
 			<!-- A player begins by itself only when it is new -->
-			{#key `${sound}${autoplay}`}<AnnotationMedia src={sound} mediaType={kind} {autoplay} />{/key}
+			{#key `${sound}${autoplay}`}<AnnotationMedia
+					src={sound}
+					mediaType={kind}
+					{name}
+					{autoplay}
+				/>{/key}
 		{/if}
 	</HardStory>
 {/if}
