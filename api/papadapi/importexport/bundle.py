@@ -125,9 +125,11 @@ def describe_group(group: Group, bundle: BundleWriter) -> dict[str, Any]:
 
 
 def notes_of(media: MediaStore) -> QuerySet[Annotation]:
-    return Annotation.objects.filter(
+    found = Annotation.objects.filter(
         media_reference_id=str(media.uuid), is_delete=False
-    ).order_by("id")
+    )
+    # What describe_note reads, so that it does not ask for each note
+    return found.select_related("reply_to").prefetch_related("tags").order_by("id")
 
 
 def describe_notes(

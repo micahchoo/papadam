@@ -11,6 +11,8 @@ import pytest
 from django.core.files.base import ContentFile
 from django.core.files.storage import default_storage
 from django.core.files.uploadedfile import SimpleUploadedFile
+from django.db import connection
+from django.test.utils import CaptureQueriesContext
 from PIL import Image
 from rest_framework.test import APIClient
 
@@ -22,8 +24,10 @@ from papadapi.conftest import (
     AnnotationFactory,
     GroupFactory,
     MediaStoreFactory,
+    TagFactory,
     UserFactory,
 )
+from papadapi.importexport.bundle import BundleReader
 from papadapi.importexport.models import IERequest
 from papadapi.importexport.tasks import _export_sync, _import_sync
 
@@ -373,3 +377,56 @@ def test_the_newest_request_comes_first(client, songs):
         str(second.request_id),
         str(first.request_id),
     ]
+
+
+FEW, MANY = 1, 5
+
+
+def a_collection(keeper, recordings, notes):
+    """Each recording and each note has a tag; each note answers the one before."""
+    group = GroupFactory()
+    group.users.add(keeper, through_defaults={"role": "keeper"})
+    for _ in range(recordings):
+        media = MediaStoreFactory(group=group, upload=ContentFile(SOUND, "rain.mp3"))
+        media.tags.add(TagFactory())
+        set_words(media, [Line(1, 2, "It rains")])
+        before = None
+        for _ in range(notes):
+            before = AnnotationFactory(
+                media_reference_id=str(media.uuid), group=group, reply_to=before
+            )
+            before.tags.add(TagFactory())
+    return group
+
+
+def trips_to_export(client, group):
+    """Also checks that the notes have their own tags and parents."""
+    with CaptureQueriesContext(connection) as asked:
+        bundle = run_export(client, "group", group.id)
+    archive = BundleReader(io.BytesIO(bundle)).data["archive"]
+    for media in MediaStore.objects.filter(group=group):
+        row = archive.pop(str(media.uuid))
+        assert row["tags"] == media.tags.get().name
+        assert row["words"] == lines_of(media)
+        assert {
+            key: (note["tags"], note["reply_to"])
+            for key, note in row["annotations"].items()
+        } == {
+            str(n.uuid): (n.tags.get().name, n.reply_to and str(n.reply_to.uuid))
+            for n in Annotation.objects.filter(media_reference_id=str(media.uuid))
+        }
+    assert archive == {}
+    return len(asked)
+
+
+def test_more_notes_take_no_more_trips_to_export(client, keeper):
+    # The first note already has a tag; from the second on there is a parent
+    few = trips_to_export(client, a_collection(keeper, 1, FEW))
+    many = trips_to_export(client, a_collection(keeper, 1, MANY))
+    assert many == few
+
+
+def test_a_recording_takes_one_trip_to_export_for_its_notes_only(client, keeper):
+    few = trips_to_export(client, a_collection(keeper, FEW, 0))
+    many = trips_to_export(client, a_collection(keeper, MANY, 0))
+    assert many - few <= MANY - FEW
