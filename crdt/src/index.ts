@@ -12,11 +12,11 @@
  */
 
 import { createServer } from 'node:http'
-import { createRequire } from 'node:module'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { WebSocketServer } from 'ws'
 import type { WebSocket } from 'ws'
 import * as Y from 'yjs'
+import { setPersistence, setupWSConnection } from '@y/websocket-server/utils'
 import axios from 'axios'
 import { Redis } from 'ioredis'
 
@@ -40,25 +40,6 @@ function log(
   process.stdout.write(
     JSON.stringify({ ts: new Date().toISOString(), level, msg, ...extra }) + '\n',
   )
-}
-
-// ── y-websocket server utilities (CJS module) ─────────────────────────────────
-
-const _require = createRequire(import.meta.url)
-const {
-  setupWSConnection,
-  setPersistence,
-} = _require('y-websocket/bin/utils') as {
-  setupWSConnection(
-    conn: WebSocket,
-    req: IncomingMessage,
-    opts?: { docName?: string; gc?: boolean },
-  ): void
-  setPersistence(opts: {
-    bindState(docName: string, ydoc: Y.Doc): Promise<void>
-    writeState(docName: string, ydoc: Y.Doc): Promise<void>
-    provider: null
-  }): void
 }
 
 // ── Redis ─────────────────────────────────────────────────────────────────────

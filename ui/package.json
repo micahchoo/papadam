@@ -58,7 +58,6 @@
 		"yjs": "^13.6.18"
 	},
 	"imports": {
-		"#lib": "./src/lib/index.js",
 		"#lib/*": "./src/lib/*"
 	}
 }

@@ -17,8 +17,6 @@ export default defineConfig({
 				'src/lib/i18n/**',
 				// Svelte UI components — covered by Playwright E2E, not Vitest
 				'src/lib/components/**',
-				// Type-only re-exports — no runtime code to cover
-				'src/lib/index.ts'
 			],
 			thresholds: {
 				lines: 80,

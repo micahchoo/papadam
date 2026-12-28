@@ -11,3 +11,4 @@ build/
 
 # Vitest coverage reports
 coverage/
+project.inlang/cache/
