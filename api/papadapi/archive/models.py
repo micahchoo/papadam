@@ -229,6 +229,8 @@ class MediaStore(Binnable):
     class Meta:
         verbose_name = _("MediaStore")
         verbose_name_plural = _("MediaStores")
+        # Not unique: nobody has looked for doubles in old archives
+        indexes = [models.Index(fields=["uuid"], name="recording_uuid")]
 
     def __str__(self) -> str:
         return str(self.uuid)
