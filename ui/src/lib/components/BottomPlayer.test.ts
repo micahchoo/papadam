@@ -12,7 +12,9 @@ import { closeQueue, playInRow, queue, step } from '$lib/queue';
 import BottomPlayer from './BottomPlayer.svelte';
 
 const tracks = ['a', 'b'].map((uuid) => ({ uuid, name: `Song ${uuid}`, group: 1 }));
-const file = (uuid: string) => ({ data: { upload: `/${uuid}.mp3`, stream_url: `/${uuid}/main.m3u8` } });
+const file = (uuid: string) => ({
+	data: { upload: `/${uuid}.mp3`, stream_url: `/${uuid}/main.m3u8` }
+});
 
 beforeEach(() => {
 	vi.clearAllMocks();

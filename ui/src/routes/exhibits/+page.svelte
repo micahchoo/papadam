@@ -5,7 +5,13 @@
 	import { exhibits } from '$lib/api';
 	import type { Exhibit } from '$lib/api';
 	import axios from 'axios';
-	import { canChange, isAuthenticated, selectedGroup, exhibitEnabled, dateLocale } from '$lib/stores';
+	import {
+		canChange,
+		isAuthenticated,
+		selectedGroup,
+		exhibitEnabled,
+		dateLocale
+	} from '$lib/stores';
 
 	let exhibitList = $state<Exhibit[]>([]);
 	let loading = $state(true);
@@ -103,7 +109,9 @@
 			<h1 class="font-heading text-4xl font-black tracking-tight">{m.exhibits_title()}</h1>
 			{#if $isAuthenticated}
 				<button
-					onclick={() => { showCreate = !showCreate; }}
+					onclick={() => {
+						showCreate = !showCreate;
+					}}
 					class="border border-gray-900 px-5 py-2 font-body text-sm font-medium tracking-wide hover:bg-gray-900 hover:text-white"
 				>
 					{showCreate ? m.exhibits_cancel() : m.exhibits_new()}
@@ -116,10 +124,14 @@
 		<div class="mb-8 border border-gray-200 p-6">
 			<h2 class="mb-4 font-heading text-xl font-bold">{m.exhibits_new()}</h2>
 			{#if createError}
-				<p class="mb-3 border border-red-300 bg-red-50 px-3 py-2 font-body text-sm text-red-700">{createError}</p>
+				<p class="mb-3 border border-red-300 bg-red-50 px-3 py-2 font-body text-sm text-red-700">
+					{createError}
+				</p>
 			{/if}
 
-			<label class="mb-1 block font-body text-sm font-medium text-gray-600" for="ex-title">{m.upload_name()}</label>
+			<label class="mb-1 block font-body text-sm font-medium text-gray-600" for="ex-title">
+				{m.upload_name()}
+			</label>
 			<input
 				id="ex-title"
 				type="text"
@@ -127,7 +139,9 @@
 				class="mb-4 w-full border border-gray-300 px-3 py-2 font-body text-sm focus:outline-none focus:ring focus:ring-gray-200"
 			/>
 
-			<label class="mb-1 block font-body text-sm font-medium text-gray-600" for="ex-desc">{m.upload_description()}</label>
+			<label class="mb-1 block font-body text-sm font-medium text-gray-600" for="ex-desc">
+				{m.upload_description()}
+			</label>
 			<textarea
 				id="ex-desc"
 				bind:value={newDescription}
@@ -160,13 +174,14 @@
 		<!-- Magazine-style feature spread -->
 		<div class="grid grid-cols-1 gap-x-8 gap-y-10 md:grid-cols-2">
 			{#each exhibitList as exhibit, i}
-				<article
-					class={['border-t border-gray-300 pt-4', i === 0 && 'md:col-span-2']}
-				>
+				<article class={['border-t border-gray-300 pt-4', i === 0 && 'md:col-span-2']}>
 					<div class="flex items-start justify-between">
 						<div>
 							<h2
-								class={['font-heading font-bold leading-tight text-gray-900', i === 0 ? 'text-3xl' : 'text-xl']}
+								class={[
+									'font-heading font-bold leading-tight text-gray-900',
+									i === 0 ? 'text-3xl' : 'text-xl'
+								]}
 							>
 								<a href="/exhibits/{exhibit.uuid}" class="hover:underline">
 									{exhibit.title}
@@ -174,7 +189,10 @@
 							</h2>
 							{#if exhibit.description}
 								<p
-									class={['mt-2 font-body leading-relaxed text-gray-600', i === 0 ? 'text-base' : 'line-clamp-3 text-sm']}
+									class={[
+										'mt-2 font-body leading-relaxed text-gray-600',
+										i === 0 ? 'text-base' : 'line-clamp-3 text-sm'
+									]}
 								>
 									{exhibit.description}
 								</p>
@@ -192,9 +210,19 @@
 							</p>
 						</div>
 						<div class="ml-4 flex shrink-0 gap-3">
-							<a href="/exhibits/{exhibit.uuid}" class="font-body text-sm text-gray-600 underline-offset-2 hover:underline">{m.exhibits_view()}</a>
+							<a
+								href="/exhibits/{exhibit.uuid}"
+								class="font-body text-sm text-gray-600 underline-offset-2 hover:underline"
+							>
+								{m.exhibits_view()}
+							</a>
 							{#if $canChange(exhibit.group ?? -1, exhibit.created_by)}
-								<a href="/exhibits/{exhibit.uuid}/edit" class="font-body text-sm text-gray-500 underline-offset-2 hover:underline">{m.exhibits_edit()}</a>
+								<a
+									href="/exhibits/{exhibit.uuid}/edit"
+									class="font-body text-sm text-gray-500 underline-offset-2 hover:underline"
+								>
+									{m.exhibits_edit()}
+								</a>
 							{/if}
 						</div>
 					</div>
@@ -207,7 +235,9 @@
 				<button
 					class="font-body text-sm text-red-600 underline-offset-2 hover:underline"
 					onclick={retryLoadMore}
-				>{loadMoreError}</button>
+				>
+					{loadMoreError}
+				</button>
 			</div>
 		{:else if hasMore}
 			<div class="mt-6 text-center">

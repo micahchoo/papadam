@@ -6,4 +6,5 @@ export function nextPage(url: URL, otherwise = '/groups'): string {
 	return /^\/(?![/\\])/.test(next) ? next : otherwise;
 }
 
-export const withNext = (page: string, next: string): string => `${page}?next=${encodeURIComponent(next)}`;
+export const withNext = (page: string, next: string): string =>
+	`${page}?next=${encodeURIComponent(next)}`;

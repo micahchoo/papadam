@@ -31,7 +31,11 @@ const TOUCH = 12;
 const STILL = 3;
 
 /** From where the finger went down to where it went up. "shape" is width / height of the picture. */
-export function spotBetween(from: { x: number; y: number }, to: { x: number; y: number }, shape = 1): Spot {
+export function spotBetween(
+	from: { x: number; y: number },
+	to: { x: number; y: number },
+	shape = 1
+): Spot {
 	const inside = (n: number) => Math.min(100, Math.max(0, n));
 	const a = { x: inside(from.x), y: inside(from.y) };
 	const b = { x: inside(to.x), y: inside(to.y) };
@@ -46,7 +50,12 @@ export function spotBetween(from: { x: number; y: number }, to: { x: number; y: 
 			h: height
 		};
 	}
-	return { x: Math.min(a.x, b.x), y: Math.min(a.y, b.y), w: Math.max(STILL, Math.abs(a.x - b.x)), h: Math.max(STILL, Math.abs(a.y - b.y)) };
+	return {
+		x: Math.min(a.x, b.x),
+		y: Math.min(a.y, b.y),
+		w: Math.max(STILL, Math.abs(a.x - b.x)),
+		h: Math.max(STILL, Math.abs(a.y - b.y))
+	};
 }
 
 /** In a video a place shows only at its time; a picture has no time */

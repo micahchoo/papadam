@@ -13,7 +13,7 @@
 	const { tags, canEdit, onadd, onremove }: Props = $props();
 
 	// The lint parser does not know this rune yet; svelte-check does
-	 
+
 	const listId = $props.id();
 	let adding = $state(false);
 	let name = $state('');
@@ -54,13 +54,18 @@
 						disabled={busy}
 						class="px-2 py-1 text-gray-600 hover:bg-gray-200 hover:text-red-700"
 						aria-label={m.tags_remove({ name: tag.name })}
-						onclick={() => void run(() => onremove(tag))}>&times;</button
+						onclick={() => void run(() => onremove(tag))}
 					>
+						&times;
+					</button>
 				{/if}
 			</span>
 		{/each}
 		{#if canEdit && !adding}
-			<button class="border border-gray-400 px-2 py-1 hover:bg-gray-100" onclick={() => void open()}>
+			<button
+				class="border border-gray-400 px-2 py-1 hover:bg-gray-100"
+				onclick={() => void open()}
+			>
 				{m.tags_add()}
 			</button>
 		{:else if canEdit}
@@ -82,7 +87,11 @@
 				<datalist id={listId}>
 					{#each known as tag (tag.id)}<option value={tag.name}></option>{/each}
 				</datalist>
-				<button type="submit" disabled={busy} class="bg-brand-primary px-3 py-1 text-white disabled:opacity-50">
+				<button
+					type="submit"
+					disabled={busy}
+					class="bg-brand-primary px-3 py-1 text-white disabled:opacity-50"
+				>
 					{m.tags_save()}
 				</button>
 			</form>

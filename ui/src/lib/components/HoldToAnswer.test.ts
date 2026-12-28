@@ -28,7 +28,9 @@ afterEach(() => {
 });
 
 const press = async () => {
-	await fireEvent.pointerDown(screen.getByRole('button', { name: /Hold to answer/ }), { button: 0 });
+	await fireEvent.pointerDown(screen.getByRole('button', { name: /Hold to answer/ }), {
+		button: 0
+	});
 	await waitFor(() => expect(mic.isOn()).toBe(true));
 	await screen.findByText('Discard');
 };

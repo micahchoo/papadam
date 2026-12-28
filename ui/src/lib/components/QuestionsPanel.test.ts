@@ -29,9 +29,15 @@ describe('QuestionsPanel', () => {
 		groups.addQuestion.mockResolvedValue({ data: group });
 		const onchange = show();
 		await fireEvent.input(screen.getByLabelText('New question'), { target: { value: ' Year ' } });
-		await fireEvent.change(screen.getByLabelText('Kind of answer'), { target: { value: 'number' } });
+		await fireEvent.change(screen.getByLabelText('Kind of answer'), {
+			target: { value: 'number' }
+		});
 		await fireEvent.click(screen.getByText('Add question'));
-		expect(groups.addQuestion).toHaveBeenCalledWith(4, { question: 'Year', type: 'number', mandatory: false });
+		expect(groups.addQuestion).toHaveBeenCalledWith(4, {
+			question: 'Year',
+			type: 'number',
+			mandatory: false
+		});
 		await waitFor(() => expect(onchange).toHaveBeenCalledWith(group));
 	});
 

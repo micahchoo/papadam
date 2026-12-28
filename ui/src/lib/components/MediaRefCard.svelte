@@ -39,7 +39,7 @@
 		class="mt-2 flex items-center gap-3 border border-gray-200 bg-gray-50 p-3 transition-colors hover:border-brand-primary hover:bg-white"
 	>
 		<span
-			class="flex h-10 w-10 flex-shrink-0 items-center justify-center bg-brand-primary/10 text-brand-primary"
+			class="bg-brand-primary/10 flex h-10 w-10 flex-shrink-0 items-center justify-center text-brand-primary"
 			aria-hidden="true"
 		>
 			<svg
@@ -56,12 +56,10 @@
 			</svg>
 		</span>
 		<span class="min-w-0 flex-1">
-			<span class="block font-body text-xs uppercase tracking-wide text-gray-400"
-				>{m.media_ref_label()}</span
-			>
-			<span class="block truncate font-heading text-sm font-bold text-gray-900"
-				>{media.name}</span
-			>
+			<span class="block font-body text-xs uppercase tracking-wide text-gray-400">
+				{m.media_ref_label()}
+			</span>
+			<span class="block truncate font-heading text-sm font-bold text-gray-900">{media.name}</span>
 			<span class="block truncate font-body text-xs text-gray-500">{media.group.name}</span>
 		</span>
 	</a>

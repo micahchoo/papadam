@@ -14,7 +14,14 @@ const mayNotImport = (files, later) => ({
 	files,
 	ignores: ['**/*.test.ts'],
 	rules: {
-		'no-restricted-imports': ['error', { patterns: [{ group: later, message: 'This is a later layer. See the top of eslint.config.js.' }] }]
+		'no-restricted-imports': [
+			'error',
+			{
+				patterns: [
+					{ group: later, message: 'This is a later layer. See the top of eslint.config.js.' }
+				]
+			}
+		]
 	}
 });
 

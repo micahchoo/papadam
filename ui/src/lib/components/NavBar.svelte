@@ -39,23 +39,34 @@
 
 		<!-- Navigation links -->
 		{#if $sharedPhone && $isAuthenticated}
-			<a href="/auth/logout" class="mx-2 shrink-0 border-2 border-white px-3 py-2 font-body text-sm font-bold text-white">{m.shared_change()}</a>
+			<a
+				href="/auth/logout"
+				class="mx-2 shrink-0 border-2 border-white px-3 py-2 font-body text-sm font-bold text-white"
+			>
+				{m.shared_change()}
+			</a>
 		{/if}
 		<button
 			class="border border-white px-3 py-2 font-body text-sm text-white md:hidden"
 			aria-expanded={open}
 			aria-controls="nav-links"
-			onclick={() => (open = !open)}>{wait ? m.nav_with_count({ name: m.nav_menu(), count: wait }) : m.nav_menu()}</button
+			onclick={() => (open = !open)}
 		>
+			{wait ? m.nav_with_count({ name: m.nav_menu(), count: wait }) : m.nav_menu()}
+		</button>
 		<div
 			id="nav-links"
-			class="{open ? 'flex' : 'hidden'} w-full flex-col items-start gap-4 pb-2 pt-4 text-white md:flex md:w-auto md:flex-row md:items-center md:p-0"
+			class="{open
+				? 'flex'
+				: 'hidden'} w-full flex-col items-start gap-4 pb-2 pt-4 text-white md:flex md:w-auto md:flex-row md:items-center md:p-0"
 		>
 			<a href="/" class={navClass('/', true)}>{m.nav_home()}</a>
 			<a href="/groups" class={navClass('/groups')}>{m.nav_collections()}</a>
 			<a href="/search" class={navClass('/search')}>{m.nav_search()}</a>
 			{#if $isAuthenticated}
-				<a href="/news" class={navClass('/news')}>{wait ? m.nav_with_count({ name: m.news_title(), count: wait }) : m.news_title()}</a>
+				<a href="/news" class={navClass('/news')}>
+					{wait ? m.nav_with_count({ name: m.news_title(), count: wait }) : m.news_title()}
+				</a>
 				<a href="/annotations" class={navClass('/annotations')}>{m.nav_annotations()}</a>
 			{/if}
 			{#if $exhibitEnabled}
@@ -63,7 +74,9 @@
 			{/if}
 			{#if $isAuthenticated}
 				<a href="/settings" class={navClass('/settings', true)}>{m.nav_settings()}</a>
-				<a href="/settings/account" class={navClass('/settings/account', true)}>{m.nav_account()}</a>
+				<a href="/settings/account" class={navClass('/settings/account', true)}>
+					{m.nav_account()}
+				</a>
 				<a href="/auth/logout" class={navClass('/auth/logout', true)}>{m.nav_logout()}</a>
 			{:else}
 				<a href="/auth/login" class={navClass('/auth/login', true)}>{m.nav_login()}</a>

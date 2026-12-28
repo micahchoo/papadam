@@ -8,7 +8,11 @@
 	const { uuid, onseek }: { uuid: string; onseek: (seconds: number) => void } = $props();
 
 	const SIGNS: Record<ReactionKind, string> = { heart: '♥', question: '?', star: '★' };
-	const NAMES: Record<ReactionKind, () => string> = { heart: m.touch_heart, question: m.touch_question, star: m.touch_star };
+	const NAMES: Record<ReactionKind, () => string> = {
+		heart: m.touch_heart,
+		question: m.touch_question,
+		star: m.touch_star
+	};
 	const KINDS: ReactionKind[] = ['heart', 'question', 'star'];
 	/** So few that a thumb can hit one of them */
 	const PLACES = 10;
@@ -17,18 +21,29 @@
 	let failed = $state(false);
 	let last = $state<Reaction | null>(null);
 
-	const clock = (s: number): string => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+	const clock = (s: number): string =>
+		`${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 	const duration = $derived($selectedMediaDuration ?? 0);
 	const places = $derived(
 		Array.from({ length: PLACES }, (_, i) => {
-			const here = all.filter((r) => duration > 0 && Math.min(PLACES - 1, Math.floor((r.at / duration) * PLACES)) === i);
-			return { i, here, at: Math.min(...here.map((r) => r.at)), kinds: KINDS.filter((k) => here.some((r) => r.kind === k)) };
+			const here = all.filter(
+				(r) => duration > 0 && Math.min(PLACES - 1, Math.floor((r.at / duration) * PLACES)) === i
+			);
+			return {
+				i,
+				here,
+				at: Math.min(...here.map((r) => r.at)),
+				kinds: KINDS.filter((k) => here.some((r) => r.kind === k))
+			};
 		})
 	);
 
 	onMount(async () => {
 		// Without them the recording still plays: no message
-		const known = await api.list(uuid).then((r) => r.data, () => []);
+		const known = await api.list(uuid).then(
+			(r) => r.data,
+			() => []
+		);
 		// The person may have touched already while the list was on its way
 		all = [...known.filter((k) => !all.some((r) => r.id === k.id)), ...all];
 	});
@@ -72,7 +87,9 @@
 							aria-label={m.touch_go({ time: clock(at), count: here.length })}
 							onclick={() => go(at, here)}
 						>
-							{kinds.map((k) => SIGNS[k]).join('')}{#if here.length > 1}<sub>{here.length}</sub>{/if}
+							{kinds.map((k) => SIGNS[k]).join('')}{#if here.length > 1}<sub>
+									{here.length}
+								</sub>{/if}
 						</button>
 					{:else}<span></span>{/if}
 				{/each}
@@ -82,7 +99,8 @@
 			<div class="grid grid-cols-[repeat(auto-fit,minmax(7rem,1fr))] gap-2">
 				{#each KINDS as kind (kind)}
 					<button class="border border-gray-400 px-1 py-3 text-lg" onclick={() => void touch(kind)}>
-						<span aria-hidden="true">{SIGNS[kind]}</span> <span class="text-sm">{NAMES[kind]()}</span>
+						<span aria-hidden="true">{SIGNS[kind]}</span>
+						<span class="text-sm">{NAMES[kind]()}</span>
 					</button>
 				{/each}
 			</div>
@@ -90,8 +108,11 @@
 		{#if last}
 			{const mine = $derived(last)}
 			<p role="status" class="mt-1 text-sm">
-				{SIGNS[mine.kind]} {clock(mine.at)}
-				<button class="px-2 py-1 underline" onclick={() => void takeAway(mine)}>{m.touch_undo()}</button>
+				{SIGNS[mine.kind]}
+				{clock(mine.at)}
+				<button class="px-2 py-1 underline" onclick={() => void takeAway(mine)}>
+					{m.touch_undo()}
+				</button>
 			</p>
 		{/if}
 		{#if failed}<p role="alert" class="mt-1 text-red-700">{m.join_failed()}</p>{/if}

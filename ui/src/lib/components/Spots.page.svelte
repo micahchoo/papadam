@@ -5,11 +5,35 @@
 	import SpotLayer from './SpotLayer.svelte';
 	import SpotPanel from './SpotPanel.svelte';
 
-	const { notes, mayAdd, timed, onpoint, onadd }: { notes: Annotation[]; mayAdd: boolean; timed: boolean; onpoint: () => void; onadd: (n: Annotation) => void } = $props();
+	const {
+		notes,
+		mayAdd,
+		timed,
+		onpoint,
+		onadd
+	}: {
+		notes: Annotation[];
+		mayAdd: boolean;
+		timed: boolean;
+		onpoint: () => void;
+		onadd: (n: Annotation) => void;
+	} = $props();
 	let pointing = $state(false);
 	let drawn = $state<Spot | null>(null);
 	let chosen = $state('');
 </script>
 
 <SpotLayer {notes} {pointing} bind:drawn bind:chosen />
-<section><SpotPanel recordingUuid="r" {notes} {mayAdd} {timed} bind:pointing bind:drawn bind:chosen {onpoint} {onadd} /></section>
+<section>
+	<SpotPanel
+		recordingUuid="r"
+		{notes}
+		{mayAdd}
+		{timed}
+		bind:pointing
+		bind:drawn
+		bind:chosen
+		{onpoint}
+		{onadd}
+	/>
+</section>

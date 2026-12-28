@@ -1,7 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/svelte';
 
-const api = vi.hoisted(() => ({ words: vi.fn(), setWords: vi.fn(), similar: vi.fn(), fromLink: vi.fn(), get: vi.fn() }));
+const api = vi.hoisted(() => ({
+	words: vi.fn(),
+	setWords: vi.fn(),
+	similar: vi.fn(),
+	fromLink: vi.fn(),
+	get: vi.fn()
+}));
 vi.mock('$lib/api', () => ({ archive: api, linkProblem: (e: { code?: string }) => e.code }));
 const job = vi.hoisted(() => ({ pollJob: vi.fn() }));
 vi.mock('$lib/events', () => job);
@@ -24,22 +30,37 @@ beforeEach(() => {
 });
 
 describe('WordsPanel', () => {
-	const show = (canEdit: boolean, onseek = vi.fn()) => ({ onseek, ...render(WordsPanel, { uuid: 'u', canEdit, onseek }) });
+	const show = (canEdit: boolean, onseek = vi.fn()) => ({
+		onseek,
+		...render(WordsPanel, { uuid: 'u', canEdit, onseek })
+	});
 
 	it('takes a person to the second of a line, and marks what is said now', async () => {
 		const { onseek } = show(false);
 		await fireEvent.click(await screen.findByText('The RIVER rose'));
 		expect(onseek).toHaveBeenCalledWith(2);
 		playbackPosition.set(3);
-		await waitFor(() => expect(screen.getByText('The RIVER rose').closest('button')?.getAttribute('aria-current')).toBe('true'));
+		await waitFor(() =>
+			expect(
+				screen.getByText('The RIVER rose').closest('button')?.getAttribute('aria-current')
+			).toBe('true')
+		);
 		playbackPosition.set(6); // silence
-		await waitFor(() => expect(screen.getByText('The RIVER rose').closest('button')?.getAttribute('aria-current')).toBeNull());
+		await waitFor(() =>
+			expect(
+				screen.getByText('The RIVER rose').closest('button')?.getAttribute('aria-current')
+			).toBeNull()
+		);
 	});
 
 	it('finds a word in a long talk', async () => {
-		api.words.mockResolvedValue({ data: [...words, ...[20, 30, 40, 50].map((at) => line(at, `more ${at}`))] });
+		api.words.mockResolvedValue({
+			data: [...words, ...[20, 30, 40, 50].map((at) => line(at, `more ${at}`))]
+		});
 		show(false);
-		await fireEvent.input(await screen.findByLabelText(m.words_find()), { target: { value: 'river' } });
+		await fireEvent.input(await screen.findByLabelText(m.words_find()), {
+			target: { value: 'river' }
+		});
 		expect(screen.getByText('The RIVER rose')).toBeTruthy();
 		expect(screen.queryByText('We came')).toBeNull();
 	});
@@ -82,7 +103,9 @@ describe('SimilarRecordings', () => {
 describe('AddFromLink', () => {
 	async function add(onadded = vi.fn()) {
 		render(AddFromLink, { groupId: 4, name: 'Song', onadded });
-		await fireEvent.input(screen.getByLabelText(m.link_label()), { target: { value: ' https://a.org/b.mp3 ' } });
+		await fireEvent.input(screen.getByLabelText(m.link_label()), {
+			target: { value: ' https://a.org/b.mp3 ' }
+		});
 		await fireEvent.click(screen.getByText(m.link_go()));
 		return onadded;
 	}
@@ -90,7 +113,9 @@ describe('AddFromLink', () => {
 	it('gives the recording when the server has it', async () => {
 		api.fromLink.mockResolvedValue({ data: { job_id: 'j', uuid: 'new' } });
 		api.get.mockResolvedValue({ data: { uuid: 'new' } });
-		job.pollJob.mockImplementation((_: string, say: (s: string) => void) => (say('complete'), { stop: vi.fn() }));
+		job.pollJob.mockImplementation(
+			(_: string, say: (s: string) => void) => (say('complete'), { stop: vi.fn() })
+		);
 		const onadded = await add();
 		expect(api.fromLink).toHaveBeenCalledWith('https://a.org/b.mp3', 4, 'Song');
 		await waitFor(() => expect(onadded).toHaveBeenCalledWith({ uuid: 'new' }));

@@ -6,7 +6,9 @@
 	/** Only for something public: others would get a page that says "not found" */
 	const { kind, uuid, name }: { kind: ShareKind; uuid: string; name: string } = $props();
 
-	const href = $derived(`https://wa.me/?text=${encodeURIComponent(`${name}\n${shareAddress(kind, uuid)}`)}`);
+	const href = $derived(
+		`https://wa.me/?text=${encodeURIComponent(`${name}\n${shareAddress(kind, uuid)}`)}`
+	);
 </script>
 
 <a

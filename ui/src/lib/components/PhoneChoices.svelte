@@ -13,10 +13,22 @@
 	const on = (e: Event): boolean => (e.currentTarget as HTMLInputElement).checked;
 </script>
 
-{#snippet choice(title: string, note: string, checked: boolean, change: (on: boolean) => void, cannot = false)}
+{#snippet choice(
+	title: string,
+	note: string,
+	checked: boolean,
+	change: (on: boolean) => void,
+	cannot = false
+)}
 	<div class="border-b border-gray-300 py-4">
 		<label class="flex min-h-11 items-center gap-3 text-lg font-bold">
-			<input type="checkbox" class="h-7 w-7 shrink-0" {checked} disabled={cannot} onchange={(e: Event) => change(on(e))} />
+			<input
+				type="checkbox"
+				class="h-7 w-7 shrink-0"
+				{checked}
+				disabled={cannot}
+				onchange={(e: Event) => change(on(e))}
+			/>
 			{title}
 		</label>
 		<p class="mt-1 text-gray-700">{note}</p>

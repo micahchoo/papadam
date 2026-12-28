@@ -16,7 +16,11 @@ let saved: InstallEvent | null = null;
 
 /** Call it early: the browser says only once that it can install. */
 export function watchInstall(): void {
-	if (localStorage.getItem(INSTALL_REFUSED) || window.matchMedia?.('(display-mode: standalone)').matches) return;
+	if (
+		localStorage.getItem(INSTALL_REFUSED) ||
+		window.matchMedia?.('(display-mode: standalone)').matches
+	)
+		return;
 	window.addEventListener('beforeinstallprompt', (event) => {
 		event.preventDefault();
 		saved = event as InstallEvent;

@@ -11,7 +11,7 @@
 	let { questions, answers = $bindable(), problems }: Props = $props();
 
 	// The lint parser does not know this rune yet; svelte-check does
-	 
+
 	const uid = $props.id();
 </script>
 
@@ -21,7 +21,9 @@
 	<div class="mb-4">
 		<label for={id} class="mb-1 block text-sm font-medium text-gray-700">
 			{q.question}
-			{#if q.question_mandatory}<span class="font-normal text-gray-600">({m.questions_required()})</span>{/if}
+			{#if q.question_mandatory}<span class="font-normal text-gray-600">
+					({m.questions_required()})
+				</span>{/if}
 		</label>
 		<input
 			{id}

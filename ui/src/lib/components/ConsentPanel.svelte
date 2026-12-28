@@ -6,7 +6,10 @@
 	import { dateLocale } from '$lib/stores';
 	import * as m from '$lib/i18n/messages';
 
-	const { recording, onchange }: { recording: MediaStore; onchange: (recording: MediaStore) => void } = $props();
+	const {
+		recording,
+		onchange
+	}: { recording: MediaStore; onchange: (recording: MediaStore) => void } = $props();
 
 	let busy = $state(false);
 	let error = $state('');
@@ -36,7 +39,8 @@
 		});
 	};
 
-	const hear = () => run(async () => void (voice = (await archive.consent(recording.uuid)).data.url));
+	const hear = () =>
+		run(async () => void (voice = (await archive.consent(recording.uuid)).data.url));
 
 	const takeAway = () =>
 		run(async () => {
@@ -49,7 +53,11 @@
 <section class="mt-4 border border-gray-300 bg-white p-4 font-body">
 	{#if recording.consent_at}
 		<p class="font-medium">
-			✓ {m.consent_given({ date: new Date(recording.consent_at).toLocaleDateString($dateLocale, { dateStyle: 'medium' }) })}
+			✓ {m.consent_given({
+				date: new Date(recording.consent_at).toLocaleDateString($dateLocale, {
+					dateStyle: 'medium'
+				})
+			})}
 		</p>
 		{#if voice}
 			<!-- A video also plays here: the voice is what counts -->
@@ -57,17 +65,40 @@
 			<audio controls autoplay src={voice} class="mt-3 w-full"></audio>
 		{/if}
 		<div class="mt-2 flex flex-wrap gap-3">
-			{#if !voice}<button disabled={busy} class="border border-gray-900 px-4 py-2" onclick={() => void hear()}>{m.consent_hear()}</button>{/if}
+			{#if !voice}<button
+					disabled={busy}
+					class="border border-gray-900 px-4 py-2"
+					onclick={() => void hear()}
+				>
+					{m.consent_hear()}
+				</button>{/if}
 			{#if removing}
-				<button disabled={busy} class="bg-red-700 px-4 py-2 text-white" onclick={() => void takeAway()}>{m.consent_remove_confirm()}</button>
-				<button class="px-3 py-2 underline" onclick={() => (removing = false)}>{m.members_cancel()}</button>
+				<button
+					disabled={busy}
+					class="bg-red-700 px-4 py-2 text-white"
+					onclick={() => void takeAway()}
+				>
+					{m.consent_remove_confirm()}
+				</button>
+				<button class="px-3 py-2 underline" onclick={() => (removing = false)}>
+					{m.members_cancel()}
+				</button>
 			{:else}
-				<button class="px-3 py-2 text-red-700 underline" onclick={() => (removing = true)}>{m.members_remove()}</button>
+				<button class="px-3 py-2 text-red-700 underline" onclick={() => (removing = true)}>
+					{m.members_remove()}
+				</button>
 			{/if}
 		</div>
 	{:else if unsent}
 		<p>{busy ? m.answer_sending() : m.consent_unsent()}</p>
-		{#if !busy}<button class="mt-2 border border-gray-900 px-4 py-2" onclick={() => { if (unsent) void keep(unsent); }}>{m.activity_again()}</button>{/if}
+		{#if !busy}<button
+				class="mt-2 border border-gray-900 px-4 py-2"
+				onclick={() => {
+					if (unsent) void keep(unsent);
+				}}
+			>
+				{m.activity_again()}
+			</button>{/if}
 	{:else}
 		<details>
 			<summary class="cursor-pointer">{m.consent_missing()}</summary>

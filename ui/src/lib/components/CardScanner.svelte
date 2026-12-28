@@ -46,10 +46,19 @@
 {#if !reader}
 	<p class="text-center text-sm text-gray-700">{m.card_other_app()}</p>
 {:else if stream}
-	<video bind:this={view} srcObject={stream} autoplay muted playsinline class="w-full bg-black"></video>
+	<video bind:this={view} srcObject={stream} autoplay muted playsinline class="w-full bg-black"
+	></video>
 	<p role="status" class="mt-2 text-center">{m.card_hold()}</p>
-	<button type="button" class="mt-1 w-full py-2 underline" onclick={close}>{m.members_cancel()}</button>
+	<button type="button" class="mt-1 w-full py-2 underline" onclick={close}>
+		{m.members_cancel()}
+	</button>
 {:else}
-	<button type="button" class="w-full border-2 border-gray-900 px-4 py-4 text-lg" onclick={() => void open()}>{m.card_show()}</button>
+	<button
+		type="button"
+		class="w-full border-2 border-gray-900 px-4 py-4 text-lg"
+		onclick={() => void open()}
+	>
+		{m.card_show()}
+	</button>
 {/if}
 {#if problem}<p role="alert" class="mt-2 text-red-700">{problem}</p>{/if}

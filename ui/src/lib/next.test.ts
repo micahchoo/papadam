@@ -8,7 +8,10 @@ describe('where to go after log in', () => {
 		expect(after(withNext('/auth/login', '/join/a_b-c?x=1&y=2'))).toBe('/join/a_b-c?x=1&y=2');
 	});
 
-	it.each(['https://evil.test', '//evil.test', '/\\evil.test', 'javascript:alert(1)', ''])('never leaves the site: %s', (next) => {
-		expect(after(withNext('/auth/login', next))).toBe('/groups');
-	});
+	it.each(['https://evil.test', '//evil.test', '/\\evil.test', 'javascript:alert(1)', ''])(
+		'never leaves the site: %s',
+		(next) => {
+			expect(after(withNext('/auth/login', next))).toBe('/groups');
+		}
+	);
 });

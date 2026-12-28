@@ -57,7 +57,9 @@
 			// A whole collection is larger than what a server takes in one piece
 			const large = file.size > WORTH_PARTS;
 			share = 0;
-			const what = large ? await whileWorking(sendInParts(file, gone.signal, (p) => (share = p.share))) : file;
+			const what = large
+				? await whileWorking(sendInParts(file, gone.signal, (p) => (share = p.share)))
+				: file;
 			await importexport.requestImport(what, scope);
 			if (large) forgetUpload(file);
 			files = null;
@@ -85,8 +87,13 @@
 		if (!r.is_complete) return m.files_waiting();
 		const { new: made, new_notes: notes, known } = r.ie_metadata;
 		if (r.is_authorized && r.request_type === 'import' && made !== undefined)
-			return m.files_import_count({ new: String(made), notes: String(notes), known: String(known) });
-		if (r.is_authorized) return r.request_type === 'import' ? m.files_import_done() : m.files_done();
+			return m.files_import_count({
+				new: String(made),
+				notes: String(notes),
+				known: String(known)
+			});
+		if (r.is_authorized)
+			return r.request_type === 'import' ? m.files_import_done() : m.files_done();
 		if (r.detail === 'bad_file') return m.files_bad_file();
 		if (r.detail === 'gone') return m.files_gone();
 		if (r.detail === 'not_allowed') return m.files_not_allowed();
@@ -112,7 +119,10 @@
 		</label>
 		<label class="block">
 			{m.import_target()}
-			<select bind:value={target} class="mt-1 block w-full border border-gray-400 bg-white px-3 py-2">
+			<select
+				bind:value={target}
+				class="mt-1 block w-full border border-gray-400 bg-white px-3 py-2"
+			>
 				<option value="auto">{m.import_auto()}</option>
 				<option value="new">{m.import_new()}</option>
 				{#each targets as g (g.id)}<option value={String(g.id)}>{g.name}</option>{/each}
@@ -122,12 +132,28 @@
 		{#if target === 'new'}
 			<label class="block">
 				{m.import_name()}
-				<input type="text" maxlength="100" bind:value={name} class="mt-1 block w-full border border-gray-400 px-3 py-2" />
+				<input
+					type="text"
+					maxlength="100"
+					bind:value={name}
+					class="mt-1 block w-full border border-gray-400 px-3 py-2"
+				/>
 			</label>
-			<label class="flex items-center gap-2"><input type="checkbox" bind:checked={makePublic} class="h-5 w-5" /> {m.import_public()}</label>
+			<label class="flex items-center gap-2">
+				<input type="checkbox" bind:checked={makePublic} class="h-5 w-5" />
+				{m.import_public()}
+			</label>
 		{/if}
-		<button type="submit" disabled={busy || !files?.length} class="bg-brand-primary px-4 py-2 text-white disabled:opacity-50">
-			{busy ? (share ? m.import_percent({ percent: String(Math.round(share * 100)) }) : m.import_sending()) : m.import_send()}
+		<button
+			type="submit"
+			disabled={busy || !files?.length}
+			class="bg-brand-primary px-4 py-2 text-white disabled:opacity-50"
+		>
+			{busy
+				? share
+					? m.import_percent({ percent: String(Math.round(share * 100)) })
+					: m.import_sending()
+				: m.import_send()}
 		</button>
 		{#if error}<p role="alert" class="text-red-700">{error}</p>{/if}
 	</form>
@@ -156,16 +182,29 @@
 				<li class="flex flex-wrap items-baseline justify-between gap-x-4 py-2">
 					<span>
 						{r.request_type === 'import' ? m.files_import() : m.files_export()}
-						<span class="text-sm text-gray-600">{new Date(r.requested_at).toLocaleString($dateLocale, { dateStyle: 'medium', timeStyle: 'short' })}</span>
+						<span class="text-sm text-gray-600">
+							{new Date(r.requested_at).toLocaleString($dateLocale, {
+								dateStyle: 'medium',
+								timeStyle: 'short'
+							})}
+						</span>
 					</span>
 					<span class="flex items-baseline gap-4">
 						{#if r.is_complete && r.is_authorized && r.request_type === 'export' && r.requested_file}
 							<a href={r.requested_file} download class="underline">{m.files_download()}</a>
 						{:else}
-							<span class={r.is_complete && !r.is_authorized ? 'text-red-700' : 'text-gray-700'}>{outcome(r)}</span>
+							<span class={r.is_complete && !r.is_authorized ? 'text-red-700' : 'text-gray-700'}>
+								{outcome(r)}
+							</span>
 						{/if}
 						{#if r.is_complete}
-							<button type="button" class="text-sm text-gray-700 underline" onclick={() => void remove(r)}>{m.files_remove()}</button>
+							<button
+								type="button"
+								class="text-sm text-gray-700 underline"
+								onclick={() => void remove(r)}
+							>
+								{m.files_remove()}
+							</button>
 						{/if}
 					</span>
 				</li>

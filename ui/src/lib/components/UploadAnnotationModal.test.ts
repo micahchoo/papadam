@@ -22,13 +22,8 @@ vi.mock('$lib/stores', async () => {
 });
 
 import UploadAnnotationModal from './UploadAnnotationModal.svelte';
-import {
-	selectedMediaDuration,
-	allowedAnnotationTypes,
-	timeRangeInputMode
-} from '$lib/stores';
+import { selectedMediaDuration, allowedAnnotationTypes, timeRangeInputMode } from '$lib/stores';
 
- 
 const set = (store: unknown, value: unknown) => (store as any).set(value);
 
 const MOCK_GROUP: Group = {
@@ -65,7 +60,8 @@ const MOCK_RECORDING: MediaStore = {
 	stream_url: '',
 	conversion_failed: false,
 	consent_at: null,
-	speaker: '', happened: '',
+	speaker: '',
+	happened: '',
 	licence: '',
 	warning: '',
 	opens_on: null,
@@ -152,9 +148,7 @@ describe('UploadAnnotationModal', () => {
 		render(UploadAnnotationModal, { props: defaultProps });
 		await fireEvent.click(screen.getByText(m.note_add()));
 		await waitFor(() => {
-			expect(
-				screen.getByText(m.note_need_time())
-			).toBeInTheDocument();
+			expect(screen.getByText(m.note_need_time())).toBeInTheDocument();
 		});
 	});
 

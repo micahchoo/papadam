@@ -119,7 +119,9 @@ describe('pollJob', () => {
 	});
 
 	it('stops when the server does not know the job', async () => {
-		mockJobStatus.mockRejectedValue(new AxiosError('404', undefined, undefined, undefined, { status: 404 } as AxiosResponse));
+		mockJobStatus.mockRejectedValue(
+			new AxiosError('404', undefined, undefined, undefined, { status: 404 } as AxiosResponse)
+		);
 		const onStatus = vi.fn();
 		pollJob('j1', onStatus, 1_000);
 		await vi.runAllTimersAsync();

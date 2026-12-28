@@ -6,7 +6,11 @@
 	import type { JobPoller } from '$lib/events';
 	import * as m from '$lib/i18n/messages';
 
-	const { groupId, name, onadded }: { groupId: number; name: string; onadded: (recording: MediaStore) => void } = $props();
+	const {
+		groupId,
+		name,
+		onadded
+	}: { groupId: number; name: string; onadded: (recording: MediaStore) => void } = $props();
 
 	const WHY: Record<LinkProblem, () => string> = {
 		no_recording: m.link_no_recording,
@@ -50,9 +54,24 @@
 
 <details class="mb-4 w-full border border-gray-400 px-3 text-sm">
 	<summary class="cursor-pointer py-3 text-center">{m.link_title()}</summary>
-	<label class="block">{m.link_label()}<input type="url" bind:value={url} disabled={busy} placeholder="https://" class="mt-1 w-full border border-gray-400 px-3 py-2" /></label>
+	<label class="block">
+		{m.link_label()}<input
+			type="url"
+			bind:value={url}
+			disabled={busy}
+			placeholder="https://"
+			class="mt-1 w-full border border-gray-400 px-3 py-2"
+		/>
+	</label>
 	<p class="mt-1 text-gray-600">{m.link_note()}</p>
-	<button type="button" class="my-3 bg-brand-primary px-5 py-2.5 text-white disabled:opacity-50" disabled={busy || !url.trim()} onclick={() => void fetchIt()}>{m.link_go()}</button>
+	<button
+		type="button"
+		class="my-3 bg-brand-primary px-5 py-2.5 text-white disabled:opacity-50"
+		disabled={busy || !url.trim()}
+		onclick={() => void fetchIt()}
+	>
+		{m.link_go()}
+	</button>
 	{#if busy}<p role="status" class="mb-3">{m.link_busy()}</p>{/if}
 	{#if error}<p role="alert" class="mb-3 text-red-700">{error}</p>{/if}
 </details>

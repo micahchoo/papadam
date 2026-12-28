@@ -3,11 +3,23 @@ import { fireEvent, render, screen } from '@testing-library/svelte';
 import * as m from '$lib/i18n/messages';
 
 const { list, add, remove, stores } = vi.hoisted(() => {
-	const constant = <T>(box: { value: T }) => ({ subscribe: (run: (v: T) => void) => { run(box.value); return () => undefined; } });
+	const constant = <T>(box: { value: T }) => ({
+		subscribe: (run: (v: T) => void) => {
+			run(box.value);
+			return () => undefined;
+		}
+	});
 	const boxes = { signedIn: { value: true }, position: { value: 42.04 }, duration: { value: 100 } };
 	return {
-		list: vi.fn(), add: vi.fn(), remove: vi.fn(),
-		stores: { boxes, isAuthenticated: constant(boxes.signedIn), playbackPosition: constant(boxes.position), selectedMediaDuration: constant(boxes.duration) }
+		list: vi.fn(),
+		add: vi.fn(),
+		remove: vi.fn(),
+		stores: {
+			boxes,
+			isAuthenticated: constant(boxes.signedIn),
+			playbackPosition: constant(boxes.position),
+			selectedMediaDuration: constant(boxes.duration)
+		}
 	};
 });
 vi.mock('$lib/api', () => ({ reactions: { list, add, remove } }));
@@ -31,7 +43,9 @@ describe('ReactionBar', () => {
 		show();
 		await fireEvent.click(screen.getByRole('button', { name: m.touch_heart() }));
 		expect(add).toHaveBeenCalledWith('r1', 'heart', 42);
-		expect(await screen.findByRole('button', { name: m.touch_go({ time: '0:42', count: 1 }) })).toBeInTheDocument();
+		expect(
+			await screen.findByRole('button', { name: m.touch_go({ time: '0:42', count: 1 }) })
+		).toBeInTheDocument();
 		await fireEvent.click(screen.getByRole('button', { name: m.touch_undo() }));
 		expect(remove).toHaveBeenCalledWith(5);
 		expect(screen.queryByRole('button', { name: /0:42/ })).toBeNull();
@@ -40,10 +54,14 @@ describe('ReactionBar', () => {
 	it('goes to the first of the touches that are close together', async () => {
 		list.mockResolvedValue({ data: [touch(1, 15), touch(2, 12), touch(3, 100)] });
 		show();
-		await fireEvent.click(await screen.findByRole('button', { name: m.touch_go({ time: '0:12', count: 2 }) }));
+		await fireEvent.click(
+			await screen.findByRole('button', { name: m.touch_go({ time: '0:12', count: 2 }) })
+		);
 		expect(onseek).toHaveBeenCalledWith(12);
 		// The very last second has a place too
-		expect(screen.getByRole('button', { name: m.touch_go({ time: '1:40', count: 1 }) })).toBeInTheDocument();
+		expect(
+			screen.getByRole('button', { name: m.touch_go({ time: '1:40', count: 1 }) })
+		).toBeInTheDocument();
 		// Somebody else's touch is not mine to take away
 		expect(screen.queryByRole('button', { name: m.touch_undo() })).toBeNull();
 	});

@@ -3,11 +3,25 @@ import { fireEvent, render, screen } from '@testing-library/svelte';
 import type { MediaStore } from '$lib/api';
 
 const mocks = vi.hoisted(() => ({
-	archive: { setChapters: vi.fn(), clip: vi.fn(), cleanSound: vi.fn(), removeCleanSound: vi.fn(), hideVoice: vi.fn(), hideFaces: vi.fn(), get: vi.fn() },
+	archive: {
+		setChapters: vi.fn(),
+		clip: vi.fn(),
+		cleanSound: vi.fn(),
+		removeCleanSound: vi.fn(),
+		hideVoice: vi.fn(),
+		hideFaces: vi.fn(),
+		get: vi.fn()
+	},
 	jobStatus: vi.fn()
 }));
-vi.mock('$lib/api', () => ({ archive: mocks.archive, events: { jobStatus: mocks.jobStatus }, shareAddress: (_: string, uuid: string) => `http://x/share/${uuid}/` }));
-vi.mock('$lib/stores', async () => ({ playbackPosition: (await import('svelte/store')).writable(0) }));
+vi.mock('$lib/api', () => ({
+	archive: mocks.archive,
+	events: { jobStatus: mocks.jobStatus },
+	shareAddress: (_: string, uuid: string) => `http://x/share/${uuid}/`
+}));
+vi.mock('$lib/stores', async () => ({
+	playbackPosition: (await import('svelte/store')).writable(0)
+}));
 
 import type { Writable } from 'svelte/store';
 import * as m from '$lib/i18n/messages';
@@ -19,9 +33,19 @@ import SoundPanel from './SoundPanel.svelte';
 
 const { archive } = mocks;
 const recording = (more: object = {}) =>
-	({ uuid: 'u1', name: 'Song: of Sita', file_extension: 'audio/mpeg', is_public: true, group: { id: 1, name: 'Old songs', is_public: true }, ...more }) as unknown as MediaStore;
+	({
+		uuid: 'u1',
+		name: 'Song: of Sita',
+		file_extension: 'audio/mpeg',
+		is_public: true,
+		group: { id: 1, name: 'Old songs', is_public: true },
+		...more
+	}) as unknown as MediaStore;
 const at = (seconds: number) => (playbackPosition as Writable<number>).set(seconds);
-const parts = [{ start: 0, name: 'Hello', picture: '' }, { start: 60, name: 'The flood', picture: '💧' }];
+const parts = [
+	{ start: 0, name: 'Hello', picture: '' },
+	{ start: 60, name: 'The flood', picture: '💧' }
+];
 
 beforeEach(() => {
 	vi.resetAllMocks();
@@ -47,7 +71,9 @@ describe('Chapters', () => {
 	});
 
 	it('starts the new part where the person was when they began to write', async () => {
-		archive.setChapters.mockImplementation((_: string, chapters: unknown) => Promise.resolve({ data: recording({ chapters }) }));
+		archive.setChapters.mockImplementation((_: string, chapters: unknown) =>
+			Promise.resolve({ data: recording({ chapters }) })
+		);
 		show(true);
 		at(75.44);
 		await fireEvent.click(await screen.findByText(m.chapters_new({ time: '1:15' })));
@@ -55,7 +81,10 @@ describe('Chapters', () => {
 		await fireEvent.input(screen.getByRole('textbox'), { target: { value: 'The well' } });
 		await fireEvent.click(screen.getByText('🌧️'));
 		await fireEvent.click(screen.getByText(m.chapters_save()));
-		expect(archive.setChapters).toHaveBeenCalledWith('u1', [...parts, { start: 75.4, name: 'The well', picture: '🌧️' }]);
+		expect(archive.setChapters).toHaveBeenCalledWith('u1', [
+			...parts,
+			{ start: 75.4, name: 'The well', picture: '🌧️' }
+		]);
 		expect(await screen.findByRole('button', { name: /The well.*1:15/ })).toBeInTheDocument();
 	});
 
@@ -119,7 +148,9 @@ describe('SoundPanel', () => {
 		const onchange = vi.fn();
 		render(SoundPanel, { recording: recording(), onchange });
 		await fireEvent.click(screen.getByText(m.clean_make()));
-		await vi.waitFor(() => expect(onchange).toHaveBeenCalledWith(expect.objectContaining({ clean_sound: 'c.m4a' })));
+		await vi.waitFor(() =>
+			expect(onchange).toHaveBeenCalledWith(expect.objectContaining({ clean_sound: 'c.m4a' }))
+		);
 	});
 
 	it('closes the original unless the person says no, and does not suggest the old name', async () => {
@@ -130,7 +161,10 @@ describe('SoundPanel', () => {
 		expect(screen.getByRole<HTMLInputElement>('textbox').value).not.toContain('Sita');
 		await fireEvent.click(screen.getByText(m.hide_do()));
 		expect(archive.hideVoice).toHaveBeenCalledWith('u1', expect.any(String), true);
-		expect(await screen.findByText(m.hide_ready())).toHaveAttribute('href', expect.stringMatching(/groups\/1\/media\/new$/));
+		expect(await screen.findByText(m.hide_ready())).toHaveAttribute(
+			'href',
+			expect.stringMatching(/groups\/1\/media\/new$/)
+		);
 	});
 
 	it('gives no link to a recording that was not made', async () => {
@@ -144,7 +178,10 @@ describe('SoundPanel', () => {
 	});
 
 	it('does not offer a clearer sound for a video', () => {
-		render(SoundPanel, { recording: recording({ file_extension: 'video/mp4' }), onchange: vi.fn() });
+		render(SoundPanel, {
+			recording: recording({ file_extension: 'video/mp4' }),
+			onchange: vi.fn()
+		});
 		expect(screen.queryByText(m.clean_make())).toBeNull();
 		expect(screen.getByText(m.hide_do())).toBeInTheDocument();
 	});
@@ -177,7 +214,12 @@ describe('FacePanel', () => {
 		await draw([100, 10], [140, 50]);
 		await fireEvent.click(screen.getAllByText(m.faces_remove())[0] as HTMLElement);
 		await fireEvent.click(make());
-		const [uuid, name, close, areas] = archive.hideFaces.mock.calls[0] as [string, string, boolean, unknown];
+		const [uuid, name, close, areas] = archive.hideFaces.mock.calls[0] as [
+			string,
+			string,
+			boolean,
+			unknown
+		];
 		expect([uuid, close]).toEqual(['u1', true]);
 		expect(name).not.toContain('Sita');
 		expect(areas).toEqual([{ x: 50, y: 10, w: 20, h: 40 }]);

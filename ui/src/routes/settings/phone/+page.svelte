@@ -11,5 +11,7 @@
 	<h1 class="font-heading text-3xl font-black">{m.phone_title()}</h1>
 	<PhoneChoices />
 	<PhoneTest />
-	<p class="mt-10 border-t-2 border-gray-900 pt-5"><a class="underline" href="{base}/start">{m.guide_new()}</a></p>
+	<p class="mt-10 border-t-2 border-gray-900 pt-5">
+		<a class="underline" href="{base}/start">{m.guide_new()}</a>
+	</p>
 </div>

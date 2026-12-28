@@ -7,7 +7,13 @@ const api = vi.hoisted(() => {
 		KEPT_CACHE: 'kept',
 		groups: { get: vi.fn((id: number) => answer(`/group/${id}/`, { id })) },
 		archive: { list: vi.fn(), get: vi.fn((u: string) => answer(`/archive/${u}/`, { uuid: u })) },
-		annotations: { byMedia: vi.fn((u: string) => answer(`/notes/${u}/`, [{ uuid: `note-${u}`, annotation_audio: `http://f/n-${u}`, annotation_video: null }])) },
+		annotations: {
+			byMedia: vi.fn((u: string) =>
+				answer(`/notes/${u}/`, [
+					{ uuid: `note-${u}`, annotation_audio: `http://f/n-${u}`, annotation_video: null }
+				])
+			)
+		},
 		mediaRelation: { mediaRefs: vi.fn((u: string) => answer(`/refs/${u}/`, [])) }
 	};
 });
@@ -26,7 +32,12 @@ vi.stubGlobal('fetch', download);
 import { keepCollection, keptCollection, removeKept } from './keep';
 
 const recordings = (...uuids: string[]) =>
-	api.archive.list.mockImplementation(() => api.answer('/list/', { results: uuids.map((uuid) => ({ uuid, upload: `http://f/${uuid}`, orig_size: 1 })), next: null }));
+	api.archive.list.mockImplementation(() =>
+		api.answer('/list/', {
+			results: uuids.map((uuid) => ({ uuid, upload: `http://f/${uuid}`, orig_size: 1 })),
+			next: null
+		})
+	);
 const keep = (signal = new AbortController().signal) => keepCollection(7, signal, () => undefined);
 
 beforeEach(() => {
@@ -47,7 +58,11 @@ describe('keeping a collection', () => {
 
 	it('after a break it knows what is here, and goes on', async () => {
 		recordings('a', 'b');
-		download.mockImplementation((link: string) => (link.endsWith('/b') ? Promise.reject(new TypeError('no network')) : Promise.resolve(new Response('sound'))));
+		download.mockImplementation((link: string) =>
+			link.endsWith('/b')
+				? Promise.reject(new TypeError('no network'))
+				: Promise.resolve(new Response('sound'))
+		);
 		await expect(keep()).rejects.toThrow();
 		expect((await keptCollection(7))?.complete).toBe(false);
 		download.mockClear().mockImplementation(() => Promise.resolve(new Response('sound')));

@@ -12,7 +12,12 @@ vi.mock('$lib/stores', async () => ({ dateLocale: (await import('svelte/store'))
 import BinPanel from './BinPanel.svelte';
 
 const recording = { uuid: 'r1', name: 'Harvest song', delete_at: '2026-02-01T00:00:00Z' };
-const note = { uuid: 'n1', annotation_text: '<p>The <b>second</b> verse</p>', created_at: '2026-01-01T00:00:00Z', delete_at: '2026-02-01T00:00:00Z' };
+const note = {
+	uuid: 'n1',
+	annotation_text: '<p>The <b>second</b> verse</p>',
+	created_at: '2026-01-01T00:00:00Z',
+	delete_at: '2026-02-01T00:00:00Z'
+};
 const onrestored = vi.fn();
 
 async function open() {

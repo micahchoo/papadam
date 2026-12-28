@@ -23,7 +23,17 @@
 		onpoint: () => void;
 		onadd: (note: Annotation) => void;
 	}
-	let { recordingUuid, notes, mayAdd, timed, pointing = $bindable(), drawn = $bindable(), chosen = $bindable(), onpoint, onadd }: Props = $props();
+	let {
+		recordingUuid,
+		notes,
+		mayAdd,
+		timed,
+		pointing = $bindable(),
+		drawn = $bindable(),
+		chosen = $bindable(),
+		onpoint,
+		onadd
+	}: Props = $props();
 
 	/** In a video the place shows for so many seconds */
 	const SHOWN = 3;
@@ -85,7 +95,13 @@
 		<p>
 			{m.spot_people()}
 			{#each people as p (p.uuid)}
-				<button class="m-1 border px-3 py-2 {p.uuid === chosen ? 'border-gray-900 bg-gray-900 text-white' : 'border-gray-400 hover:bg-gray-100'}" aria-pressed={p.uuid === chosen} onclick={() => (chosen = p.uuid === chosen ? '' : p.uuid)}>
+				<button
+					class="m-1 border px-3 py-2 {p.uuid === chosen
+						? 'border-gray-900 bg-gray-900 text-white'
+						: 'border-gray-400 hover:bg-gray-100'}"
+					aria-pressed={p.uuid === chosen}
+					onclick={() => (chosen = p.uuid === chosen ? '' : p.uuid)}
+				>
 					{plainWords(p.annotation_text) || m.spot_spoken()}
 				</button>
 			{/each}
@@ -93,15 +109,31 @@
 	{/if}
 	{#if open}
 		<div class="mt-2 border-l-4 border-gray-900 py-1 pl-3" role="status">
-			{#if open.annotation_text}<p class="break-words text-lg">{plainWords(open.annotation_text)}</p>{/if}
-			{#if open.annotation_audio}{#key open.uuid}<AnnotationMedia src={open.annotation_audio} mediaType="audio" noteId={open.uuid} />{/key}{/if}
+			{#if open.annotation_text}<p class="break-words text-lg">
+					{plainWords(open.annotation_text)}
+				</p>{/if}
+			{#if open.annotation_audio}{#key open.uuid}<AnnotationMedia
+						src={open.annotation_audio}
+						mediaType="audio"
+						noteId={open.uuid}
+					/>{/key}{/if}
 			{#if open.created_by}<p class="text-sm text-gray-600">{open.created_by.username}</p>{/if}
 		</div>
 	{/if}
 	{#if mayAdd && !pointing}
 		<div class="mt-2 flex flex-wrap gap-2">
-			<button class="border border-gray-900 px-4 py-3 hover:bg-gray-900 hover:text-white" onclick={() => start(false)}>◯ {m.spot_thing()}</button>
-			<button class="border border-gray-900 px-4 py-3 hover:bg-gray-900 hover:text-white" onclick={() => start(true)}>☺ {m.spot_person()}</button>
+			<button
+				class="border border-gray-900 px-4 py-3 hover:bg-gray-900 hover:text-white"
+				onclick={() => start(false)}
+			>
+				◯ {m.spot_thing()}
+			</button>
+			<button
+				class="border border-gray-900 px-4 py-3 hover:bg-gray-900 hover:text-white"
+				onclick={() => start(true)}
+			>
+				☺ {m.spot_person()}
+			</button>
 		</div>
 	{:else if pointing}
 		<div class="mt-2 border-2 border-gray-900 p-3">
@@ -109,10 +141,27 @@
 				<p role="status" class="text-lg">{m.spot_how()}</p>
 			{:else}
 				<p role="status" class="text-lg">{person ? m.spot_who() : m.spot_here()}</p>
-				<HoldToAnswer {recordingUuid} {target} more={person ? { names_person: 'true' } : {}} onstart={onpoint} onend={() => undefined} onanswer={added} />
+				<HoldToAnswer
+					{recordingUuid}
+					{target}
+					more={person ? { names_person: 'true' } : {}}
+					onstart={onpoint}
+					onend={() => undefined}
+					onanswer={added}
+				/>
 				<form class="flex gap-2" onsubmit={(e: SubmitEvent) => void write(e)}>
-					<input bind:value={text} maxlength={person ? 100 : 2000} aria-label={person ? m.spot_who() : m.spot_here()} class="min-w-0 grow border border-gray-400 px-3 py-2" />
-					<button class="bg-brand-primary px-4 py-2 text-white disabled:opacity-50" disabled={busy || !text.trim()}>{m.note_add()}</button>
+					<input
+						bind:value={text}
+						maxlength={person ? 100 : 2000}
+						aria-label={person ? m.spot_who() : m.spot_here()}
+						class="min-w-0 grow border border-gray-400 px-3 py-2"
+					/>
+					<button
+						class="bg-brand-primary px-4 py-2 text-white disabled:opacity-50"
+						disabled={busy || !text.trim()}
+					>
+						{m.note_add()}
+					</button>
 				</form>
 				{#if failed}<p role="alert" class="mt-2 text-red-700">{m.note_failed()}</p>{/if}
 			{/if}

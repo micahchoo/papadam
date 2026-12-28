@@ -31,20 +31,25 @@
 	const codeOf = ({ recording: r }: Step): string =>
 		r?.is_public && r.group.is_public ? `${site}/groups/${r.group.id}/media/${r.uuid}` : '';
 	const pictureOf = ({ recording: r, note }: Step): string =>
-		(r ? (r.file_extension.startsWith('image/') ? r.upload : r.cover) : note?.annotation_image) ?? '';
+		(r ? (r.file_extension.startsWith('image/') ? r.upload : r.cover) : note?.annotation_image) ??
+		'';
 </script>
 
 <svelte:head><title>{exhibit?.title ?? m.booklet_title()}</title></svelte:head>
 
 <div class="mx-auto max-w-3xl px-4 py-6 font-body print:max-w-none print:p-0">
 	<div class="mb-8 print:hidden">
-		<a href="{base}/exhibits/{uuid}" class="text-sm underline">&larr; {exhibit?.title ?? m.back_button()}</a>
+		<a href="{base}/exhibits/{uuid}" class="text-sm underline">
+			&larr; {exhibit?.title ?? m.back_button()}
+		</a>
 		<h1 class="mt-2 font-heading text-3xl font-black tracking-tight">{m.booklet_title()}</h1>
 		{#if failed}<p role="alert" class="mt-4 text-red-700">{m.exhibit_gone()}</p>
 		{:else if !exhibit}<p class="mt-4 text-gray-600">{m.activity_loading()}</p>
 		{:else}
 			<p class="mt-2 text-gray-700">{m.booklet_how()}</p>
-			<button class="mt-4 bg-brand-primary px-6 py-3 text-white" onclick={() => window.print()}>{m.booklet_print()}</button>
+			<button class="mt-4 bg-brand-primary px-6 py-3 text-white" onclick={() => window.print()}>
+				{m.booklet_print()}
+			</button>
 		{/if}
 	</div>
 
@@ -53,7 +58,12 @@
 			<header class="mb-8 break-after-avoid border-b-2 border-black pb-6">
 				<h1 class="break-words font-heading text-5xl font-black">{exhibit.title}</h1>
 				<p class="mt-4 whitespace-pre-line text-lg">{exhibit.description}</p>
-				{#if exhibit.is_public}<div class="mt-4 w-32"><QrCode text="{site}/exhibits/{exhibit.uuid}" label={m.labels_code({ name: exhibit.title })} /></div>{/if}
+				{#if exhibit.is_public}<div class="mt-4 w-32">
+						<QrCode
+							text="{site}/exhibits/{exhibit.uuid}"
+							label={m.labels_code({ name: exhibit.title })}
+						/>
+					</div>{/if}
 			</header>
 			{#each steps as step (step.block.id)}
 				{const code = $derived(codeOf(step))}
@@ -63,15 +73,27 @@
 					{#if step.recording?.speaker}<p>{step.recording.speaker}</p>{/if}
 					{#if step.recording?.warning}<p class="mt-2 font-bold">⚠ {step.recording.warning}</p>{/if}
 					<!-- Not later when it comes near: paper has no "near" -->
-					{#if picture && !step.recording?.warning}<img src={picture} alt="" class="mt-3 max-h-96 max-w-full object-contain" />{/if}
-					{#if step.recording?.description}<p class="mt-3 whitespace-pre-line">{plainText(step.recording.description)}</p>{/if}
-					{#if step.block.caption}<p class="mt-3 whitespace-pre-line italic">{step.block.caption}</p>{/if}
+					{#if picture && !step.recording?.warning}<img
+							src={picture}
+							alt=""
+							class="mt-3 max-h-96 max-w-full object-contain"
+						/>{/if}
+					{#if step.recording?.description}<p class="mt-3 whitespace-pre-line">
+							{plainText(step.recording.description)}
+						</p>{/if}
+					{#if step.block.caption}<p class="mt-3 whitespace-pre-line italic">
+							{step.block.caption}
+						</p>{/if}
 					{#if code}
 						<div class="mt-3 flex items-center gap-4">
-							<div class="w-28 shrink-0"><QrCode text={code} label={m.labels_code({ name: nameOfStep(step) })} /></div>
+							<div class="w-28 shrink-0">
+								<QrCode text={code} label={m.labels_code({ name: nameOfStep(step) })} />
+							</div>
 							<p class="text-sm">{m.labels_scan()}</p>
 						</div>
-					{:else if step.recording}<p class="mt-3 text-sm print:hidden">{m.booklet_closed()}</p>{/if}
+					{:else if step.recording}<p class="mt-3 text-sm print:hidden">
+							{m.booklet_closed()}
+						</p>{/if}
 				</section>
 			{/each}
 		</article>

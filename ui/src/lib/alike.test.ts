@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { alike } from './alike';
 
-const found = (...names: string[]): string[][] => alike(names.map((name) => ({ name }))).map((g) => g.map((t) => t.name));
+const found = (...names: string[]): string[][] =>
+	alike(names.map((name) => ({ name }))).map((g) => g.map((t) => t.name));
 
 describe('tags that are probably one word', () => {
 	it.each([

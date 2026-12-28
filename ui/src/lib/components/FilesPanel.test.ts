@@ -2,13 +2,23 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/svelte';
 
 const { importexport } = vi.hoisted(() => ({
-	importexport: { listRequests: vi.fn(), requestImport: vi.fn(), requestExport: vi.fn(), remove: vi.fn() }
+	importexport: {
+		listRequests: vi.fn(),
+		requestImport: vi.fn(),
+		requestExport: vi.fn(),
+		remove: vi.fn()
+	}
 }));
 vi.mock('$lib/api', () => ({ importexport, uploads: {} }));
 vi.mock('$lib/stores', async () => {
 	const { readable } = await import('svelte/store');
 	return {
-		currentUser: readable({ groups: [{ id: 2, name: 'Songs' }, { id: 3, name: 'Only listening' }] }),
+		currentUser: readable({
+			groups: [
+				{ id: 2, name: 'Songs' },
+				{ id: 3, name: 'Only listening' }
+			]
+		}),
 		canAdd: readable((id: number) => id === 2),
 		dateLocale: readable('en')
 	};
@@ -79,9 +89,16 @@ describe('FilesPanel', () => {
 	});
 
 	it('says what was new and what was here before', async () => {
-		listed(request({ request_type: 'import', ie_metadata: { type: 'auto', new: 2, new_notes: 5, known: 7 } }));
+		listed(
+			request({
+				request_type: 'import',
+				ie_metadata: { type: 'auto', new: 2, new_notes: 5, known: 7 }
+			})
+		);
 		render(FilesPanel);
-		expect(await screen.findByText(m.files_import_count({ new: '2', notes: '5', known: '7' }))).toBeInTheDocument();
+		expect(
+			await screen.findByText(m.files_import_count({ new: '2', notes: '5', known: '7' }))
+		).toBeInTheDocument();
 	});
 
 	it('makes a private new collection unless the person says otherwise', async () => {
@@ -89,7 +106,10 @@ describe('FilesPanel', () => {
 		await choose();
 		await fireEvent.change(screen.getByLabelText(/^Put it in/), { target: { value: 'new' } });
 		await fireEvent.click(screen.getByText('Bring in'));
-		expect(importexport.requestImport).toHaveBeenCalledWith(file, { type: 'group', is_public: false });
+		expect(importexport.requestImport).toHaveBeenCalledWith(file, {
+			type: 'group',
+			is_public: false
+		});
 	});
 
 	it('offers only collections in which the person can add', async () => {
@@ -98,7 +118,10 @@ describe('FilesPanel', () => {
 		await choose();
 		await fireEvent.change(screen.getByLabelText(/^Put it in/), { target: { value: '2' } });
 		await fireEvent.click(screen.getByText('Bring in'));
-		expect(importexport.requestImport).toHaveBeenCalledWith(file, { type: 'archive', import_into_group: 2 });
+		expect(importexport.requestImport).toHaveBeenCalledWith(file, {
+			type: 'archive',
+			import_into_group: 2
+		});
 	});
 
 	it('gives a finished export a download link', async () => {

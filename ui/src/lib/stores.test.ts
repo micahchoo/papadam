@@ -79,7 +79,8 @@ const MOCK_MEDIA: MediaStore = {
 	stream_url: '',
 	conversion_failed: false,
 	consent_at: null,
-	speaker: '', happened: '',
+	speaker: '',
+	happened: '',
 	licence: '',
 	warning: '',
 	opens_on: null,
@@ -355,22 +356,22 @@ describe('UIConfig → store completeness', () => {
 		// exhibit_config
 		'exhibit_config.enabled': 'exhibitEnabled',
 		// top-level
-		'language': 'dateLocale'
+		language: 'dateLocale'
 	};
 
 	// Fields that exist in UIConfig but are intentionally NOT yet wired to stores.
 	// When implemented, move them to FIELD_STORE_MAP and this test auto-enforces.
 	const DEFERRED_FIELDS = [
-		'profile',           // TODO(phase5): icon/voice rendering profiles
-		'voice_enabled',     // TODO(phase5): TTS / voice UI
-		'offline_first',     // TODO(phase5): service worker
-		'icon_set',          // TODO(phase5): icon library switching
-		'brand_logo_url',    // Read directly via $uiConfig?.brand_logo_url
-		'font_scale',        // Applied via CSS var in layout, no store needed
-		'primary_color',     // Applied via CSS var in layout, no store needed
-		'accent_color',      // Applied via CSS var in layout, no store needed
-		'brand_name',        // Read directly via $uiConfig?.brand_name
-		'color_scheme'       // Applied via data attribute in layout, no store needed
+		'profile', // TODO(phase5): icon/voice rendering profiles
+		'voice_enabled', // TODO(phase5): TTS / voice UI
+		'offline_first', // TODO(phase5): service worker
+		'icon_set', // TODO(phase5): icon library switching
+		'brand_logo_url', // Read directly via $uiConfig?.brand_logo_url
+		'font_scale', // Applied via CSS var in layout, no store needed
+		'primary_color', // Applied via CSS var in layout, no store needed
+		'accent_color', // Applied via CSS var in layout, no store needed
+		'brand_name', // Read directly via $uiConfig?.brand_name
+		'color_scheme' // Applied via data attribute in layout, no store needed
 	];
 
 	const storeExports = {

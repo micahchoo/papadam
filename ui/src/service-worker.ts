@@ -20,7 +20,9 @@ registerRoute(
 	new NavigationRoute(
 		async ({ request }) => {
 			const saved = await matchPrecache(PAGE);
-			const late = new Promise<undefined>((resolve) => setTimeout(resolve, PATIENCE_SECONDS * 1000));
+			const late = new Promise<undefined>((resolve) =>
+				setTimeout(resolve, PATIENCE_SECONDS * 1000)
+			);
 			const network = fetch(request);
 			try {
 				const answer = await (saved ? Promise.race([network, late]) : network);

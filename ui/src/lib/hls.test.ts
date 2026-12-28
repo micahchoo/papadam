@@ -42,9 +42,7 @@ describe('attachHls', () => {
 		const handle = attachHls(el, 'https://cdn.example.com/stream/master.m3u8');
 
 		expect(handle.hls).not.toBeNull();
-		expect(mockLoadSource).toHaveBeenCalledWith(
-			'https://cdn.example.com/stream/master.m3u8'
-		);
+		expect(mockLoadSource).toHaveBeenCalledWith('https://cdn.example.com/stream/master.m3u8');
 		expect(mockAttachMedia).toHaveBeenCalledWith(el);
 		expect(el.src).toBe('');
 	});
@@ -72,18 +70,14 @@ describe('attachHls', () => {
 		const el = makeMockElement();
 		attachHls(el, 'https://cdn.example.com/stream/master.m3u8', 0);
 
-		expect(lastConstructorConfig).toEqual(
-			expect.objectContaining({ startLevel: 0 })
-		);
+		expect(lastConstructorConfig).toEqual(expect.objectContaining({ startLevel: 0 }));
 	});
 
 	it('defaults startLevel to -1 when not provided', () => {
 		const el = makeMockElement();
 		attachHls(el, 'https://cdn.example.com/stream/master.m3u8');
 
-		expect(lastConstructorConfig).toEqual(
-			expect.objectContaining({ startLevel: -1 })
-		);
+		expect(lastConstructorConfig).toEqual(expect.objectContaining({ startLevel: -1 }));
 	});
 
 	it('destroy function destroys the Hls instance', () => {
@@ -109,9 +103,7 @@ describe('attachHls', () => {
 		attachHls(el, 'https://cdn.example.com/stream/master.m3u8', undefined, onError);
 
 		// Simulate a fatal error via the captured on() handler
-		const errorHandler = mockOn.mock.calls.find(
-			(call: unknown[]) => call[0] === 'hlsError'
-		)?.[1];
+		const errorHandler = mockOn.mock.calls.find((call: unknown[]) => call[0] === 'hlsError')?.[1];
 		expect(errorHandler).toBeDefined();
 		errorHandler!('hlsError', { fatal: true, type: 'networkError' });
 		expect(onError).toHaveBeenCalledWith('Playback error: networkError');
@@ -122,9 +114,7 @@ describe('attachHls', () => {
 		const onError = vi.fn();
 		attachHls(el, 'https://cdn.example.com/stream/master.m3u8', undefined, onError);
 
-		const errorHandler = mockOn.mock.calls.find(
-			(call: unknown[]) => call[0] === 'hlsError'
-		)?.[1];
+		const errorHandler = mockOn.mock.calls.find((call: unknown[]) => call[0] === 'hlsError')?.[1];
 		errorHandler!('hlsError', { fatal: false, type: 'networkError' });
 		expect(onError).not.toHaveBeenCalled();
 	});
@@ -135,7 +125,9 @@ describe('attachHls', () => {
 		lowData.set(false);
 		expect(lastConstructorConfig).toMatchObject({ startLevel: 0 });
 		expect(hls?.autoLevelCapping).toBe(0);
-		expect(attachHls(makeMockElement(), 'https://cdn.example.com/main.m3u8').hls?.autoLevelCapping).toBeUndefined();
+		expect(
+			attachHls(makeMockElement(), 'https://cdn.example.com/main.m3u8').hls?.autoLevelCapping
+		).toBeUndefined();
 	});
 
 	// Adversarial: empty string URL

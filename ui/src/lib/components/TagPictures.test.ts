@@ -12,8 +12,13 @@ beforeEach(() => vi.clearAllMocks());
 
 describe('pictures above the recordings', () => {
 	it('lead to the recordings of that tag in this collection', () => {
-		render(TagPictures, { props: { groupId: 4, pictures: [{ id: 1, name: 'rain & wind', picture: '🌧️' }] } });
-		const address = new URL(screen.getByRole('link', { name: 'rain & wind' }).getAttribute('href') ?? '', 'http://x');
+		render(TagPictures, {
+			props: { groupId: 4, pictures: [{ id: 1, name: 'rain & wind', picture: '🌧️' }] }
+		});
+		const address = new URL(
+			screen.getByRole('link', { name: 'rain & wind' }).getAttribute('href') ?? '',
+			'http://x'
+		);
 		expect(Object.fromEntries(address.searchParams)).toEqual({ tag: 'rain & wind', in: '4' });
 	});
 

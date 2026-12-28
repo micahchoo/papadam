@@ -4,14 +4,17 @@ import { fireEvent, render, screen } from '@testing-library/svelte';
 const mocks = vi.hoisted(() => ({ sendRecording: vi.fn(), allRecordings: vi.fn() }));
 vi.mock('$lib/send-recording', () => ({ sendRecording: mocks.sendRecording }));
 vi.mock('$lib/keep', () => ({ allRecordings: mocks.allRecordings }));
-vi.mock('$lib/stores', async () => ({ groupMediaList: (await import('svelte/store')).writable([]) }));
+vi.mock('$lib/stores', async () => ({
+	groupMediaList: (await import('svelte/store')).writable([])
+}));
 
 import * as m from '$lib/i18n/messages';
 import { WaitsInOutbox } from '$lib/outbox';
 import ManyUploads from './ManyUploads.svelte';
 
 const file = (name: string, size = 3) => new File(['x'.repeat(size)], name, { type: 'audio/mpeg' });
-const show = (files: File[]) => render(ManyUploads, { files, groupId: 1, form: () => new FormData(), onclose: vi.fn() });
+const show = (files: File[]) =>
+	render(ManyUploads, { files, groupId: 1, form: () => new FormData(), onclose: vi.fn() });
 const sent = () => mocks.sendRecording.mock.calls.map((call) => (call[0] as File).name);
 
 beforeEach(() => {
@@ -22,7 +25,10 @@ beforeEach(() => {
 
 describe('ManyUploads', () => {
 	it('does not send again what the collection has, so a stopped folder goes on', async () => {
-		mocks.allRecordings.mockResolvedValue([{ orig_name: 'a.mp3', orig_size: 3 }, { orig_name: 'b.mp3', orig_size: 99 }]);
+		mocks.allRecordings.mockResolvedValue([
+			{ orig_name: 'a.mp3', orig_size: 3 },
+			{ orig_name: 'b.mp3', orig_size: 99 }
+		]);
 		show([file('a.mp3'), file('b.mp3')]);
 		await screen.findByText(m.many_progress({ done: '2', count: '2' }));
 		expect(sent()).toEqual(['b.mp3']);

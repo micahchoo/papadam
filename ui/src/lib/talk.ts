@@ -7,7 +7,10 @@ export function inOrder(notes: Annotation[], first: string): Annotation[] {
 		if (seen.has(note.id)) return [];
 		seen.add(note.id);
 		const answers = notes.filter((n) => n.reply_to === note.id);
-		return [note, ...answers.sort((a, b) => a.created_at.localeCompare(b.created_at)).flatMap(follow)];
+		return [
+			note,
+			...answers.sort((a, b) => a.created_at.localeCompare(b.created_at)).flatMap(follow)
+		];
 	};
 	return notes.filter((n) => n.uuid === first).flatMap(follow);
 }

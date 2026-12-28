@@ -15,7 +15,10 @@
 
 	onMount(async () => {
 		// Without the list the search itself still works: no message
-		saved = await savedSearches.list().then((r) => r.data, () => []);
+		saved = await savedSearches.list().then(
+			(r) => r.data,
+			() => []
+		);
 	});
 
 	const isSaved = $derived(saved.some((s) => s.query === query));
@@ -25,7 +28,9 @@
 		failed = false;
 		try {
 			const { data } = await savedSearches.save(name.trim(), query);
-			saved = [...saved.filter((s) => s.id !== data.id), data].sort((a, b) => a.name.localeCompare(b.name));
+			saved = [...saved.filter((s) => s.id !== data.id), data].sort((a, b) =>
+				a.name.localeCompare(b.name)
+			);
 			naming = false;
 			name = '';
 		} catch {
@@ -49,9 +54,17 @@
 		<p>{m.saved_title()}</p>
 		<ul class="mt-1 flex flex-wrap gap-2">
 			{#each saved as s (s.id)}
-				<li class="flex border {s.query === query ? 'border-gray-900 font-bold' : 'border-gray-400'}">
+				<li
+					class="flex border {s.query === query ? 'border-gray-900 font-bold' : 'border-gray-400'}"
+				>
 					<a href="{base}/search?{s.query}" class="px-3 py-2 hover:bg-gray-100">{s.name}</a>
-					<button class="border-l border-gray-300 px-3 py-2" aria-label={m.saved_forget({ name: s.name })} onclick={() => void forget(s)}>✕</button>
+					<button
+						class="border-l border-gray-300 px-3 py-2"
+						aria-label={m.saved_forget({ name: s.name })}
+						onclick={() => void forget(s)}
+					>
+						✕
+					</button>
 				</li>
 			{/each}
 		</ul>
@@ -61,10 +74,22 @@
 	<form class="mt-4 flex flex-wrap items-end gap-2" onsubmit={save}>
 		<label class="min-w-0 flex-1">
 			{m.saved_name()}
-			<input bind:value={name} required maxlength="80" class="mt-1 block w-full border border-gray-500 bg-white px-3 py-2" />
+			<input
+				bind:value={name}
+				required
+				maxlength="80"
+				class="mt-1 block w-full border border-gray-500 bg-white px-3 py-2"
+			/>
 		</label>
-		<button class="bg-brand-primary px-5 py-2.5 text-white disabled:opacity-50" disabled={!name.trim()}>{m.saved_keep()}</button>
-		<button type="button" class="px-3 py-2.5 underline" onclick={() => (naming = false)}>{m.members_cancel()}</button>
+		<button
+			class="bg-brand-primary px-5 py-2.5 text-white disabled:opacity-50"
+			disabled={!name.trim()}
+		>
+			{m.saved_keep()}
+		</button>
+		<button type="button" class="px-3 py-2.5 underline" onclick={() => (naming = false)}>
+			{m.members_cancel()}
+		</button>
 	</form>
 {:else if query && !isSaved}
 	<button class="mt-4 underline" onclick={() => (naming = true)}>{m.saved_button()}</button>

@@ -58,17 +58,27 @@
 </script>
 
 <div class="mx-auto flex max-w-md flex-col gap-5 text-center">
-	<p class="text-sm text-gray-600">{m.guide_step({ n: String(step + 1), all: String(STEPS.length) })}</p>
+	<p class="text-sm text-gray-600">
+		{m.guide_step({ n: String(step + 1), all: String(STEPS.length) })}
+	</p>
 	<p class="text-8xl" aria-hidden="true">{now?.picture}</p>
 	<p class="text-2xl leading-snug" aria-live="polite">{now?.words()}</p>
 	{#if silent}
 		<p class="text-gray-600">{m.guide_no_voice()}</p>
 	{:else}
-		<button class="mx-auto min-h-11 px-4 underline" onclick={() => void speak()}><span aria-hidden="true">🔊 </span>{m.guide_say_again()}</button>
+		<button class="mx-auto min-h-11 px-4 underline" onclick={() => void speak()}>
+			<span aria-hidden="true">🔊 </span>{m.guide_say_again()}
+		</button>
 	{/if}
 
 	{#if step === 0}
-		<button class="bg-brand-primary px-6 py-6 text-2xl text-white disabled:opacity-60" disabled={playing} onclick={() => void listen()}>▶ {m.guide_play()}</button>
+		<button
+			class="bg-brand-primary px-6 py-6 text-2xl text-white disabled:opacity-60"
+			disabled={playing}
+			onclick={() => void listen()}
+		>
+			▶ {m.guide_play()}
+		</button>
 	{:else if step === 1}
 		<HoldButton
 			label={m.guide_hold()}
@@ -87,5 +97,7 @@
 			</div>
 		{/if}
 	{/if}
-	<button class="border-2 border-gray-900 bg-white px-6 py-4 text-xl font-bold" onclick={next}>{last ? m.guide_done() : m.guide_next()} →</button>
+	<button class="border-2 border-gray-900 bg-white px-6 py-4 text-xl font-bold" onclick={next}>
+		{last ? m.guide_done() : m.guide_next()} →
+	</button>
 </div>

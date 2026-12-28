@@ -33,14 +33,29 @@
 
 {#if url}
 	<audio controls preload="none" src={url} aria-label={label} class="mb-3 w-full"></audio>
-	<button type="button" disabled={busy} class="mb-3 py-2 text-red-700 underline" onclick={() => void run(remove)}>{removeLabel}</button>
+	<button
+		type="button"
+		disabled={busy}
+		class="mb-3 py-2 text-red-700 underline"
+		onclick={() => void run(remove)}
+	>
+		{removeLabel}
+	</button>
 {/if}
 {#if busy}<p role="status">{m.activity_loading()}</p>
-{:else if canRecord() || canAskPhone()}<Recorder soundOnly onrecorded={(file: File) => void run(() => save(file))} />
+{:else if canRecord() || canAskPhone()}<Recorder
+		soundOnly
+		onrecorded={(file: File) => void run(() => save(file))}
+	/>
 {:else}
-	<input type="file" accept="audio/*" aria-label={label} onchange={(e: Event) => {
-		const file = (e.currentTarget as HTMLInputElement).files?.[0];
-		if (file) void run(() => save(file));
-	}} />
+	<input
+		type="file"
+		accept="audio/*"
+		aria-label={label}
+		onchange={(e: Event) => {
+			const file = (e.currentTarget as HTMLInputElement).files?.[0];
+			if (file) void run(() => save(file));
+		}}
+	/>
 {/if}
 {#if failed}<p role="alert" class="mt-2 text-red-700">{m.hello_failed()}</p>{/if}

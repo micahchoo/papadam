@@ -26,7 +26,6 @@ import MediaPlayer from './MediaPlayer.svelte';
 import PageOfPlayer from './MediaPlayer.page.svelte';
 import { playerSkipSeconds } from '$lib/stores';
 
- 
 const set = (store: unknown, value: unknown) => (store as any).set(value);
 
 describe('MediaPlayer', () => {
@@ -36,16 +35,12 @@ describe('MediaPlayer', () => {
 
 	it('renders a video element when src is a video URL', () => {
 		render(MediaPlayer, { props: { src: 'https://example.com/video.mp4' } });
-		expect(
-			screen.getByText(m.player_cannot())
-		).toBeInTheDocument();
+		expect(screen.getByText(m.player_cannot())).toBeInTheDocument();
 	});
 
 	it('renders an audio element when src is an audio URL', () => {
 		render(MediaPlayer, { props: { src: 'https://example.com/track.mp3' } });
-		expect(
-			screen.getByText(m.player_cannot())
-		).toBeInTheDocument();
+		expect(screen.getByText(m.player_cannot())).toBeInTheDocument();
 	});
 
 	it('renders an img element when src is an image URL', () => {
@@ -80,30 +75,32 @@ describe('MediaPlayer', () => {
 		render(MediaPlayer, {
 			props: { src: 'https://cdn.example.com/track.mp3?token=abc' }
 		});
-		expect(
-			screen.getByText(m.player_cannot())
-		).toBeInTheDocument();
+		expect(screen.getByText(m.player_cannot())).toBeInTheDocument();
 	});
 
 	it('treats unknown extension as video (default branch)', () => {
 		render(MediaPlayer, {
 			props: { src: 'https://cdn.example.com/stream.m3u8' }
 		});
-		expect(
-			screen.getByText(m.player_cannot())
-		).toBeInTheDocument();
+		expect(screen.getByText(m.player_cannot())).toBeInTheDocument();
 	});
 
 	it('plays the stream, and the original from the same place when the stream fails', async () => {
 		localStorage.clear();
 		const { container } = render(MediaPlayer, {
-			props: { src: 'https://example.com/t.webm', streamUrl: 'https://example.com/main.m3u8', sound: true }
+			props: {
+				src: 'https://example.com/t.webm',
+				streamUrl: 'https://example.com/main.m3u8',
+				sound: true
+			}
 		});
 		const el = container.querySelector('audio') as HTMLAudioElement;
 		expect(vi.mocked(attachHls).mock.lastCall?.[1]).toBe('https://example.com/main.m3u8');
 		el.currentTime = 42;
 		vi.mocked(attachHls).mock.lastCall?.[3]?.('broken');
-		await waitFor(() => expect(vi.mocked(attachHls).mock.lastCall?.[1]).toBe('https://example.com/t.webm'));
+		await waitFor(() =>
+			expect(vi.mocked(attachHls).mock.lastCall?.[1]).toBe('https://example.com/t.webm')
+		);
 		el.currentTime = 0;
 		await fireEvent(el, new Event('loadedmetadata'));
 		expect(el.currentTime).toBe(42);
@@ -113,7 +110,9 @@ describe('MediaPlayer', () => {
 	// ── Continue where the person stopped ────────────────────────────────────
 
 	function play(resumeId: string) {
-		const { container, component } = render(MediaPlayer, { props: { src: 'https://example.com/t.mp3', resumeId } });
+		const { container, component } = render(MediaPlayer, {
+			props: { src: 'https://example.com/t.mp3', resumeId }
+		});
 		const el = container.querySelector('audio') as HTMLAudioElement;
 		// jsdom has no real player
 		let time = 0;
@@ -162,7 +161,9 @@ describe('MediaPlayer', () => {
 		];
 
 		function listen() {
-			const { container } = render(MediaPlayer, { props: { src: 'https://example.com/t.mp3', spokenAnswers } });
+			const { container } = render(MediaPlayer, {
+				props: { src: 'https://example.com/t.mp3', spokenAnswers }
+			});
 			const el = container.querySelector('audio') as HTMLAudioElement;
 			let time = 0;
 			let paused = false;
@@ -174,7 +175,8 @@ describe('MediaPlayer', () => {
 			el.play = () => ((paused = false), Promise.resolve());
 			el.pause = () => void (paused = true);
 			const at = (seconds: number) => ((time = seconds), fireEvent(el, new Event('timeupdate')));
-			const answer = () => container.querySelector('[role=status] audio') as HTMLAudioElement | null;
+			const answer = () =>
+				container.querySelector('[role=status] audio') as HTMLAudioElement | null;
 			return { at, answer, isPaused: () => paused };
 		}
 		const turnOn = () => fireEvent.click(screen.getByLabelText(m.answers_between({ count: '2' })));
@@ -221,7 +223,9 @@ describe('MediaPlayer', () => {
 		await at(10);
 		await fireEvent.click(screen.getByRole('button', { name: m.repeat_from_here() }));
 		await at(20);
-		await fireEvent.click(screen.getByRole('button', { name: m.repeat_to_here({ start: '0:10' }) }));
+		await fireEvent.click(
+			screen.getByRole('button', { name: m.repeat_to_here({ start: '0:10' }) })
+		);
 		expect(el.currentTime).toBe(10);
 		await at(20.2);
 		expect(el.currentTime).toBe(10);
@@ -233,24 +237,29 @@ describe('MediaPlayer', () => {
 	it.each([
 		[false, 1],
 		[true, 0]
-	])('hands the sound over when the page goes away, only while it plays (paused: %s)', (paused, calls) => {
-		const onleave = vi.fn();
-		// As the real one: the end of the stream stops the player and sets it back
-		vi.mocked(attachHls).mockImplementationOnce((media) => ({
-			hls: null,
-			destroy: () => {
-				Object.defineProperty(media, 'paused', { value: true, configurable: true });
-				media.currentTime = 0;
-			}
-		}));
-		const { container, unmount } = render(MediaPlayer, { props: { src: 'https://example.com/a.mp3', onleave } });
-		const el = container.querySelector('audio') as HTMLAudioElement;
-		Object.defineProperty(el, 'paused', { value: paused, configurable: true });
-		el.currentTime = 33;
-		unmount();
-		expect(onleave).toHaveBeenCalledTimes(calls);
-		if (calls) expect(onleave).toHaveBeenCalledWith(33);
-	});
+	])(
+		'hands the sound over when the page goes away, only while it plays (paused: %s)',
+		(paused, calls) => {
+			const onleave = vi.fn();
+			// As the real one: the end of the stream stops the player and sets it back
+			vi.mocked(attachHls).mockImplementationOnce((media) => ({
+				hls: null,
+				destroy: () => {
+					Object.defineProperty(media, 'paused', { value: true, configurable: true });
+					media.currentTime = 0;
+				}
+			}));
+			const { container, unmount } = render(MediaPlayer, {
+				props: { src: 'https://example.com/a.mp3', onleave }
+			});
+			const el = container.querySelector('audio') as HTMLAudioElement;
+			Object.defineProperty(el, 'paused', { value: paused, configurable: true });
+			el.currentTime = 33;
+			unmount();
+			expect(onleave).toHaveBeenCalledTimes(calls);
+			if (calls) expect(onleave).toHaveBeenCalledWith(33);
+		}
+	);
 });
 
 describe('another sound of the same recording', () => {
@@ -291,7 +300,11 @@ describe('another sound of the same recording', () => {
 	});
 
 	it('plays on when the page gets the same recording again', async () => {
-		vi.stubGlobal('caches', { open: vi.fn().mockResolvedValue({ match: vi.fn().mockResolvedValue(undefined) }), match: vi.fn().mockResolvedValue(undefined), has: vi.fn().mockResolvedValue(false) });
+		vi.stubGlobal('caches', {
+			open: vi.fn().mockResolvedValue({ match: vi.fn().mockResolvedValue(undefined) }),
+			match: vi.fn().mockResolvedValue(undefined),
+			has: vi.fn().mockResolvedValue(false)
+		});
 		const { rerender } = render(PageOfPlayer, { recording: { uuid: 'u', upload: src } });
 		await waitFor(() => expect(last()).toBe(src));
 		await new Promise((resolve) => setTimeout(resolve, 20));

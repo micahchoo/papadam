@@ -2,7 +2,10 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/svelte';
 import * as m from '$lib/i18n/messages';
 
-const { getGroup, allRecordings } = vi.hoisted(() => ({ getGroup: vi.fn(), allRecordings: vi.fn() }));
+const { getGroup, allRecordings } = vi.hoisted(() => ({
+	getGroup: vi.fn(),
+	allRecordings: vi.fn()
+}));
 vi.mock('$app/stores', async () => {
 	const { readable } = await import('svelte/store');
 	return { page: readable({ params: { id: '3' } }) };
@@ -20,7 +23,8 @@ const show = (is_public: boolean): void => {
 	getGroup.mockResolvedValue({ data: { id: 3, name: 'Songs', is_public } });
 	render(Labels);
 };
-const code = (name: string): HTMLElement | null => screen.queryByRole('img', { name: m.labels_code({ name }) });
+const code = (name: string): HTMLElement | null =>
+	screen.queryByRole('img', { name: m.labels_code({ name }) });
 
 describe('labels to print', () => {
 	beforeEach(() => allRecordings.mockResolvedValue(recordings));

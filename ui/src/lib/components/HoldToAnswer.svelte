@@ -62,11 +62,25 @@
 	}
 </script>
 
-<HoldButton label={replyTo ? m.answer_hold_reply() : m.answer_hold()} {sending} onstart={begin} {onend} onfile={answer}>
+<HoldButton
+	label={replyTo ? m.answer_hold_reply() : m.answer_hold()}
+	{sending}
+	onstart={begin}
+	{onend}
+	onfile={answer}
+>
 	{#if unsent}
 		<p role="alert" class="mt-2 text-red-700">
 			{m.answer_failed()}
-			<button type="button" class="underline" onclick={() => { if (unsent) void send(unsent); }}>{m.activity_again()}</button>
+			<button
+				type="button"
+				class="underline"
+				onclick={() => {
+					if (unsent) void send(unsent);
+				}}
+			>
+				{m.activity_again()}
+			</button>
 		</p>
 	{/if}
 </HoldButton>

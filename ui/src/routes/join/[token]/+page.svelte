@@ -14,7 +14,8 @@
 	let problem = $state<'' | 'ended' | 'offline'>('');
 	let busy = $state(false);
 
-	const what = (err: unknown) => (isAxiosError(err) && err.response?.status === 404 ? 'ended' : 'offline');
+	const what = (err: unknown) =>
+		isAxiosError(err) && err.response?.status === 404 ? 'ended' : 'offline';
 
 	async function load(): Promise<void> {
 		problem = '';
@@ -51,14 +52,37 @@
 		<h1 class="mt-1 break-words font-heading text-4xl font-black">{invitation.name}</h1>
 		{#if invitation.is_member}
 			<p class="mt-4">{m.join_member()}</p>
-			<a href="{base}/groups/{invitation.group}" class="mt-4 block bg-brand-primary px-6 py-4 text-center text-lg text-white">{m.join_open()}</a>
+			<a
+				href="{base}/groups/{invitation.group}"
+				class="mt-4 block bg-brand-primary px-6 py-4 text-center text-lg text-white"
+			>
+				{m.join_open()}
+			</a>
 		{:else}
-			<p class="mt-4">{invitation.role === 'listener' ? m.invite_makes_listener() : m.invite_makes_contributor()}</p>
+			<p class="mt-4">
+				{invitation.role === 'listener' ? m.invite_makes_listener() : m.invite_makes_contributor()}
+			</p>
 			{#if $currentUser}
-				<button disabled={busy} onclick={() => void join()} class="mt-6 w-full bg-brand-primary px-6 py-4 text-lg text-white disabled:opacity-50">{m.join_button()}</button>
+				<button
+					disabled={busy}
+					onclick={() => void join()}
+					class="mt-6 w-full bg-brand-primary px-6 py-4 text-lg text-white disabled:opacity-50"
+				>
+					{m.join_button()}
+				</button>
 			{:else}
-				<a href={withNext(`${base}/auth/register`, $page.url.pathname)} class="mt-6 block bg-brand-primary px-6 py-4 text-center text-lg text-white">{m.join_new()}</a>
-				<a href={withNext(`${base}/auth/login`, $page.url.pathname)} class="mt-3 block border border-gray-900 px-6 py-4 text-center text-lg">{m.join_known()}</a>
+				<a
+					href={withNext(`${base}/auth/register`, $page.url.pathname)}
+					class="mt-6 block bg-brand-primary px-6 py-4 text-center text-lg text-white"
+				>
+					{m.join_new()}
+				</a>
+				<a
+					href={withNext(`${base}/auth/login`, $page.url.pathname)}
+					class="mt-3 block border border-gray-900 px-6 py-4 text-center text-lg"
+				>
+					{m.join_known()}
+				</a>
 			{/if}
 		{/if}
 	{:else if !problem}
@@ -67,7 +91,9 @@
 	{#if problem === 'offline'}
 		<p role="alert" class="mt-4 text-red-700">
 			{m.join_failed()}
-			{#if !invitation}<button class="px-2 py-1 underline" onclick={() => void load()}>{m.activity_again()}</button>{/if}
+			{#if !invitation}<button class="px-2 py-1 underline" onclick={() => void load()}>
+					{m.activity_again()}
+				</button>{/if}
 		</p>
 	{/if}
 </div>

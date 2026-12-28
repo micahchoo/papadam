@@ -42,7 +42,10 @@
 					if (address === original || !original) failed = true;
 					else start(original);
 				});
-				if (from) player.addEventListener('loadedmetadata', () => (player.currentTime = from), { once: true });
+				if (from)
+					player.addEventListener('loadedmetadata', () => (player.currentTime = from), {
+						once: true
+					});
 				// Refused without a touch: the person can press play
 				void Promise.resolve(player.play()).catch(() => undefined);
 			};
@@ -64,7 +67,10 @@
 	onMount(() => {
 		const other = (e: Event): void => {
 			if (e.target !== el) el?.pause();
-			else document.querySelectorAll<HTMLMediaElement>('audio, video').forEach((x) => x !== el && x.pause());
+			else
+				document
+					.querySelectorAll<HTMLMediaElement>('audio, video')
+					.forEach((x) => x !== el && x.pause());
 		};
 		document.addEventListener('play', other, true);
 		return () => document.removeEventListener('play', other, true);
@@ -72,15 +78,42 @@
 </script>
 
 {#if track && $queue}
-	<section aria-label={m.queue_label()} class="fixed inset-x-0 bottom-0 z-40 border-t-2 border-gray-900 bg-white p-2 font-body print:hidden">
+	<section
+		aria-label={m.queue_label()}
+		class="fixed inset-x-0 bottom-0 z-40 border-t-2 border-gray-900 bg-white p-2 font-body print:hidden"
+	>
 		<div class="mx-auto flex max-w-3xl flex-wrap items-center gap-x-3 gap-y-1">
-			<a href="{base}/groups/{track.group}/media/{track.uuid}" class="min-w-0 flex-1 truncate font-bold underline">{track.name}</a>
+			<a
+				href="{base}/groups/{track.group}/media/{track.uuid}"
+				class="min-w-0 flex-1 truncate font-bold underline"
+			>
+				{track.name}
+			</a>
 			{#if $queue.tracks.length > 1}
 				<span class="text-sm tabular-nums">{$queue.at + 1} / {$queue.tracks.length}</span>
-				<button class="border border-gray-900 px-3 py-2 disabled:opacity-40" disabled={$queue.at === 0} aria-label={m.queue_before()} onclick={() => step(-1)}>⏮</button>
-				<button class="border border-gray-900 px-3 py-2" aria-label={m.queue_next()} onclick={() => step(1)}>⏭</button>
+				<button
+					class="border border-gray-900 px-3 py-2 disabled:opacity-40"
+					disabled={$queue.at === 0}
+					aria-label={m.queue_before()}
+					onclick={() => step(-1)}
+				>
+					⏮
+				</button>
+				<button
+					class="border border-gray-900 px-3 py-2"
+					aria-label={m.queue_next()}
+					onclick={() => step(1)}
+				>
+					⏭
+				</button>
 			{/if}
-			<button class="border border-gray-900 px-3 py-2" aria-label={m.queue_close()} onclick={closeQueue}>✕</button>
+			<button
+				class="border border-gray-900 px-3 py-2"
+				aria-label={m.queue_close()}
+				onclick={closeQueue}
+			>
+				✕
+			</button>
 			<audio bind:this={el} controls class="h-10 w-full" onended={() => step(1)}></audio>
 			{#if failed}<p role="alert" class="w-full text-red-700">{m.queue_failed()}</p>{/if}
 		</div>

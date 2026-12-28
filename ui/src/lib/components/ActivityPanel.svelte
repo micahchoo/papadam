@@ -13,7 +13,9 @@
 	let loading = $state<Promise<{ label: string; rows: DailyStat[] }[]> | null>(null);
 
 	function load(): void {
-		loading = Promise.all(sources.map(async (s) => ({ label: s.label, rows: (await s.load()).data })));
+		loading = Promise.all(
+			sources.map(async (s) => ({ label: s.label, rows: (await s.load()).data }))
+		);
 	}
 </script>
 

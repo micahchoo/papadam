@@ -24,17 +24,28 @@
 </script>
 
 {#if status === 'sent'}
-	<p role="status" class="mt-3 font-body text-sm">{m.correct_sent({ name: note.created_by?.username ?? m.news_someone() })}</p>
+	<p role="status" class="mt-3 font-body text-sm">
+		{m.correct_sent({ name: note.created_by?.username ?? m.news_someone() })}
+	</p>
 {:else}
 	<form class="mt-3 font-body" onsubmit={send}>
 		<label class="block text-sm">
 			{m.correct_how()}
-			<textarea bind:value={text} rows="3" maxlength="10000" class="mt-1 block w-full border border-gray-400 bg-white p-2 text-base"></textarea>
+			<textarea
+				bind:value={text}
+				rows="3"
+				maxlength="10000"
+				class="mt-1 block w-full border border-gray-400 bg-white p-2 text-base"></textarea>
 		</label>
 		{#if status === 'failed'}<p role="alert" class="text-sm text-red-700">{m.join_failed()}</p>{/if}
-		<button class="mt-1 border border-gray-900 px-4 py-2 text-sm disabled:opacity-50" disabled={status === 'sending' || !text.trim() || text.trim() === before.trim()}>
+		<button
+			class="mt-1 border border-gray-900 px-4 py-2 text-sm disabled:opacity-50"
+			disabled={status === 'sending' || !text.trim() || text.trim() === before.trim()}
+		>
 			{m.correct_send()}
 		</button>
-		<button type="button" class="px-3 py-2 text-sm underline" onclick={onclose}>{m.members_cancel()}</button>
+		<button type="button" class="px-3 py-2 text-sm underline" onclick={onclose}>
+			{m.members_cancel()}
+		</button>
 	</form>
 {/if}

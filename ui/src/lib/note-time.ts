@@ -10,7 +10,8 @@ export function partOf(target: string): [number, number] | null {
 		return end === '' ? NaN : Number(end);
 	});
 	const [start, end] = ends;
-	if (ends.length !== 2 || start === undefined || end === undefined || isNaN(start) || isNaN(end)) return null;
+	if (ends.length !== 2 || start === undefined || end === undefined || isNaN(start) || isNaN(end))
+		return null;
 	return [start, end];
 }
 
@@ -26,7 +27,12 @@ export interface SpokenAnswer {
  * The answers to hear now, in order: those whose part ended since the last look.
  * A jump is not listening, so what was jumped over stays silent.
  */
-export function answersDue(answers: SpokenAnswer[], before: number, now: number, ended = false): SpokenAnswer[] {
+export function answersDue(
+	answers: SpokenAnswer[],
+	before: number,
+	now: number,
+	ended = false
+): SpokenAnswer[] {
 	const longestStep = 3;
 	if (now - before > longestStep || now < before) return [];
 	return answers

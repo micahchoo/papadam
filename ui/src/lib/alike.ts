@@ -1,6 +1,10 @@
 /** Tags that are probably one word: another ending, a space, a letter that slipped. */
 
-const plain = (word: string): string => word.normalize('NFC').toLowerCase().replace(/[\s\-_.]+/g, '');
+const plain = (word: string): string =>
+	word
+		.normalize('NFC')
+		.toLowerCase()
+		.replace(/[\s\-_.]+/g, '');
 
 /** Is one the other with a single letter added, left out or changed? */
 function oneLetter(a: string, b: string): boolean {
@@ -8,7 +12,10 @@ function oneLetter(a: string, b: string): boolean {
 	if (long.length - short.length > 1) return false;
 	const at = short.findIndex((c, i) => c !== long[i]);
 	if (at < 0) return true;
-	return long.slice(at + 1).join('') === short.slice(at + (short.length === long.length ? 1 : 0)).join('');
+	return (
+		long.slice(at + 1).join('') ===
+		short.slice(at + (short.length === long.length ? 1 : 0)).join('')
+	);
 }
 
 function same(a: string, b: string): boolean {

@@ -17,11 +17,30 @@ import EventScreen from './EventScreen.svelte';
 import ExhibitWalk from './ExhibitWalk.svelte';
 
 const block = (id: number, more: Partial<ExhibitBlock> = {}): ExhibitBlock => ({
-	id, block_type: 'media', media_uuid: `r${id}`, annotation_uuid: null, caption: '', story: '', order: id, created_at: '', ...more
+	id,
+	block_type: 'media',
+	media_uuid: `r${id}`,
+	annotation_uuid: null,
+	caption: '',
+	story: '',
+	order: id,
+	created_at: '',
+	...more
 });
 const recording = (uuid: string, type = 'audio/mpeg'): MediaStore =>
-	({ uuid, name: `Song ${uuid}`, speaker: '', warning: '', file_extension: type, upload: `/f/${uuid}`, stream_url: '', cover: null, group: { id: 1 } }) as unknown as MediaStore;
-const exhibit = (blocks: ExhibitBlock[], story = ''): Exhibit => ({ title: 'Monsoon', description: 'Rain', story, blocks }) as Exhibit;
+	({
+		uuid,
+		name: `Song ${uuid}`,
+		speaker: '',
+		warning: '',
+		file_extension: type,
+		upload: `/f/${uuid}`,
+		stream_url: '',
+		cover: null,
+		group: { id: 1 }
+	}) as unknown as MediaStore;
+const exhibit = (blocks: ExhibitBlock[], story = ''): Exhibit =>
+	({ title: 'Monsoon', description: 'Rain', story, blocks }) as Exhibit;
 
 const play = vi.fn(() => Promise.resolve());
 const pause = vi.fn();
@@ -37,7 +56,9 @@ const sounds = () => [...document.querySelectorAll('audio')];
 
 describe('the parts of an exhibit', () => {
 	it('keep their place when one of them is gone', async () => {
-		api.media.mockImplementation((uuid: string) => (uuid === 'r1' ? Promise.reject(new Error('404')) : Promise.resolve({ data: recording(uuid) })));
+		api.media.mockImplementation((uuid: string) =>
+			uuid === 'r1' ? Promise.reject(new Error('404')) : Promise.resolve({ data: recording(uuid) })
+		);
 		const steps = await stepsOf([block(1), block(2)]);
 		expect(steps.map((s) => s.recording?.uuid)).toEqual([undefined, 'r2']);
 	});
@@ -47,7 +68,10 @@ describe('ExhibitWalk', () => {
 	async function walk(blocks: ExhibitBlock[], story = '') {
 		const onclose = vi.fn();
 		render(ExhibitWalk, { exhibit: exhibit(blocks, story), steps: await stepsOf(blocks), onclose });
-		return { onclose, next: () => fireEvent.click(screen.getByText(m.walk_next(), { exact: false })) };
+		return {
+			onclose,
+			next: () => fireEvent.click(screen.getByText(m.walk_next(), { exact: false }))
+		};
 	}
 
 	it('goes from the title to the last part, one at a time', async () => {
@@ -118,7 +142,9 @@ describe('EventScreen', () => {
 describe('AddParts', () => {
 	it('puts in a recording, or one of its notes', async () => {
 		api.list.mockResolvedValue({ data: { results: [recording('a')], next: null } });
-		api.notes.mockResolvedValue({ data: [{ uuid: 'n1', annotation_text: '<p>Her <b>voice</b></p>', annotation_type: 'text' }] });
+		api.notes.mockResolvedValue({
+			data: [{ uuid: 'n1', annotation_text: '<p>Her <b>voice</b></p>', annotation_type: 'text' }]
+		});
 		const onadd = vi.fn();
 		render(AddParts, { groupId: 1, busy: false, onadd });
 		await fireEvent.click(await screen.findByLabelText(`${m.exedit_put()}: Song a`));
@@ -126,7 +152,11 @@ describe('AddParts', () => {
 		const details = screen.getByText(m.exedit_notes()).closest('details');
 		if (details) details.open = true;
 		if (details) await fireEvent(details, new Event('toggle'));
-		await fireEvent.click((await screen.findByText('Her voice')).parentElement?.querySelector('button') as HTMLButtonElement);
+		await fireEvent.click(
+			(await screen.findByText('Her voice')).parentElement?.querySelector(
+				'button'
+			) as HTMLButtonElement
+		);
 		expect(onadd).toHaveBeenLastCalledWith({ note: 'n1' });
 	});
 });

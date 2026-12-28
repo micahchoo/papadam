@@ -2,10 +2,20 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/svelte';
 
 const { syncs, jobDone } = vi.hoisted(() => ({
-	syncs: { get: vi.fn(), makeCode: vi.fn(), stopCode: vi.fn(), connect: vi.fn(), now: vi.fn(), disconnect: vi.fn() },
+	syncs: {
+		get: vi.fn(),
+		makeCode: vi.fn(),
+		stopCode: vi.fn(),
+		connect: vi.fn(),
+		now: vi.fn(),
+		disconnect: vi.fn()
+	},
 	jobDone: vi.fn()
 }));
-vi.mock('$lib/api', () => ({ syncs, isAxiosError: (e: unknown) => typeof e === 'object' && e !== null && 'response' in e }));
+vi.mock('$lib/api', () => ({
+	syncs,
+	isAxiosError: (e: unknown) => typeof e === 'object' && e !== null && 'response' in e
+}));
 vi.mock('$lib/events', () => ({ jobDone }));
 
 import * as m from '$lib/i18n/messages';
@@ -13,7 +23,13 @@ import SyncPanel from './SyncPanel.svelte';
 
 const empty = { code: '', door: null, partner: null };
 const partner = {
-	address: 'https://town.example', worked_at: null, tried_at: null, problem: '', received: 1, sent: 2, skipped: 0
+	address: 'https://town.example',
+	worked_at: null,
+	tried_at: null,
+	problem: '',
+	received: 1,
+	sent: 2,
+	skipped: 0
 };
 
 async function open(first: object, onnew = vi.fn()) {
@@ -36,7 +52,9 @@ beforeEach(() => vi.resetAllMocks());
 describe('SyncPanel', () => {
 	it('shows a new code, and says that it is shown once', async () => {
 		await open(empty);
-		syncs.makeCode.mockResolvedValue({ data: { ...empty, code: 'https://town.example/sync#abc', door: { used_at: null } } });
+		syncs.makeCode.mockResolvedValue({
+			data: { ...empty, code: 'https://town.example/sync#abc', door: { used_at: null } }
+		});
 		await fireEvent.click(screen.getByText(m.sync_make()));
 		expect(await screen.findByText(m.sync_code_note())).toBeInTheDocument();
 		expect(screen.getByDisplayValue('https://town.example/sync#abc')).toBeInTheDocument();
@@ -47,7 +65,9 @@ describe('SyncPanel', () => {
 		syncs.now.mockResolvedValue({ data: { job_id: 'j1' } });
 		syncs.get.mockResolvedValue({ data: { ...empty, partner: { ...partner, received: 4 } } });
 		await fireEvent.click(screen.getByText(m.sync_now()));
-		expect(await screen.findByText(m.sync_counts({ received: '4', sent: '2' }))).toBeInTheDocument();
+		expect(
+			await screen.findByText(m.sync_counts({ received: '4', sent: '2' }))
+		).toBeInTheDocument();
 		expect(jobDone).toHaveBeenCalledWith('j1', expect.anything());
 		expect(onnew).toHaveBeenCalledOnce();
 	});

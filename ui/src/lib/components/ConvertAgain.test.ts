@@ -1,7 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/svelte';
 
-const api = vi.hoisted(() => ({ archive: { convert: vi.fn(), get: vi.fn() }, events: { jobStatus: vi.fn() } }));
+const api = vi.hoisted(() => ({
+	archive: { convert: vi.fn(), get: vi.fn() },
+	events: { jobStatus: vi.fn() }
+}));
 vi.mock('$lib/api', () => api);
 
 import ConvertAgain from './ConvertAgain.svelte';

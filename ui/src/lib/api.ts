@@ -12,7 +12,16 @@ import type { GroupMark } from '$lib/mark';
 import { base } from '$app/paths';
 import axios from 'axios';
 import type { AxiosResponse, InternalAxiosRequestConfig } from 'axios';
-import { comesBack, forgetTokens, newId, putInOutbox, saveTokens, onMobileData, WaitsInOutbox, waitsForWifi } from '$lib/outbox';
+import {
+	comesBack,
+	forgetTokens,
+	newId,
+	putInOutbox,
+	saveTokens,
+	onMobileData,
+	WaitsInOutbox,
+	waitsForWifi
+} from '$lib/outbox';
 import type { Waiting } from '$lib/outbox';
 
 // ── Types ─────────────────────────────────────────────────────────────────────
@@ -73,7 +82,17 @@ export interface UpdateState {
 	/** Nobody listens to a wish while this is false */
 	ready: boolean;
 	wish: '' | 'look' | 'update';
-	state: '' | 'backup' | 'updating' | 'done' | 'no_source' | 'no_network' | 'changed_here' | 'backup_failed' | 'went_back' | 'failed';
+	state:
+		| ''
+		| 'backup'
+		| 'updating'
+		| 'done'
+		| 'no_source'
+		| 'no_network'
+		| 'changed_here'
+		| 'backup_failed'
+		| 'went_back'
+		| 'failed';
 	/** Seconds since 1970 */
 	at: number;
 	version: string;
@@ -503,7 +522,8 @@ http.interceptors.response.use(
 					return await http(original);
 				} catch (err) {
 					// Only a refusal ends the session, not a bad network or a busy server
-					if (!axios.isAxiosError(err) || err.response?.status !== 401) return Promise.reject(rawErr);
+					if (!axios.isAxiosError(err) || err.response?.status !== 401)
+						return Promise.reject(rawErr);
 				}
 			}
 			await clearSession();
@@ -517,14 +537,19 @@ http.interceptors.response.use(
  * Send something new. When the network or the server is away it goes into the
  * outbox, and the caller gets WaitsInOutbox: do not offer to send it again.
  */
-async function createOrWait<T>(kind: Waiting['kind'], url: string, form: FormData): Promise<AxiosResponse<T>> {
+async function createOrWait<T>(
+	kind: Waiting['kind'],
+	url: string,
+	form: FormData
+): Promise<AxiosResponse<T>> {
 	// The server makes one thing of one id, however often it arrives
 	if (!form.has('uuid')) form.append('uuid', newId());
 	const wait = async (): Promise<never> => {
 		await putInOutbox(kind, `${baseURL}${url}`, form);
 		throw new WaitsInOutbox();
 	};
-	if (kind === 'recording' && !form.has('upload_id') && onMobileData() && (await waitsForWifi())) return wait();
+	if (kind === 'recording' && !form.has('upload_id') && onMobileData() && (await waitsForWifi()))
+		return wait();
 	try {
 		return await http.post<T>(url, form, { headers: { 'Content-Type': 'multipart/form-data' } });
 	} catch (err) {
@@ -591,9 +616,11 @@ export const users = {
 };
 
 /** Log in and keep the tokens for the next requests and the service worker. */
-export const startSession = async (username: string, password: string): Promise<Me> => begin((await auth.login(username, password)).data);
+export const startSession = async (username: string, password: string): Promise<Me> =>
+	begin((await auth.login(username, password)).data);
 
-export const startCardSession = async (secret: string): Promise<Me> => begin((await http.post<TokenPair>('/api/v1/card-login/', { secret })).data);
+export const startCardSession = async (secret: string): Promise<Me> =>
+	begin((await http.post<TokenPair>('/api/v1/card-login/', { secret })).data);
 
 async function begin(tokens: TokenPair): Promise<Me> {
 	localStorage.setItem('access_token', tokens.access);
@@ -615,12 +642,19 @@ export function fieldError(err: unknown, field: string): string | null {
 
 /** A file that is sent in parts; see upload-parts.ts */
 export const uploads = {
-	start: (about: { name: string; content_type: string; size: number }) => http.post<PartialUpload>('/api/v1/uploads/', about),
+	start: (about: { name: string; content_type: string; size: number }) =>
+		http.post<PartialUpload>('/api/v1/uploads/', about),
 
 	get: (id: string) => http.get<PartialUpload>(`/api/v1/uploads/${id}/`),
 
 	/** onsent gets the share of this part, from 0 to 1 */
-	sendPart: (id: string, number: number, part: Blob, signal: AbortSignal, onsent: (share: number) => void) =>
+	sendPart: (
+		id: string,
+		number: number,
+		part: Blob,
+		signal: AbortSignal,
+		onsent: (share: number) => void
+	) =>
 		http.put<void>(`/api/v1/uploads/${id}/${number}/`, part, {
 			headers: { 'Content-Type': 'application/octet-stream' },
 			signal,
@@ -631,7 +665,8 @@ export const uploads = {
 export const invites = {
 	get: (token: string) => http.get<Invitation>(`/api/v1/invite/${encodeURIComponent(token)}/`),
 
-	join: (token: string) => http.post<{ group: number }>(`/api/v1/invite/${encodeURIComponent(token)}/`)
+	join: (token: string) =>
+		http.post<{ group: number }>(`/api/v1/invite/${encodeURIComponent(token)}/`)
 };
 
 export interface ActivityItem {
@@ -662,9 +697,11 @@ export interface AskRequest {
 /** A place in a private collection; see common/asks.py */
 export const asks = {
 	state: (group: number) => http.get<{ state: AskState }>(`/api/v1/group/${group}/ask/`),
-	ask: (group: number, words: string) => http.post<{ state: AskState }>(`/api/v1/group/${group}/ask/`, { words }),
+	ask: (group: number, words: string) =>
+		http.post<{ state: AskState }>(`/api/v1/group/${group}/ask/`, { words }),
 	list: () => http.get<AskRequest[]>('/api/v1/join-requests/'),
-	answer: (id: number, answer: 'no' | InviteRole) => http.post<void>(`/api/v1/join-requests/${id}/`, { answer })
+	answer: (id: number, answer: 'no' | InviteRole) =>
+		http.post<void>(`/api/v1/join-requests/${id}/`, { answer })
 };
 
 export interface GuestLink {
@@ -679,10 +716,13 @@ type GuestLinkAnswer = { link: GuestLink | null };
 /** Recording without an account; see archive/guests.py */
 export const guests = {
 	link: (group: number) => http.get<GuestLinkAnswer>(`/api/v1/group/${group}/guest-link/`),
-	makeLink: (group: number, people: 1 | 30) => http.post<GuestLinkAnswer>(`/api/v1/group/${group}/guest-link/`, { people }),
+	makeLink: (group: number, people: 1 | 30) =>
+		http.post<GuestLinkAnswer>(`/api/v1/group/${group}/guest-link/`, { people }),
 	stopLink: (group: number) => http.delete<GuestLinkAnswer>(`/api/v1/group/${group}/guest-link/`),
-	open: (token: string) => http.get<{ group_name: string }>(`/api/v1/guest/${encodeURIComponent(token)}/`),
-	send: (token: string, form: FormData) => http.post<{ undo: string }>(`/api/v1/guest/${encodeURIComponent(token)}/`, form),
+	open: (token: string) =>
+		http.get<{ group_name: string }>(`/api/v1/guest/${encodeURIComponent(token)}/`),
+	send: (token: string, form: FormData) =>
+		http.post<{ undo: string }>(`/api/v1/guest/${encodeURIComponent(token)}/`, form),
 	undo: (undo: string) => http.post<void>('/api/v1/guest/undo/', { undo })
 };
 
@@ -708,7 +748,9 @@ export const me = {
 
 export const groups = {
 	activity: (id: number, before?: number) =>
-		http.get<{ items: ActivityItem[]; more: boolean }>(`/api/v1/group/${id}/activity/`, { params: before ? { before } : {} }),
+		http.get<{ items: ActivityItem[]; more: boolean }>(`/api/v1/group/${id}/activity/`, {
+			params: before ? { before } : {}
+		}),
 
 	/** The spoken hello of each member who has one; only for members */
 	hellos: (id: number) => http.get<Record<string, string>>(`/api/v1/group/${id}/hellos/`),
@@ -740,7 +782,9 @@ export const groups = {
 		const form = new FormData();
 		form.append('file', file);
 		form.append('store', String(store));
-		return http.post<TableAnswer>(`/api/v1/group/${id}/table/`, form, { headers: { 'Content-Type': 'multipart/form-data' } });
+		return http.post<TableAnswer>(`/api/v1/group/${id}/table/`, form, {
+			headers: { 'Content-Type': 'multipart/form-data' }
+		});
 	},
 
 	mergeTags: (id: number, tags: number[], name: string) =>
@@ -754,7 +798,9 @@ export const groups = {
 	setMap: (id: number, picture: File) => {
 		const form = new FormData();
 		form.append('picture', picture);
-		return http.put<OwnMap>(`/api/v1/group/${id}/map/`, form, { headers: { 'Content-Type': 'multipart/form-data' } });
+		return http.put<OwnMap>(`/api/v1/group/${id}/map/`, form, {
+			headers: { 'Content-Type': 'multipart/form-data' }
+		});
 	},
 	removeMap: (id: number) => http.delete<OwnMap>(`/api/v1/group/${id}/map/`),
 
@@ -771,8 +817,7 @@ export const groups = {
 
 	stopInvite: (id: number) => http.delete<{ invite: Invite | null }>(`/api/v1/group/${id}/invite/`),
 
-	addUser: (id: number, user: string) =>
-		http.put<Group>(`/api/v1/group/add_user/${id}/`, { user }),
+	addUser: (id: number, user: string) => http.put<Group>(`/api/v1/group/add_user/${id}/`, { user }),
 
 	setRole: (id: number, user: string, role: Role) =>
 		http.put<Group>(`/api/v1/group/set_role/${id}/`, { user, role }),
@@ -805,7 +850,13 @@ export const groups = {
 // ── Archive (media) ───────────────────────────────────────────────────────────
 
 /** Why the server cannot fetch a link; see archive/from_link.py */
-const LINK_PROBLEMS = ['no_recording', 'unreachable', 'not_public', 'no_address', 'too_large'] as const;
+const LINK_PROBLEMS = [
+	'no_recording',
+	'unreachable',
+	'not_public',
+	'no_address',
+	'too_large'
+] as const;
 export type LinkProblem = (typeof LINK_PROBLEMS)[number];
 
 export function linkProblem(err: unknown): LinkProblem | undefined {
@@ -854,20 +905,30 @@ export const archive = {
 
 	restore: (uuid: string) => http.post<MediaStore>(`/api/v1/archive/${uuid}/restore/`),
 
-	setChapters: (uuid: string, chapters: Chapter[]) => http.put<MediaStore>(`/api/v1/archive/${uuid}/chapters/`, { chapters }),
+	setChapters: (uuid: string, chapters: Chapter[]) =>
+		http.put<MediaStore>(`/api/v1/archive/${uuid}/chapters/`, { chapters }),
 
-	cleanSound: (uuid: string) => http.post<{ job_id: string }>(`/api/v1/archive/${uuid}/clean-sound/`),
+	cleanSound: (uuid: string) =>
+		http.post<{ job_id: string }>(`/api/v1/archive/${uuid}/clean-sound/`),
 
 	removeCleanSound: (uuid: string) => http.delete<void>(`/api/v1/archive/${uuid}/clean-sound/`),
 
 	/** The answer has the uuid of the new recording; it is there when the job is complete */
 	hideVoice: (uuid: string, name: string, closeOriginal: boolean) =>
-		http.post<{ job_id: string; uuid: string }>(`/api/v1/archive/${uuid}/hide-voice/`, { name, close_original: closeOriginal }),
+		http.post<{ job_id: string; uuid: string }>(`/api/v1/archive/${uuid}/hide-voice/`, {
+			name,
+			close_original: closeOriginal
+		}),
 
-	setPlace: (uuid: string, place: Place) => http.put<MediaStore>(`/api/v1/archive/${uuid}/place/`, place),
+	setPlace: (uuid: string, place: Place) =>
+		http.put<MediaStore>(`/api/v1/archive/${uuid}/place/`, place),
 
 	hideFaces: (uuid: string, name: string, closeOriginal: boolean, areas: HiddenArea[]) =>
-		http.post<{ job_id: string; uuid: string }>(`/api/v1/archive/${uuid}/hide-faces/`, { name, close_original: closeOriginal, areas }),
+		http.post<{ job_id: string; uuid: string }>(`/api/v1/archive/${uuid}/hide-faces/`, {
+			name,
+			close_original: closeOriginal,
+			areas
+		}),
 
 	clip: (uuid: string, start: number, seconds: number) =>
 		http.post<Blob>(`/api/v1/archive/${uuid}/clip/`, { start, seconds }, { responseType: 'blob' }),
@@ -876,10 +937,13 @@ export const archive = {
 
 	/** A list or a file replaces everything that is there */
 	setWords: (uuid: string, words: SpokenLine[] | File) => {
-		if (!(words instanceof File)) return http.put<SpokenLine[]>(`/api/v1/archive/${uuid}/words/`, { lines: words });
+		if (!(words instanceof File))
+			return http.put<SpokenLine[]>(`/api/v1/archive/${uuid}/words/`, { lines: words });
 		const form = new FormData();
 		form.append('file', words);
-		return http.put<SpokenLine[]>(`/api/v1/archive/${uuid}/words/`, form, { headers: { 'Content-Type': 'multipart/form-data' } });
+		return http.put<SpokenLine[]>(`/api/v1/archive/${uuid}/words/`, form, {
+			headers: { 'Content-Type': 'multipart/form-data' }
+		});
 	},
 
 	similar: (uuid: string) => http.get<MediaStore[]>(`/api/v1/archive/${uuid}/similar/`),
@@ -954,8 +1018,7 @@ export const annotations = {
 
 	get: (uuid: string) => http.get<Annotation>(`/api/v1/annotate/${uuid}/`),
 
-	create: (formData: FormData) =>
-		createOrWait<Annotation>('note', '/api/v1/annotate/', formData),
+	create: (formData: FormData) => createOrWait<Annotation>('note', '/api/v1/annotate/', formData),
 
 	update: (uuid: string, formData: FormData) =>
 		http.patch<Annotation>(`/api/v1/annotate/${uuid}/`, formData, {
@@ -969,7 +1032,10 @@ export const annotations = {
 
 	/** A spoken note becomes a recording of its own */
 	toRecording: (uuid: string, name: string, description: string) =>
-		http.post<{ uuid: string; group: number }>(`/api/v1/annotate/${uuid}/to-recording/`, { name, description }),
+		http.post<{ uuid: string; group: number }>(`/api/v1/annotate/${uuid}/to-recording/`, {
+			name,
+			description
+		}),
 
 	addTag: (uuid: string, tagName: string) =>
 		http.put<Annotation>(`/api/v1/annotate/add_tag/${uuid}/`, { tags: [tagName] }),
@@ -1047,9 +1113,11 @@ export interface NoteChange {
 }
 
 export const noteChanges = {
-	propose: (note: string, text: string) => http.post<void>(`/api/v1/annotate/${note}/change/`, { text }),
+	propose: (note: string, text: string) =>
+		http.post<void>(`/api/v1/annotate/${note}/change/`, { text }),
 	list: () => http.get<{ waiting: NoteChange[]; decided: NoteChange[] }>('/api/v1/note-changes/'),
-	decide: (uuid: string, accept: boolean) => http.post<void>(`/api/v1/note-changes/${uuid}/`, { accept })
+	decide: (uuid: string, accept: boolean) =>
+		http.post<void>(`/api/v1/note-changes/${uuid}/`, { accept })
 };
 
 export interface Year {
@@ -1066,7 +1134,8 @@ export interface SavedSearch {
 
 export const savedSearches = {
 	list: () => http.get<SavedSearch[]>('/api/v1/saved-searches/'),
-	save: (name: string, query: string) => http.post<SavedSearch>('/api/v1/saved-searches/', { name, query }),
+	save: (name: string, query: string) =>
+		http.post<SavedSearch>('/api/v1/saved-searches/', { name, query }),
 	remove: (id: number) => http.delete<void>(`/api/v1/saved-searches/${id}/`)
 };
 
@@ -1158,7 +1227,8 @@ export const syncs = {
 	get: (group: number) => http.get<SyncState>(`/api/v1/group/${group}/sync/`),
 	makeCode: (group: number) => http.post<SyncState>(`/api/v1/group/${group}/sync/door/`),
 	stopCode: (group: number) => http.delete<SyncState>(`/api/v1/group/${group}/sync/door/`),
-	connect: (group: number, code: string) => http.put<SyncState>(`/api/v1/group/${group}/sync/partner/`, { code }),
+	connect: (group: number, code: string) =>
+		http.put<SyncState>(`/api/v1/group/${group}/sync/partner/`, { code }),
 	now: (group: number) => http.post<{ job_id: string }>(`/api/v1/group/${group}/sync/partner/`),
 	disconnect: (group: number) => http.delete<SyncState>(`/api/v1/group/${group}/sync/partner/`)
 };
@@ -1176,7 +1246,8 @@ export const exhibits = {
 
 	delete: (uuid: string) => http.delete<void>(`/api/v1/exhibit/${uuid}/`),
 
-	setStory: (uuid: string, voice: File) => sendVoice<Exhibit>(`/api/v1/exhibit/${uuid}/story/`, voice),
+	setStory: (uuid: string, voice: File) =>
+		sendVoice<Exhibit>(`/api/v1/exhibit/${uuid}/story/`, voice),
 	removeStory: (uuid: string) => http.delete<Exhibit>(`/api/v1/exhibit/${uuid}/story/`),
 
 	blocks: {
@@ -1285,7 +1356,8 @@ export const importexport = {
 export type ShareKind = 'media' | 'exhibit';
 
 /** A link to something public that shows a picture and a name in a chat, then opens the item. */
-const outside = (path: string): string => new URL(`${http.defaults.baseURL ?? ''}${path}`, window.location.origin).href;
+const outside = (path: string): string =>
+	new URL(`${http.defaults.baseURL ?? ''}${path}`, window.location.origin).href;
 /** A small player that other websites may show */
 export const embedAddress = (uuid: string): string => outside(`/api/v1/embed/${uuid}/`);
 /** For the page of the other site: a name with quotes must not end the attribute */
@@ -1299,9 +1371,11 @@ export function embedLine(uuid: string, name: string): string {
 	return frame.outerHTML;
 }
 export const harvestAddress = (): string => outside('/api/v1/oai/');
-export const podcastAddress = (group: number): string => outside(`/api/v1/group/${group}/podcast.xml`);
+export const podcastAddress = (group: number): string =>
+	outside(`/api/v1/group/${group}/podcast.xml`);
 
 export const shareAddress = (kind: ShareKind, uuid: string): string =>
-	new URL(`${http.defaults.baseURL ?? ''}/api/v1/share/${kind}/${uuid}/`, window.location.origin).href;
+	new URL(`${http.defaults.baseURL ?? ''}/api/v1/share/${kind}/${uuid}/`, window.location.origin)
+		.href;
 
 export const isAxiosError = axios.isAxiosError;

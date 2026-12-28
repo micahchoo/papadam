@@ -11,7 +11,10 @@ describe('columns', () => {
 	});
 
 	it('shows quiet days up to today as empty columns', () => {
-		const { unit, columns: list } = columns([row('2026-03-01', 2), row('2026-03-03')], at('2026-03-05'));
+		const { unit, columns: list } = columns(
+			[row('2026-03-01', 2), row('2026-03-03')],
+			at('2026-03-05')
+		);
 		expect(unit).toBe('day');
 		expect(list.map((c) => c.total)).toEqual([2, 0, 1, 0, 0]);
 	});

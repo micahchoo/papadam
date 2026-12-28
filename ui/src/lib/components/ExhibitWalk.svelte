@@ -4,7 +4,8 @@
 	import type { Step } from '$lib/exhibit-steps';
 	import * as m from '$lib/i18n/messages';
 
-	const { exhibit, steps, onclose }: { exhibit: Exhibit; steps: Step[]; onclose: () => void } = $props();
+	const { exhibit, steps, onclose }: { exhibit: Exhibit; steps: Step[]; onclose: () => void } =
+		$props();
 
 	/** 0 is the title */
 	let at = $state(0);
@@ -38,7 +39,12 @@
 
 <div class="fixed inset-0 z-[60] flex flex-col bg-[var(--scheme-bg,#faf8f5)] font-body">
 	<div class="flex items-center gap-4 px-4 py-2">
-		<progress max={steps.length} value={at} class="h-2 flex-1" aria-label={m.walk_step({ n: String(at), all: String(steps.length) })}></progress>
+		<progress
+			max={steps.length}
+			value={at}
+			class="h-2 flex-1"
+			aria-label={m.walk_step({ n: String(at), all: String(steps.length) })}
+		></progress>
 		<button class="min-h-11 px-3 underline" onclick={onclose}>{m.walk_leave()} ×</button>
 	</div>
 	<div class="flex-1 overflow-y-auto px-4" onplaycapture={alone}>
@@ -47,7 +53,14 @@
 				{#if story}
 					<p class="mb-1 text-sm text-gray-600">{m.walk_guide()}</p>
 					<!-- svelte-ignore a11y_autoplay (only after the person asks to hear it) -->
-					<audio controls autoplay src={story} aria-label={m.walk_guide()} class="mb-5 w-full" onended={() => (told = true)}></audio>
+					<audio
+						controls
+						autoplay
+						src={story}
+						aria-label={m.walk_guide()}
+						class="mb-5 w-full"
+						onended={() => (told = true)}
+					></audio>
 				{/if}
 				{#if step}
 					<ItemView {step} large autoplay={told || !story} />
@@ -59,11 +72,21 @@
 		{/key}
 	</div>
 	<div class="grid grid-cols-2 gap-3 border-t border-gray-300 p-3">
-		<button class="border border-gray-900 bg-white py-4 text-lg disabled:opacity-30" disabled={at === 0} onclick={() => go(at - 1)}>← {m.walk_back()}</button>
+		<button
+			class="border border-gray-900 bg-white py-4 text-lg disabled:opacity-30"
+			disabled={at === 0}
+			onclick={() => go(at - 1)}
+		>
+			← {m.walk_back()}
+		</button>
 		{#if last}
-			<button class="bg-brand-primary py-4 text-lg text-white" onclick={onclose}>{m.walk_leave()}</button>
+			<button class="bg-brand-primary py-4 text-lg text-white" onclick={onclose}>
+				{m.walk_leave()}
+			</button>
 		{:else}
-			<button class="bg-brand-primary py-4 text-lg text-white" onclick={() => go(at + 1)}>{m.walk_next()} →</button>
+			<button class="bg-brand-primary py-4 text-lg text-white" onclick={() => go(at + 1)}>
+				{m.walk_next()} →
+			</button>
 		{/if}
 	</div>
 </div>

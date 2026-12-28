@@ -191,7 +191,9 @@
 					>
 						{m.note_edit_set_end({ time: formatTime(newAnnotation.end) })}
 					</button>
-					<span class="text-xs text-gray-500">{m.note_now({ time: formatTime($playbackPosition) })}</span>
+					<span class="text-xs text-gray-500">
+						{m.note_now({ time: formatTime($playbackPosition) })}
+					</span>
 				</div>
 			</div>
 		{:else if $timeRangeInputMode === 'timestamp'}
@@ -300,9 +302,7 @@
 			</div>
 		{:else if annotationType === 'media_ref'}
 			<div class="mb-4">
-				<label class="mb-2 block text-sm font-medium" for="anno-media-ref"
-					>{m.note_ref_id()}</label
-				>
+				<label class="mb-2 block text-sm font-medium" for="anno-media-ref">{m.note_ref_id()}</label>
 				<input
 					id="anno-media-ref"
 					type="text"
@@ -319,8 +319,7 @@
 				id="anno-desc"
 				bind:value={newAnnotation.description}
 				placeholder={m.note_write()}
-				class="w-full rounded border p-2"
-			></textarea>
+				class="w-full rounded border p-2"></textarea>
 		</div>
 		<label class="mb-4 flex min-h-10 items-center gap-3">
 			<input type="checkbox" bind:checked={isQuestion} class="h-5 w-5" />
@@ -345,13 +344,17 @@
 			<button
 				class="rounded bg-gray-300 px-4 py-2 text-black hover:bg-gray-400 disabled:opacity-50"
 				disabled={submitting}
-				onclick={() => (showAnnotationModal = false)}>{m.members_cancel()}</button
+				onclick={() => (showAnnotationModal = false)}
 			>
+				{m.members_cancel()}
+			</button>
 			<button
 				class="rounded bg-brand-primary px-4 py-2 text-white hover:opacity-90 disabled:opacity-50"
 				disabled={submitting}
-				onclick={() => void submitAnnotation()}>{submitting ? m.upload_sending() : m.note_add()}</button
+				onclick={() => void submitAnnotation()}
 			>
+				{submitting ? m.upload_sending() : m.note_add()}
+			</button>
 		</div>
 	</div>
 </div>

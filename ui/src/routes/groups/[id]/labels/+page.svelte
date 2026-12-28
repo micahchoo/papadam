@@ -31,7 +31,8 @@
 		}
 	});
 
-	const address = (r: MediaStore): string => `${window.location.origin}${base}/groups/${groupId}/media/${r.uuid}`;
+	const address = (r: MediaStore): string =>
+		`${window.location.origin}${base}/groups/${groupId}/media/${r.uuid}`;
 
 	function toggle(uuid: string): void {
 		left = left.includes(uuid) ? left.filter((other) => other !== uuid) : [...left, uuid];
@@ -42,7 +43,9 @@
 
 <div class="mx-auto max-w-4xl px-4 py-6 font-body print:max-w-none print:p-0">
 	<div class="print:hidden">
-		<a href="{base}/groups/{groupId}" class="text-sm underline">&larr; {group?.name ?? m.back_button()}</a>
+		<a href="{base}/groups/{groupId}" class="text-sm underline">
+			&larr; {group?.name ?? m.back_button()}
+		</a>
 		<h1 class="mt-2 font-heading text-3xl font-black tracking-tight">{m.labels_title()}</h1>
 		{#if status === 'loading'}
 			<p class="mt-4 text-gray-600">{m.activity_loading()}</p>
@@ -56,7 +59,12 @@
 				{#each open as r (r.uuid)}
 					<li>
 						<label class="flex items-center gap-3 py-1">
-							<input type="checkbox" class="h-5 w-5 shrink-0" checked={!left.includes(r.uuid)} onchange={() => toggle(r.uuid)} />
+							<input
+								type="checkbox"
+								class="h-5 w-5 shrink-0"
+								checked={!left.includes(r.uuid)}
+								onchange={() => toggle(r.uuid)}
+							/>
 							{r.name}
 						</label>
 					</li>
@@ -74,7 +82,9 @@
 
 	<div class="grid grid-cols-2 gap-4">
 		{#each chosen as r (r.uuid)}
-			<article class="flex break-inside-avoid flex-col items-center border border-gray-900 bg-white p-4 text-center text-black">
+			<article
+				class="flex break-inside-avoid flex-col items-center border border-gray-900 bg-white p-4 text-center text-black"
+			>
 				<h2 class="mb-2 font-heading text-lg font-bold leading-tight">{r.name}</h2>
 				<QrCode text={address(r)} label={m.labels_code({ name: r.name })} />
 				<p class="mt-2 text-sm">{m.labels_scan()}</p>

@@ -8,7 +8,16 @@ import * as m from '$lib/i18n/messages';
 import UpdatePanel from './UpdatePanel.svelte';
 
 const told = (over: object = {}) => ({
-	data: { ready: true, wish: '', state: '', at: 0, version: 'abc 2026-12-28', count: 2, news: ['a map'], ...over }
+	data: {
+		ready: true,
+		wish: '',
+		state: '',
+		at: 0,
+		version: 'abc 2026-12-28',
+		count: 2,
+		news: ['a map'],
+		...over
+	}
 });
 const next = () => vi.advanceTimersByTimeAsync(4000);
 

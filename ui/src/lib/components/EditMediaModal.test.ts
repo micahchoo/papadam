@@ -65,7 +65,11 @@ describe('EditMediaModal', () => {
 	});
 
 	it('shows the answers a recording has and sends the changed one', async () => {
-		const question = { question: 'Village', question_type: 'text', question_mandatory: true } as const;
+		const question = {
+			question: 'Village',
+			question_type: 'text',
+			question_mandatory: true
+		} as const;
 		render(EditMediaModal, {
 			props: {
 				...defaultProps,
@@ -108,7 +112,13 @@ describe('EditMediaModal', () => {
 	});
 
 	it('sends the day to open only while the recording is closed', async () => {
-		const care = { speaker: '', happened: '', licence: 'ask' as const, warning: '', opens_on: '2099-01-01' };
+		const care = {
+			speaker: '',
+			happened: '',
+			licence: 'ask' as const,
+			warning: '',
+			opens_on: '2099-01-01'
+		};
 		(archive.update as ReturnType<typeof vi.fn>).mockResolvedValue({ data: {} });
 		render(EditMediaModal, { props: { ...defaultProps, isPublic: false, care } });
 		await fireEvent.click(screen.getByRole('button', { name: 'Save' }));
@@ -117,7 +127,13 @@ describe('EditMediaModal', () => {
 	});
 
 	it('forgets the day when everyone can hear it now', async () => {
-		const care = { speaker: '', happened: '', licence: '' as const, warning: '', opens_on: '2099-01-01' };
+		const care = {
+			speaker: '',
+			happened: '',
+			licence: '' as const,
+			warning: '',
+			opens_on: '2099-01-01'
+		};
 		(archive.update as ReturnType<typeof vi.fn>).mockResolvedValue({ data: {} });
 		render(EditMediaModal, { props: { ...defaultProps, isPublic: false, care } });
 		await fireEvent.click(screen.getByRole('checkbox'));

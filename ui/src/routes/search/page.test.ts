@@ -3,7 +3,9 @@ import { fireEvent, render, screen } from '@testing-library/svelte';
 import type { Writable } from 'svelte/store';
 
 const { list, get, goto, saved } = vi.hoisted(() => ({
-	list: vi.fn(), get: vi.fn(), goto: vi.fn(),
+	list: vi.fn(),
+	get: vi.fn(),
+	goto: vi.fn(),
 	saved: { list: vi.fn(), save: vi.fn(), remove: vi.fn() }
 }));
 vi.mock('$lib/api', () => ({ archive: { list }, groups: { get }, savedSearches: saved }));
@@ -25,7 +27,9 @@ import { page } from '$app/stores';
 import Page from './+page.svelte';
 
 const at = (query: string) =>
-	(page as unknown as Writable<{ url: URL }>).set({ url: new URL(`http://localhost/search${query}`) });
+	(page as unknown as Writable<{ url: URL }>).set({
+		url: new URL(`http://localhost/search${query}`)
+	});
 const song = (name: string) => ({
 	uuid: name,
 	name,
@@ -114,7 +118,9 @@ describe('search page', () => {
 		render(Page);
 		expect(await screen.findByRole('link', { name: 'Rain' })).toBeInTheDocument();
 		expect(screen.getByRole('heading', { name: 'Asha' })).toBeInTheDocument();
-		expect(list).toHaveBeenCalledWith(expect.objectContaining({ speaker: 'Asha', searchCollections: '2' }));
+		expect(list).toHaveBeenCalledWith(
+			expect.objectContaining({ speaker: 'Asha', searchCollections: '2' })
+		);
 		expect(list.mock.calls[0]?.[0]).not.toHaveProperty('search');
 	});
 
@@ -132,10 +138,15 @@ describe('search page', () => {
 		render(Page);
 		expect(list).toHaveBeenCalledWith(expect.objectContaining({ search: 'rain', year: '1974' }));
 		await fireEvent.click(await screen.findByRole('button', { name: m.saved_button() }));
-		await fireEvent.input(screen.getByLabelText(m.saved_name()), { target: { value: ' Old rain ' } });
+		await fireEvent.input(screen.getByLabelText(m.saved_name()), {
+			target: { value: ' Old rain ' }
+		});
 		await fireEvent.click(screen.getByRole('button', { name: m.saved_keep() }));
 		expect(saved.save).toHaveBeenCalledWith('Old rain', 'q=rain&year=1974');
-		expect(await screen.findByRole('link', { name: 'Old rain' })).toHaveAttribute('href', '/search?q=rain&year=1974');
+		expect(await screen.findByRole('link', { name: 'Old rain' })).toHaveAttribute(
+			'href',
+			'/search?q=rain&year=1974'
+		);
 		// It is kept already: nothing more to do
 		expect(screen.queryByRole('button', { name: m.saved_button() })).toBeNull();
 	});

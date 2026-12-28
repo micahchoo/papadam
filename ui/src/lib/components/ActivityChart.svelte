@@ -15,9 +15,12 @@
 	const shown = $derived(picked === null ? undefined : chart.columns[picked]);
 
 	const per = $derived(
-		{ day: m.activity_per_day, week: m.activity_per_week, month: m.activity_per_month, year: m.activity_per_year }[
-			chart.unit
-		]()
+		{
+			day: m.activity_per_day,
+			week: m.activity_per_week,
+			month: m.activity_per_month,
+			year: m.activity_per_year
+		}[chart.unit]()
 	);
 
 	function name(c: Column | undefined): string {
@@ -32,7 +35,8 @@
 		return chart.unit === 'week' ? m.activity_week_of({ date }) : date;
 	}
 
-	const readout = (c: Column | undefined): string => (c ? `${c.total.toLocaleString($dateLocale)}, ${name(c)}` : '');
+	const readout = (c: Column | undefined): string =>
+		c ? `${c.total.toLocaleString($dateLocale)}, ${name(c)}` : '';
 
 	/** The nearest column, so that thin columns and gaps are easy to hit */
 	function point(e: PointerEvent): void {
@@ -56,7 +60,9 @@
 	</figcaption>
 	{#if total > 0}
 		<p class="mt-1 h-5 text-sm text-gray-600">
-			{#if shown}<strong class="text-gray-900">{shown.total.toLocaleString($dateLocale)}</strong> · {name(shown)}{:else}{per}{/if}
+			{#if shown}<strong class="text-gray-900">{shown.total.toLocaleString($dateLocale)}</strong> · {name(
+					shown
+				)}{:else}{per}{/if}
 		</p>
 		<div
 			class="mt-2 flex h-28 items-end gap-0.5 border-b border-gray-400"
@@ -75,10 +81,17 @@
 		>
 			{#each chart.columns as c, i (c.start.getTime())}
 				<div
-					class={['flex h-full min-w-0 flex-1 items-end justify-center', picked === i && 'bg-gray-200']}
+					class={[
+						'flex h-full min-w-0 flex-1 items-end justify-center',
+						picked === i && 'bg-gray-200'
+					]}
 				>
 					{#if c.total > 0}
-						<div class="w-full max-w-6 rounded-t bg-brand-primary" style:height="{(c.total / top) * 100}%" style:min-height="3px"></div>
+						<div
+							class="w-full max-w-6 rounded-t bg-brand-primary"
+							style:height="{(c.total / top) * 100}%"
+							style:min-height="3px"
+						></div>
 					{/if}
 				</div>
 			{/each}
@@ -92,7 +105,13 @@
 			<table class="mt-1 tabular-nums">
 				<tbody>
 					{#each chart.columns.filter((c) => c.total > 0) as c (c.start.getTime())}
-						<tr><th scope="row" class="pr-6 text-left font-normal">{name(c)}</th><td class="text-right">{c.total}</td></tr>
+						<tr>
+							<th scope="row" class="pr-6 text-left font-normal">{name(c)}</th><td
+								class="text-right"
+							>
+								{c.total}
+							</td>
+						</tr>
 					{/each}
 				</tbody>
 			</table>

@@ -6,7 +6,10 @@
 	import { jobDone } from '$lib/events';
 	import * as m from '$lib/i18n/messages';
 
-	const { recording, onchange }: { recording: MediaStore; onchange: (recording: MediaStore) => void } = $props();
+	const {
+		recording,
+		onchange
+	}: { recording: MediaStore; onchange: (recording: MediaStore) => void } = $props();
 	const sound = $derived(recording.file_extension.startsWith('audio/'));
 
 	type Work = 'idle' | 'busy' | 'failed';
@@ -26,7 +29,10 @@
 	async function clean(): Promise<void> {
 		cleaning = 'busy';
 		try {
-			const good = await jobDone((await archive.cleanSound(recording.uuid)).data.job_id, gone.signal);
+			const good = await jobDone(
+				(await archive.cleanSound(recording.uuid)).data.job_id,
+				gone.signal
+			);
 			if (good) await refresh();
 			cleaning = good ? 'idle' : 'failed';
 		} catch {
@@ -70,9 +76,20 @@
 		{#if sound}
 			<div>
 				{#if recording.clean_sound}
-					<p>✓ {m.clean_ready()} <button class="px-1 py-2 underline" onclick={() => void takeAway()}>{m.clean_remove()}</button></p>
+					<p>
+						✓ {m.clean_ready()}
+						<button class="px-1 py-2 underline" onclick={() => void takeAway()}>
+							{m.clean_remove()}
+						</button>
+					</p>
 				{:else}
-					<button class="border border-gray-900 px-4 py-2 hover:bg-gray-900 hover:text-white disabled:opacity-50" disabled={cleaning === 'busy'} onclick={() => void clean()}>{m.clean_make()}</button>
+					<button
+						class="border border-gray-900 px-4 py-2 hover:bg-gray-900 hover:text-white disabled:opacity-50"
+						disabled={cleaning === 'busy'}
+						onclick={() => void clean()}
+					>
+						{m.clean_make()}
+					</button>
 					<p class="mt-1 text-sm text-gray-700">{m.clean_note()}</p>
 				{/if}
 				{@render state(cleaning)}
@@ -83,12 +100,29 @@
 			<p class="mt-1 text-sm text-gray-700">{m.hide_note()}</p>
 			<label class="mt-2 block">
 				{m.hide_name()}
-				<input bind:value={name} required maxlength="300" class="mt-1 w-full border border-gray-400 px-3 py-2" />
+				<input
+					bind:value={name}
+					required
+					maxlength="300"
+					class="mt-1 w-full border border-gray-400 px-3 py-2"
+				/>
 			</label>
-			<label class="mt-2 flex items-center gap-2 py-1"><input type="checkbox" bind:checked={close} class="h-5 w-5" /> {m.hide_close()}</label>
-			<button class="mt-2 border border-gray-900 px-4 py-2 hover:bg-gray-900 hover:text-white disabled:opacity-50" disabled={hiding === 'busy' || !name.trim()}>{m.hide_do()}</button>
+			<label class="mt-2 flex items-center gap-2 py-1">
+				<input type="checkbox" bind:checked={close} class="h-5 w-5" />
+				{m.hide_close()}
+			</label>
+			<button
+				class="mt-2 border border-gray-900 px-4 py-2 hover:bg-gray-900 hover:text-white disabled:opacity-50"
+				disabled={hiding === 'busy' || !name.trim()}
+			>
+				{m.hide_do()}
+			</button>
 			{@render state(hiding)}
-			{#if hidden}<p role="status" class="mt-2">✓ <a class="font-bold underline" href="{base}/groups/{recording.group.id}/media/{hidden}">{m.hide_ready()}</a></p>{/if}
+			{#if hidden}<p role="status" class="mt-2">
+					✓ <a class="font-bold underline" href="{base}/groups/{recording.group.id}/media/{hidden}">
+						{m.hide_ready()}
+					</a>
+				</p>{/if}
 		</form>
 	</div>
 </details>

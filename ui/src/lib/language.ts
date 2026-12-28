@@ -10,7 +10,12 @@ import type { AvailableLanguageTag } from '$lib/i18n/runtime';
 export const DEVICE_LANGUAGE = 'papadam:language';
 
 /** Each name in its own language, for a person who cannot read the present one */
-export const LANGUAGES: Record<AvailableLanguageTag, string> = { en: 'English', hi: 'हिन्दी', kn: 'ಕನ್ನಡ', ta: 'தமிழ்' };
+export const LANGUAGES: Record<AvailableLanguageTag, string> = {
+	en: 'English',
+	hi: 'हिन्दी',
+	kn: 'ಕನ್ನಡ',
+	ta: 'தமிழ்'
+};
 
 /** kn-IN gives kn; an unknown language gives undefined */
 function known(tag: string | null | undefined): AvailableLanguageTag | undefined {

@@ -1,6 +1,9 @@
 /** Two players that run together: the second one follows the first. */
 
-type Player = Pick<HTMLMediaElement, 'currentTime' | 'duration' | 'paused' | 'ended' | 'play' | 'pause'>;
+type Player = Pick<
+	HTMLMediaElement,
+	'currentTime' | 'duration' | 'paused' | 'ended' | 'play' | 'pause'
+>;
 
 /** Nobody hears a smaller gap, and each jump is heard */
 const GAP = 0.25;

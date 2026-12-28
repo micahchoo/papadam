@@ -1,7 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { answersDue, partOf } from './note-time';
 
-const answer = (uuid: string, media_target: string) => ({ uuid, media_target, src: `${uuid}.mp3`, author: '' });
+const answer = (uuid: string, media_target: string) => ({
+	uuid,
+	media_target,
+	src: `${uuid}.mp3`,
+	author: ''
+});
 const due = (...args: Parameters<typeof answersDue>) => answersDue(...args).map((a) => a.uuid);
 
 describe('partOf', () => {

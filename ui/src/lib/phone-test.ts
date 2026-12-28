@@ -43,7 +43,10 @@ export async function testMicrophone(listen = LISTEN_MS): Promise<MicFinding> {
 }
 
 export async function testSpace(): Promise<SpaceFinding> {
-	const { quota, usage = 0 } = (await (navigator.storage as StorageManager | undefined)?.estimate?.().catch(() => undefined)) ?? {};
+	const { quota, usage = 0 } =
+		(await (navigator.storage as StorageManager | undefined)
+			?.estimate?.()
+			.catch(() => undefined)) ?? {};
 	if (quota === undefined) return { is: 'unknown' };
 	const mb = Math.floor((quota - usage) / 1_000_000);
 	return { is: mb < ENOUGH_MB ? 'bad' : 'good', mb };
@@ -54,7 +57,10 @@ export async function testNetwork(patience = PATIENCE_MS): Promise<NetFinding> {
 	const began = performance.now();
 	try {
 		// The new address goes past everything that is kept on the phone
-		const answer = await fetch(`${base}/img/cover.jpg?test=${Date.now()}`, { cache: 'no-store', signal: AbortSignal.timeout(patience) });
+		const answer = await fetch(`${base}/img/cover.jpg?test=${Date.now()}`, {
+			cache: 'no-store',
+			signal: AbortSignal.timeout(patience)
+		});
 		if (!answer.ok) return 'none';
 		const bits = (await answer.arrayBuffer()).byteLength * 8;
 		const speed = bits / Math.max(performance.now() - began, 1);

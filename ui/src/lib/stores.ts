@@ -135,9 +135,8 @@ export const showWaveform = derived(
 );
 
 /** What this phone needs, else what the site says; default 'auto'. */
-export const defaultQuality = derived(
-	[uiConfig, lowData],
-	([$c, $low]): MediaQuality => ($low ? 'low' : ($c?.player_controls.default_quality ?? 'auto'))
+export const defaultQuality = derived([uiConfig, lowData], ([$c, $low]): MediaQuality =>
+	$low ? 'low' : ($c?.player_controls.default_quality ?? 'auto')
 );
 
 /** BCP-47 locale for dates and numbers: the language of the screens; default 'en-GB'. */

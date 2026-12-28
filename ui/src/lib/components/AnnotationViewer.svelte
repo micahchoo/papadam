@@ -97,7 +97,11 @@
 		expandedThreads = new Set([...expandedThreads, annotationId]);
 
 		// If already have prop-supplied or fetched replies, don't re-fetch
-		if ((repliesByParent[annotationId]?.length ?? 0) > 0 || (fetchedReplies[annotationId]?.length ?? 0) > 0) return;
+		if (
+			(repliesByParent[annotationId]?.length ?? 0) > 0 ||
+			(fetchedReplies[annotationId]?.length ?? 0) > 0
+		)
+			return;
 
 		fetchingReplies = { ...fetchingReplies, [annotationId]: true };
 		fetchReplyError = { ...fetchReplyError, [annotationId]: '' };
@@ -146,7 +150,10 @@
 	}
 
 	function showReply(annotation: Annotation, reply: Annotation): void {
-		localReplies = { ...localReplies, [annotation.id]: [...(localReplies[annotation.id] ?? []), reply] };
+		localReplies = {
+			...localReplies,
+			[annotation.id]: [...(localReplies[annotation.id] ?? []), reply]
+		};
 		replyText = '';
 		expandedReplyFor = null;
 	}
@@ -228,7 +235,11 @@
 	{/if}
 </div>
 
-{#snippet annotationThread(annotation: Annotation & { timeParts?: [number, number] | null }, depth: number, parentAuthor?: string)}
+{#snippet annotationThread(
+	annotation: Annotation & { timeParts?: [number, number] | null },
+	depth: number,
+	parentAuthor?: string
+)}
 	{const mayTag = $derived($canAdd(annotation.group ?? -1))}
 	<li
 		class={['border-l-2 py-3 pl-4', depth === 0 ? 'ml-0 border-gray-300' : 'border-gray-200']}
@@ -273,7 +284,12 @@
 			<p class="mt-1 font-body text-xs text-gray-400">{m.note_bad_time()}</p>
 		{/if}
 		{#if depth === 0 && onShowSpot && spotOf(annotation.media_target)}
-			<button class="mt-1 border border-gray-400 px-3 py-1 font-body text-sm hover:bg-gray-100" onclick={() => onShowSpot(annotation)}>◯ {m.spot_show()}</button>
+			<button
+				class="mt-1 border border-gray-400 px-3 py-1 font-body text-sm hover:bg-gray-100"
+				onclick={() => onShowSpot(annotation)}
+			>
+				◯ {m.spot_show()}
+			</button>
 		{/if}
 
 		<!-- Media-type body -->
@@ -284,9 +300,19 @@
 				class="mt-2 max-w-full border border-gray-200"
 			/>
 		{:else if annotation.annotation_type === 'audio' && annotation.annotation_audio}
-			<AnnotationMedia src={annotation.annotation_audio} mediaType="audio" noteId={annotation.uuid} hlsStartLevel={hlsStartLevel} />
+			<AnnotationMedia
+				src={annotation.annotation_audio}
+				mediaType="audio"
+				noteId={annotation.uuid}
+				{hlsStartLevel}
+			/>
 		{:else if annotation.annotation_type === 'video' && annotation.annotation_video}
-			<AnnotationMedia src={annotation.annotation_video} mediaType="video" noteId={annotation.uuid} hlsStartLevel={hlsStartLevel} />
+			<AnnotationMedia
+				src={annotation.annotation_video}
+				mediaType="video"
+				noteId={annotation.uuid}
+				{hlsStartLevel}
+			/>
 		{:else if annotation.annotation_type === 'media_ref' && annotation.media_ref_uuid}
 			<MediaRefCard uuid={annotation.media_ref_uuid} />
 		{/if}
@@ -301,8 +327,10 @@
 		<TagEditor
 			tags={annotation.tags}
 			canEdit={mayTag}
-			onadd={async (name: string) => showTags(annotation, (await annoApi.addTag(annotation.uuid, name)).data)}
-			onremove={async (tag: Tag) => showTags(annotation, (await annoApi.removeTag(annotation.uuid, tag.id)).data)}
+			onadd={async (name: string) =>
+				showTags(annotation, (await annoApi.addTag(annotation.uuid, name)).data)}
+			onremove={async (tag: Tag) =>
+				showTags(annotation, (await annoApi.removeTag(annotation.uuid, tag.id)).data)}
 		/>
 
 		<p class="mt-1 font-body text-xs text-gray-400">
@@ -315,12 +343,12 @@
 		<div class="mt-2 flex flex-wrap gap-x-4 gap-y-2">
 			{#if depth < MAX_REPLY_DEPTH}
 				{#if mayTag}
-				<button
-					class="font-body text-xs text-gray-500 hover:underline"
-					onclick={() => toggleReplyForm(annotation.id)}
-				>
-					{expandedReplyFor === annotation.id ? m.members_cancel() : m.reply_button()}
-				</button>
+					<button
+						class="font-body text-xs text-gray-500 hover:underline"
+						onclick={() => toggleReplyForm(annotation.id)}
+					>
+						{expandedReplyFor === annotation.id ? m.members_cancel() : m.reply_button()}
+					</button>
 				{/if}
 				{#if allRepliesFor(annotation.id).length === 0 && !expandedThreads.has(annotation.id)}
 					<button
@@ -332,16 +360,35 @@
 				{/if}
 			{/if}
 			{#if depth === 0 && allRepliesFor(annotation.id).length > 0}
-				<a class="font-body text-xs text-gray-500 underline" href="{base}/groups/{annotation.group}/media/{annotation.media_reference_id}/talk/{annotation.uuid}">{m.talk_open()}</a>
+				<a
+					class="font-body text-xs text-gray-500 underline"
+					href="{base}/groups/{annotation.group}/media/{annotation.media_reference_id}/talk/{annotation.uuid}"
+				>
+					{m.talk_open()}
+				</a>
 			{/if}
 			{#if mayTag && annotation.annotation_text && !$canChange(annotation.group ?? -1, annotation.created_by?.id)}
-				<button class="font-body text-xs text-gray-500 hover:underline" onclick={() => openForm(annotation.id, 'correct')}>{m.correct_button()}</button>
+				<button
+					class="font-body text-xs text-gray-500 hover:underline"
+					onclick={() => openForm(annotation.id, 'correct')}
+				>
+					{m.correct_button()}
+				</button>
 			{/if}
 			{#if (annotation.annotation_audio || annotation.annotation_video) && $canChange(annotation.group ?? -1, annotation.created_by?.id)}
-				<button class="font-body text-xs text-gray-500 hover:underline" onclick={() => openForm(annotation.id, 'record')}>{m.spoken_button()}</button>
+				<button
+					class="font-body text-xs text-gray-500 hover:underline"
+					onclick={() => openForm(annotation.id, 'record')}
+				>
+					{m.spoken_button()}
+				</button>
 			{/if}
 			{#if $isAuthenticated}
-				<ExportButton kind="annotation" id={annotation.uuid} class="font-body text-xs text-gray-500 hover:underline" />
+				<ExportButton
+					kind="annotation"
+					id={annotation.uuid}
+					class="font-body text-xs text-gray-500 hover:underline"
+				/>
 			{/if}
 			{#if $canChange(annotation.group ?? -1, annotation.created_by?.id)}
 				<button
@@ -378,7 +425,9 @@
 				<button
 					class="ml-2 underline"
 					onclick={() => void retryReplies(annotation.id, annotation.uuid)}
-				>{m.activity_again()}</button>
+				>
+					{m.activity_again()}
+				</button>
 			</p>
 		{/if}
 
@@ -415,7 +464,11 @@
 		{#if depth < MAX_REPLY_DEPTH && allRepliesFor(annotation.id).length > 0}
 			<ul class="mt-3 space-y-0">
 				{#each allRepliesFor(annotation.id) as reply}
-					{@render annotationThread({ ...reply, timeParts: partOf(reply.media_target) }, depth + 1, annotation.created_by?.username)}
+					{@render annotationThread(
+						{ ...reply, timeParts: partOf(reply.media_target) },
+						depth + 1,
+						annotation.created_by?.username
+					)}
 				{/each}
 			</ul>
 		{/if}

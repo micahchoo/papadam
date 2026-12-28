@@ -34,7 +34,10 @@
 			now = (await action()).data;
 		} catch (error) {
 			const answer = isAxiosError(error) ? error.response : undefined;
-			problem = answer?.status === 400 ? 'bad_code' : ((answer?.data as { code?: string } | undefined)?.code ?? 'failed');
+			problem =
+				answer?.status === 400
+					? 'bad_code'
+					: ((answer?.data as { code?: string } | undefined)?.code ?? 'failed');
 		} finally {
 			busy = false;
 		}
@@ -58,11 +61,17 @@
 			return after;
 		});
 
-	const when = (at: string): string => new Date(at).toLocaleString($dateLocale, { dateStyle: 'medium', timeStyle: 'short' });
+	const when = (at: string): string =>
+		new Date(at).toLocaleString($dateLocale, { dateStyle: 'medium', timeStyle: 'short' });
 	const button = 'border border-gray-900 px-4 py-2 disabled:opacity-50';
 </script>
 
-<details class="my-4 font-body" ontoggle={(e: Event) => { if ((e.currentTarget as HTMLDetailsElement).open && !now) void run(() => syncs.get(groupId)); }}>
+<details
+	class="my-4 font-body"
+	ontoggle={(e: Event) => {
+		if ((e.currentTarget as HTMLDetailsElement).open && !now) void run(() => syncs.get(groupId));
+	}}
+>
 	<summary class="cursor-pointer">{m.sync_title()}</summary>
 	<p class="my-3">{m.sync_note()}</p>
 	{#if problem}<p role="alert" class="mb-3 text-red-700">{said(problem)}</p>{/if}
@@ -70,12 +79,24 @@
 		{const p = $derived(now.partner)}
 		<p>{m.sync_with({ address: p.address })}</p>
 		<p>{m.sync_counts({ received: String(p.received), sent: String(p.sent) })}</p>
-		{#if p.worked_at}<p class="text-sm text-gray-700">{m.sync_worked({ when: when(p.worked_at) })}</p>{/if}
+		{#if p.worked_at}<p class="text-sm text-gray-700">
+				{m.sync_worked({ when: when(p.worked_at) })}
+			</p>{/if}
 		{#if p.problem && !busy}<p class="mt-2 text-red-700">{said(p.problem)}</p>{/if}
-		{#if p.skipped > 0}<p class="mt-2 text-red-700">{m.sync_skipped({ count: String(p.skipped) })}</p>{/if}
+		{#if p.skipped > 0}<p class="mt-2 text-red-700">
+				{m.sync_skipped({ count: String(p.skipped) })}
+			</p>{/if}
 		<div class="mt-3 flex flex-wrap items-center gap-3">
-			<button disabled={busy} class={button} onclick={callNow}>{busy ? m.sound_working() : m.sync_now()}</button>
-			<button disabled={busy} class="px-2 py-2 text-red-700 underline" onclick={() => void run(() => syncs.disconnect(groupId))}>{m.sync_stop()}</button>
+			<button disabled={busy} class={button} onclick={callNow}>
+				{busy ? m.sound_working() : m.sync_now()}
+			</button>
+			<button
+				disabled={busy}
+				class="px-2 py-2 text-red-700 underline"
+				onclick={() => void run(() => syncs.disconnect(groupId))}
+			>
+				{m.sync_stop()}
+			</button>
 		</div>
 	{:else if now}
 		<h3 class="font-bold">{m.sync_give()}</h3>
@@ -85,12 +106,34 @@
 		{/if}
 		{#if now.door}
 			{#if !now.code}<p class="mt-2">{m.sync_open()}</p>{/if}
-			{#if now.door.used_at}<p class="text-sm text-gray-700">{m.sync_used({ when: when(now.door.used_at) })}</p>{/if}
-			<button disabled={busy} class="py-2 text-red-700 underline" onclick={() => void run(() => syncs.stopCode(groupId))}>{m.sync_stop()}</button>
-		{:else}<button disabled={busy} class="mt-2 {button}" onclick={() => void run(() => syncs.makeCode(groupId))}>{m.sync_make()}</button>{/if}
+			{#if now.door.used_at}<p class="text-sm text-gray-700">
+					{m.sync_used({ when: when(now.door.used_at) })}
+				</p>{/if}
+			<button
+				disabled={busy}
+				class="py-2 text-red-700 underline"
+				onclick={() => void run(() => syncs.stopCode(groupId))}
+			>
+				{m.sync_stop()}
+			</button>
+		{:else}<button
+				disabled={busy}
+				class="mt-2 {button}"
+				onclick={() => void run(() => syncs.makeCode(groupId))}
+			>
+				{m.sync_make()}
+			</button>{/if}
 		{#if !now.door}
 			<form class="mt-5" onsubmit={connect}>
-				<label class="font-bold">{m.sync_enter()}<input bind:value={code} required autocomplete="off" placeholder="https://…" class="mt-1 w-full border border-gray-400 bg-white px-3 py-2 font-normal" /></label>
+				<label class="font-bold">
+					{m.sync_enter()}<input
+						bind:value={code}
+						required
+						autocomplete="off"
+						placeholder="https://…"
+						class="mt-1 w-full border border-gray-400 bg-white px-3 py-2 font-normal"
+					/>
+				</label>
 				<button disabled={busy || !code.trim()} class="mt-2 {button}">{m.sync_connect()}</button>
 			</form>
 		{/if}

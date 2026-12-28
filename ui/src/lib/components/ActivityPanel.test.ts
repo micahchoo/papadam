@@ -8,7 +8,10 @@ import ActivityPanel from './ActivityPanel.svelte';
 const today = new Date().toISOString().slice(0, 10);
 
 async function open(load: () => Promise<{ data: { created_date: string; total: number }[] }>) {
-	const { container } = render(ActivityPanel, { title: 'Activity', sources: [{ label: 'recordings', load }] });
+	const { container } = render(ActivityPanel, {
+		title: 'Activity',
+		sources: [{ label: 'recordings', load }]
+	});
 	const panel = container.querySelector('details') as HTMLDetailsElement;
 	panel.open = true;
 	await fireEvent(panel, new Event('toggle'));
@@ -22,7 +25,14 @@ describe('ActivityPanel', () => {
 	});
 
 	it('shows the sum of all days, not the number of days', async () => {
-		await open(() => Promise.resolve({ data: [{ created_date: '2026-01-01', total: 4 }, { created_date: today, total: 3 }] }));
+		await open(() =>
+			Promise.resolve({
+				data: [
+					{ created_date: '2026-01-01', total: 4 },
+					{ created_date: today, total: 3 }
+				]
+			})
+		);
 		expect(await screen.findByText('7')).toBeInTheDocument();
 		expect(screen.getByRole('slider', { name: /recordings/ })).toBeInTheDocument();
 	});
@@ -40,7 +50,10 @@ describe('ActivityPanel', () => {
 	});
 
 	it('says that it failed and can try again', async () => {
-		const load = vi.fn().mockRejectedValueOnce(new Error('500')).mockResolvedValue({ data: [{ created_date: today, total: 5 }] });
+		const load = vi
+			.fn()
+			.mockRejectedValueOnce(new Error('500'))
+			.mockResolvedValue({ data: [{ created_date: today, total: 5 }] });
 		await open(load);
 		await fireEvent.click(await screen.findByText('Try again'));
 		expect(await screen.findByRole('slider')).toBeInTheDocument();

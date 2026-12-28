@@ -11,7 +11,8 @@ import CoverPanel from './CoverPanel.svelte';
 const bare = { uuid: 'r1', cover: null } as MediaStore;
 const covered = { ...bare, cover: '/files/c.jpg' };
 const photo = new File(['x'], 'p.jpg', { type: 'image/jpeg' });
-const choose = (label: string) => fireEvent.change(screen.getByLabelText(label), { target: { files: [photo] } });
+const choose = (label: string) =>
+	fireEvent.change(screen.getByLabelText(label), { target: { files: [photo] } });
 
 describe('CoverPanel', () => {
 	const onchange = vi.fn();

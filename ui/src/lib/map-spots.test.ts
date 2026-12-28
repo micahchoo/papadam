@@ -3,7 +3,12 @@ import { byName, spotsOf } from './map-spots';
 import type { Placed } from './map-spots';
 
 const at = (name: string, map_x: number | null, map_y: number | null, place = ''): Placed => ({
-	uuid: name, name, speaker: '', place, map_x, map_y
+	uuid: name,
+	name,
+	speaker: '',
+	place,
+	map_x,
+	map_y
 });
 
 describe('the dots on the map', () => {
@@ -19,6 +24,15 @@ describe('the dots on the map', () => {
 });
 
 it('lists places by name, and the ones without a name last', () => {
-	const list = byName([at('a', 1, 1), at('b', 1, 1, 'Well'), at('c', 1, 1, 'School'), at('d', 1, 1, 'Well')]);
-	expect(list.map(([name, r]) => [name, r.length])).toEqual([['School', 1], ['Well', 2], ['', 1]]);
+	const list = byName([
+		at('a', 1, 1),
+		at('b', 1, 1, 'Well'),
+		at('c', 1, 1, 'School'),
+		at('d', 1, 1, 'Well')
+	]);
+	expect(list.map(([name, r]) => [name, r.length])).toEqual([
+		['School', 1],
+		['Well', 2],
+		['', 1]
+	]);
 });

@@ -94,12 +94,18 @@
 
 	function typeBadgeClass(t: AnnotationType): string {
 		switch (t) {
-			case 'text': return 'bg-gray-100 text-gray-700';
-			case 'image': return 'bg-amber-50 text-amber-700';
-			case 'audio': return 'bg-emerald-50 text-emerald-700';
-			case 'video': return 'bg-indigo-50 text-indigo-700';
-			case 'media_ref': return 'bg-purple-50 text-purple-700';
-			default: return 'bg-gray-100 text-gray-600';
+			case 'text':
+				return 'bg-gray-100 text-gray-700';
+			case 'image':
+				return 'bg-amber-50 text-amber-700';
+			case 'audio':
+				return 'bg-emerald-50 text-emerald-700';
+			case 'video':
+				return 'bg-indigo-50 text-indigo-700';
+			case 'media_ref':
+				return 'bg-purple-50 text-purple-700';
+			default:
+				return 'bg-gray-100 text-gray-600';
 		}
 	}
 </script>
@@ -162,7 +168,9 @@
 			<button
 				class="border border-gray-900 px-4 py-2 font-body text-sm hover:bg-gray-900 hover:text-white"
 				onclick={retryLoad}
-			>{m.activity_again()}</button>
+			>
+				{m.activity_again()}
+			</button>
 		</div>
 	{:else if loading}
 		<p class="py-12 text-center font-body text-sm text-gray-500">{m.activity_loading()}</p>
@@ -178,11 +186,17 @@
 								{anno.annotation_text || '(no text)'}
 							</p>
 							<div class="mt-2 flex flex-wrap items-center gap-2">
-								<span class="px-2 py-0.5 font-body text-xs uppercase tracking-wider {typeBadgeClass(anno.annotation_type)}">
+								<span
+									class="px-2 py-0.5 font-body text-xs uppercase tracking-wider {typeBadgeClass(
+										anno.annotation_type
+									)}"
+								>
 									{kindName(anno.annotation_type)}
 								</span>
 								{#each anno.tags.slice(0, 4) as tag}
-									<span class="border border-gray-200 px-1.5 py-0.5 font-body text-xs text-gray-500">
+									<span
+										class="border border-gray-200 px-1.5 py-0.5 font-body text-xs text-gray-500"
+									>
 										{tag.name}
 									</span>
 								{/each}
@@ -202,7 +216,9 @@
 							<a
 								href="/groups/{anno.group}/media/{anno.media_reference_id}"
 								class="mt-1 inline-block font-body text-xs text-gray-600 underline-offset-2 hover:underline"
-							>{m.list_open_recording()}</a>
+							>
+								{m.list_open_recording()}
+							</a>
 						</div>
 					</div>
 				</article>

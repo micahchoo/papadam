@@ -6,7 +6,7 @@
 	const { group, onchange }: { group: Group; onchange: (group: Group) => void } = $props();
 
 	// The lint parser does not know this rune yet; svelte-check does
-	 
+
 	const uid = $props.id();
 	let text = $state('');
 	let kind = $state<QuestionType>('text');
@@ -62,9 +62,23 @@
 							void change(() => groups.updateQuestion(group.id, q.id, newText.trim()));
 						}}
 					>
-						<input type="text" required aria-label={m.questions_text()} bind:value={newText} class="min-w-0 flex-1 border border-gray-400 px-2 py-1.5" />
-						<button type="submit" disabled={busy} class="bg-brand-primary px-3 py-1.5 text-white disabled:opacity-50">{m.questions_save()}</button>
-						<button type="button" class="px-2 underline" onclick={() => (renaming = null)}>{m.members_cancel()}</button>
+						<input
+							type="text"
+							required
+							aria-label={m.questions_text()}
+							bind:value={newText}
+							class="min-w-0 flex-1 border border-gray-400 px-2 py-1.5"
+						/>
+						<button
+							type="submit"
+							disabled={busy}
+							class="bg-brand-primary px-3 py-1.5 text-white disabled:opacity-50"
+						>
+							{m.questions_save()}
+						</button>
+						<button type="button" class="px-2 underline" onclick={() => (renaming = null)}>
+							{m.members_cancel()}
+						</button>
 					</form>
 				{:else if removing === q.id}
 					<p>{m.questions_remove_ask({ question: q.question })}</p>
@@ -72,18 +86,48 @@
 						<input type="checkbox" bind:checked={removeAnswers} class="h-5 w-5" />
 						{m.questions_remove_answers()}
 					</label>
-					<button disabled={busy} class="border border-red-700 px-3 py-1.5 text-red-700" onclick={() => void change(() => groups.removeQuestion(group.id, q.id, removeAnswers))}>{m.questions_remove()}</button>
-					<button class="px-3 underline" onclick={() => (removing = null)}>{m.members_cancel()}</button>
+					<button
+						disabled={busy}
+						class="border border-red-700 px-3 py-1.5 text-red-700"
+						onclick={() => void change(() => groups.removeQuestion(group.id, q.id, removeAnswers))}
+					>
+						{m.questions_remove()}
+					</button>
+					<button class="px-3 underline" onclick={() => (removing = null)}>
+						{m.members_cancel()}
+					</button>
 				{:else}
 					<div class="flex items-center gap-3">
 						<span class="min-w-0 flex-1 break-words">
 							{q.question}
 							<span class="text-gray-600">
-								{q.question_type === 'number' ? m.questions_type_number() : m.questions_type_text()}{q.question_mandatory ? `, ${m.questions_required()}` : ''}
+								{q.question_type === 'number'
+									? m.questions_type_number()
+									: m.questions_type_text()}{q.question_mandatory
+									? `, ${m.questions_required()}`
+									: ''}
 							</span>
 						</span>
-						<button class="py-1 underline" aria-label={m.questions_rename_one({ question: q.question })} onclick={() => { renaming = q.id; newText = q.question; }}>{m.questions_rename()}</button>
-						<button class="py-1 text-red-700 underline" aria-label={m.questions_remove_one({ question: q.question })} onclick={() => { removing = q.id; removeAnswers = false; }}>{m.questions_remove()}</button>
+						<button
+							class="py-1 underline"
+							aria-label={m.questions_rename_one({ question: q.question })}
+							onclick={() => {
+								renaming = q.id;
+								newText = q.question;
+							}}
+						>
+							{m.questions_rename()}
+						</button>
+						<button
+							class="py-1 text-red-700 underline"
+							aria-label={m.questions_remove_one({ question: q.question })}
+							onclick={() => {
+								removing = q.id;
+								removeAnswers = false;
+							}}
+						>
+							{m.questions_remove()}
+						</button>
 					</div>
 				{/if}
 			</li>
@@ -99,7 +143,13 @@
 	>
 		<label class="block">
 			{m.questions_new()}
-			<input type="text" required placeholder={m.questions_example()} bind:value={text} class="mt-1 block w-full border border-gray-400 bg-white px-3 py-2" />
+			<input
+				type="text"
+				required
+				placeholder={m.questions_example()}
+				bind:value={text}
+				class="mt-1 block w-full border border-gray-400 bg-white px-3 py-2"
+			/>
 		</label>
 		<label class="block">
 			{m.questions_type()}
@@ -108,15 +158,31 @@
 				<option value="number">{m.questions_type_number()}</option>
 			</select>
 		</label>
-		<label class="flex items-center gap-2"><input type="checkbox" bind:checked={required} class="h-5 w-5" /> {m.questions_make_required()}</label>
-		<label class="flex items-center gap-2"><input type="checkbox" bind:checked={fillOld} class="h-5 w-5" /> {m.questions_fill_old()}</label>
+		<label class="flex items-center gap-2">
+			<input type="checkbox" bind:checked={required} class="h-5 w-5" />
+			{m.questions_make_required()}
+		</label>
+		<label class="flex items-center gap-2">
+			<input type="checkbox" bind:checked={fillOld} class="h-5 w-5" />
+			{m.questions_fill_old()}
+		</label>
 		{#if fillOld}
 			<label class="block">
 				{m.questions_old_answer()}
-				<input type="text" bind:value={oldAnswer} class="mt-1 block w-full border border-gray-400 bg-white px-3 py-2" />
+				<input
+					type="text"
+					bind:value={oldAnswer}
+					class="mt-1 block w-full border border-gray-400 bg-white px-3 py-2"
+				/>
 			</label>
 		{/if}
-		<button type="submit" disabled={busy} class="bg-brand-primary px-4 py-2 text-white disabled:opacity-50">{m.questions_add()}</button>
+		<button
+			type="submit"
+			disabled={busy}
+			class="bg-brand-primary px-4 py-2 text-white disabled:opacity-50"
+		>
+			{m.questions_add()}
+		</button>
 	</form>
 	{#if error}<p role="alert" class="mt-2 text-red-700">{error}</p>{/if}
 </section>

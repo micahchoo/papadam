@@ -93,25 +93,29 @@
 			{view === 'joined' ? m.collections_tab_mine() : m.collections_tab_discover()}
 		</h1>
 		{#if $isAuthenticated}
-		<div class="inline-flex overflow-hidden border border-gray-900" role="tablist">
-			<button
-				role="tab"
-				aria-selected={view === 'joined'}
-				class="px-4 py-1.5 font-body text-sm tracking-wide transition-colors {view === 'joined'
-					? 'bg-gray-900 text-white'
-					: 'bg-white text-gray-900 hover:bg-gray-100'}"
-				onclick={() => void switchView('joined')}
-			>{m.collections_tab_mine()}</button>
-			<button
-				role="tab"
-				aria-selected={view === 'available'}
-				class="border-l border-gray-900 px-4 py-1.5 font-body text-sm tracking-wide transition-colors {view ===
-				'available'
-					? 'bg-gray-900 text-white'
-					: 'bg-white text-gray-900 hover:bg-gray-100'}"
-				onclick={() => void switchView('available')}
-			>{m.collections_tab_discover()}</button>
-		</div>
+			<div class="inline-flex overflow-hidden border border-gray-900" role="tablist">
+				<button
+					role="tab"
+					aria-selected={view === 'joined'}
+					class="px-4 py-1.5 font-body text-sm tracking-wide transition-colors {view === 'joined'
+						? 'bg-gray-900 text-white'
+						: 'bg-white text-gray-900 hover:bg-gray-100'}"
+					onclick={() => void switchView('joined')}
+				>
+					{m.collections_tab_mine()}
+				</button>
+				<button
+					role="tab"
+					aria-selected={view === 'available'}
+					class="border-l border-gray-900 px-4 py-1.5 font-body text-sm tracking-wide transition-colors {view ===
+					'available'
+						? 'bg-gray-900 text-white'
+						: 'bg-white text-gray-900 hover:bg-gray-100'}"
+					onclick={() => void switchView('available')}
+				>
+					{m.collections_tab_discover()}
+				</button>
+			</div>
 		{/if}
 	</div>
 	{#if error}
@@ -135,7 +139,9 @@
 						<div class="p-5 pb-3">
 							<h2 class="font-heading text-xl font-bold">{collection.name}</h2>
 							<!-- eslint-disable-next-line svelte/no-at-html-tags -->
-							<p class="mt-2 font-body text-gray-600">{@html DOMPurify.sanitize(collection.description)}</p>
+							<p class="mt-2 font-body text-gray-600">
+								{@html DOMPurify.sanitize(collection.description)}
+							</p>
 							<p class="mt-3 font-body text-sm text-gray-600">
 								{m.collections_recordings_count({ count: String(collection.media_count ?? 0) })}
 								&middot;
@@ -146,7 +152,9 @@
 					{#if view === 'available'}
 						<div class="px-5 pb-5">
 							{#if joinFailed === collection.id}
-								<p role="alert" class="mb-2 font-body text-sm text-red-700">{m.collections_join_error()}</p>
+								<p role="alert" class="mb-2 font-body text-sm text-red-700">
+									{m.collections_join_error()}
+								</p>
 							{/if}
 							{#if $isAuthenticated}
 								<button
@@ -154,9 +162,13 @@
 									disabled={joining !== null}
 									aria-label="{m.collections_join()}: {collection.name}"
 									class="bg-brand-primary px-6 py-2.5 font-body text-white hover:opacity-90 disabled:opacity-50"
-								>{joining === collection.id ? m.collections_joining() : m.collections_join()}</button>
+								>
+									{joining === collection.id ? m.collections_joining() : m.collections_join()}
+								</button>
 							{:else}
-								<a href="{base}/auth/login" class="font-body underline">{m.collections_login_to_join()}</a>
+								<a href="{base}/auth/login" class="font-body underline">
+									{m.collections_login_to_join()}
+								</a>
 							{/if}
 						</div>
 					{/if}
@@ -169,7 +181,9 @@
 				<button
 					class="font-body text-sm text-red-600 underline-offset-2 hover:underline"
 					onclick={retryLoadMore}
-				>{loadMoreError}</button>
+				>
+					{loadMoreError}
+				</button>
 			</div>
 		{:else if hasMore}
 			<div class="mt-6 text-center">

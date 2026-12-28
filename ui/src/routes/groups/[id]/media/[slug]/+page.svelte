@@ -84,13 +84,20 @@
 	}
 	function showNote(note: Annotation): void {
 		showSpot(note.uuid);
-		document.querySelector('.media-player-container')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+		document
+			.querySelector('.media-player-container')
+			?.scrollIntoView({ behavior: 'smooth', block: 'center' });
 	}
 
 	/** The second that a shared link names */
 	const startAt = Math.max(0, Number($page.url.searchParams.get('t')) || 0);
 
-	let mediaPlayerRef = $state<{ playSnippet: (start: number, end: number) => void; pause: () => void; resume: () => void; seek: (seconds: number) => void } | null>(null);
+	let mediaPlayerRef = $state<{
+		playSnippet: (start: number, end: number) => void;
+		pause: () => void;
+		resume: () => void;
+		seek: (seconds: number) => void;
+	} | null>(null);
 
 	// Cross-media references (marginalia)
 	let mediaRefs = $state<Annotation[]>([]);
@@ -110,15 +117,29 @@
 
 	function retryAnnotations(): void {
 		annotationRetrying = true;
-		void loadAnnotations().finally(() => { annotationRetrying = false; });
+		void loadAnnotations().finally(() => {
+			annotationRetrying = false;
+		});
 	}
 
 	/** Image annotations whose annotation_image is set — passed to MediaPlayer for overlay. */
-	const noteParts = $derived(annotations.flatMap((a): [number, number][] => { const part = partOf(a.media_target); return part ? [part] : []; }));
+	const noteParts = $derived(
+		annotations.flatMap((a): [number, number][] => {
+			const part = partOf(a.media_target);
+			return part ? [part] : [];
+		})
+	);
 	const spokenAnswers = $derived(
 		annotations.flatMap((a): SpokenAnswer[] =>
 			a.annotation_audio
-				? [{ uuid: a.uuid, media_target: a.media_target, src: a.annotation_audio, author: a.created_by?.username ?? '' }]
+				? [
+						{
+							uuid: a.uuid,
+							media_target: a.media_target,
+							src: a.annotation_audio,
+							author: a.created_by?.username ?? ''
+						}
+					]
 				: []
 		)
 	);
@@ -128,12 +149,10 @@
 				(a): a is Annotation & { annotation_image: string } =>
 					a.annotation_type === 'image' && a.annotation_image !== null
 			)
-			.map(
-				(a): ImageAnnotation => ({
-					media_target: a.media_target,
-					annotation_image: a.annotation_image
-				})
-			)
+			.map((a): ImageAnnotation => ({
+				media_target: a.media_target,
+				annotation_image: a.annotation_image
+			}))
 	);
 
 	onMount(async () => {
@@ -182,7 +201,8 @@
 
 	/** The page goes away, the sound stays */
 	function keepPlaying(at: number): void {
-		if (recording) playInRow([{ uuid: recording.uuid, name: recording.name, group: recording.group.id }], at);
+		if (recording)
+			playInRow([{ uuid: recording.uuid, name: recording.name, group: recording.group.id }], at);
 	}
 
 	function editMedia() {
@@ -225,7 +245,10 @@
 		<p class="font-body text-gray-500">{m.activity_loading()}</p>
 	</div>
 {:else if error}
-	<div class="mx-4 mt-4 border border-red-300 bg-red-50 px-4 py-3 font-body text-sm text-red-700" role="alert">
+	<div
+		class="mx-4 mt-4 border border-red-300 bg-red-50 px-4 py-3 font-body text-sm text-red-700"
+		role="alert"
+	>
 		<span>{error}</span>
 	</div>
 {:else if recording}
@@ -235,39 +258,58 @@
 			<button
 				class="font-body text-sm text-gray-500 hover:underline"
 				onclick={() => window.history.back()}
-			>&larr; {m.back_button()}</button>
+			>
+				&larr; {m.back_button()}
+			</button>
 			{#if $currentUser}
-			{const mayChange = $derived($canChange(recording.group.id, recording.created_by?.id))}
-			<div class="relative">
-				<button
-					class="px-3 py-1 font-body text-sm text-gray-500 hover:bg-gray-100"
-					onclick={() => (showMenu = !showMenu)}
-					aria-label={m.recording_options()}
-				>&hellip;</button>
-				{#if showMenu}
-					<div class="absolute right-0 top-8 z-10 border border-gray-200 bg-white shadow-sm">
-						<button
-							class="block w-full px-4 py-2 text-left font-body text-sm hover:bg-gray-50"
-							onclick={() => {
-								showCopyModal = true;
-								showMenu = false;
-							}}>{m.media_menu_copy()}</button>
-						<ExportButton kind="archive" id={recording.uuid} class="block w-full px-4 py-2 text-left font-body text-sm hover:bg-gray-50" />
-						{#if $canAdd(recording.group.id)}<ImportNoteButton recordingUuid={recording.uuid} />{/if}
-						{#if mayChange}
-						<button
-							class="block w-full px-4 py-2 text-left font-body text-sm hover:bg-gray-50"
-							onclick={editMedia}>{m.media_menu_edit()}</button>
-						<button
-							class="block w-full px-4 py-2 text-left font-body text-sm text-red-600 hover:bg-gray-50"
-							onclick={() => {
-								showDeleteConfirmation = true;
-								showMenu = false;
-							}}>{m.media_menu_delete()}</button>
-						{/if}
-					</div>
-				{/if}
-			</div>
+				{const mayChange = $derived($canChange(recording.group.id, recording.created_by?.id))}
+				<div class="relative">
+					<button
+						class="px-3 py-1 font-body text-sm text-gray-500 hover:bg-gray-100"
+						onclick={() => (showMenu = !showMenu)}
+						aria-label={m.recording_options()}
+					>
+						&hellip;
+					</button>
+					{#if showMenu}
+						<div class="absolute right-0 top-8 z-10 border border-gray-200 bg-white shadow-sm">
+							<button
+								class="block w-full px-4 py-2 text-left font-body text-sm hover:bg-gray-50"
+								onclick={() => {
+									showCopyModal = true;
+									showMenu = false;
+								}}
+							>
+								{m.media_menu_copy()}
+							</button>
+							<ExportButton
+								kind="archive"
+								id={recording.uuid}
+								class="block w-full px-4 py-2 text-left font-body text-sm hover:bg-gray-50"
+							/>
+							{#if $canAdd(recording.group.id)}<ImportNoteButton
+									recordingUuid={recording.uuid}
+								/>{/if}
+							{#if mayChange}
+								<button
+									class="block w-full px-4 py-2 text-left font-body text-sm hover:bg-gray-50"
+									onclick={editMedia}
+								>
+									{m.media_menu_edit()}
+								</button>
+								<button
+									class="block w-full px-4 py-2 text-left font-body text-sm text-red-600 hover:bg-gray-50"
+									onclick={() => {
+										showDeleteConfirmation = true;
+										showMenu = false;
+									}}
+								>
+									{m.media_menu_delete()}
+								</button>
+							{/if}
+						</div>
+					{/if}
+				</div>
 			{/if}
 		</div>
 
@@ -313,7 +355,10 @@
 								onadd={(note: Annotation) => (annotations = [...annotations, note])}
 							/>
 						{/if}
-						{#if plays}<ReactionBar uuid={recording.uuid} onseek={(to: number) => mediaPlayerRef?.seek(to)} />{/if}
+						{#if plays}<ReactionBar
+								uuid={recording.uuid}
+								onseek={(to: number) => mediaPlayerRef?.seek(to)}
+							/>{/if}
 						{#if plays}
 							<Chapters
 								{recording}
@@ -332,14 +377,20 @@
 							/>
 						{/if}
 					{:else}
-						<div class="flex h-48 items-center justify-center bg-gray-100 font-body text-sm text-gray-500">
+						<div
+							class="flex h-48 items-center justify-center bg-gray-100 font-body text-sm text-gray-500"
+						>
 							{m.recording_preparing()}
 						</div>
 					{/if}
 				</HardStory>
 
 				{#if plays}
-					<WordsPanel uuid={recording.uuid} canEdit={$canChange(recording.group.id, recording.created_by?.id)} onseek={(to: number) => mediaPlayerRef?.seek(to)} />
+					<WordsPanel
+						uuid={recording.uuid}
+						canEdit={$canChange(recording.group.id, recording.created_by?.id)}
+						onseek={(to: number) => mediaPlayerRef?.seek(to)}
+					/>
 				{/if}
 
 				<header class="mt-6 border-b border-gray-200 pb-4">
@@ -355,32 +406,63 @@
 					{#if recording.speaker}
 						<p class="mt-1 font-body">
 							{m.speaker_is()}
-							<a class="underline" href="{base}/search?{new URLSearchParams({ speaker: recording.speaker, in: String(recording.group.id) }).toString()}">{recording.speaker}</a>
+							<a
+								class="underline"
+								href="{base}/search?{new URLSearchParams({
+									speaker: recording.speaker,
+									in: String(recording.group.id)
+								}).toString()}"
+							>
+								{recording.speaker}
+							</a>
 						</p>
 					{/if}
 					{#if recording.happened}
-						<p class="mt-1 font-body">{m.when_was({ when: whenText(recording.happened, $dateLocale) })}</p>
+						<p class="mt-1 font-body">
+							{m.when_was({ when: whenText(recording.happened, $dateLocale) })}
+						</p>
 					{/if}
-					{#if recording.place}<p class="mt-1 font-body">{m.place_was({ place: recording.place })}</p>{/if}
+					{#if recording.place}<p class="mt-1 font-body">
+							{m.place_was({ place: recording.place })}
+						</p>{/if}
 					{#if typeof recording.map_x === 'number' && recording.group.map_picture}
-						<p class="font-body"><a href="{base}/groups/{recording.group.id}/map?at={recording.uuid}" class="underline">🗺 {m.place_on_map()}</a></p>
+						<p class="font-body">
+							<a
+								href="{base}/groups/{recording.group.id}/map?at={recording.uuid}"
+								class="underline"
+							>
+								🗺 {m.place_on_map()}
+							</a>
+						</p>
 					{/if}
 					{#if recording.licence}
 						<p class="mt-1 font-body text-sm">
 							{m.licence_is()}
 							{#if LEGAL_WORDS[recording.licence]}
-								<a class="underline" rel="license" href={LEGAL_WORDS[recording.licence]}>{LICENCES[recording.licence]()}</a>
+								<a class="underline" rel="license" href={LEGAL_WORDS[recording.licence]}>
+									{LICENCES[recording.licence]()}
+								</a>
 							{:else}{LICENCES[recording.licence]()}{/if}
 						</p>
 					{/if}
 					{#if !recording.is_public}
-						<p class="mt-2 inline-block bg-gray-900 px-2 py-1 font-body text-sm text-white">{m.media_private_badge()}</p>
+						<p class="mt-2 inline-block bg-gray-900 px-2 py-1 font-body text-sm text-white">
+							{m.media_private_badge()}
+						</p>
 						{#if recording.opens_on}
-							<p class="mt-1 font-body text-sm">{m.opens_on_day({ day: new Date(`${recording.opens_on}T00:00`).toLocaleDateString($dateLocale, { dateStyle: 'long' }) })}</p>
+							<p class="mt-1 font-body text-sm">
+								{m.opens_on_day({
+									day: new Date(`${recording.opens_on}T00:00`).toLocaleDateString($dateLocale, {
+										dateStyle: 'long'
+									})
+								})}
+							</p>
 						{/if}
 					{/if}
 					{#if recording.is_public && recording.group.is_public}
-						<div class="mt-3"><ShareLink kind="media" uuid={recording.uuid} name={recording.name} /></div>
+						<div class="mt-3">
+							<ShareLink kind="media" uuid={recording.uuid} name={recording.name} />
+						</div>
 						<details class="large-hides mt-3 font-body">
 							<summary class="cursor-pointer text-sm underline">{m.embed_title()}</summary>
 							<p class="my-2 text-sm">{m.embed_note()}</p>
@@ -390,16 +472,26 @@
 					<TagEditor
 						tags={recording.tags}
 						canEdit={$canAdd(recording.group.id)}
-						onadd={async (name: string) => { recording = (await archive.addTag(mediaUuid, name)).data; }}
-						onremove={async (tag: Tag) => { recording = (await archive.removeTag(mediaUuid, tag.id)).data; }}
+						onadd={async (name: string) => {
+							recording = (await archive.addTag(mediaUuid, name)).data;
+						}}
+						onremove={async (tag: Tag) => {
+							recording = (await archive.removeTag(mediaUuid, tag.id)).data;
+						}}
 					/>
 					{#if $canChange(recording.group.id, recording.created_by?.id)}
 						<div class="large-hides">
-						<PlacePanel {recording} onchange={(changed: MediaStore) => (recording = changed)} />
-						<CoverPanel {recording} onchange={(changed: MediaStore) => (recording = changed)} />
-						<ConsentPanel {recording} onchange={(changed: MediaStore) => (recording = changed)} />
-						{#if /^(image|video)\//.test(recording.file_extension) && recording.upload}<FacePanel {recording} onchange={(changed: MediaStore) => (recording = changed)} />{/if}
-						{#if plays}<SoundPanel {recording} onchange={(changed: MediaStore) => (recording = changed)} />{/if}
+							<PlacePanel {recording} onchange={(changed: MediaStore) => (recording = changed)} />
+							<CoverPanel {recording} onchange={(changed: MediaStore) => (recording = changed)} />
+							<ConsentPanel {recording} onchange={(changed: MediaStore) => (recording = changed)} />
+							{#if /^(image|video)\//.test(recording.file_extension) && recording.upload}<FacePanel
+									{recording}
+									onchange={(changed: MediaStore) => (recording = changed)}
+								/>{/if}
+							{#if plays}<SoundPanel
+									{recording}
+									onchange={(changed: MediaStore) => (recording = changed)}
+								/>{/if}
 						</div>
 					{/if}
 				</header>
@@ -418,12 +510,17 @@
 						{/each}
 					</dl>
 				{/if}
-				{#if plays}<p class="my-4 font-body"><a class="underline" href="{base}/compare?a={recording.uuid}">{m.compare_with()}</a></p>{/if}
+				{#if plays}<p class="my-4 font-body">
+						<a class="underline" href="{base}/compare?a={recording.uuid}">{m.compare_with()}</a>
+					</p>{/if}
 				<div class="large-hides">
 					{#if plays}<ClipMaker {recording} />{/if}
 					<FileProof uuid={recording.uuid} />
 				</div>
-				{#if !$canChange(recording.group.id, recording.created_by?.id)}<TakeBackAsk uuid={recording.uuid} kind="take_back" /><TakeBackAsk uuid={recording.uuid} kind="problem" />{/if}
+				{#if !$canChange(recording.group.id, recording.created_by?.id)}<TakeBackAsk
+						uuid={recording.uuid}
+						kind="take_back"
+					/><TakeBackAsk uuid={recording.uuid} kind="problem" />{/if}
 				<SimilarRecordings uuid={recording.uuid} />
 			</div>
 
@@ -440,7 +537,9 @@
 								+ {m.note_new()}
 							</button>
 						{:else}
-							<a href="/groups/{recording.group.id}" class="font-body text-sm underline">{m.media_join_to_add()}</a>
+							<a href="/groups/{recording.group.id}" class="font-body text-sm underline">
+								{m.media_join_to_add()}
+							</a>
 						{/if}
 					</div>
 					{#if annotationError}
@@ -450,7 +549,9 @@
 								class="font-body text-sm text-gray-600 underline-offset-2 hover:underline"
 								disabled={annotationRetrying}
 								onclick={retryAnnotations}
-							>{annotationRetrying ? m.activity_loading() : m.activity_again()}</button>
+							>
+								{annotationRetrying ? m.activity_loading() : m.activity_again()}
+							</button>
 						</div>
 					{:else}
 						<AnnotationViewer
@@ -478,11 +579,14 @@
 							href="/groups/{ref.group ?? recording.group.id}/media/{ref.media_reference_id}"
 							class="block border-l-2 border-gray-200 py-2 pl-3 hover:bg-gray-50"
 						>
-							<p class="font-body text-sm text-gray-700 line-clamp-2">
+							<p class="line-clamp-2 font-body text-sm text-gray-700">
 								{ref.annotation_text || 'Media reference'}
 							</p>
 							<span class="font-body text-xs text-gray-400">
-								{kindName(ref.annotation_type)} · {new Date(ref.created_at).toLocaleDateString($dateLocale, { dateStyle: 'medium' })}
+								{kindName(ref.annotation_type)} · {new Date(ref.created_at).toLocaleDateString(
+									$dateLocale,
+									{ dateStyle: 'medium' }
+								)}
 							</span>
 						</a>
 					{/each}
@@ -523,10 +627,16 @@
 				<div class="mt-4 flex justify-end gap-3">
 					<button
 						class="border border-gray-300 px-4 py-2 font-body text-sm hover:bg-gray-100"
-						onclick={() => (showDeleteConfirmation = false)}>{m.members_cancel()}</button>
+						onclick={() => (showDeleteConfirmation = false)}
+					>
+						{m.members_cancel()}
+					</button>
 					<button
 						class="border border-red-500 px-4 py-2 font-body text-sm text-red-600 hover:bg-red-50"
-						onclick={() => void deleteMedia()}>{m.delete_confirm()}</button>
+						onclick={() => void deleteMedia()}
+					>
+						{m.delete_confirm()}
+					</button>
 				</div>
 			</div>
 		</div>

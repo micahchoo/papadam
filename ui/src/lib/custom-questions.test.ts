@@ -2,8 +2,18 @@ import { describe, expect, it } from 'vitest';
 import type { Question } from '$lib/api';
 import { findProblems, startAnswers, toFormField } from './custom-questions';
 
-const village: Question = { id: 1, question: 'Village', question_type: 'text', question_mandatory: true };
-const year: Question = { id: 2, question: 'Year', question_type: 'number', question_mandatory: false };
+const village: Question = {
+	id: 1,
+	question: 'Village',
+	question_type: 'text',
+	question_mandatory: true
+};
+const year: Question = {
+	id: 2,
+	question: 'Year',
+	question_type: 'number',
+	question_mandatory: false
+};
 
 describe('custom questions', () => {
 	it('starts from the answers that the recording has, and only for present questions', () => {

@@ -12,7 +12,8 @@ function show() {
 	};
 	return { press };
 }
-const keeps = (start: string, end: string): RegExp => new RegExp(m.trim_keeps({ start, end }).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+const keeps = (start: string, end: string): RegExp =>
+	new RegExp(m.trim_keeps({ start, end }).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
 
 describe('TrimChoice', () => {
 	it('keeps the part between the two places', async () => {

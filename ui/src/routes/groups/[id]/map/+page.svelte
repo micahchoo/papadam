@@ -50,13 +50,18 @@
 		input.value = '';
 		if (file) void change(() => groups.setMap(groupId, file));
 	}
-	const nameOf = (s: MapSpot): string => [...new Set(s.recordings.map((r) => r.place || r.name))].join(', ');
+	const nameOf = (s: MapSpot): string =>
+		[...new Set(s.recordings.map((r) => r.place || r.name))].join(', ');
 </script>
 
 {#snippet list(recordings: Placed[])}
 	<ul>
 		{#each recordings as r (r.uuid)}
-			<li><a href="{base}/groups/{groupId}/media/{r.uuid}" class="block break-words py-2 underline">▶ {r.name}{r.speaker ? ` · ${r.speaker}` : ''}</a></li>
+			<li>
+				<a href="{base}/groups/{groupId}/media/{r.uuid}" class="block break-words py-2 underline">
+					▶ {r.name}{r.speaker ? ` · ${r.speaker}` : ''}
+				</a>
+			</li>
 		{/each}
 	</ul>
 {/snippet}
@@ -74,12 +79,17 @@
 				{#each spots as spot (spot.recordings[0]?.uuid)}
 					<button
 						type="button"
-						class="absolute flex h-11 w-11 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-4 border-white font-bold text-white shadow {spot === chosen ? 'bg-gray-900' : 'bg-red-700'}"
+						class="absolute flex h-11 w-11 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-4 border-white font-bold text-white shadow {spot ===
+						chosen
+							? 'bg-gray-900'
+							: 'bg-red-700'}"
 						style="left:{spot.x}%;top:{spot.y}%"
 						aria-label={nameOf(spot)}
 						aria-pressed={spot === chosen}
 						onclick={() => (chosen = spot === chosen ? null : spot)}
-					>{spot.recordings.length}</button>
+					>
+						{spot.recordings.length}
+					</button>
 				{/each}
 			</MapPicture>
 			<div aria-live="polite">
@@ -95,11 +105,21 @@
 		{#if $canChange(groupId, null)}
 			<div class="my-4">
 				{#if !map.picture}<p class="mb-2">{m.map_note()}</p>{/if}
-				<label class="inline-block cursor-pointer border border-gray-900 px-4 py-3 focus-within:ring {busy ? 'opacity-50' : ''}">
+				<label
+					class="inline-block cursor-pointer border border-gray-900 px-4 py-3 focus-within:ring {busy
+						? 'opacity-50'
+						: ''}"
+				>
 					{map.picture ? m.map_change() : m.map_add()}
 					<input type="file" accept="image/*" class="sr-only" disabled={busy} onchange={choose} />
 				</label>
-				{#if map.picture}<button disabled={busy} class="ml-3 py-2 text-red-700 underline" onclick={() => void change(() => groups.removeMap(groupId))}>{m.map_remove()}</button>{/if}
+				{#if map.picture}<button
+						disabled={busy}
+						class="ml-3 py-2 text-red-700 underline"
+						onclick={() => void change(() => groups.removeMap(groupId))}
+					>
+						{m.map_remove()}
+					</button>{/if}
 				{#if notStored}<p role="alert" class="mt-2 text-red-700">{m.cover_failed()}</p>{/if}
 			</div>
 		{/if}

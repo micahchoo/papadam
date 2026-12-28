@@ -25,8 +25,14 @@ export function whenText(text: string, locale: string): string {
 	const { year, month, day } = readWhen(text);
 	if (!month) return year;
 	const at = new Date(Number(year), Number(month) - 1, Number(day || 1));
-	return at.toLocaleDateString(locale, { year: 'numeric', month: 'long', ...(day ? { day: 'numeric' } : {}) });
+	return at.toLocaleDateString(locale, {
+		year: 'numeric',
+		month: 'long',
+		...(day ? { day: 'numeric' } : {})
+	});
 }
 
 export const monthNames = (locale: string): string[] =>
-	Array.from({ length: 12 }, (_, i) => new Date(2000, i, 1).toLocaleDateString(locale, { month: 'long' }));
+	Array.from({ length: 12 }, (_, i) =>
+		new Date(2000, i, 1).toLocaleDateString(locale, { month: 'long' })
+	);

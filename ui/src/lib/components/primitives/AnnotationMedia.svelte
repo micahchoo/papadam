@@ -17,7 +17,14 @@
 		onended?: () => void;
 	}
 
-	const { src, mediaType, noteId = '', hlsStartLevel = -1, autoplay = false, onended }: Props = $props();
+	const {
+		src,
+		mediaType,
+		noteId = '',
+		hlsStartLevel = -1,
+		autoplay = false,
+		onended
+	}: Props = $props();
 
 	// A page with many notes would fetch the start of each
 	// svelte-ignore state_referenced_locally
@@ -51,15 +58,35 @@
 </script>
 
 {#if !wanted}
-	<button type="button" class="mt-2 border border-gray-900 px-4 py-3 font-body" onclick={() => (wanted = true)}>▶ {m.guide_play()}</button>
+	<button
+		type="button"
+		class="mt-2 border border-gray-900 px-4 py-3 font-body"
+		onclick={() => (wanted = true)}
+	>
+		▶ {m.guide_play()}
+	</button>
 {:else if mediaType === 'audio'}
 	<!-- svelte-ignore a11y_autoplay (only after the person asks to hear it) -->
-	<audio bind:this={mediaEl} onerror={() => void useKept()} autoplay={autoplay || $lowData} {onended} controls class="mt-2 w-full">
+	<audio
+		bind:this={mediaEl}
+		onerror={() => void useKept()}
+		autoplay={autoplay || $lowData}
+		{onended}
+		controls
+		class="mt-2 w-full"
+	>
 		{m.player_cannot()}
 	</audio>
 {:else}
 	<!-- svelte-ignore a11y_autoplay (only after the person asks to hear it) -->
-	<video bind:this={mediaEl} onerror={() => void useKept()} autoplay={autoplay || $lowData} {onended} controls class="mt-2 w-full bg-black">
+	<video
+		bind:this={mediaEl}
+		onerror={() => void useKept()}
+		autoplay={autoplay || $lowData}
+		{onended}
+		controls
+		class="mt-2 w-full bg-black"
+	>
 		<track kind="captions" />
 		{m.player_cannot()}
 	</video>

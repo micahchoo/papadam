@@ -48,9 +48,18 @@
 			<form class="mt-4" onsubmit={(e: SubmitEvent) => void ask(e)}>
 				<label class="block">
 					{m.ask_words()}
-					<textarea bind:value={words} maxlength="300" rows="2" class="mt-1 block w-full border border-gray-400 bg-white p-2"></textarea>
+					<textarea
+						bind:value={words}
+						maxlength="300"
+						rows="2"
+						class="mt-1 block w-full border border-gray-400 bg-white p-2"></textarea>
 				</label>
-				<button disabled={busy} class="mt-4 w-full bg-brand-primary px-6 py-4 text-lg text-white disabled:opacity-50">{m.ask_button()}</button>
+				<button
+					disabled={busy}
+					class="mt-4 w-full bg-brand-primary px-6 py-4 text-lg text-white disabled:opacity-50"
+				>
+					{m.ask_button()}
+				</button>
 			</form>
 			{#if failed}<p role="alert" class="mt-2 text-red-700">{m.join_failed()}</p>{/if}
 		{/if}

@@ -18,12 +18,20 @@ const { mockDefaultQuality, mockDateLocale } = vi.hoisted(() => {
 		let value = initial;
 		const subs = new Set<(v: T) => void>();
 		return {
-			set(v: T) { value = v; subs.forEach((fn) => fn(v)); },
-			update(fn: (v: T) => T) { value = fn(value); subs.forEach((s) => s(value)); },
+			set(v: T) {
+				value = v;
+				subs.forEach((fn) => fn(v));
+			},
+			update(fn: (v: T) => T) {
+				value = fn(value);
+				subs.forEach((s) => s(value));
+			},
 			subscribe(fn: (v: T) => void) {
 				fn(value);
 				subs.add(fn);
-				return () => { subs.delete(fn); };
+				return () => {
+					subs.delete(fn);
+				};
 			}
 		};
 	}
@@ -235,7 +243,10 @@ describe('AnnotationViewer', () => {
 		const answer = makeAnnotation({ id: 2, uuid: 'b', reply_to: 1, media_target: '' });
 		render(AnnotationViewer, { props: { annotations: [question, answer] } });
 		expect(screen.getByText(m.question_answered())).toBeInTheDocument();
-		expect(screen.getByRole('link', { name: m.talk_open() })).toHaveAttribute('href', expect.stringContaining(`/talk/${question.uuid}`));
+		expect(screen.getByRole('link', { name: m.talk_open() })).toHaveAttribute(
+			'href',
+			expect.stringContaining(`/talk/${question.uuid}`)
+		);
 		// A reply has the place of its note: that is no mistake to report
 		expect(screen.queryByText(m.note_bad_time())).toBeNull();
 	});

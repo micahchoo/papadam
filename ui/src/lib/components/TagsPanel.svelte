@@ -45,7 +45,10 @@
 	async function joined(): Promise<void> {
 		chosen = null;
 		await load();
-		await groups.get(groupId).then((r) => onchange(r.data), () => undefined);
+		await groups.get(groupId).then(
+			(r) => onchange(r.data),
+			() => undefined
+		);
 	}
 
 	const searchFor = (name: string): string =>
@@ -54,11 +57,15 @@
 
 {#snippet chip(n: { id: number; name: string; value: number }, size: number)}
 	<button
-		class="border px-3 py-1.5 {n.id === chosen ? 'border-gray-900 bg-gray-900 text-white' : 'border-gray-400 hover:bg-gray-100'}"
+		class="border px-3 py-1.5 {n.id === chosen
+			? 'border-gray-900 bg-gray-900 text-white'
+			: 'border-gray-400 hover:bg-gray-100'}"
 		style:font-size="{size}rem"
 		aria-pressed={n.id === chosen}
 		onclick={() => (chosen = n.id === chosen ? null : n.id)}
-	>{n.name} <span class="text-sm opacity-70">{n.value}</span></button>
+	>
+		{n.name} <span class="text-sm opacity-70">{n.value}</span>
+	</button>
 {/snippet}
 
 <details
@@ -70,22 +77,34 @@
 	<summary class="cursor-pointer">{m.tags_title()}</summary>
 	{#if failed}
 		<p role="alert" class="mt-3 text-red-700">
-			{m.tags_failed()} <button class="underline" onclick={() => void load()}>{m.activity_again()}</button>
+			{m.tags_failed()}
+			<button class="underline" onclick={() => void load()}>{m.activity_again()}</button>
 		</p>
 	{:else if !graph}
 		<p class="mt-3 text-gray-600">{m.activity_loading()}</p>
 	{:else if graph.nodes.length === 0}
 		<p class="mt-3 text-gray-600">{m.tags_none()}</p>
 	{:else}
-		{#if canManage && graph.nodes.length > 1}<JoinTags {groupId} tags={graph.nodes} onjoined={joined} />{/if}
+		{#if canManage && graph.nodes.length > 1}<JoinTags
+				{groupId}
+				tags={graph.nodes}
+				onjoined={joined}
+			/>{/if}
 		<div class="mt-3 flex flex-wrap items-center gap-2">
 			{#each graph.nodes as n (n.id)}{@render chip(n, 0.9 + (0.6 * n.value) / top)}{/each}
 		</div>
 		{#if tag}
 			<div class="mt-4 border-l-4 border-gray-900 pl-4" aria-live="polite">
-				<a href={searchFor(tag.name)} class="text-lg font-bold underline">{m.tags_show({ tag: tag.name })}</a>
+				<a href={searchFor(tag.name)} class="text-lg font-bold underline">
+					{m.tags_show({ tag: tag.name })}
+				</a>
 				{#if canManage}
-					<TagPictureChoice {groupId} {tag} chosen={pictures.find((p) => p.id === tag.id)?.picture ?? ''} {onchange} />
+					<TagPictureChoice
+						{groupId}
+						{tag}
+						chosen={pictures.find((p) => p.id === tag.id)?.picture ?? ''}
+						{onchange}
+					/>
 				{/if}
 				{#if together.length > 0}
 					<p class="mt-3">{m.tags_together()}</p>

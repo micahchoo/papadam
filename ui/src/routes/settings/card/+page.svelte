@@ -16,7 +16,8 @@
 	let busy = $state(false);
 	let error = $state('');
 
-	const day = (at: string): string => new Date(at).toLocaleDateString($dateLocale, { dateStyle: 'medium' });
+	const day = (at: string): string =>
+		new Date(at).toLocaleDateString($dateLocale, { dateStyle: 'medium' });
 
 	async function run(action: () => Promise<void>): Promise<void> {
 		busy = true;
@@ -66,7 +67,12 @@
 				</div>
 				<div class="print:hidden">
 					<p role="status" class="mt-4 font-bold">{m.card_once()}</p>
-					<button class="mt-3 bg-brand-primary px-6 py-3 text-lg text-white" onclick={() => window.print()}>{m.card_print()}</button>
+					<button
+						class="mt-3 bg-brand-primary px-6 py-3 text-lg text-white"
+						onclick={() => window.print()}
+					>
+						{m.card_print()}
+					</button>
 				</div>
 			{/if}
 			<div class="print:hidden">
@@ -76,15 +82,34 @@
 						{m.card_exists({ date: day(card.created_at) })}
 						{#if card.used_at}{m.card_used({ date: day(card.used_at) })}{/if}
 					</p>
-					<button disabled={busy} class="py-2 text-red-700 underline" onclick={stop}>{m.card_stop()}</button>
+					<button disabled={busy} class="py-2 text-red-700 underline" onclick={stop}>
+						{m.card_stop()}
+					</button>
 				{/if}
 				{#if card && !secret}
-					<form class="mt-6" onsubmit={(e: SubmitEvent) => { e.preventDefault(); make(); }}>
+					<form
+						class="mt-6"
+						onsubmit={(e: SubmitEvent) => {
+							e.preventDefault();
+							make();
+						}}
+					>
 						<label class="block">
 							{m.account_current_password()}
-							<input type="password" autocomplete="current-password" required bind:value={password} class="mt-1 block w-full border border-gray-300 bg-white px-3 py-2.5" />
+							<input
+								type="password"
+								autocomplete="current-password"
+								required
+								bind:value={password}
+								class="mt-1 block w-full border border-gray-300 bg-white px-3 py-2.5"
+							/>
 						</label>
-						<button disabled={busy} class="mt-3 border border-gray-900 px-5 py-3 disabled:opacity-50">{card.exists ? m.card_new() : m.card_make()}</button>
+						<button
+							disabled={busy}
+							class="mt-3 border border-gray-900 px-5 py-3 disabled:opacity-50"
+						>
+							{card.exists ? m.card_new() : m.card_make()}
+						</button>
 					</form>
 				{/if}
 				{#if error}<p role="alert" class="mt-3 text-red-700">{error}</p>{/if}

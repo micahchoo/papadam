@@ -23,7 +23,9 @@ describe('InviteLink', () => {
 		groups.makeInvite.mockReturnValue(answer(invite));
 		await fireEvent.click(await screen.findByText('Only listen'));
 		expect(groups.makeInvite).toHaveBeenCalledWith(4, 'listener');
-		expect((await screen.findByLabelText<HTMLInputElement>('Link')).value).toBe(`${window.location.origin}/join/tok-1`);
+		expect((await screen.findByLabelText<HTMLInputElement>('Link')).value).toBe(
+			`${window.location.origin}/join/tok-1`
+		);
 		expect(screen.getByRole('img', { name: /Songs/ })).toBeInTheDocument();
 	});
 

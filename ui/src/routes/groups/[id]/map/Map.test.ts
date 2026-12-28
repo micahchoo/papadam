@@ -1,7 +1,9 @@
 import { beforeEach, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/svelte';
 
-const { groups } = vi.hoisted(() => ({ groups: { map: vi.fn(), setMap: vi.fn(), removeMap: vi.fn() } }));
+const { groups } = vi.hoisted(() => ({
+	groups: { map: vi.fn(), setMap: vi.fn(), removeMap: vi.fn() }
+}));
 vi.mock('$lib/api', () => ({ groups }));
 vi.mock('$app/stores', async () => {
 	const { readable } = await import('svelte/store');
@@ -15,8 +17,18 @@ vi.mock('$lib/stores', async () => {
 import * as m from '$lib/i18n/messages';
 import Page from './+page.svelte';
 
-const at = (uuid: string, place: string, map_x: number | null) => ({ uuid, name: uuid, speaker: '', place, map_x, map_y: map_x });
-const full = { picture: '/map.jpg', recordings: [at('a', 'Well', 10), at('b', 'School', 80), at('c', 'Far away', null)] };
+const at = (uuid: string, place: string, map_x: number | null) => ({
+	uuid,
+	name: uuid,
+	speaker: '',
+	place,
+	map_x,
+	map_y: map_x
+});
+const full = {
+	picture: '/map.jpg',
+	recordings: [at('a', 'Well', 10), at('b', 'School', 80), at('c', 'Far away', null)]
+};
 
 beforeEach(() => vi.resetAllMocks());
 
@@ -42,6 +54,8 @@ it('says so when the map does not load, and when a new picture is refused', asyn
 	groups.map.mockResolvedValue({ data: { picture: '', recordings: [] } });
 	groups.setMap.mockRejectedValue(new Error('no picture'));
 	render(Page);
-	await fireEvent.change(await screen.findByLabelText(m.map_add()), { target: { files: [new File(['x'], 'x.txt')] } });
+	await fireEvent.change(await screen.findByLabelText(m.map_add()), {
+		target: { files: [new File(['x'], 'x.txt')] }
+	});
 	expect(await screen.findByRole('alert')).toHaveTextContent(m.cover_failed());
 });

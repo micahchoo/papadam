@@ -6,7 +6,10 @@
 
 	let url = $state<string | null>(null);
 	onMount(async () => {
-		url = await me.hello().then(({ data }) => data.url, () => null);
+		url = await me.hello().then(
+			({ data }) => data.url,
+			() => null
+		);
 	});
 </script>
 

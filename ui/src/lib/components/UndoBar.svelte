@@ -41,6 +41,12 @@
 		onfocusout={() => (waiting = false)}
 	>
 		<span>{status === 'failed' ? m.undo_failed() : $undoOffer.text}</span>
-		<button class="px-3 py-2 text-lg font-bold underline disabled:opacity-50" disabled={status === 'busy'} onclick={() => void undo()}>{m.undo_button()}</button>
+		<button
+			class="px-3 py-2 text-lg font-bold underline disabled:opacity-50"
+			disabled={status === 'busy'}
+			onclick={() => void undo()}
+		>
+			{m.undo_button()}
+		</button>
 	</div>
 {/if}

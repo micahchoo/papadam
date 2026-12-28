@@ -18,7 +18,8 @@
 		}
 	}
 
-	const songsOf = (speaker: string): string => `${base}/search?${new URLSearchParams({ speaker, in: String(groupId) }).toString()}`;
+	const songsOf = (speaker: string): string =>
+		`${base}/search?${new URLSearchParams({ speaker, in: String(groupId) }).toString()}`;
 </script>
 
 <details
@@ -30,7 +31,8 @@
 	<summary class="cursor-pointer">{m.speakers_title()}</summary>
 	{#if failed}
 		<p role="alert" class="mt-3 text-red-700">
-			{m.speakers_failed()} <button class="underline" onclick={() => void load()}>{m.activity_again()}</button>
+			{m.speakers_failed()}
+			<button class="underline" onclick={() => void load()}>{m.activity_again()}</button>
 		</p>
 	{:else if !speakers}
 		<p class="mt-3 text-gray-600">{m.activity_loading()}</p>
@@ -40,7 +42,12 @@
 		<ul class="mt-3 flex flex-wrap gap-2">
 			{#each speakers as s (s.name)}
 				<li>
-					<a href={songsOf(s.name)} class="block border border-gray-400 px-4 py-2 hover:bg-gray-100">{s.name} <span class="text-sm text-gray-600">{s.count}</span></a>
+					<a
+						href={songsOf(s.name)}
+						class="block border border-gray-400 px-4 py-2 hover:bg-gray-100"
+					>
+						{s.name} <span class="text-sm text-gray-600">{s.count}</span>
+					</a>
 				</li>
 			{/each}
 		</ul>

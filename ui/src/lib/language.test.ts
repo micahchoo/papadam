@@ -22,14 +22,18 @@ describe('the language of the screens', () => {
 		expect((await visit(['hi'])).now()).toBe('en');
 	});
 
-	it.each(['', 'xx', '../kn', 'en'])('a site with the language "%s" changes nothing', async (tag) => {
-		const page = await visit(['hi']);
-		page.siteLanguage(tag);
-		expect(page.now()).toBe('hi');
-	});
+	it.each(['', 'xx', '../kn', 'en'])(
+		'a site with the language "%s" changes nothing',
+		async (tag) => {
+			const page = await visit(['hi']);
+			page.siteLanguage(tag);
+			expect(page.now()).toBe('hi');
+		}
+	);
 
 	it('every translation has the same places for names and numbers as English', async () => {
-		const read = async (tag: string) => (await import(`../../messages/${tag}.json`)).default as Record<string, string>;
+		const read = async (tag: string) =>
+			(await import(`../../messages/${tag}.json`)).default as Record<string, string>;
 		const places = (text: string) => (text.match(/\{\w+\}/g) ?? []).sort();
 		const english = await read('en');
 		for (const tag of ['hi', 'kn', 'ta'])

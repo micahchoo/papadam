@@ -85,7 +85,9 @@ describe('SearchSort', () => {
 	it('offers a search of the whole collection once there is a word', async () => {
 		render(SearchSort, { props: { groupId: 4 } });
 		expect(screen.queryByRole('link')).toBeNull();
-		await fireEvent.input(screen.getByPlaceholderText(m.list_search()), { target: { value: 'a&b' } });
+		await fireEvent.input(screen.getByPlaceholderText(m.list_search()), {
+			target: { value: 'a&b' }
+		});
 		expect(screen.getByRole('link')).toHaveAttribute('href', '/search?q=a%26b&in=4');
 	});
 });

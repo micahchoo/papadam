@@ -31,7 +31,6 @@ import UploadMediaModal from './UploadMediaModal.svelte';
 import { archive } from '$lib/api';
 import { selectedGroupDetails } from '$lib/stores';
 
- 
 const set = (store: unknown, value: unknown) => (store as any).set(value);
 
 const MOCK_GROUP: Group = {
@@ -112,20 +111,32 @@ describe('UploadMediaModal', () => {
 
 	it('takes many files, names each after its file, and gives all the same tags', async () => {
 		render(UploadMediaModal, { props: { showUploadModal: true } });
-		const files = [file, new File(['yy'], 'Old_rain.wma'), new File(['z'], 'list.txt', { type: 'text/plain' }), new File(['z'], '._song.mp3')];
+		const files = [
+			file,
+			new File(['yy'], 'Old_rain.wma'),
+			new File(['z'], 'list.txt', { type: 'text/plain' }),
+			new File(['z'], '._song.mp3')
+		];
 		await fireEvent.change(screen.getByLabelText('Recording'), { target: { files } });
 		expect(screen.queryByLabelText('Name')).toBeNull();
 		expect(screen.getByText(m.many_left_out({ count: '2' }))).toBeInTheDocument();
 		await fireEvent.input(screen.getByLabelText(/^Tags/), { target: { value: 'old' } });
 		await fireEvent.click(screen.getByText('Add'));
 		await screen.findByText(m.many_progress({ done: '2', count: '2' }));
-		const sent = vi.mocked(archive.create).mock.calls.map(([form]) => [form.get('name'), form.get('tags'), form.get('group')]);
-		expect(sent).toEqual([['Old rain', 'old', '1'], ['song', 'old', '1']]);
+		const sent = vi
+			.mocked(archive.create)
+			.mock.calls.map(([form]) => [form.get('name'), form.get('tags'), form.get('group')]);
+		expect(sent).toEqual([
+			['Old rain', 'old', '1'],
+			['song', 'old', '1']
+		]);
 	});
 
 	it('goes back to one file when only one is a recording', async () => {
 		render(UploadMediaModal, { props: { showUploadModal: true } });
-		await fireEvent.change(screen.getByLabelText('Recording'), { target: { files: [new File(['z'], 'list.txt', { type: 'text/plain' }), file] } });
+		await fireEvent.change(screen.getByLabelText('Recording'), {
+			target: { files: [new File(['z'], 'list.txt', { type: 'text/plain' }), file] }
+		});
 		expect(screen.getByLabelText('Name')).toBeInTheDocument();
 	});
 

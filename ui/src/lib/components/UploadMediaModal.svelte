@@ -134,7 +134,9 @@
 			setFile(first);
 			return;
 		}
-		const recordings = chosen.filter(isRecording).sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
+		const recordings = chosen
+			.filter(isRecording)
+			.sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
 		leftOut = chosen.length - recordings.length;
 		many = recordings.length > 1 ? recordings : [];
 		if (recordings.length === 1 && recordings[0]) setFile(recordings[0]);
@@ -179,7 +181,12 @@
 		progress = null;
 		try {
 			stopper = new AbortController();
-			const newMedia = await sendRecording(mediaFile, formData, stopper.signal, (p) => (progress = p));
+			const newMedia = await sendRecording(
+				mediaFile,
+				formData,
+				stopper.signal,
+				(p) => (progress = p)
+			);
 			groupMediaList.update((list) => [...list, newMedia]);
 
 			if (newMedia.job_id) {
@@ -193,7 +200,8 @@
 						processingStatus = m.upload_convert_failed();
 						uploadState = 'error';
 					} else {
-						processingStatus = status === 'in_progress' ? m.upload_converting() : m.upload_waiting();
+						processingStatus =
+							status === 'in_progress' ? m.upload_converting() : m.upload_waiting();
 					}
 				});
 			} else {
@@ -218,17 +226,33 @@
 		</h2>
 
 		{#if sendingMany && selectedGroupId}
-			<ManyUploads files={many} groupId={selectedGroupId} form={commonForm} onclose={closeUploadModal} />
+			<ManyUploads
+				files={many}
+				groupId={selectedGroupId}
+				form={commonForm}
+				onclose={closeUploadModal}
+			/>
 		{:else if uploadState === 'uploading' || uploadState === 'processing' || uploadState === 'done'}
 			<div class="flex flex-col items-center gap-4 py-10">
 				{#if uploadState === 'uploading'}
 					{#if progress}
-						<progress max="1" value={progress.share} aria-label={m.upload_sending()} class="h-3 w-full max-w-sm"></progress>
+						<progress
+							max="1"
+							value={progress.share}
+							aria-label={m.upload_sending()}
+							class="h-3 w-full max-w-sm"
+						></progress>
 						<p role="status" class="text-lg">
-							{progress.wifi ? m.outbox_wifi() : progress.waiting ? m.upload_waiting_network() : m.upload_share({ percent: String(Math.floor(progress.share * 100)) })}
+							{progress.wifi
+								? m.outbox_wifi()
+								: progress.waiting
+									? m.upload_waiting_network()
+									: m.upload_share({ percent: String(Math.floor(progress.share * 100)) })}
 						</p>
 						<p class="max-w-sm text-center text-sm text-gray-600">{m.upload_go_on_note()}</p>
-						<button class="border border-gray-900 px-6 py-3" onclick={closeUploadModal}>{m.upload_stop()}</button>
+						<button class="border border-gray-900 px-6 py-3" onclick={closeUploadModal}>
+							{m.upload_stop()}
+						</button>
 					{:else}
 						<p class="text-gray-600">{m.upload_sending()}</p>
 					{/if}
@@ -245,31 +269,31 @@
 			<div class="grid grid-cols-1 gap-8 md:grid-cols-2">
 				<div>
 					{#if !many.length}
-					<label class="mb-2 block text-sm font-medium text-gray-600" for="upload-name"
-						>{m.upload_name()}</label
-					>
-					<input
-						id="upload-name"
-						type="text"
-						bind:value={mediaName}
-						class="mb-4 w-full rounded border border-gray-300 px-4 py-2 focus:outline-none focus:ring focus:ring-blue-200"
-					/>
+						<label class="mb-2 block text-sm font-medium text-gray-600" for="upload-name">
+							{m.upload_name()}
+						</label>
+						<input
+							id="upload-name"
+							type="text"
+							bind:value={mediaName}
+							class="mb-4 w-full rounded border border-gray-300 px-4 py-2 focus:outline-none focus:ring focus:ring-blue-200"
+						/>
 					{/if}
 					{#if selectedGroupId}<SpeakerField bind:value={speaker} groupId={selectedGroupId} />{/if}
 					<WhenField bind:value={happened} />
 					{#if !many.length}
-					<label class="mb-2 block text-sm font-medium text-gray-600" for="upload-desc"
-						>{m.upload_description()}</label
-					>
-					<textarea
-						id="upload-desc"
-						bind:value={mediaDescription}
-						class="mb-4 h-28 w-full rounded border border-gray-300 px-4 py-2 focus:outline-none focus:ring focus:ring-blue-200"
-					></textarea>
+						<label class="mb-2 block text-sm font-medium text-gray-600" for="upload-desc">
+							{m.upload_description()}
+						</label>
+						<textarea
+							id="upload-desc"
+							bind:value={mediaDescription}
+							class="mb-4 h-28 w-full rounded border border-gray-300 px-4 py-2 focus:outline-none focus:ring focus:ring-blue-200"
+						></textarea>
 					{/if}
-					<label class="mb-2 block text-sm font-medium text-gray-600" for="upload-tags"
-						>{m.upload_tags()}</label
-					>
+					<label class="mb-2 block text-sm font-medium text-gray-600" for="upload-tags">
+						{m.upload_tags()}
+					</label>
 					<input
 						id="upload-tags"
 						type="text"
@@ -286,9 +310,9 @@
 				<!-- The file comes first on a phone, where only one column fits -->
 				<div class="order-first flex flex-col items-center md:order-none">
 					<Recorder onrecorded={handleRecorded} />
-					<label class="mb-2 block text-sm font-medium text-gray-600" for="upload-file"
-						>{canRecord() ? m.record_or_file() : m.upload_file()}</label
-					>
+					<label class="mb-2 block text-sm font-medium text-gray-600" for="upload-file">
+						{canRecord() ? m.record_or_file() : m.upload_file()}
+					</label>
 					<input
 						id="upload-file"
 						type="file"
@@ -296,12 +320,22 @@
 						onchange={handleFileChange}
 						class="mb-4 w-full rounded border border-gray-300 px-3 py-2 focus:outline-none"
 					/>
-					<label class="mb-4 w-full cursor-pointer border border-gray-400 px-3 py-3 text-center text-sm focus-within:ring-2 hover:bg-gray-100">
+					<label
+						class="mb-4 w-full cursor-pointer border border-gray-400 px-3 py-3 text-center text-sm focus-within:ring-2 hover:bg-gray-100"
+					>
 						{m.paper_take()}
-						<input type="file" accept="image/*" capture="environment" class="sr-only" onchange={handleFileChange} />
+						<input
+							type="file"
+							accept="image/*"
+							capture="environment"
+							class="sr-only"
+							onchange={handleFileChange}
+						/>
 					</label>
 					{#if canChooseFolder}
-						<label class="mb-4 w-full cursor-pointer border border-gray-400 px-3 py-3 text-center text-sm focus-within:ring-2 hover:bg-gray-100">
+						<label
+							class="mb-4 w-full cursor-pointer border border-gray-400 px-3 py-3 text-center text-sm focus-within:ring-2 hover:bg-gray-100"
+						>
 							{m.many_choose()}
 							<input type="file" webkitdirectory class="sr-only" onchange={handleFileChange} />
 						</label>
@@ -316,30 +350,65 @@
 							}}
 						/>
 					{/if}
-					{#if leftOut && !many.length && !mediaFile}<p role="alert" class="text-red-700">{m.many_none()}</p>
-					{:else if leftOut}<p class="text-sm text-gray-700">{m.many_left_out({ count: String(leftOut) })}</p>{/if}
+					{#if leftOut && !many.length && !mediaFile}<p role="alert" class="text-red-700">
+							{m.many_none()}
+						</p>
+					{:else if leftOut}<p class="text-sm text-gray-700">
+							{m.many_left_out({ count: String(leftOut) })}
+						</p>{/if}
 					{#if many.length}
-						<p role="status" class="mt-2 self-start text-lg font-bold">{m.many_chosen({ count: String(many.length) })}</p>
+						<p role="status" class="mt-2 self-start text-lg font-bold">
+							{m.many_chosen({ count: String(many.length) })}
+						</p>
 						<p class="self-start text-sm text-gray-700">{m.many_note()}</p>
 						<ul class="mt-2 max-h-48 w-full overflow-y-auto border-y border-gray-300 text-sm">
 							{#each many as file}<li class="break-words py-1">{file.name}</li>{/each}
 						</ul>
 					{:else if previewUrl}
 						{#if mediaFile?.type.startsWith('image/')}
-							<img src={previewUrl} alt={m.note_kind_image()} class="mt-4 max-h-96 max-w-full border border-gray-300" />
+							<img
+								src={previewUrl}
+								alt={m.note_kind_image()}
+								class="mt-4 max-h-96 max-w-full border border-gray-300"
+							/>
 							<div class="mt-2 flex flex-wrap items-center gap-4">
-								<button type="button" class="border border-gray-900 px-4 py-2" onclick={() => void changePicture(quarters + 1, clearer)}>↻ {m.paper_turn()}</button>
-								<label class="flex items-center gap-2 py-2"><input type="checkbox" class="h-5 w-5" checked={clearer} onchange={(e: Event) => void changePicture(quarters, (e.currentTarget as HTMLInputElement).checked)} /> {m.paper_clear()}</label>
+								<button
+									type="button"
+									class="border border-gray-900 px-4 py-2"
+									onclick={() => void changePicture(quarters + 1, clearer)}
+								>
+									↻ {m.paper_turn()}
+								</button>
+								<label class="flex items-center gap-2 py-2">
+									<input
+										type="checkbox"
+										class="h-5 w-5"
+										checked={clearer}
+										onchange={(e: Event) =>
+											void changePicture(quarters, (e.currentTarget as HTMLInputElement).checked)}
+									/>
+									{m.paper_clear()}
+								</label>
 							</div>
-							{#if paperFailed}<p role="alert" class="text-sm text-red-700">{m.paper_failed()}</p>{/if}
+							{#if paperFailed}<p role="alert" class="text-sm text-red-700">
+									{m.paper_failed()}
+								</p>{/if}
 						{:else}
-						<div class="mt-4">
-							<video bind:this={preview} controls src={previewUrl} class="w-full rounded-md shadow-md"
-								><track kind="captions" src="" label={m.upload_captions()} /></video
-							>
-						</div>
+							<div class="mt-4">
+								<video
+									bind:this={preview}
+									controls
+									src={previewUrl}
+									class="w-full rounded-md shadow-md"
+								>
+									<track kind="captions" src="" label={m.upload_captions()} />
+								</video>
+							</div>
 						{/if}
-						{#if /^(audio|video)\//.test(mediaFile?.type ?? '')}<TrimChoice player={preview} bind:part />{/if}
+						{#if /^(audio|video)\//.test(mediaFile?.type ?? '')}<TrimChoice
+								player={preview}
+								bind:part
+							/>{/if}
 					{:else}
 						<div
 							class="mt-4 flex h-48 w-full items-center justify-center rounded-md bg-gray-100 text-gray-400"
@@ -352,12 +421,16 @@
 			<div class="mt-6 flex justify-between">
 				<button
 					class="rounded bg-gray-500 px-4 py-2 text-white hover:bg-gray-600"
-					onclick={closeUploadModal}>{m.members_cancel()}</button
+					onclick={closeUploadModal}
 				>
+					{m.members_cancel()}
+				</button>
 				<button
 					class="rounded bg-brand-primary px-4 py-2 text-white hover:opacity-90"
-					onclick={() => void submitMedia()}>{m.upload_send()}</button
+					onclick={() => void submitMedia()}
 				>
+					{m.upload_send()}
+				</button>
 			</div>
 		{/if}
 	</div>

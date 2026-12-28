@@ -100,16 +100,23 @@
 		<textarea
 			id="edit-description"
 			bind:value={mediaDescription}
-			class="mb-4 w-full rounded border p-2"
-		></textarea>
+			class="mb-4 w-full rounded border p-2"></textarea>
 		<label class="mb-4 block text-sm font-medium">
 			{m.warning_label()}
-			<input type="text" bind:value={warning} maxlength="300" placeholder={m.warning_example()} class="mt-1 w-full rounded border p-2 font-normal" />
+			<input
+				type="text"
+				bind:value={warning}
+				maxlength="300"
+				placeholder={m.warning_example()}
+				class="mt-1 w-full rounded border p-2 font-normal"
+			/>
 		</label>
 		<label class="mb-4 block text-sm font-medium">
 			{m.licence_label()}
 			<select bind:value={licence} class="mt-1 w-full rounded border bg-white p-2 font-normal">
-				{#each Object.entries(LICENCES) as [value, name] (value)}<option {value}>{name()}</option>{/each}
+				{#each Object.entries(LICENCES) as [value, name] (value)}<option {value}>
+						{name()}
+					</option>{/each}
 			</select>
 		</label>
 		<CustomQuestionsFields {questions} bind:answers {problems} />
@@ -122,7 +129,12 @@
 			{#if !isPublic}
 				<label class="mb-4 block">
 					{m.opens_on_label()}
-					<input type="date" bind:value={opensOn} min={tomorrow} class="mt-1 block rounded border p-2" />
+					<input
+						type="date"
+						bind:value={opensOn}
+						min={tomorrow}
+						class="mt-1 block rounded border p-2"
+					/>
 				</label>
 			{/if}
 		{:else}
@@ -132,10 +144,11 @@
 			onclick={() => void submitEdit()}
 			disabled={saving}
 			class="rounded bg-brand-primary px-4 py-2 text-white hover:opacity-90 disabled:opacity-50"
-			>{saving ? m.edit_saving() : m.edit_save()}</button
 		>
-		<button onclick={() => (showEditModal = false)} class="ml-2 rounded bg-gray-300 px-4 py-2"
-			>{m.members_cancel()}</button
-		>
+			{saving ? m.edit_saving() : m.edit_save()}
+		</button>
+		<button onclick={() => (showEditModal = false)} class="ml-2 rounded bg-gray-300 px-4 py-2">
+			{m.members_cancel()}
+		</button>
 	</div>
 </div>

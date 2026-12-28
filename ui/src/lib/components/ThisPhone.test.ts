@@ -3,7 +3,12 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/svelte';
 
 const { setMark } = vi.hoisted(() => ({ setMark: vi.fn() }));
 vi.mock('$lib/api', () => ({ groups: { setMark } }));
-const guide = vi.hoisted(() => ({ say: vi.fn(), playTune: vi.fn(() => Promise.resolve()), beQuiet: vi.fn(), closeGuide: vi.fn() }));
+const guide = vi.hoisted(() => ({
+	say: vi.fn(),
+	playTune: vi.fn(() => Promise.resolve()),
+	beQuiet: vi.fn(),
+	closeGuide: vi.fn()
+}));
 vi.mock('$lib/guide', () => guide);
 
 import type { Group } from '$lib/api';
@@ -64,7 +69,8 @@ describe('FirstVisit', () => {
 		const onend = vi.fn();
 		render(FirstVisit, { onend });
 		expect(guide.say).toHaveBeenLastCalledWith(m.guide_listen(), 'en');
-		for (let n = 0; n < 3; n++) await fireEvent.click(screen.getByText(m.guide_next(), { exact: false }));
+		for (let n = 0; n < 3; n++)
+			await fireEvent.click(screen.getByText(m.guide_next(), { exact: false }));
 		expect(guide.say).toHaveBeenLastCalledWith(m.guide_end(), 'en');
 		expect(onend).not.toHaveBeenCalled();
 		await fireEvent.click(screen.getByText(m.guide_done(), { exact: false }));

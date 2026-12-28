@@ -35,7 +35,8 @@ function correction(data: readonly number[], degree: number): number[] {
 	divisor[degree - 1] = 1;
 	let root = 1;
 	for (let i = 0; i < degree; i++) {
-		for (let j = 0; j < degree; j++) divisor[j] = multiply(at(divisor, j), root) ^ at(divisor, j + 1);
+		for (let j = 0; j < degree; j++)
+			divisor[j] = multiply(at(divisor, j), root) ^ at(divisor, j + 1);
 		root = multiply(root, 2);
 	}
 	const rest = Array<number>(degree).fill(0);
@@ -60,7 +61,9 @@ function codewords(bytes: Uint8Array, version: number, room: number): number[] {
 	put(0, (8 - (bits.length % 8)) % 8);
 	for (let pad = 0xec; bits.length < room * 8; pad ^= 0xec ^ 0x11) put(pad, 8);
 
-	const data = Array.from({ length: room }, (_, i) => bits.slice(i * 8, i * 8 + 8).reduce((n, b) => n * 2 + b, 0));
+	const data = Array.from({ length: room }, (_, i) =>
+		bits.slice(i * 8, i * 8 + 8).reduce((n, b) => n * 2 + b, 0)
+	);
 	const count = at(BLOCKS, version - 1);
 	const ecc = at(ECC_PER_BLOCK, version - 1);
 	const long = room % count; // the last blocks hold one byte more
@@ -84,7 +87,9 @@ export function qrCode(text: string): boolean[][] {
 	let room = 0;
 	for (; ; version++) {
 		if (version > BLOCKS.length) throw new Error('[dev] too long for a QR code');
-		room = Math.floor(rawModules(version) / 8) - at(ECC_PER_BLOCK, version - 1) * at(BLOCKS, version - 1);
+		room =
+			Math.floor(rawModules(version) / 8) -
+			at(ECC_PER_BLOCK, version - 1) * at(BLOCKS, version - 1);
 		if (bytes.length + (version < 10 ? 2 : 3) <= room) break;
 	}
 	const size = version * 4 + 17;
@@ -100,16 +105,26 @@ export function qrCode(text: string): boolean[][] {
 	}
 	const square = (cx: number, cy: number, radius: number, light: number[]) => {
 		for (let dy = -radius; dy <= radius; dy++)
-			for (let dx = -radius; dx <= radius; dx++) set(cx + dx, cy + dy, !light.includes(Math.max(Math.abs(dx), Math.abs(dy))));
+			for (let dx = -radius; dx <= radius; dx++)
+				set(cx + dx, cy + dy, !light.includes(Math.max(Math.abs(dx), Math.abs(dy))));
 	};
-	for (const [x, y] of [[3, 3], [size - 4, 3], [3, size - 4]] as const) square(x, y, 4, [2, 4]);
+	for (const [x, y] of [
+		[3, 3],
+		[size - 4, 3],
+		[3, size - 4]
+	] as const)
+		square(x, y, 4, [2, 4]);
 	if (version > 1) {
 		const align = Math.floor(version / 7) + 2;
 		const step = Math.ceil((version * 4 + 4) / (align * 2 - 2)) * 2;
-		const places = [6, ...Array.from({ length: align - 1 }, (_, i) => size - 7 - (align - 2 - i) * step)];
+		const places = [
+			6,
+			...Array.from({ length: align - 1 }, (_, i) => size - 7 - (align - 2 - i) * step)
+		];
 		for (const x of places)
 			for (const y of places) {
-				const corner = (x === 6 && y === 6) || (x === 6 && y === size - 7) || (x === size - 7 && y === 6);
+				const corner =
+					(x === 6 && y === 6) || (x === 6 && y === size - 7) || (x === size - 7 && y === 6);
 				if (!corner) square(x, y, 2, [1]);
 			}
 	}

@@ -53,7 +53,13 @@
 		);
 	});
 
-	async function run(word: string, where: string, type: Kind | undefined, number: number, only: Only): Promise<void> {
+	async function run(
+		word: string,
+		where: string,
+		type: Kind | undefined,
+		number: number,
+		only: Only
+	): Promise<void> {
 		latest += 1;
 		const mark = latest;
 		if (!word && !isOnly(only)) {
@@ -107,11 +113,24 @@
 <svelte:head><title>{m.search_title()}</title></svelte:head>
 
 <div class="mx-auto max-w-3xl px-4 py-6 font-body">
-	<h1 class="mb-4 font-heading text-3xl font-black tracking-tight">{speaker || tag || year || (favourite ? m.favourite_title() : m.search_title())}</h1>
+	<h1 class="mb-4 font-heading text-3xl font-black tracking-tight">
+		{speaker || tag || year || (favourite ? m.favourite_title() : m.search_title())}
+	</h1>
 	{#if isOnly(only)}
 		<p class="mb-4">
-			{speaker ? m.search_only_speaker() : tag ? m.search_only_tag() : year ? m.search_only_year() : m.favourite_note()}
-			<button class="ml-2 underline" onclick={() => search({ speaker: '', tag: '', year: '', favourite: false })}>{m.search_show_all()}</button>
+			{speaker
+				? m.search_only_speaker()
+				: tag
+					? m.search_only_tag()
+					: year
+						? m.search_only_year()
+						: m.favourite_note()}
+			<button
+				class="ml-2 underline"
+				onclick={() => search({ speaker: '', tag: '', year: '', favourite: false })}
+			>
+				{m.search_show_all()}
+			</button>
 		</p>
 	{/if}
 
@@ -136,7 +155,11 @@
 		<div class="mt-3 flex flex-wrap gap-4">
 			<label class="min-w-0">
 				{m.search_where()}
-				<select value={place} onchange={(e: Event) => search({ in: (e.currentTarget as HTMLSelectElement).value })} class="ml-1 max-w-56 border border-gray-400 bg-white px-2 py-2">
+				<select
+					value={place}
+					onchange={(e: Event) => search({ in: (e.currentTarget as HTMLSelectElement).value })}
+					class="ml-1 max-w-56 border border-gray-400 bg-white px-2 py-2"
+				>
 					<option value="all">{m.search_everywhere()}</option>
 					<option value="public">{m.search_public()}</option>
 					{#if $currentUser}<option value="mine">{m.search_mine()}</option>{/if}
@@ -146,7 +169,11 @@
 			</label>
 			<label>
 				{m.search_kind()}
-				<select value={kind ?? ''} onchange={(e: Event) => search({ kind: (e.currentTarget as HTMLSelectElement).value })} class="ml-1 border border-gray-400 bg-white px-2 py-2">
+				<select
+					value={kind ?? ''}
+					onchange={(e: Event) => search({ kind: (e.currentTarget as HTMLSelectElement).value })}
+					class="ml-1 border border-gray-400 bg-white px-2 py-2"
+				>
 					<option value="">{m.search_kind_all()}</option>
 					<option value="audio">{m.search_kind_audio()}</option>
 					<option value="video">{m.search_kind_video()}</option>
@@ -156,7 +183,9 @@
 		</div>
 	</form>
 
-	{#if $currentUser}<SavedSearches query={status === 'done' ? $page.url.searchParams.toString() : ''} />{/if}
+	{#if $currentUser}<SavedSearches
+			query={status === 'done' ? $page.url.searchParams.toString() : ''}
+		/>{/if}
 
 	<div class="mt-6" aria-live="polite">
 		{#if status === 'failed'}
@@ -166,7 +195,9 @@
 		{:else if status === 'done' && count === 0}
 			<p>{m.search_none()}</p>
 		{:else if results.length > 0}
-			<p class="text-gray-700">{count === 1 ? m.search_one() : m.search_many({ count: String(count) })}</p>
+			<p class="text-gray-700">
+				{count === 1 ? m.search_one() : m.search_many({ count: String(count) })}
+			</p>
 		{/if}
 	</div>
 
@@ -174,14 +205,27 @@
 		{#each results as r (r.uuid)}
 			<RecordingRow recording={r} href="{base}/groups/{r.group.id}/media/{r.uuid}">
 				{#each r.said ?? [] as said (said.start)}
-					<a class="mt-1 block py-1 underline-offset-2 hover:underline" href="{base}/groups/{r.group.id}/media/{r.uuid}?t={Math.floor(said.start)}" aria-label="{m.words_said_at({ time: clock(said.start) })}: {said.text}">
-						<span class="mr-1 bg-gray-900 px-2 py-0.5 text-sm text-white">▶ {clock(said.start)}</span> “{said.text}”
+					<a
+						class="mt-1 block py-1 underline-offset-2 hover:underline"
+						href="{base}/groups/{r.group.id}/media/{r.uuid}?t={Math.floor(said.start)}"
+						aria-label="{m.words_said_at({ time: clock(said.start) })}: {said.text}"
+					>
+						<span class="mr-1 bg-gray-900 px-2 py-0.5 text-sm text-white">
+							▶ {clock(said.start)}
+						</span>
+						“{said.text}”
 					</a>
 				{/each}
 			</RecordingRow>
 		{/each}
 	</ul>
 	{#if hasMore && results.length > 0}
-		<button class="mt-4 w-full border border-gray-900 px-4 py-2.5 hover:bg-gray-100" disabled={status === 'loading'} onclick={() => void run(q, place, kind, pages + 1, only)}>{m.search_more()}</button>
+		<button
+			class="mt-4 w-full border border-gray-900 px-4 py-2.5 hover:bg-gray-100"
+			disabled={status === 'loading'}
+			onclick={() => void run(q, place, kind, pages + 1, only)}
+		>
+			{m.search_more()}
+		</button>
 	{/if}
 </div>

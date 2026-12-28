@@ -431,10 +431,9 @@ describe('exhibits', () => {
 
 	it('blocks.reorder posts block_ids to /api/v1/exhibit/{uuid}/blocks/reorder/', () => {
 		exhibits.blocks.reorder('ex-uuid-1', [3, 1, 2]);
-		expect(mockHttp.post).toHaveBeenCalledWith(
-			'/api/v1/exhibit/ex-uuid-1/blocks/reorder/',
-			{ block_ids: [3, 1, 2] }
-		);
+		expect(mockHttp.post).toHaveBeenCalledWith('/api/v1/exhibit/ex-uuid-1/blocks/reorder/', {
+			block_ids: [3, 1, 2]
+		});
 	});
 
 	// ── Response handling ────────────────────────────────────────────────────
@@ -449,7 +448,11 @@ describe('exhibits', () => {
 
 	it('blocks.reorder resolves with ordered blocks', async () => {
 		mockHttp.post.mockResolvedValueOnce({
-			data: [{ id: 3, order: 0 }, { id: 1, order: 1 }, { id: 2, order: 2 }]
+			data: [
+				{ id: 3, order: 0 },
+				{ id: 1, order: 1 },
+				{ id: 2, order: 2 }
+			]
 		});
 		const resp = await exhibits.blocks.reorder('ex-1', [3, 1, 2]);
 		expect(Array.isArray(resp.data)).toBe(true);
@@ -460,10 +463,9 @@ describe('exhibits', () => {
 
 	it('blocks.reorder sends empty array when given []', () => {
 		exhibits.blocks.reorder('ex-uuid-1', []);
-		expect(mockHttp.post).toHaveBeenCalledWith(
-			'/api/v1/exhibit/ex-uuid-1/blocks/reorder/',
-			{ block_ids: [] }
-		);
+		expect(mockHttp.post).toHaveBeenCalledWith('/api/v1/exhibit/ex-uuid-1/blocks/reorder/', {
+			block_ids: []
+		});
 	});
 
 	it('get with empty string uuid still calls endpoint', () => {
@@ -519,7 +521,10 @@ describe('importexport', () => {
 
 	it('requestExport names the kind and the id, which the server needs', () => {
 		importexport.requestExport('archive', 'uuid-1');
-		expect(mockHttp.post).toHaveBeenCalledWith('/api/v1/export/', { type: 'archive', id: 'uuid-1' });
+		expect(mockHttp.post).toHaveBeenCalledWith('/api/v1/export/', {
+			type: 'archive',
+			id: 'uuid-1'
+		});
 	});
 
 	it('requestImport sends the file as upload, with the place as JSON', () => {
@@ -528,7 +533,10 @@ describe('importexport', () => {
 		const [url, form] = mockHttp.post.mock.calls.at(-1) as [string, FormData];
 		expect(url).toBe('/api/v1/import/');
 		expect(form.get('upload')).toBeInstanceOf(File);
-		expect(JSON.parse(form.get('ie_metadata') as string)).toEqual({ type: 'archive', import_into_group: 3 });
+		expect(JSON.parse(form.get('ie_metadata') as string)).toEqual({
+			type: 'archive',
+			import_into_group: 3
+		});
 	});
 
 	it('listRequests returns paginated shape', async () => {

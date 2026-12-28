@@ -23,11 +23,15 @@ export function closeGuide(): void {
 	guideSeen.set(true);
 }
 
-const speech = (): SpeechSynthesis | undefined => (globalThis as { speechSynthesis?: SpeechSynthesis }).speechSynthesis;
+const speech = (): SpeechSynthesis | undefined =>
+	(globalThis as { speechSynthesis?: SpeechSynthesis }).speechSynthesis;
 
 /** Browsers know their voices only after a moment */
 async function voiceFor(language: string): Promise<SpeechSynthesisVoice | undefined> {
-	const find = () => speech()?.getVoices().find((v) => v.lang.toLowerCase().split(/[-_]/)[0] === language);
+	const find = () =>
+		speech()
+			?.getVoices()
+			.find((v) => v.lang.toLowerCase().split(/[-_]/)[0] === language);
 	if (!speech() || find()) return find();
 	await new Promise<void>((resolve) => {
 		speech()?.addEventListener('voiceschanged', () => resolve(), { once: true });

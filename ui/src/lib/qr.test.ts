@@ -4,7 +4,11 @@ import { qrCode } from './qr';
 
 const picture = (text: string) =>
 	createHash('sha256')
-		.update(qrCode(text).map((row) => row.map(Number).join('')).join('\n'))
+		.update(
+			qrCode(text)
+				.map((row) => row.map(Number).join(''))
+				.join('\n')
+		)
 		.digest('hex')
 		.slice(0, 16);
 

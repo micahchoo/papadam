@@ -79,7 +79,10 @@
 	{#if status === 'loading'}
 		<p>{m.activity_loading()}</p>
 	{:else if status === 'offline'}
-		<p role="alert">{m.login_offline()} <button class="underline" onclick={() => void load()}>{m.activity_again()}</button></p>
+		<p role="alert">
+			{m.login_offline()}
+			<button class="underline" onclick={() => void load()}>{m.activity_again()}</button>
+		</p>
 	{:else if status === 'ended'}
 		<!-- What the person said is still theirs -->
 		<p role="alert">{m.guest_ended()}</p>
@@ -88,7 +91,13 @@
 		<p role="status" class="text-2xl">{m.guest_undone()}</p>
 	{:else if status === 'sent'}
 		<p role="status" class="font-heading text-3xl font-black">{m.guest_thanks()}</p>
-		<button disabled={busy} class="mt-8 py-2 text-red-700 underline disabled:opacity-50" onclick={() => void takeBack()}>{m.guest_undo()}</button>
+		<button
+			disabled={busy}
+			class="mt-8 py-2 text-red-700 underline disabled:opacity-50"
+			onclick={() => void takeBack()}
+		>
+			{m.guest_undo()}
+		</button>
 		{#if failed}<p role="alert" class="mt-2 text-red-700">{m.join_failed()}</p>{/if}
 	{:else}
 		<p>{m.guest_welcome()}</p>
@@ -97,26 +106,48 @@
 			<Recorder onrecorded={take} />
 			<label class="block {canRecord() ? 'text-base' : ''}">
 				{canRecord() ? m.record_or_file() : m.upload_file()}
-				<input type="file" accept="audio/*,video/*" class="mt-1 block w-full" onchange={(e: Event) => take((e.currentTarget as HTMLInputElement).files?.[0] ?? null)} />
+				<input
+					type="file"
+					accept="audio/*,video/*"
+					class="mt-1 block w-full"
+					onchange={(e: Event) => take((e.currentTarget as HTMLInputElement).files?.[0] ?? null)}
+				/>
 			</label>
 		{:else}
 			{#if file.type.startsWith('video/')}
 				<!-- svelte-ignore a11y_media_has_caption -->
 				<video controls playsinline src={heard} class="w-full bg-black"></video>
 			{:else}<audio controls src={heard} class="w-full"></audio>{/if}
-			<button type="button" disabled={busy} class="py-2 underline" onclick={() => take(null)}>{m.guest_again()}</button>
+			<button type="button" disabled={busy} class="py-2 underline" onclick={() => take(null)}>
+				{m.guest_again()}
+			</button>
 			<form class="mt-4 space-y-4" onsubmit={(e: SubmitEvent) => void send(e)}>
 				<label class="block">
 					{m.guest_who()}
-					<input required bind:value={who} maxlength="200" autocomplete="name" class="mt-1 block w-full border border-gray-400 bg-white px-3 py-3" />
+					<input
+						required
+						bind:value={who}
+						maxlength="200"
+						autocomplete="name"
+						class="mt-1 block w-full border border-gray-400 bg-white px-3 py-3"
+					/>
 				</label>
 				<label class="block">
 					{m.guest_about()}
-					<input bind:value={about} maxlength="300" class="mt-1 block w-full border border-gray-400 bg-white px-3 py-3" />
+					<input
+						bind:value={about}
+						maxlength="300"
+						class="mt-1 block w-full border border-gray-400 bg-white px-3 py-3"
+					/>
 				</label>
 				<p class="text-base text-gray-700">{m.guest_who_hears({ name })}</p>
 				{#if failed}<p role="alert" class="text-red-700">{m.guest_failed()}</p>{/if}
-				<button disabled={busy || !who.trim()} class="w-full bg-brand-primary px-6 py-4 text-xl text-white disabled:opacity-50">{busy ? m.upload_sending() : m.guest_send()}</button>
+				<button
+					disabled={busy || !who.trim()}
+					class="w-full bg-brand-primary px-6 py-4 text-xl text-white disabled:opacity-50"
+				>
+					{busy ? m.upload_sending() : m.guest_send()}
+				</button>
 			</form>
 		{/if}
 	{/if}

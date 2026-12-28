@@ -63,11 +63,23 @@
 		<h1 class="mb-6 text-center text-2xl font-bold text-gray-700">{m.register_title()}</h1>
 
 		{#if error}
-			<p role="alert" class="mb-4 whitespace-pre-line rounded bg-red-100 px-3 py-2 text-sm text-red-700">{error}</p>
+			<p
+				role="alert"
+				class="mb-4 whitespace-pre-line rounded bg-red-100 px-3 py-2 text-sm text-red-700"
+			>
+				{error}
+			</p>
 		{/if}
 
-		<form onsubmit={(e) => { e.preventDefault(); void handleRegister(); }}>
-			<label class="mb-1 block text-sm font-medium text-gray-600" for="username">{m.login_username()}</label>
+		<form
+			onsubmit={(e) => {
+				e.preventDefault();
+				void handleRegister();
+			}}
+		>
+			<label class="mb-1 block text-sm font-medium text-gray-600" for="username">
+				{m.login_username()}
+			</label>
 			<input
 				id="username"
 				type="text"
@@ -77,7 +89,9 @@
 				class="mb-4 w-full rounded border border-gray-300 px-4 py-2 text-sm focus:outline-none focus:ring focus:ring-blue-200"
 			/>
 
-			<label class="mb-1 block text-sm font-medium text-gray-600" for="email">{m.register_email()}</label>
+			<label class="mb-1 block text-sm font-medium text-gray-600" for="email">
+				{m.register_email()}
+			</label>
 			<input
 				id="email"
 				type="email"
@@ -88,8 +102,9 @@
 
 			<div class="mb-4 grid grid-cols-2 gap-2">
 				<div>
-					<label class="mb-1 block text-sm font-medium text-gray-600" for="firstName"
-						>{m.register_first()}</label>
+					<label class="mb-1 block text-sm font-medium text-gray-600" for="firstName">
+						{m.register_first()}
+					</label>
 					<input
 						id="firstName"
 						type="text"
@@ -98,7 +113,9 @@
 					/>
 				</div>
 				<div>
-					<label class="mb-1 block text-sm font-medium text-gray-600" for="lastName">{m.register_last()}</label>
+					<label class="mb-1 block text-sm font-medium text-gray-600" for="lastName">
+						{m.register_last()}
+					</label>
 					<input
 						id="lastName"
 						type="text"
@@ -108,7 +125,9 @@
 				</div>
 			</div>
 
-			<label class="mb-1 block text-sm font-medium text-gray-600" for="password">{m.login_password()}</label>
+			<label class="mb-1 block text-sm font-medium text-gray-600" for="password">
+				{m.login_password()}
+			</label>
 			<input
 				id="password"
 				type="password"
@@ -127,7 +146,13 @@
 		</form>
 
 		<p class="mt-4 text-center text-sm text-gray-500">
-			{m.register_known()} <a href={withNext(`${base}/auth/login`, nextPage($page.url))} class="text-blue-600 hover:underline">{m.login_title()}</a>
+			{m.register_known()}
+			<a
+				href={withNext(`${base}/auth/login`, nextPage($page.url))}
+				class="text-blue-600 hover:underline"
+			>
+				{m.login_title()}
+			</a>
 		</p>
 	</div>
 </div>

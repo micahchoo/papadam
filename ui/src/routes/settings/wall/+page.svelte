@@ -21,13 +21,26 @@
 		<h1 class="mb-3 mt-2 font-heading text-4xl font-black tracking-tight">{m.wall_title()}</h1>
 		<p class="mb-4">{m.wall_note()}</p>
 		<div class="grid gap-4 sm:grid-cols-2">
-			<label>{m.wall_wifi()}<input bind:value={wifi} maxlength="32" autocomplete="off" class={field} /></label>
-			<label>{m.wall_password()}<input bind:value={password} maxlength="63" autocomplete="off" class={field} /></label>
+			<label>
+				{m.wall_wifi()}<input bind:value={wifi} maxlength="32" autocomplete="off" class={field} />
+			</label>
+			<label>
+				{m.wall_password()}<input
+					bind:value={password}
+					maxlength="63"
+					autocomplete="off"
+					class={field}
+				/>
+			</label>
 		</div>
-		<button class="mt-4 bg-brand-primary px-6 py-3 text-white" onclick={() => window.print()}>{m.labels_print()}</button>
+		<button class="mt-4 bg-brand-primary px-6 py-3 text-white" onclick={() => window.print()}>
+			{m.labels_print()}
+		</button>
 	</div>
 	<div class="border-2 border-gray-900 bg-white p-6 text-center text-black">
-		{#if $uiConfig?.brand_name}<p class="mb-6 font-heading text-4xl font-black">{$uiConfig.brand_name}</p>{/if}
+		{#if $uiConfig?.brand_name}<p class="mb-6 font-heading text-4xl font-black">
+				{$uiConfig.brand_name}
+			</p>{/if}
 		<div class="flex flex-wrap justify-center gap-10">
 			{#if wifi}
 				<section class="flex w-60 flex-col items-center">

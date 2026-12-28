@@ -22,7 +22,10 @@ export function rememberPlace(uuid: string, seconds: number, duration: number): 
 	const others = read().filter(([u]) => u !== uuid);
 	const worthIt = seconds > EDGE && seconds < duration - EDGE;
 	try {
-		localStorage.setItem(KEY, JSON.stringify(worthIt ? [[uuid, Math.floor(seconds)], ...others].slice(0, MOST) : others));
+		localStorage.setItem(
+			KEY,
+			JSON.stringify(worthIt ? [[uuid, Math.floor(seconds)], ...others].slice(0, MOST) : others)
+		);
 	} catch {
 		// Full or blocked storage must not stop the player
 	}

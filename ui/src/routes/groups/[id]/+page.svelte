@@ -46,9 +46,7 @@
 	let joining = $state(false);
 	let joinError = $state('');
 
-	const isMember = $derived(
-		$selectedGroup?.users.some((u) => u.id === $currentUser?.id) ?? false
-	);
+	const isMember = $derived($selectedGroup?.users.some((u) => u.id === $currentUser?.id) ?? false);
 	const keepers = $derived($selectedGroup?.users.filter((u) => u.role === 'keeper') ?? []);
 	const canManage = $derived(
 		keepers.some((u) => u.id === $currentUser?.id) ||
@@ -151,7 +149,9 @@
 		<header class="mb-6 border-b-2 border-gray-900 pb-4">
 			<div class="flex items-center gap-4">
 				<Mark group={$selectedGroup} class="h-16 w-16 shrink-0" />
-				<h1 class="min-w-0 break-words font-heading text-4xl font-black tracking-tight">{$selectedGroup.name}</h1>
+				<h1 class="min-w-0 break-words font-heading text-4xl font-black tracking-tight">
+					{$selectedGroup.name}
+				</h1>
 			</div>
 			<p class="mt-2 max-w-2xl font-body text-gray-600">
 				{@html DOMPurify.sanitize($selectedGroup.description)}
@@ -167,7 +167,9 @@
 						onclick={() => void join()}
 						disabled={joining}
 						class="bg-brand-primary px-6 py-2.5 text-white hover:opacity-90 disabled:opacity-50"
-					>{joining ? m.collections_joining() : m.collections_join()}</button>
+					>
+						{joining ? m.collections_joining() : m.collections_join()}
+					</button>
 					<span>{m.collection_visitor_note()}</span>
 				</div>
 				{#if joinError}<p role="alert" class="mt-2 font-body text-red-700">{joinError}</p>{/if}
@@ -185,11 +187,24 @@
 					{/if}
 				</div>
 			{/if}
-			{#if $selectedGroup.map_picture}<a href="{base}/groups/{groupId}/map" class="mt-4 inline-block border border-gray-900 px-5 py-3 font-body">🗺 {m.map_title()}</a>{/if}
+			{#if $selectedGroup.map_picture}<a
+					href="{base}/groups/{groupId}/map"
+					class="mt-4 inline-block border border-gray-900 px-5 py-3 font-body"
+				>
+					🗺 {m.map_title()}
+				</a>{/if}
 			<TagPictures pictures={$selectedGroup.tag_pictures ?? []} {groupId} />
 			{#if $groupMediaList.length > 1}
-				<button class="mt-4 border border-gray-900 px-5 py-3 font-body disabled:opacity-50" disabled={gathering} onclick={() => void playAll()}>▶ {m.queue_play_all()}</button>
-				{#if playAllFailed}<p role="alert" class="mt-1 font-body text-red-700">{m.queue_failed()}</p>{/if}
+				<button
+					class="mt-4 border border-gray-900 px-5 py-3 font-body disabled:opacity-50"
+					disabled={gathering}
+					onclick={() => void playAll()}
+				>
+					▶ {m.queue_play_all()}
+				</button>
+				{#if playAllFailed}<p role="alert" class="mt-1 font-body text-red-700">
+						{m.queue_failed()}
+					</p>{/if}
 			{/if}
 			<details class="large-hides mt-4 font-body">
 				<summary class="cursor-pointer py-2">{m.collection_more()}</summary>
@@ -210,17 +225,26 @@
 							]}
 						/>
 					{/if}
-					{#if canManage && !$selectedGroup.map_picture}<p class="my-4 font-body"><a href="{base}/groups/{groupId}/map" class="underline">{m.map_title()}</a></p>{/if}
-					{#if canManage}<MarkPanel group={$selectedGroup} onchange={(g: Group) => selectedGroup.set(g)} />{/if}
+					{#if canManage && !$selectedGroup.map_picture}<p class="my-4 font-body">
+							<a href="{base}/groups/{groupId}/map" class="underline">{m.map_title()}</a>
+						</p>{/if}
+					{#if canManage}<MarkPanel
+							group={$selectedGroup}
+							onchange={(g: Group) => selectedGroup.set(g)}
+						/>{/if}
 					{#if canManage}<SyncPanel {groupId} onnew={loadMedia} />{/if}
 					{#if canManage || $canAdd($selectedGroup.id)}<ActivityList {groupId} />{/if}
 					{#if $currentUser}<KeepPanel {groupId} />{/if}
 					{#if isMember}
 						<TakeOut {groupId} />
-						<p class="my-4 font-body"><a href="{base}/groups/{groupId}/labels" class="underline">{m.labels_title()}</a></p>
+						<p class="my-4 font-body">
+							<a href="{base}/groups/{groupId}/labels" class="underline">{m.labels_title()}</a>
+						</p>
 					{/if}
 					{#if $selectedGroup.is_public}
-						<p class="my-4 font-body"><a href="{base}/groups/{groupId}/screen" class="underline">{m.screen_title()}</a></p>
+						<p class="my-4 font-body">
+							<a href="{base}/groups/{groupId}/screen" class="underline">{m.screen_title()}</a>
+						</p>
 						<details class="my-4 font-body">
 							<summary class="cursor-pointer underline">{m.podcast_title()}</summary>
 							<p class="my-2">{m.podcast_note()}</p>
@@ -235,7 +259,12 @@
 					{#if $canAdd($selectedGroup.id)}<FillTable {groupId} onstored={loadMedia} />{/if}
 					<YearsPanel {groupId} />
 					<SpeakersPanel {groupId} />
-					<TagsPanel {groupId} {canManage} pictures={$selectedGroup.tag_pictures ?? []} onchange={(g: Group) => selectedGroup.set(g)} />
+					<TagsPanel
+						{groupId}
+						{canManage}
+						pictures={$selectedGroup.tag_pictures ?? []}
+						onchange={(g: Group) => selectedGroup.set(g)}
+					/>
 					{#if $canAdd($selectedGroup.id)}<BinPanel {groupId} onrestored={loadMedia} />{/if}
 				</div>
 			</details>
@@ -251,13 +280,14 @@
 			<!-- Newspaper column grid -->
 			<div class="mt-6 grid grid-cols-1 gap-x-8 gap-y-10 md:grid-cols-2 lg:grid-cols-3">
 				{#each filteredRecordings as recording, i}
-					<article
-						class={['group border-t border-gray-300 pt-4', i === 0 && 'md:col-span-2']}
-					>
+					<article class={['group border-t border-gray-300 pt-4', i === 0 && 'md:col-span-2']}>
 						<a href="{groupId}/media/{recording.uuid}" class="block">
 							<Cover src={recording.cover} class="mb-3 aspect-video w-full" />
 							<h2
-								class={['font-heading font-bold leading-tight text-gray-900 group-hover:underline', i === 0 ? 'text-2xl' : 'text-lg']}
+								class={[
+									'font-heading font-bold leading-tight text-gray-900 group-hover:underline',
+									i === 0 ? 'text-2xl' : 'text-lg'
+								]}
 							>
 								{recording.name}
 							</h2>
@@ -273,7 +303,10 @@
 						</p>
 						{#if recording.description}
 							<p
-								class={['mt-2 font-body text-sm leading-relaxed text-gray-700', i === 0 ? 'line-clamp-4' : 'line-clamp-3']}
+								class={[
+									'mt-2 font-body text-sm leading-relaxed text-gray-700',
+									i === 0 ? 'line-clamp-4' : 'line-clamp-3'
+								]}
 							>
 								{recording.description}
 							</p>
@@ -298,7 +331,9 @@
 					<button
 						class="font-body text-sm text-red-600 underline-offset-2 hover:underline"
 						onclick={retryLoadMore}
-					>{loadMoreError}</button>
+					>
+						{loadMoreError}
+					</button>
 				</div>
 			{:else if hasMore}
 				<div class="mt-6 text-center">

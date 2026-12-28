@@ -5,7 +5,9 @@ import SoundShape from './SoundShape.svelte';
 
 function show(over: object = {}) {
 	const onseek = vi.fn();
-	render(SoundShape, { props: { shape: [0, 50, 100, 20], duration: 200, position: 50, parts: [], onseek, ...over } });
+	render(SoundShape, {
+		props: { shape: [0, 50, 100, 20], duration: 200, position: 50, parts: [], onseek, ...over }
+	});
 	const slider = screen.getByRole('slider', { name: m.shape_label() });
 	slider.getBoundingClientRect = () => ({ left: 100, width: 400 }) as DOMRect;
 	return { onseek, slider };

@@ -10,7 +10,8 @@ export function fakeMicrophone() {
 		current: null as FakeRecorder | null,
 		isOn: () => mic.on > 0,
 		speak: (text: string) => {
-			if (mic.current?.state === 'recording') mic.current.ondataavailable?.({ data: new Blob([text]) });
+			if (mic.current?.state === 'recording')
+				mic.current.ondataavailable?.({ data: new Blob([text]) });
 		},
 		unplug: () => mic.current?.stop()
 	};

@@ -28,11 +28,14 @@
 		// auth.me() and loadUIConfig() are independent — run concurrently
 		const [, cfg] = await Promise.all([
 			token
-				? auth.me().then(({ data }) => {
-						currentUser.set(data);
-					}).catch(() => {
-						// No network: keep the login. A refused one is already forgotten in api.ts
-					})
+				? auth
+						.me()
+						.then(({ data }) => {
+							currentUser.set(data);
+						})
+						.catch(() => {
+							// No network: keep the login. A refused one is already forgotten in api.ts
+						})
 				: Promise.resolve(),
 			loadUIConfig()
 		]);
@@ -58,7 +61,12 @@
 		document.documentElement.classList.toggle('large', $large);
 	});
 	onMount(watchInstall);
-	onMount(() => watchQuiet(() => $currentUser !== null, () => window.location.assign(`${base}/auth/logout`)));
+	onMount(() =>
+		watchQuiet(
+			() => $currentUser !== null,
+			() => window.location.assign(`${base}/auth/logout`)
+		)
+	);
 </script>
 
 <!-- Another language draws everything again -->
@@ -82,7 +90,11 @@
 
 	<footer class="w-full bg-gray-900 p-10 text-gray-400 print:hidden">
 		<LanguageChoice />
-		<p class="mx-auto mb-8 max-w-6xl font-body"><a href="{base}/settings/phone" class="inline-block py-2 text-base text-white underline">{m.phone_title()}: {m.phone_large()}, {m.phone_low()}, {m.test_title()}</a></p>
+		<p class="mx-auto mb-8 max-w-6xl font-body">
+			<a href="{base}/settings/phone" class="inline-block py-2 text-base text-white underline">
+				{m.phone_title()}: {m.phone_large()}, {m.phone_low()}, {m.test_title()}
+			</a>
+		</p>
 		<div
 			class="mx-auto flex max-w-6xl flex-col items-center justify-between gap-6 text-sm lg:flex-row lg:items-start"
 		>
@@ -92,12 +104,14 @@
 				</p>
 				<ul class="list-none">
 					<li>
-						{m.foot_email()}: <a href="mailto:wellbeing@aruvu.org" class="text-gray-300 hover:underline"
-							>wellbeing@aruvu.org</a
-						>
+						{m.foot_email()}:
+						<a href="mailto:wellbeing@aruvu.org" class="text-gray-300 hover:underline">
+							wellbeing@aruvu.org
+						</a>
 					</li>
 					<li>
-						{m.foot_website()}: <a href="https://aruvu.org" class="text-gray-300 hover:underline">aruvu.org</a>
+						{m.foot_website()}:
+						<a href="https://aruvu.org" class="text-gray-300 hover:underline">aruvu.org</a>
 					</li>
 				</ul>
 			</div>
@@ -108,20 +122,24 @@
 						<a
 							href="https://github.com/Aruvu-collab"
 							target="_blank"
-							class="text-gray-300 hover:underline">GitHub</a
+							class="text-gray-300 hover:underline"
 						>
+							GitHub
+						</a>
 					</li>
 					<li>
 						<a
 							href="https://instagram.com/aruvu"
 							target="_blank"
-							class="text-gray-300 hover:underline">Instagram</a
+							class="text-gray-300 hover:underline"
 						>
+							Instagram
+						</a>
 					</li>
 					<li>
-						<a href="https://aruvu.org" target="_blank" class="text-gray-300 hover:underline"
-							>{m.foot_website()}</a
-						>
+						<a href="https://aruvu.org" target="_blank" class="text-gray-300 hover:underline">
+							{m.foot_website()}
+						</a>
 					</li>
 				</ul>
 			</div>
@@ -133,4 +151,3 @@
 {/key}
 <!-- Outside the key: another language must not stop the sound -->
 <BottomPlayer />
-

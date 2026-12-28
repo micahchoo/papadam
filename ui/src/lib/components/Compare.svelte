@@ -23,10 +23,12 @@
 	let heard = $state<Heard>('first');
 	let linedUp = $state(false);
 
-	const stream = (r: MediaStore): Attachment<HTMLMediaElement> => (el) => {
-		const handle = attachHls(el, r.stream_url || (r.upload ?? ''));
-		return handle.destroy;
-	};
+	const stream =
+		(r: MediaStore): Attachment<HTMLMediaElement> =>
+		(el) => {
+			const handle = attachHls(el, r.stream_url || (r.upload ?? ''));
+			return handle.destroy;
+		};
 
 	onMount(() => {
 		const clock = setInterval(() => {
@@ -62,16 +64,42 @@
 	}
 </script>
 
-{#snippet side(r: MediaStore, title: string, muted: boolean, load: Attachment<HTMLMediaElement>, which: 'leader' | 'follower')}
+{#snippet side(
+	r: MediaStore,
+	title: string,
+	muted: boolean,
+	load: Attachment<HTMLMediaElement>,
+	which: 'leader' | 'follower'
+)}
 	<section class="min-w-0 border-t-4 border-gray-900 pt-3">
 		<p class="text-sm font-bold uppercase text-gray-600">{title}</p>
-		<h2 class="break-words font-heading text-xl font-bold"><a class="hover:underline" href="{base}/groups/{r.group.id}/media/{r.uuid}">{r.name}</a></h2>
+		<h2 class="break-words font-heading text-xl font-bold">
+			<a class="hover:underline" href="{base}/groups/{r.group.id}/media/{r.uuid}">{r.name}</a>
+		</h2>
 		<p class="mb-2 text-sm text-gray-600">{r.speaker ? `${r.speaker} · ` : ''}{r.group.name}</p>
 		{#if r.file_extension.startsWith('video/')}
 			{#if which === 'leader'}
-				<video bind:this={leader} {@attach load} controls playsinline {muted} class="w-full bg-black"><track kind="captions" /></video>
+				<video
+					bind:this={leader}
+					{@attach load}
+					controls
+					playsinline
+					{muted}
+					class="w-full bg-black"
+				>
+					<track kind="captions" />
+				</video>
 			{:else}
-				<video bind:this={follower} {@attach load} controls playsinline {muted} class="w-full bg-black"><track kind="captions" /></video>
+				<video
+					bind:this={follower}
+					{@attach load}
+					controls
+					playsinline
+					{muted}
+					class="w-full bg-black"
+				>
+					<track kind="captions" />
+				</video>
 			{/if}
 		{:else if which === 'leader'}
 			<audio bind:this={leader} {@attach load} controls {muted} class="w-full"></audio>
@@ -83,14 +111,24 @@
 
 <div class="grid gap-6 md:grid-cols-2">
 	{@render side(first, m.compare_first(), together && heard === 'second', stream(first), 'leader')}
-	{@render side(second, m.compare_second(), together && heard === 'first', stream(second), 'follower')}
+	{@render side(
+		second,
+		m.compare_second(),
+		together && heard === 'first',
+		stream(second),
+		'follower'
+	)}
 </div>
 
 <div class="mt-6 flex flex-wrap gap-3">
 	{#if together}
-		<button class="grow bg-brand-primary px-6 py-4 text-lg text-white" onclick={stop}>⏸ {m.compare_stop()}</button>
+		<button class="grow bg-brand-primary px-6 py-4 text-lg text-white" onclick={stop}>
+			⏸ {m.compare_stop()}
+		</button>
 	{:else}
-		<button class="grow bg-brand-primary px-6 py-4 text-lg text-white" onclick={play}>▶ {m.compare_play()}</button>
+		<button class="grow bg-brand-primary px-6 py-4 text-lg text-white" onclick={play}>
+			▶ {m.compare_play()}
+		</button>
 	{/if}
 	<button class="border border-gray-900 px-6 py-4" onclick={fromStart}>{m.compare_start()}</button>
 </div>
@@ -99,7 +137,15 @@
 	<legend class="mb-1">{m.compare_hear()}</legend>
 	<div class="grid grid-cols-3">
 		{#each HEARD as [which, name] (which)}
-			<button class="border border-gray-900 px-2 py-3 {heard === which ? 'bg-gray-900 text-white' : 'bg-white'}" aria-pressed={heard === which} onclick={() => (heard = which)}>{name()}</button>
+			<button
+				class="border border-gray-900 px-2 py-3 {heard === which
+					? 'bg-gray-900 text-white'
+					: 'bg-white'}"
+				aria-pressed={heard === which}
+				onclick={() => (heard = which)}
+			>
+				{name()}
+			</button>
 		{/each}
 	</div>
 </fieldset>

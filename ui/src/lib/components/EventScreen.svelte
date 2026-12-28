@@ -42,7 +42,8 @@
 	let lock: WakeLockSentinel | null = null;
 	async function stayAwake(): Promise<void> {
 		// The browser takes it back each time the window is hidden
-		if (document.visibilityState === 'visible') lock = (await navigator.wakeLock?.request('screen').catch(() => null)) ?? null;
+		if (document.visibilityState === 'visible')
+			lock = (await navigator.wakeLock?.request('screen').catch(() => null)) ?? null;
 	}
 	onMount(() => void stayAwake());
 	onDestroy(() => {
@@ -52,29 +53,71 @@
 </script>
 
 <svelte:document onvisibilitychange={() => void stayAwake()} />
-<svelte:window onkeydown={(e: KeyboardEvent) => { if (e.key === 'Escape') onclose(); }} />
+<svelte:window
+	onkeydown={(e: KeyboardEvent) => {
+		if (e.key === 'Escape') onclose();
+	}}
+/>
 
 <!-- The whole screen is the button to end it -->
-<button type="button" aria-label={m.screen_leave()} class="fixed inset-0 z-[60] cursor-none bg-black text-left font-body text-white" onclick={onclose}>
+<button
+	type="button"
+	aria-label={m.screen_leave()}
+	class="fixed inset-0 z-[60] cursor-none bg-black text-left font-body text-white"
+	onclick={onclose}
+>
 	{#if now}
 		{#key turn}
 			{#if kind === 'video'}
-				<video {@attach plays} playsinline class="absolute inset-0 h-full w-full object-contain" onplaying={() => clearTimeout(timer)} onwaiting={() => nextIn(STUCK_MS)} onended={() => nextIn(PAUSE_MS)} onerror={() => nextIn(PAUSE_MS)}></video>
+				<video
+					{@attach plays}
+					playsinline
+					class="absolute inset-0 h-full w-full object-contain"
+					onplaying={() => clearTimeout(timer)}
+					onwaiting={() => nextIn(STUCK_MS)}
+					onended={() => nextIn(PAUSE_MS)}
+					onerror={() => nextIn(PAUSE_MS)}
+				></video>
 			{:else if kind === 'image'}
-				<img src={now.upload} alt={now.name} class="absolute inset-0 h-full w-full object-contain" onload={() => nextIn(PICTURE_MS)} onerror={() => nextIn(PAUSE_MS)} />
+				<img
+					src={now.upload}
+					alt={now.name}
+					class="absolute inset-0 h-full w-full object-contain"
+					onload={() => nextIn(PICTURE_MS)}
+					onerror={() => nextIn(PAUSE_MS)}
+				/>
 			{:else}
-				{#if now.cover}<img src={now.cover} alt="" class="absolute inset-0 h-full w-full object-contain" />
+				{#if now.cover}<img
+						src={now.cover}
+						alt=""
+						class="absolute inset-0 h-full w-full object-contain"
+					/>
 				{:else}<Mark group={now.group} class="absolute inset-0 m-auto h-[50vmin] w-[50vmin]" />{/if}
-				<audio {@attach plays} onplaying={() => clearTimeout(timer)} onwaiting={() => nextIn(STUCK_MS)} onended={() => nextIn(PAUSE_MS)} onerror={() => nextIn(PAUSE_MS)}></audio>
+				<audio
+					{@attach plays}
+					onplaying={() => clearTimeout(timer)}
+					onwaiting={() => nextIn(STUCK_MS)}
+					onended={() => nextIn(PAUSE_MS)}
+					onerror={() => nextIn(PAUSE_MS)}
+				></audio>
 			{/if}
 		{/key}
-		<span class="absolute inset-x-0 bottom-0 flex items-end justify-between gap-6 bg-gradient-to-t from-black to-transparent p-6 pt-24">
+		<span
+			class="absolute inset-x-0 bottom-0 flex items-end justify-between gap-6 bg-gradient-to-t from-black to-transparent p-6 pt-24"
+		>
 			<span class="min-w-0">
-				<span class="block break-words font-heading text-[clamp(1.5rem,4vw,4rem)] font-black leading-tight">{now.name}</span>
+				<span
+					class="block break-words font-heading text-[clamp(1.5rem,4vw,4rem)] font-black leading-tight"
+				>
+					{now.name}
+				</span>
 				{#if now.speaker}<span class="block text-[clamp(1rem,2vw,2rem)]">{now.speaker}</span>{/if}
 			</span>
 			<span class="w-[clamp(5rem,12vw,11rem)] shrink-0 text-center text-xs">
-				<QrCode text="{window.location.origin}{base}/groups/{now.group.id}/media/{now.uuid}" label={m.labels_code({ name: now.name })} />
+				<QrCode
+					text="{window.location.origin}{base}/groups/{now.group.id}/media/{now.uuid}"
+					label={m.labels_code({ name: now.name })}
+				/>
 				<span class="mt-1 block">{m.screen_scan()}</span>
 			</span>
 		</span>

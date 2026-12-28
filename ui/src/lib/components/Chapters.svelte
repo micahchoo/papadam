@@ -65,14 +65,31 @@
 			<h2 class="font-heading text-lg font-bold">{m.chapters_title()}</h2>
 			<ol class="mt-2 border-t border-gray-300">
 				{#each chapters as c, i (c.start)}
-					<li class="flex items-center border-b border-gray-300 {i === now ? 'bg-gray-200 font-bold' : ''}">
-						<button class="flex min-w-0 grow items-center gap-3 px-2 py-3 text-left hover:bg-gray-100" aria-current={i === now ? 'true' : undefined} onclick={() => onseek(c.start)}>
-							<span class="w-10 shrink-0 text-center text-3xl leading-none" aria-hidden="true">{c.picture || '▸'}</span>
+					<li
+						class="flex items-center border-b border-gray-300 {i === now
+							? 'bg-gray-200 font-bold'
+							: ''}"
+					>
+						<button
+							class="flex min-w-0 grow items-center gap-3 px-2 py-3 text-left hover:bg-gray-100"
+							aria-current={i === now ? 'true' : undefined}
+							onclick={() => onseek(c.start)}
+						>
+							<span class="w-10 shrink-0 text-center text-3xl leading-none" aria-hidden="true">
+								{c.picture || '▸'}
+							</span>
 							<span class="min-w-0 grow break-words">{c.name}</span>
 							<span class="shrink-0 text-sm text-gray-600">{clock(c.start)}</span>
 						</button>
 						{#if canEdit}
-							<button class="h-11 w-11 shrink-0 text-gray-600 hover:text-red-700" disabled={busy} aria-label={m.chapters_remove({ name: c.name })} onclick={() => void store(chapters.filter((other) => other !== c))}>×</button>
+							<button
+								class="h-11 w-11 shrink-0 text-gray-600 hover:text-red-700"
+								disabled={busy}
+								aria-label={m.chapters_remove({ name: c.name })}
+								onclick={() => void store(chapters.filter((other) => other !== c))}
+							>
+								×
+							</button>
 						{/if}
 					</li>
 				{/each}
@@ -80,7 +97,10 @@
 		{/if}
 		{#if canEdit}
 			{#if start === null}
-				<button class="mt-2 border border-gray-400 px-3 py-2 text-sm hover:bg-gray-100" onclick={begin}>
+				<button
+					class="mt-2 border border-gray-400 px-3 py-2 text-sm hover:bg-gray-100"
+					onclick={begin}
+				>
 					{m.chapters_new({ time: clock($playbackPosition) })}
 				</button>
 			{:else}
@@ -88,13 +108,26 @@
 					<label class="block">
 						{m.chapters_name()} ({clock(start)})
 						<!-- svelte-ignore a11y_autofocus -->
-						<input bind:value={name} maxlength="100" required autofocus class="mt-1 w-full border border-gray-400 px-3 py-2" />
+						<input
+							bind:value={name}
+							maxlength="100"
+							required
+							autofocus
+							class="mt-1 w-full border border-gray-400 px-3 py-2"
+						/>
 					</label>
 					<p class="mt-3 text-sm">{m.chapters_picture()}</p>
 					<PictureGrid chosen={picture} onchoose={(p: string) => (picture = p)} />
 					<div class="mt-3 flex gap-3">
-						<button class="bg-brand-primary px-4 py-2 text-white disabled:opacity-50" disabled={busy || !name.trim()}>{m.chapters_save()}</button>
-						<button type="button" class="px-3 py-2 underline" onclick={() => (start = null)}>{m.members_cancel()}</button>
+						<button
+							class="bg-brand-primary px-4 py-2 text-white disabled:opacity-50"
+							disabled={busy || !name.trim()}
+						>
+							{m.chapters_save()}
+						</button>
+						<button type="button" class="px-3 py-2 underline" onclick={() => (start = null)}>
+							{m.members_cancel()}
+						</button>
 					</div>
 				</form>
 			{/if}

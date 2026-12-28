@@ -14,7 +14,11 @@
 		filteredRecordings?: MediaStore[];
 		groupId?: number;
 	}
-	let { sortedRecordings = $bindable([]), filteredRecordings = $bindable([]), groupId }: Props = $props();
+	let {
+		sortedRecordings = $bindable([]),
+		filteredRecordings = $bindable([]),
+		groupId
+	}: Props = $props();
 
 	let sortOrder = $state<'newest' | 'oldest' | 'ascending' | 'descending'>('newest');
 	let searchQuery = $state('');
@@ -101,12 +105,18 @@
 
 	function typeBadgeClass(t: string): string {
 		switch (t) {
-			case 'text': return 'bg-gray-100 text-gray-700';
-			case 'image': return 'bg-amber-50 text-amber-700';
-			case 'audio': return 'bg-emerald-50 text-emerald-700';
-			case 'video': return 'bg-indigo-50 text-indigo-700';
-			case 'media_ref': return 'bg-purple-50 text-purple-700';
-			default: return 'bg-gray-100 text-gray-600';
+			case 'text':
+				return 'bg-gray-100 text-gray-700';
+			case 'image':
+				return 'bg-amber-50 text-amber-700';
+			case 'audio':
+				return 'bg-emerald-50 text-emerald-700';
+			case 'video':
+				return 'bg-indigo-50 text-indigo-700';
+			case 'media_ref':
+				return 'bg-purple-50 text-purple-700';
+			default:
+				return 'bg-gray-100 text-gray-600';
 		}
 	}
 </script>
@@ -115,13 +125,21 @@
 	<!-- Search target tabs -->
 	<div class="mb-3 flex border-b border-gray-300">
 		<button
-			class="px-4 py-2 font-body text-sm tracking-wide {searchTarget === 'media' ? 'border-b-2 border-gray-900 font-semibold' : 'text-gray-500 hover:text-gray-700'}"
+			class="px-4 py-2 font-body text-sm tracking-wide {searchTarget === 'media'
+				? 'border-b-2 border-gray-900 font-semibold'
+				: 'text-gray-500 hover:text-gray-700'}"
 			onclick={() => handleTargetSwitch('media')}
-		>{m.list_recordings()}</button>
+		>
+			{m.list_recordings()}
+		</button>
 		<button
-			class="px-4 py-2 font-body text-sm tracking-wide {searchTarget === 'annotations' ? 'border-b-2 border-gray-900 font-semibold' : 'text-gray-500 hover:text-gray-700'}"
+			class="px-4 py-2 font-body text-sm tracking-wide {searchTarget === 'annotations'
+				? 'border-b-2 border-gray-900 font-semibold'
+				: 'text-gray-500 hover:text-gray-700'}"
 			onclick={() => handleTargetSwitch('annotations')}
-		>{m.list_notes()}</button>
+		>
+			{m.list_notes()}
+		</button>
 	</div>
 
 	<div class="my-4 flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
@@ -140,13 +158,17 @@
 				placeholder={searchTarget === 'media' ? m.list_search() : m.list_search_notes()}
 				bind:value={searchQuery}
 				oninput={handleAnnoSearchInput}
-				class="{searchTarget === 'media' ? 'min-w-0 flex-1' : 'w-full'} border border-gray-300 px-4 py-2 font-body text-sm focus:outline-none focus:ring focus:ring-gray-200"
+				class="{searchTarget === 'media'
+					? 'min-w-0 flex-1'
+					: 'w-full'} border border-gray-300 px-4 py-2 font-body text-sm focus:outline-none focus:ring focus:ring-gray-200"
 			/>
 		</div>
 		{#if searchTarget === 'media'}
 			<div class="flex flex-wrap items-center gap-3">
 				<div class="flex items-center">
-					<label for="mediaType" class="mr-2 font-body text-xs font-medium text-gray-600">{m.list_kind()}</label>
+					<label for="mediaType" class="mr-2 font-body text-xs font-medium text-gray-600">
+						{m.list_kind()}
+					</label>
 					<select
 						id="mediaType"
 						bind:value={mediaTypeFilter}
@@ -159,7 +181,9 @@
 					</select>
 				</div>
 				<div class="flex items-center">
-					<label for="sortOrder" class="mr-2 font-body text-xs font-medium text-gray-600">{m.list_order()}</label>
+					<label for="sortOrder" class="mr-2 font-body text-xs font-medium text-gray-600">
+						{m.list_order()}
+					</label>
 					<select
 						id="sortOrder"
 						bind:value={sortOrder}
@@ -177,7 +201,12 @@
 
 	{#if searchTarget === 'media' && searchQuery.trim() && groupId !== undefined}
 		<p class="mb-4 font-body text-sm">
-			<a class="underline" href="{base}/search?q={encodeURIComponent(searchQuery.trim())}&in={groupId}">{m.search_whole_collection()}</a>
+			<a
+				class="underline"
+				href="{base}/search?q={encodeURIComponent(searchQuery.trim())}&in={groupId}"
+			>
+				{m.search_whole_collection()}
+			</a>
 		</p>
 	{/if}
 
@@ -192,7 +221,11 @@
 				{#each annoResults as anno}
 					<div class="py-3">
 						<div class="flex items-start gap-2">
-							<span class="shrink-0 px-1.5 py-0.5 font-body text-xs uppercase tracking-wider {typeBadgeClass(anno.annotation_type)}">
+							<span
+								class="shrink-0 px-1.5 py-0.5 font-body text-xs uppercase tracking-wider {typeBadgeClass(
+									anno.annotation_type
+								)}"
+							>
 								{kindName(anno.annotation_type)}
 							</span>
 							<p class="line-clamp-2 font-body text-sm text-gray-800">
@@ -203,7 +236,9 @@
 							<a
 								href="/groups/{anno.group}/media/{anno.media_reference_id}"
 								class="font-body text-xs text-gray-600 underline-offset-2 hover:underline"
-							>{m.list_open_recording()}</a>
+							>
+								{m.list_open_recording()}
+							</a>
 							<span class="font-body text-xs text-gray-400">
 								{new Date(anno.created_at).toLocaleDateString($dateLocale, {
 									day: 'numeric',

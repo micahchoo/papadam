@@ -39,7 +39,11 @@
 		} catch (e) {
 			const problem = problemOf(e);
 			error =
-				problem === 'not_allowed' ? m.record_not_allowed() : problem === 'no_device' ? m.record_no_device() : m.record_failed();
+				problem === 'not_allowed'
+					? m.record_not_allowed()
+					: problem === 'no_device'
+						? m.record_no_device()
+						: m.record_failed();
 			status = 'idle';
 			onend();
 			return;
@@ -78,7 +82,10 @@
 	<div class="my-3 font-body">
 		<button
 			type="button"
-			class="w-full touch-none select-none rounded px-4 py-4 text-lg text-white disabled:opacity-60 {status === 'recording' ? 'bg-red-700' : 'bg-brand-primary'}"
+			class="w-full touch-none select-none rounded px-4 py-4 text-lg text-white disabled:opacity-60 {status ===
+			'recording'
+				? 'bg-red-700'
+				: 'bg-brand-primary'}"
 			disabled={sending}
 			onpointerdown={(e: PointerEvent) => {
 				if (e.button !== 0) return;
@@ -95,10 +102,14 @@
 			}}
 			onkeyup={letGo}
 		>
-			{#if sending}{m.answer_sending()}{:else if status === 'recording'}{held ? m.answer_let_go() : m.answer_tap()}{:else}{label}{/if}
+			{#if sending}{m.answer_sending()}{:else if status === 'recording'}{held
+					? m.answer_let_go()
+					: m.answer_tap()}{:else}{label}{/if}
 		</button>
 		{#if status === 'recording'}
-			<button type="button" class="mt-2 text-sm underline" onclick={() => recording?.cancel()}>{m.answer_discard()}</button>
+			<button type="button" class="mt-2 text-sm underline" onclick={() => recording?.cancel()}>
+				{m.answer_discard()}
+			</button>
 		{/if}
 		{#if error}<p role="alert" class="mt-2 text-red-700">{error}</p>{/if}
 		{#if status === 'idle'}{@render children?.()}{/if}

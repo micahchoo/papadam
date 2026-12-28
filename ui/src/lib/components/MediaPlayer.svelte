@@ -82,9 +82,7 @@
 		sound || src.startsWith('data:audio') || /\.(mp3|ogg|wav|flac|aac|m4a)(\?|$)/i.test(src)
 	);
 
-	const isImage = $derived(
-		/\.(jpe?g|png|gif|webp|bmp|svg)(\?|$)/i.test(src)
-	);
+	const isImage = $derived(/\.(jpe?g|png|gif|webp|bmp|svg)(\?|$)/i.test(src));
 
 	/** Image URL of the annotation whose time range covers the current position, or null. */
 	const activeOverlayImage = $derived(
@@ -112,11 +110,13 @@
 		let found: string | null = null;
 		let gone = false;
 		kept = null;
-		void keptFile(keptId).catch(() => null).then((url) => {
-			found = url;
-			if (gone && url) URL.revokeObjectURL(url);
-			else kept = url ?? '';
-		});
+		void keptFile(keptId)
+			.catch(() => null)
+			.then((url) => {
+				found = url;
+				if (gone && url) URL.revokeObjectURL(url);
+				else kept = url ?? '';
+			});
 		return () => {
 			gone = true;
 			if (found) URL.revokeObjectURL(found);
@@ -127,11 +127,15 @@
 	let brokenStream = $state('');
 	let clearer = $state(false);
 	/** The server signs a link anew in each answer. The file is the same. */
-	const fileOf = (link: string): string | undefined => link.replace(/^.*\/api\/v1\/files\/[^/]+\//, '').split('?')[0];
+	const fileOf = (link: string): string | undefined =>
+		link.replace(/^.*\/api\/v1\/files\/[^/]+\//, '').split('?')[0];
 	const sameFile = (a: string, b: string): boolean => fileOf(a) === fileOf(b);
 	let attached = '';
 	const playing = $derived.by(() => {
-		const wanted = clearer && cleanUrl ? cleanUrl : kept || (streamUrl && streamUrl !== brokenStream ? streamUrl : src);
+		const wanted =
+			clearer && cleanUrl
+				? cleanUrl
+				: kept || (streamUrl && streamUrl !== brokenStream ? streamUrl : src);
 		// A new tag must not send the listener back to the start
 		if (!sameFile(wanted, attached)) attached = wanted;
 		return attached;
@@ -141,7 +145,6 @@
 	let continueAt = startAt;
 	let playOn = false;
 	let source = '';
-
 
 	/** The stream did not play: go on with the original file from the same place. */
 	function useOriginal(): boolean {
@@ -359,7 +362,12 @@
 						onerror={useOriginal}
 						ontimeupdate={onTimeUpdate}
 					>
-						<track kind="captions" src={transcriptUrl} label={m.set_transcript()} default={!!transcriptUrl} />
+						<track
+							kind="captions"
+							src={transcriptUrl}
+							label={m.set_transcript()}
+							default={!!transcriptUrl}
+						/>
 						{m.player_cannot()}
 					</video>
 				{/if}
@@ -381,9 +389,17 @@
 				<div class="mt-2 border-l-4 border-gray-900 py-1 pl-3 font-body" role="status">
 					{answer.author ? m.answers_of({ name: answer.author }) : m.answers_one()}
 					{#key answer.uuid}
-						<AnnotationMedia src={answer.src} mediaType="audio" noteId={answer.uuid} autoplay onended={nextAnswer} />
+						<AnnotationMedia
+							src={answer.src}
+							mediaType="audio"
+							noteId={answer.uuid}
+							autoplay
+							onended={nextAnswer}
+						/>
 					{/key}
-					<button class="mt-1 border border-gray-900 px-4 py-2 text-sm" onclick={nextAnswer}>{m.answers_skip()}</button>
+					<button class="mt-1 border border-gray-900 px-4 py-2 text-sm" onclick={nextAnswer}>
+						{m.answers_skip()}
+					</button>
 				</div>
 			{/if}
 			{#if resumedAt !== null}
@@ -393,7 +409,13 @@
 				</p>
 			{/if}
 			{#if $showWaveform && soundShape.length}
-				<SoundShape shape={soundShape} duration={$selectedMediaDuration ?? 0} position={$playbackPosition} parts={noteParts} onseek={seek} />
+				<SoundShape
+					shape={soundShape}
+					duration={$selectedMediaDuration ?? 0}
+					position={$playbackPosition}
+					parts={noteParts}
+					onseek={seek}
+				/>
 			{/if}
 			<div class="mt-2 flex flex-wrap items-center justify-center gap-4">
 				<button
@@ -419,8 +441,12 @@
 			</div>
 			<div class="mt-3 flex flex-wrap items-center justify-center gap-2 font-body text-sm">
 				{#if loop && loop.to !== null}
-					<span role="status">{m.repeat_now({ start: clock(loop.from), end: clock(loop.to) })}</span>
-					<button class="border border-gray-900 px-3 py-2" onclick={() => (loop = null)}>{m.repeat_stop()}</button>
+					<span role="status">
+						{m.repeat_now({ start: clock(loop.from), end: clock(loop.to) })}
+					</span>
+					<button class="border border-gray-900 px-3 py-2" onclick={() => (loop = null)}>
+						{m.repeat_stop()}
+					</button>
 				{:else}
 					<button class="border border-gray-400 px-3 py-2" onclick={markLoop}>
 						{loop ? m.repeat_to_here({ start: clock(loop.from) }) : m.repeat_from_here()}
@@ -440,7 +466,9 @@
 				</label>
 			{/if}
 			{#if hlsError}
-				<p class="mt-2 rounded bg-red-100 px-3 py-2 text-sm text-red-700" role="alert">{hlsError}</p>
+				<p class="mt-2 rounded bg-red-100 px-3 py-2 text-sm text-red-700" role="alert">
+					{hlsError}
+				</p>
 			{/if}
 		{/if}
 	{:else}

@@ -56,13 +56,20 @@
 <section class="mb-8 font-body">
 	<h2 class="font-heading text-2xl font-bold">{m.update_title()}</h2>
 	{#if failed}
-		<p role="alert" class="mt-3 text-red-700">{m.health_failed()} <button class="underline" onclick={() => void load()}>{m.activity_again()}</button></p>
+		<p role="alert" class="mt-3 text-red-700">
+			{m.health_failed()}
+			<button class="underline" onclick={() => void load()}>{m.activity_again()}</button>
+		</p>
 	{:else if !now}<p class="mt-3 text-gray-600">{m.activity_loading()}</p>
 	{:else if !now.ready && !running}
 		<p class="mt-3">{m.update_not_ready()}</p>
-		<code class="mt-1 block overflow-x-auto border border-gray-300 bg-white p-3">./scripts/update.sh --button</code>
+		<code class="mt-1 block overflow-x-auto border border-gray-300 bg-white p-3">
+			./scripts/update.sh --button
+		</code>
 	{:else}
-		{#if now.version}<p class="mt-2 text-sm text-gray-700">{m.update_now_running({ version: now.version })}</p>{/if}
+		{#if now.version}<p class="mt-2 text-sm text-gray-700">
+				{m.update_now_running({ version: now.version })}
+			</p>{/if}
 		<div role="status">
 			{#if away}<p class="mt-3 font-bold">{m.update_away()}</p>
 			{:else if now.state === 'backup'}<p class="mt-3 font-bold">{m.update_backup()}</p>
@@ -70,7 +77,12 @@
 			{:else if now.wish}<p class="mt-3 font-bold">{m.update_wish()}</p>
 			{:else if now.state === 'done' && watched}
 				<p class="mt-3 font-bold">{m.update_done()}</p>
-				<button class="mt-2 bg-brand-primary px-5 py-3 text-white" onclick={() => location.reload()}>{m.update_reload()}</button>
+				<button
+					class="mt-2 bg-brand-primary px-5 py-3 text-white"
+					onclick={() => location.reload()}
+				>
+					{m.update_reload()}
+				</button>
 			{:else if WORDS[now.state]}<p class="mt-3 text-red-700">{WORDS[now.state]?.()}</p>{/if}
 		</div>
 		{#if !running && !now.wish}
@@ -80,10 +92,22 @@
 					{#each now.news as line, i (i)}<li>{line}</li>{:else}<li>{m.update_small()}</li>{/each}
 				</ul>
 				<p class="mt-3 text-sm text-gray-700">{m.update_note()}</p>
-				<button disabled={busy} class="mt-2 bg-brand-primary px-5 py-3 text-white disabled:opacity-50" onclick={() => void wish('update')}>{m.update_do()}</button>
+				<button
+					disabled={busy}
+					class="mt-2 bg-brand-primary px-5 py-3 text-white disabled:opacity-50"
+					onclick={() => void wish('update')}
+				>
+					{m.update_do()}
+				</button>
 			{:else}
 				<p class="mt-3">{m.update_nothing()}</p>
-				<button disabled={busy} class="mt-2 border border-gray-900 px-4 py-2 disabled:opacity-50" onclick={() => void wish('look')}>{m.update_look()}</button>
+				<button
+					disabled={busy}
+					class="mt-2 border border-gray-900 px-4 py-2 disabled:opacity-50"
+					onclick={() => void wish('look')}
+				>
+					{m.update_look()}
+				</button>
 			{/if}
 		{/if}
 	{/if}

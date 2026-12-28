@@ -34,7 +34,8 @@ export function setShared(on: boolean): void {
  */
 export async function forgetPerson(): Promise<void> {
 	await clearSession();
-	for (const key of Object.keys(localStorage)) if (!OF_THE_PHONE.has(key)) localStorage.removeItem(key);
+	for (const key of Object.keys(localStorage))
+		if (!OF_THE_PHONE.has(key)) localStorage.removeItem(key);
 }
 
 // ── A turn that nobody ends ───────────────────────────────────────────────────
@@ -67,10 +68,13 @@ export function watchQuiet(somebody: () => boolean, end: () => void, quiet = QUI
 		for (const kind of LIFE) window.removeEventListener(kind, alive, { capture: true });
 	};
 	// A phone that slept wakes up with a late clock, so compare the time itself
-	const clock = setInterval(() => {
-		if (!somebody() || !get(sharedPhone) || working > 0 || Date.now() - touched < quiet) return;
-		stop();
-		end();
-	}, Math.min(quiet / 4, 5000));
+	const clock = setInterval(
+		() => {
+			if (!somebody() || !get(sharedPhone) || working > 0 || Date.now() - touched < quiet) return;
+			stop();
+			end();
+		},
+		Math.min(quiet / 4, 5000)
+	);
 	return stop;
 }

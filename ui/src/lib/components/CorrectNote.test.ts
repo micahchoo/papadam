@@ -12,7 +12,11 @@ import NoteChangeAnswer from './NoteChangeAnswer.svelte';
 beforeEach(() => vi.clearAllMocks());
 
 describe('a correction', () => {
-	const note = { uuid: 'n1', annotation_text: '<p>Teh song</p>', created_by: { username: 'asha' } } as Annotation;
+	const note = {
+		uuid: 'n1',
+		annotation_text: '<p>Teh song</p>',
+		created_by: { username: 'asha' }
+	} as Annotation;
 
 	it('starts with the words of the note, and is sent only when they changed', async () => {
 		propose.mockResolvedValue({});
@@ -38,7 +42,16 @@ describe('a correction', () => {
 });
 
 describe('the author decides', () => {
-	const change: NoteChange = { uuid: 'c1', who: 'ravi', now: '<b>Teh</b>', text: '<i>The</i>', decision: '', recording: 'r', recording_name: 'Song', group: 1 };
+	const change: NoteChange = {
+		uuid: 'c1',
+		who: 'ravi',
+		now: '<b>Teh</b>',
+		text: '<i>The</i>',
+		decision: '',
+		recording: 'r',
+		recording_name: 'Song',
+		group: 1
+	};
 
 	it.each([
 		[m.correct_accept(), true],

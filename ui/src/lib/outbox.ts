@@ -72,7 +72,9 @@ export async function forgetTokens(): Promise<void> {
 function ownerOf(token: string | undefined): string | null {
 	try {
 		const middle = (token ?? '').split('.')[1] ?? '';
-		const about = JSON.parse(atob(middle.replace(/-/g, '+').replace(/_/g, '/'))) as { user_id?: string | number };
+		const about = JSON.parse(atob(middle.replace(/-/g, '+').replace(/_/g, '/'))) as {
+			user_id?: string | number;
+		};
 		return about.user_id === undefined ? null : String(about.user_id);
 	} catch {
 		return null;
@@ -83,7 +85,8 @@ function ownerOf(token: string | undefined): string | null {
 
 type Connection = EventTarget & { type?: string };
 /** Only Chromium on a phone tells what kind of network it is */
-export const connection = (): Connection | undefined => (navigator as Navigator & { connection?: Connection }).connection;
+export const connection = (): Connection | undefined =>
+	(navigator as Navigator & { connection?: Connection }).connection;
 export const knowsWifi = (): boolean => connection()?.type !== undefined;
 
 export async function onlyOnWifi(): Promise<boolean> {
@@ -116,7 +119,8 @@ export function newId(): string {
 }
 
 /** Trouble that goes away by itself: a login that ended, a busy or a restarting server */
-export const comesBack = (status: number): boolean => status === 401 || status === 408 || status === 429 || status >= 500;
+export const comesBack = (status: number): boolean =>
+	status === 401 || status === 408 || status === 429 || status >= 500;
 
 /** Tells this page, the other pages and the service worker */
 function tellAll(sent?: Waiting): void {
@@ -130,11 +134,16 @@ function tellAll(sent?: Waiting): void {
 export function onOutboxChange(callback: (arrived: Waiting['kind'] | null) => void): () => void {
 	if (typeof BroadcastChannel === 'undefined') return () => undefined;
 	const channel = new BroadcastChannel(CHANGED);
-	channel.onmessage = ({ data }: MessageEvent<{ kind: Waiting['kind'] } | null>) => callback(data?.kind ?? null);
+	channel.onmessage = ({ data }: MessageEvent<{ kind: Waiting['kind'] } | null>) =>
+		callback(data?.kind ?? null);
 	return () => channel.close();
 }
 
-export async function putInOutbox(kind: Waiting['kind'], url: string, form: FormData): Promise<void> {
+export async function putInOutbox(
+	kind: Waiting['kind'],
+	url: string,
+	form: FormData
+): Promise<void> {
 	const store = await db();
 	const text = (field: string): string => {
 		const value = form.get(field);
@@ -159,7 +168,9 @@ export async function waitingThings(): Promise<Waiting[]> {
 	try {
 		const store = await db();
 		const me = ownerOf(await store.get('tokens', 'access'));
-		return (await store.getAll('waiting')).filter((w) => w.owner === me).sort((a, b) => a.at - b.at);
+		return (await store.getAll('waiting'))
+			.filter((w) => w.owner === me)
+			.sort((a, b) => a.at - b.at);
 	} catch {
 		return [];
 	}
@@ -192,7 +203,11 @@ async function send(thing: Waiting): Promise<Response> {
 	const post = (token: string): Promise<Response> => {
 		const body = new FormData();
 		for (const [name, value] of thing.fields) body.append(name, value);
-		return fetch(thing.url, { method: 'POST', headers: { Authorization: `Bearer ${token}` }, body });
+		return fetch(thing.url, {
+			method: 'POST',
+			headers: { Authorization: `Bearer ${token}` },
+			body
+		});
 	};
 	const answer = await post((await (await db()).get('tokens', 'access')) ?? '');
 	if (answer.status !== 401) return answer;

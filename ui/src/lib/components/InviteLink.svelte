@@ -42,16 +42,32 @@
 			{busy}
 			onstop={() => void run(() => groups.stopInvite(groupId))}
 		>
-			<p class="mt-2">{invite.role === 'listener' ? m.invite_they_listen() : m.invite_they_add()}</p>
+			<p class="mt-2">
+				{invite.role === 'listener' ? m.invite_they_listen() : m.invite_they_add()}
+			</p>
 			<p class="text-sm text-gray-600">
-				{m.invite_until({ date: new Date(invite.expires_at).toLocaleDateString($dateLocale, { dateStyle: 'medium' }) })}
+				{m.invite_until({
+					date: new Date(invite.expires_at).toLocaleDateString($dateLocale, { dateStyle: 'medium' })
+				})}
 			</p>
 		</LinkToShare>
 	{:else if loaded}
 		<p class="mb-3">{m.invite_question()}</p>
 		<div class="flex flex-wrap gap-3">
-			<button disabled={busy} onclick={() => make('contributor')} class="border border-gray-900 px-5 py-2.5 disabled:opacity-50">{m.invite_can_add()}</button>
-			<button disabled={busy} onclick={() => make('listener')} class="border border-gray-900 px-5 py-2.5 disabled:opacity-50">{m.invite_can_listen()}</button>
+			<button
+				disabled={busy}
+				onclick={() => make('contributor')}
+				class="border border-gray-900 px-5 py-2.5 disabled:opacity-50"
+			>
+				{m.invite_can_add()}
+			</button>
+			<button
+				disabled={busy}
+				onclick={() => make('listener')}
+				class="border border-gray-900 px-5 py-2.5 disabled:opacity-50"
+			>
+				{m.invite_can_listen()}
+			</button>
 		</div>
 	{/if}
 	{#if error}<p role="alert" class="mt-2 text-red-700">{error}</p>{/if}

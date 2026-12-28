@@ -3,9 +3,49 @@
 
 	/** Old phones know all of these (Emoji 5 of 2017, or before) */
 	const PICTURES = [
-		'🥁', '🎵', '🎤', '💃', '🎭', '📖', '🌿', '🌾', '🌳', '🌧️', '💧', '☀️', '🐄', '🐦', '🐟', '🐘',
-		'🍲', '🍚', '🏠', '🙏', '🕌', '⛪', '🕯️', '🎉', '💍', '👶', '👵', '👩', '👨', '👧', '✊',
-		'🏫', '🏥', '💊', '👕', '🏺', '🔨', '🚜', '🛒', '🚌', '⚖️', '🗳️', '❤️'
+		'🥁',
+		'🎵',
+		'🎤',
+		'💃',
+		'🎭',
+		'📖',
+		'🌿',
+		'🌾',
+		'🌳',
+		'🌧️',
+		'💧',
+		'☀️',
+		'🐄',
+		'🐦',
+		'🐟',
+		'🐘',
+		'🍲',
+		'🍚',
+		'🏠',
+		'🙏',
+		'🕌',
+		'⛪',
+		'🕯️',
+		'🎉',
+		'💍',
+		'👶',
+		'👵',
+		'👩',
+		'👨',
+		'👧',
+		'✊',
+		'🏫',
+		'🏥',
+		'💊',
+		'👕',
+		'🏺',
+		'🔨',
+		'🚜',
+		'🛒',
+		'🚌',
+		'⚖️',
+		'🗳️',
+		'❤️'
 	];
 </script>
 
@@ -13,9 +53,13 @@
 	{#each PICTURES as p (p)}
 		<button
 			type="button"
-			class="h-11 w-11 border text-2xl {p === chosen ? 'border-gray-900 bg-gray-200' : 'border-transparent hover:border-gray-400'}"
+			class="h-11 w-11 border text-2xl {p === chosen
+				? 'border-gray-900 bg-gray-200'
+				: 'border-transparent hover:border-gray-400'}"
 			aria-pressed={p === chosen}
-			onclick={() => onchoose(p === chosen ? '' : p)}>{p}</button
+			onclick={() => onchoose(p === chosen ? '' : p)}
 		>
+			{p}
+		</button>
 	{/each}
 </div>

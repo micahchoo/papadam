@@ -55,7 +55,11 @@
 		void change(async () => {
 			if (!exhibit) return;
 			const { title, description, is_public } = exhibit;
-			await exhibits.update(uuid, { title: title.trim(), description: description.trim(), is_public });
+			await exhibits.update(uuid, {
+				title: title.trim(),
+				description: description.trim(),
+				is_public
+			});
 		});
 	};
 
@@ -75,7 +79,10 @@
 		void change(async () => {
 			const next = [...steps];
 			next.splice(at + by, 0, ...next.splice(at, 1));
-			const { data } = await exhibits.blocks.reorder(uuid, next.map((s) => s.block.id));
+			const { data } = await exhibits.blocks.reorder(
+				uuid,
+				next.map((s) => s.block.id)
+			);
 			steps = next.map((s) => ({ ...s, block: data.find((b) => b.id === s.block.id) ?? s.block }));
 		});
 
@@ -98,14 +105,29 @@
 	{#if gone}<p role="alert" class="text-red-700">{m.exhibit_gone()}</p>
 	{:else if !exhibit}<p class="text-gray-600">{m.activity_loading()}</p>
 	{:else}
-		<a href="{base}/exhibits/{uuid}" class="text-sm underline">&larr; {exhibit.title || m.back_button()}</a>
+		<a href="{base}/exhibits/{uuid}" class="text-sm underline">
+			&larr; {exhibit.title || m.back_button()}
+		</a>
 		<h1 class="mb-6 mt-2 font-heading text-3xl font-black tracking-tight">{m.exedit_title()}</h1>
 
 		<form onsubmit={save}>
-			<label>{m.upload_name()}<input required maxlength="255" bind:value={exhibit.title} class={field} /></label>
-			<label>{m.upload_description()}<textarea rows="3" bind:value={exhibit.description} class={field}></textarea></label>
-			<label class="mb-4 flex items-center gap-3"><input type="checkbox" class="h-5 w-5" bind:checked={exhibit.is_public} />{m.exhibits_everyone()}</label>
-			<button disabled={busy} class="bg-brand-primary px-6 py-3 text-white disabled:opacity-50">{m.edit_save()}</button>
+			<label>
+				{m.upload_name()}<input required maxlength="255" bind:value={exhibit.title} class={field} />
+			</label>
+			<label>
+				{m.upload_description()}<textarea rows="3" bind:value={exhibit.description} class={field}
+				></textarea>
+			</label>
+			<label class="mb-4 flex items-center gap-3">
+				<input
+					type="checkbox"
+					class="h-5 w-5"
+					bind:checked={exhibit.is_public}
+				/>{m.exhibits_everyone()}
+			</label>
+			<button disabled={busy} class="bg-brand-primary px-6 py-3 text-white disabled:opacity-50">
+				{m.edit_save()}
+			</button>
 		</form>
 
 		<section class="mt-8 border-t-2 border-gray-900 pt-5">
@@ -117,7 +139,9 @@
 				removeLabel={m.story_remove()}
 				save={async (file: File) => (await exhibits.setStory(uuid, file)).data.story}
 				remove={async () => (await exhibits.removeStory(uuid)).data.story}
-				onchange={(url: string) => { if (exhibit) exhibit.story = url; }}
+				onchange={(url: string) => {
+					if (exhibit) exhibit.story = url;
+				}}
 			/>
 		</section>
 
@@ -130,29 +154,63 @@
 					<li class="border border-gray-300 bg-white p-3">
 						<div class="flex items-center gap-2">
 							<span class="min-w-0 flex-1 break-words font-bold">{at + 1}. {name}</span>
-							<button disabled={busy || at === 0} aria-label={m.exedit_up({ name })} class="h-11 w-11 shrink-0 border border-gray-400 disabled:opacity-30" onclick={() => move(at, -1)}>▲</button>
-							<button disabled={busy || at === steps.length - 1} aria-label={m.exedit_down({ name })} class="h-11 w-11 shrink-0 border border-gray-400 disabled:opacity-30" onclick={() => move(at, 1)}>▼</button>
+							<button
+								disabled={busy || at === 0}
+								aria-label={m.exedit_up({ name })}
+								class="h-11 w-11 shrink-0 border border-gray-400 disabled:opacity-30"
+								onclick={() => move(at, -1)}
+							>
+								▲
+							</button>
+							<button
+								disabled={busy || at === steps.length - 1}
+								aria-label={m.exedit_down({ name })}
+								class="h-11 w-11 shrink-0 border border-gray-400 disabled:opacity-30"
+								onclick={() => move(at, 1)}
+							>
+								▼
+							</button>
 						</div>
-						<label class="mt-2 block text-sm">{m.exedit_caption()}
-							<textarea rows="2" value={step.block.caption} class="mt-1 w-full border border-gray-300 px-3 py-2 text-base" onchange={(e: Event) => {
-								const caption = (e.currentTarget as HTMLTextAreaElement).value;
-								void change(async () => { step.block = (await exhibits.blocks.setCaption(uuid, step.block.id, caption)).data; });
-							}}></textarea>
+						<label class="mt-2 block text-sm">
+							{m.exedit_caption()}
+							<textarea
+								rows="2"
+								value={step.block.caption}
+								class="mt-1 w-full border border-gray-300 px-3 py-2 text-base"
+								onchange={(e: Event) => {
+									const caption = (e.currentTarget as HTMLTextAreaElement).value;
+									void change(async () => {
+										step.block = (
+											await exhibits.blocks.setCaption(uuid, step.block.id, caption)
+										).data;
+									});
+								}}></textarea>
 						</label>
 						<details class="mt-1">
-							<summary class="cursor-pointer py-2 underline">{step.block.story ? '🔊 ' : ''}{m.story_step()}</summary>
+							<summary class="cursor-pointer py-2 underline">
+								{step.block.story ? '🔊 ' : ''}{m.story_step()}
+							</summary>
 							<div class="py-2">
 								<VoiceField
 									label={m.story_step()}
 									url={step.block.story}
 									removeLabel={m.story_remove()}
-									save={async (file: File) => (await exhibits.blocks.setStory(uuid, step.block.id, file)).data.story}
-									remove={async () => (await exhibits.blocks.removeStory(uuid, step.block.id)).data.story}
+									save={async (file: File) =>
+										(await exhibits.blocks.setStory(uuid, step.block.id, file)).data.story}
+									remove={async () =>
+										(await exhibits.blocks.removeStory(uuid, step.block.id)).data.story}
 									onchange={(url: string) => (step.block.story = url)}
 								/>
 							</div>
 						</details>
-						<button disabled={busy} class="py-2 text-red-700 underline" aria-label="{m.exedit_remove()}: {name}" onclick={() => takeOut(step.block.id)}>{m.exedit_remove()}</button>
+						<button
+							disabled={busy}
+							class="py-2 text-red-700 underline"
+							aria-label="{m.exedit_remove()}: {name}"
+							onclick={() => takeOut(step.block.id)}
+						>
+							{m.exedit_remove()}
+						</button>
 					</li>
 				{/each}
 			</ol>
@@ -166,13 +224,29 @@
 		<section class="mt-8 border-t-2 border-gray-900 pt-5">
 			{#if sure}
 				<p class="mb-3">{m.exedit_delete_sure()}</p>
-				<button disabled={busy} class="bg-red-700 px-5 py-3 text-white" onclick={remove}>{m.exedit_delete_yes()}</button>
-				<button class="ml-3 px-3 py-3 underline" onclick={() => (sure = false)}>{m.exhibits_cancel()}</button>
-			{:else}<button class="py-2 text-red-700 underline" onclick={() => (sure = true)}>{m.exedit_delete()}</button>{/if}
+				<button disabled={busy} class="bg-red-700 px-5 py-3 text-white" onclick={remove}>
+					{m.exedit_delete_yes()}
+				</button>
+				<button class="ml-3 px-3 py-3 underline" onclick={() => (sure = false)}>
+					{m.exhibits_cancel()}
+				</button>
+			{:else}<button class="py-2 text-red-700 underline" onclick={() => (sure = true)}>
+					{m.exedit_delete()}
+				</button>{/if}
 		</section>
 
 		<!-- Always in view: the change may be far down the page -->
-		{#if failed}<p role="alert" class="fixed inset-x-0 bottom-0 z-40 bg-red-700 p-3 text-center text-white">{m.exhibits_not_changed()}</p>
-		{:else if saved}<p role="status" class="fixed inset-x-0 bottom-0 z-40 bg-gray-900 p-3 text-center text-white">{m.exedit_saved()}</p>{/if}
+		{#if failed}<p
+				role="alert"
+				class="fixed inset-x-0 bottom-0 z-40 bg-red-700 p-3 text-center text-white"
+			>
+				{m.exhibits_not_changed()}
+			</p>
+		{:else if saved}<p
+				role="status"
+				class="fixed inset-x-0 bottom-0 z-40 bg-gray-900 p-3 text-center text-white"
+			>
+				{m.exedit_saved()}
+			</p>{/if}
 	{/if}
 </div>

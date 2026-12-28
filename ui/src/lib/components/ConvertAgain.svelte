@@ -40,6 +40,8 @@
 		{m.upload_converting()}
 	{:else}
 		{status === 'failed' ? m.convert_failed_again() : m.convert_failed()}
-		<button class="ml-1 px-2 py-1 font-bold underline" onclick={() => void again()}>{m.convert_again()}</button>
+		<button class="ml-1 px-2 py-1 font-bold underline" onclick={() => void again()}>
+			{m.convert_again()}
+		</button>
 	{/if}
 </p>

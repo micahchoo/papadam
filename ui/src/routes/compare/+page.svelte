@@ -12,7 +12,8 @@
 	const a = $derived($page.url.searchParams.get('a') ?? '');
 	const b = $derived($page.url.searchParams.get('b') ?? '');
 
-	const load = async (uuid: string): Promise<MediaStore | null> => (uuid ? (await archive.get(uuid)).data : null);
+	const load = async (uuid: string): Promise<MediaStore | null> =>
+		uuid ? (await archive.get(uuid)).data : null;
 	const both = $derived(Promise.all([load(a), load(b)]));
 
 	let word = $state('');
@@ -20,12 +21,16 @@
 	let searched = $state(false);
 	let failed = $state(false);
 
-	const plays = (list: MediaStore[]): MediaStore[] => list.filter((r) => r.uuid !== a && /^(audio|video)\//.test(r.file_extension));
+	const plays = (list: MediaStore[]): MediaStore[] =>
+		list.filter((r) => r.uuid !== a && /^(audio|video)\//.test(r.file_extension));
 
 	$effect(() => {
 		if (!a || b) return;
 		searched = false;
-		archive.similar(a).then(({ data }) => (choices = plays(data)), () => undefined);
+		archive.similar(a).then(
+			({ data }) => (choices = plays(data)),
+			() => undefined
+		);
 	});
 
 	async function find(e: SubmitEvent): Promise<void> {
@@ -55,21 +60,35 @@
 	{:then [first, second]}
 		{#if first && second}
 			{#key first.uuid + second.uuid}<Compare {first} {second} />{/key}
-			<p class="mt-8"><a class="underline" href="{base}/compare?a={first.uuid}">{m.compare_other()}</a></p>
+			<p class="mt-8">
+				<a class="underline" href="{base}/compare?a={first.uuid}">{m.compare_other()}</a>
+			</p>
 		{:else}
-			{#if first}<p class="mb-4 text-lg"><span class="text-gray-600">{m.compare_first()}:</span> <strong>{first.name}</strong></p>{/if}
+			{#if first}<p class="mb-4 text-lg">
+					<span class="text-gray-600">{m.compare_first()}:</span> <strong>{first.name}</strong>
+				</p>{/if}
 			<form role="search" onsubmit={(e: SubmitEvent) => void find(e)}>
 				<label for="other" class="text-lg">{m.compare_choose()}</label>
 				<div class="mt-1 flex">
-					<input id="other" type="search" bind:value={word} class="min-w-0 flex-1 border border-gray-500 bg-white px-3 py-2.5" />
+					<input
+						id="other"
+						type="search"
+						bind:value={word}
+						class="min-w-0 flex-1 border border-gray-500 bg-white px-3 py-2.5"
+					/>
 					<button class="bg-brand-primary px-5 py-2.5 text-white">{m.search_go()}</button>
 				</div>
 			</form>
 			{#if failed}<p role="alert" class="mt-3 text-red-700">{m.search_failed()}</p>{/if}
 			{#if searched && choices.length === 0}<p role="status" class="mt-3">{m.search_none()}</p>{/if}
-			{#if !searched && choices.length}<h2 class="mt-6 font-heading text-xl font-bold">{m.similar_title()}</h2>{/if}
+			{#if !searched && choices.length}<h2 class="mt-6 font-heading text-xl font-bold">
+					{m.similar_title()}
+				</h2>{/if}
 			<ul class="divide-y divide-gray-300">
-				{#each choices as r (r.uuid)}<RecordingRow recording={r} onchoose={() => choose(r.uuid)} />{/each}
+				{#each choices as r (r.uuid)}<RecordingRow
+						recording={r}
+						onchoose={() => choose(r.uuid)}
+					/>{/each}
 			</ul>
 		{/if}
 	{:catch}

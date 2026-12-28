@@ -42,14 +42,28 @@
 			<p class="mt-2">{m.guest_left({ count: String(link.left) })}</p>
 			<p>{m.guest_members_only()}</p>
 			<p class="text-sm text-gray-600">
-				{m.invite_until({ date: new Date(link.expires_at).toLocaleDateString($dateLocale, { dateStyle: 'medium' }) })}
+				{m.invite_until({
+					date: new Date(link.expires_at).toLocaleDateString($dateLocale, { dateStyle: 'medium' })
+				})}
 			</p>
 		</LinkToShare>
 	{:else if loaded}
 		<p class="mb-3">{m.guest_question()}</p>
 		<div class="flex flex-wrap gap-3">
-			<button disabled={busy} onclick={() => void run(() => guests.makeLink(groupId, 1))} class="border border-gray-900 px-5 py-2.5 disabled:opacity-50">{m.guest_one()}</button>
-			<button disabled={busy} onclick={() => void run(() => guests.makeLink(groupId, 30))} class="border border-gray-900 px-5 py-2.5 disabled:opacity-50">{m.guest_many()}</button>
+			<button
+				disabled={busy}
+				onclick={() => void run(() => guests.makeLink(groupId, 1))}
+				class="border border-gray-900 px-5 py-2.5 disabled:opacity-50"
+			>
+				{m.guest_one()}
+			</button>
+			<button
+				disabled={busy}
+				onclick={() => void run(() => guests.makeLink(groupId, 30))}
+				class="border border-gray-900 px-5 py-2.5 disabled:opacity-50"
+			>
+				{m.guest_many()}
+			</button>
 		</div>
 	{/if}
 	{#if failed}<p role="alert" class="mt-2 text-red-700">{m.members_error()}</p>{/if}

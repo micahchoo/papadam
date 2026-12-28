@@ -2,12 +2,16 @@ import { describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/svelte';
 import * as m from '$lib/i18n/messages';
 
-vi.mock('$lib/api', () => ({ shareAddress: (kind: string, uuid: string) => `https://songs.example/share/${kind}/${uuid}/` }));
+vi.mock('$lib/api', () => ({
+	shareAddress: (kind: string, uuid: string) => `https://songs.example/share/${kind}/${uuid}/`
+}));
 
 import ShareLink from './ShareLink.svelte';
 
 const message = () =>
-	new URL(screen.getByRole('link', { name: m.share_whatsapp() }).getAttribute('href') ?? '').searchParams.get('text');
+	new URL(
+		screen.getByRole('link', { name: m.share_whatsapp() }).getAttribute('href') ?? ''
+	).searchParams.get('text');
 
 describe('ShareLink', () => {
 	it('opens WhatsApp with the name and the link that has a preview', () => {

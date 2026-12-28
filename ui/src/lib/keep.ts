@@ -46,7 +46,10 @@ export async function keptFile(uuid: string): Promise<string | null> {
 	return found ? URL.createObjectURL(await found.blob()) : null;
 }
 
-export async function allRecordings(groupId: number, save: (r: AxiosResponse) => Promise<void> = () => Promise.resolve()): Promise<MediaStore[]> {
+export async function allRecordings(
+	groupId: number,
+	save: (r: AxiosResponse) => Promise<void> = () => Promise.resolve()
+): Promise<MediaStore[]> {
 	const found: MediaStore[] = [];
 	for (let page = 1; ; page++) {
 		const response = await recordingsPage(groupId, page);
@@ -65,7 +68,11 @@ export async function sizeOf(groupId: number): Promise<number> {
  * Keep it, or bring it up to date: files that are here already are not sent again.
  * When it stops halfway, the next time goes on from there.
  */
-export async function keepCollection(groupId: number, signal: AbortSignal, onprogress: (done: number, of: number) => void): Promise<Kept> {
+export async function keepCollection(
+	groupId: number,
+	signal: AbortSignal,
+	onprogress: (done: number, of: number) => void
+): Promise<Kept> {
 	const cache = await caches.open(KEPT_CACHE);
 	const before = (await keptCollection(groupId))?.entries ?? [];
 	const now = new Set<string>();
@@ -77,7 +84,12 @@ export async function keepCollection(groupId: number, signal: AbortSignal, onpro
 		now.add(key);
 	};
 	const save = (response: AxiosResponse): Promise<void> =>
-		put(axios.getUri(response.config), new Response(JSON.stringify(response.data), { headers: { 'Content-Type': 'application/json' } }));
+		put(
+			axios.getUri(response.config),
+			new Response(JSON.stringify(response.data), {
+				headers: { 'Content-Type': 'application/json' }
+			})
+		);
 	const saveFile = async (uuid: string, link: string | null): Promise<void> => {
 		if (!link) return;
 		const key = fileKey(uuid);
@@ -93,7 +105,12 @@ export async function keepCollection(groupId: number, signal: AbortSignal, onpro
 	};
 	/** After each recording: a page can close at any moment, and nothing may get lost */
 	const note = async (complete: boolean): Promise<Kept> => {
-		const kept = { at: new Date().toISOString(), bytes, complete, entries: [...(complete ? now : new Set([...before, ...now]))] };
+		const kept = {
+			at: new Date().toISOString(),
+			bytes,
+			complete,
+			entries: [...(complete ? now : new Set([...before, ...now]))]
+		};
 		await cache.put(listKey(groupId), new Response(JSON.stringify(kept)));
 		return kept;
 	};

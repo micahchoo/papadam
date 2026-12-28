@@ -20,7 +20,8 @@ export interface Progress {
 }
 
 /** The same file gives the same key, also after the page was closed */
-const keyOf = (file: File): string => `papadam:upload:${file.name}:${file.size}:${file.lastModified}`;
+const keyOf = (file: File): string =>
+	`papadam:upload:${file.name}:${file.size}:${file.lastModified}`;
 
 function remembered(file: File): string | null {
 	try {
@@ -69,7 +70,11 @@ function pause(ms: number, signal: AbortSignal): Promise<void> {
 }
 
 /** Do it again until it works, the person stops it, or the server says no. */
-export async function untilItWorks<T>(action: () => Promise<T>, signal: AbortSignal, onwait: (waiting: boolean) => void): Promise<T> {
+export async function untilItWorks<T>(
+	action: () => Promise<T>,
+	signal: AbortSignal,
+	onwait: (waiting: boolean) => void
+): Promise<T> {
 	for (let wait = 1_000; ; wait = Math.min(wait * 2, 30_000)) {
 		signal.throwIfAborted();
 		try {
@@ -94,16 +99,25 @@ async function begin(file: File): Promise<PartialUpload> {
 			if (!isAxiosError(err) || err.response?.status !== 404) throw err;
 		}
 	}
-	const { data } = await uploads.start({ name: file.name, content_type: file.type, size: file.size });
+	const { data } = await uploads.start({
+		name: file.name,
+		content_type: file.type,
+		size: file.size
+	});
 	remember(file, data.id);
 	return data;
 }
 
 /** Returns the id that makes a recording of the file. */
-export async function sendInParts(file: File, signal: AbortSignal, onprogress: (progress: Progress) => void): Promise<string> {
+export async function sendInParts(
+	file: File,
+	signal: AbortSignal,
+	onprogress: (progress: Progress) => void
+): Promise<string> {
 	const progress: Progress = { share: 0, waiting: false };
 	const tell = (change: Partial<Progress>) => onprogress(Object.assign(progress, change));
-	const retry = <T>(action: () => Promise<T>) => untilItWorks(action, signal, (waiting) => tell({ waiting }));
+	const retry = <T>(action: () => Promise<T>) =>
+		untilItWorks(action, signal, (waiting) => tell({ waiting }));
 
 	const upload = await retry(() => begin(file));
 	const received = new Set(upload.received);
@@ -113,7 +127,9 @@ export async function sendInParts(file: File, signal: AbortSignal, onprogress: (
 		const part = file.slice(number * upload.part_size, (number + 1) * upload.part_size);
 		tell({ share: received.size / count });
 		await retry(() =>
-			uploads.sendPart(upload.id, number, part, signal, (sent) => tell({ share: (received.size + sent) / count, waiting: false }))
+			uploads.sendPart(upload.id, number, part, signal, (sent) =>
+				tell({ share: (received.size + sent) / count, waiting: false })
+			)
 		);
 		received.add(number);
 	}

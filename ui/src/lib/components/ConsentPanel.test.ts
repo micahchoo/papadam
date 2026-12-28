@@ -2,7 +2,11 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/svelte';
 import type { MediaStore } from '$lib/api';
 
-const archive = vi.hoisted(() => ({ giveConsent: vi.fn(), consent: vi.fn(), removeConsent: vi.fn() }));
+const archive = vi.hoisted(() => ({
+	giveConsent: vi.fn(),
+	consent: vi.fn(),
+	removeConsent: vi.fn()
+}));
 vi.mock('$lib/api', () => ({ archive }));
 vi.mock('$lib/stores', async () => ({ dateLocale: (await import('svelte/store')).readable('en') }));
 
@@ -12,7 +16,8 @@ const recording = { uuid: 'r1', consent_at: null } as MediaStore;
 const given = { ...recording, consent_at: '2026-01-02T00:00:00Z' };
 const yes = new File(['yes'], 'yes.webm', { type: 'audio/webm' });
 const onchange = vi.fn();
-const choose = () => fireEvent.change(screen.getByLabelText('Recording'), { target: { files: [yes] } });
+const choose = () =>
+	fireEvent.change(screen.getByLabelText('Recording'), { target: { files: [yes] } });
 
 beforeEach(() => vi.resetAllMocks());
 
@@ -26,7 +31,9 @@ describe('ConsentPanel', () => {
 	});
 
 	it('does not lose the voice when it was not sent', async () => {
-		archive.giveConsent.mockRejectedValueOnce(new Error('offline')).mockResolvedValue({ data: given });
+		archive.giveConsent
+			.mockRejectedValueOnce(new Error('offline'))
+			.mockResolvedValue({ data: given });
 		render(ConsentPanel, { recording, onchange });
 		await choose();
 		expect(await screen.findByRole('alert')).toBeInTheDocument();

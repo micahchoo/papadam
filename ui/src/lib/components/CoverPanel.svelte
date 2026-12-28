@@ -3,7 +3,10 @@
 	import type { MediaStore } from '$lib/api';
 	import * as m from '$lib/i18n/messages';
 
-	const { recording, onchange }: { recording: MediaStore; onchange: (changed: MediaStore) => void } = $props();
+	const {
+		recording,
+		onchange
+	}: { recording: MediaStore; onchange: (changed: MediaStore) => void } = $props();
 
 	let busy = $state(false);
 	let failed = $state(false);
@@ -35,7 +38,10 @@
 
 <div class="mt-3 flex flex-wrap items-center gap-3 font-body text-sm">
 	<label
-		class={['cursor-pointer border border-gray-900 px-4 py-2 focus-within:ring hover:bg-gray-900 hover:text-white', busy && 'opacity-50']}
+		class={[
+			'cursor-pointer border border-gray-900 px-4 py-2 focus-within:ring hover:bg-gray-900 hover:text-white',
+			busy && 'opacity-50'
+		]}
 	>
 		{#if busy}{m.edit_saving()}{:else}{recording.cover ? m.cover_change() : m.cover_add()}{/if}
 		<input type="file" accept="image/*" class="sr-only" disabled={busy} onchange={choose} />

@@ -25,7 +25,9 @@ describe('forgetPerson', () => {
 		localStorage.setItem('something new that nobody thought of', 'x');
 		await forgetPerson();
 		expect(clearSession).toHaveBeenCalled();
-		expect(Object.keys(localStorage).sort()).toEqual([DEVICE_LANGUAGE, 'papadam:large', 'papadam:shared-phone'].sort());
+		expect(Object.keys(localStorage).sort()).toEqual(
+			[DEVICE_LANGUAGE, 'papadam:large', 'papadam:shared-phone'].sort()
+		);
 	});
 });
 

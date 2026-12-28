@@ -13,7 +13,14 @@ describe('a card', () => {
 		expect(address.pathname + address.search).not.toContain(secret);
 	});
 
-	it.each(['', 'https://other.org/', 'https://x.org/join/abc', 'https://x.org/auth/card#', 'https://x.org/auth/card#short', `https://x.org/auth/card#${'a'.repeat(30)}/../x`])('is not in "%s"', (text) => {
+	it.each([
+		'',
+		'https://other.org/',
+		'https://x.org/join/abc',
+		'https://x.org/auth/card#',
+		'https://x.org/auth/card#short',
+		`https://x.org/auth/card#${'a'.repeat(30)}/../x`
+	])('is not in "%s"', (text) => {
 		expect(secretIn(text)).toBeNull();
 	});
 });

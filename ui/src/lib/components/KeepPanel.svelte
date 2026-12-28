@@ -40,15 +40,22 @@
 	}
 
 	const inWords = (bytes: number): string =>
-		new Intl.NumberFormat($dateLocale, { style: 'unit', unit: 'megabyte', maximumFractionDigits: bytes < 10_000_000 ? 1 : 0 }).format(bytes / 1_000_000);
+		new Intl.NumberFormat($dateLocale, {
+			style: 'unit',
+			unit: 'megabyte',
+			maximumFractionDigits: bytes < 10_000_000 ? 1 : 0
+		}).format(bytes / 1_000_000);
 	const plain = 'border border-gray-900 px-4 py-2 hover:bg-gray-100';
 </script>
 
 {#if canKeep()}
 	<section class="mt-4 font-body" aria-label={m.keep_button()}>
 		{#if progress}
-			<p role="status">{m.keep_progress({ done: String(progress.done), total: String(progress.of) })}</p>
-			<progress class="my-2 block w-full max-w-sm" max={progress.of || 1} value={progress.done}></progress>
+			<p role="status">
+				{m.keep_progress({ done: String(progress.done), total: String(progress.of) })}
+			</p>
+			<progress class="my-2 block w-full max-w-sm" max={progress.of || 1} value={progress.done}
+			></progress>
 			<button class={plain} onclick={() => stop?.abort()}>{m.keep_stop()}</button>
 		{:else if kept}
 			<p>
@@ -58,7 +65,9 @@
 				{m.keep_shared()}
 			</p>
 			<div class="mt-2 flex flex-wrap gap-3">
-				<button class={plain} onclick={() => void keep()}>{kept.complete ? m.keep_update() : m.keep_go_on()}</button>
+				<button class={plain} onclick={() => void keep()}>
+					{kept.complete ? m.keep_update() : m.keep_go_on()}
+				</button>
 				<button class="px-2 py-2 underline" onclick={() => void remove()}>{m.keep_remove()}</button>
 			</div>
 		{:else if size}

@@ -13,7 +13,8 @@
 		try {
 			asked = (await takeBack.get($page.params['uuid'] ?? '')).data;
 		} catch (err) {
-			problem = isAxiosError(err) && err.response?.status === 404 ? m.take_back_unknown() : m.join_failed();
+			problem =
+				isAxiosError(err) && err.response?.status === 404 ? m.take_back_unknown() : m.join_failed();
 		}
 	}
 	onMount(load);
@@ -33,7 +34,9 @@
 		<h1 class="mt-1 break-words font-heading text-3xl font-black">{asked.recording_name}</h1>
 		<p class="mt-4 text-lg">{WORDS[asked.decision]()}</p>
 		{#if asked.answer}
-			<blockquote class="mt-4 whitespace-pre-line break-words border-l-4 border-gray-900 pl-4">{asked.answer}</blockquote>
+			<blockquote class="mt-4 whitespace-pre-line break-words border-l-4 border-gray-900 pl-4">
+				{asked.answer}
+			</blockquote>
 		{/if}
 	{/if}
 </div>

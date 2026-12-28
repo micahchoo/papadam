@@ -32,7 +32,11 @@ describe('TagsPanel', () => {
 		await open();
 		await fireEvent.click(await screen.findByRole('button', { name: /rain & wind/ }));
 		const partners = screen.getByText('Used together with').nextElementSibling as HTMLElement;
-		expect(within(partners).getAllByRole('button').map((b) => b.textContent)).toEqual(['song 2']);
+		expect(
+			within(partners)
+				.getAllByRole('button')
+				.map((b) => b.textContent)
+		).toEqual(['song 2']);
 	});
 
 	it('leads to the recordings of this collection, also when a tag has special signs', async () => {

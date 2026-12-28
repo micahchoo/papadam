@@ -12,7 +12,16 @@ export interface GroupMark {
 }
 
 /** White is easy to see on each. The server accepts 0 to 7: only add, never reorder. */
-export const COLOURS = ['#b91c1c', '#1d4ed8', '#15803d', '#7e22ce', '#a16207', '#0f766e', '#be185d', '#c2410c'] as const;
+export const COLOURS = [
+	'#b91c1c',
+	'#1d4ed8',
+	'#15803d',
+	'#7e22ce',
+	'#a16207',
+	'#0f766e',
+	'#be185d',
+	'#c2410c'
+] as const;
 
 /** Drawn in a square of 100 by 100. The server knows the same names. */
 export const SHAPES: Record<Shape, { path: string; name: () => string }> = {
@@ -30,7 +39,10 @@ export function markOf(group: { id: number; mark?: Partial<GroupMark> }): GroupM
 	const { colour, shape, picture } = group.mark ?? {};
 	return {
 		colour: colour !== undefined && colour in COLOURS ? colour : group.id % COLOURS.length,
-		shape: shape !== undefined && shape in SHAPES ? shape : (shapes[group.id % shapes.length] ?? 'circle'),
+		shape:
+			shape !== undefined && shape in SHAPES
+				? shape
+				: (shapes[group.id % shapes.length] ?? 'circle'),
 		picture: picture ?? ''
 	};
 }

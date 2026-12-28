@@ -14,7 +14,11 @@
 	>
 		<!-- Image Section -->
 		<div class="flex-shrink-0">
-			<img class="h-40 md:h-52" src={$uiConfig?.brand_logo_url || '/img/Frame 4.png'} alt={$uiConfig?.brand_name ?? 'Logo'} />
+			<img
+				class="h-40 md:h-52"
+				src={$uiConfig?.brand_logo_url || '/img/Frame 4.png'}
+				alt={$uiConfig?.brand_name ?? 'Logo'}
+			/>
 		</div>
 		<!-- Text Section -->
 		<div class="min-w-0 max-w-full text-center lg:text-left">
@@ -31,7 +35,12 @@
 				{m.home_collections()}
 			</a>
 			{#if !$guideSeen}
-				<a href="{base}/start" class="mt-3 block w-full rounded border-2 border-white px-4 py-2 text-center text-white">{m.guide_new()}</a>
+				<a
+					href="{base}/start"
+					class="mt-3 block w-full rounded border-2 border-white px-4 py-2 text-center text-white"
+				>
+					{m.guide_new()}
+				</a>
 			{/if}
 		</div>
 	</div>

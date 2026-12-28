@@ -4,7 +4,12 @@
 	import { annotations as annoApi } from '$lib/api';
 	import type { Annotation, AnnotationType } from '$lib/api';
 	import * as m from '$lib/i18n/messages';
-	import { allowedAnnotationTypes, timeRangeInputMode, selectedMediaDuration, playbackPosition } from '$lib/stores';
+	import {
+		allowedAnnotationTypes,
+		timeRangeInputMode,
+		selectedMediaDuration,
+		playbackPosition
+	} from '$lib/stores';
 
 	interface Props {
 		annotation: Annotation;
@@ -37,7 +42,9 @@
 	 * recording to be chosen, which this window cannot do. */
 	const kinds = $derived(
 		(Object.keys(KIND_NAMES) as AnnotationType[]).filter(
-			(k) => k === freshAnnotation?.annotation_type || (k !== 'media_ref' && $allowedAnnotationTypes.includes(k))
+			(k) =>
+				k === freshAnnotation?.annotation_type ||
+				(k !== 'media_ref' && $allowedAnnotationTypes.includes(k))
 		)
 	);
 
@@ -49,7 +56,8 @@
 			loading = true;
 			errorMsg = '';
 			files = null;
-			annoApi.get(annotation.uuid)
+			annoApi
+				.get(annotation.uuid)
 				.then(({ data }) => {
 					freshAnnotation = data;
 					kind = data.annotation_type;
@@ -103,7 +111,13 @@
 			formData.append('annotation_text', editText);
 			// A note on a picture has no time, and its place stays
 			const { media_target } = freshAnnotation;
-			formData.append('media_target', targetOf(spotOf(media_target), partOf(media_target) || !spotOf(media_target) ? [editStart, editEnd] : null));
+			formData.append(
+				'media_target',
+				targetOf(
+					spotOf(media_target),
+					partOf(media_target) || !spotOf(media_target) ? [editStart, editEnd] : null
+				)
+			);
 			if (!sameKind) formData.append('annotation_type', kind);
 			if (file) formData.append(`annotation_${kind}`, file);
 			const { data: updated } = await annoApi.update(freshAnnotation.uuid, formData);
@@ -124,14 +138,20 @@
 		aria-modal="true"
 		aria-label={m.note_edit_title()}
 	>
-		<div class="max-h-full w-full max-w-md overflow-y-auto border border-gray-200 bg-white p-6 shadow-lg">
+		<div
+			class="max-h-full w-full max-w-md overflow-y-auto border border-gray-200 bg-white p-6 shadow-lg"
+		>
 			{#if loading}
 				<p class="font-body text-sm text-gray-500">{m.note_edit_loading()}</p>
 			{:else if freshAnnotation}
 				<h2 class="font-heading text-xl font-bold">{m.note_edit_title()}</h2>
 				<label class="mt-4 block font-body text-sm font-medium">
 					{m.note_edit_kind()}
-					<select bind:value={kind} onchange={() => (files = null)} class="mt-1 block w-full border border-gray-300 bg-white px-3 py-2">
+					<select
+						bind:value={kind}
+						onchange={() => (files = null)}
+						class="mt-1 block w-full border border-gray-300 bg-white px-3 py-2"
+					>
 						{#each kinds as k (k)}<option value={k}>{KIND_NAMES[k]()}</option>{/each}
 					</select>
 				</label>
@@ -150,13 +170,19 @@
 						<p class="mb-2 font-body text-sm font-medium">{m.note_edit_time()}</p>
 						<div class="flex items-center gap-3">
 							<button
-								onclick={() => { editStart = $playbackPosition; if (editStart > editEnd) editEnd = editStart; }}
+								onclick={() => {
+									editStart = $playbackPosition;
+									if (editStart > editEnd) editEnd = editStart;
+								}}
 								class="rounded bg-green-100 px-3 py-1 font-body text-sm text-green-800 hover:bg-green-200"
 							>
 								{m.note_edit_set_start({ time: formatTime(editStart) })}
 							</button>
 							<button
-								onclick={() => { editEnd = Math.min($playbackPosition, duration); if (editEnd < editStart) editStart = editEnd; }}
+								onclick={() => {
+									editEnd = Math.min($playbackPosition, duration);
+									if (editEnd < editStart) editStart = editEnd;
+								}}
 								class="rounded bg-red-100 px-3 py-1 font-body text-sm text-red-800 hover:bg-red-200"
 							>
 								{m.note_edit_set_end({ time: formatTime(editEnd) })}
@@ -175,7 +201,10 @@
 								value={formatTime(editStart)}
 								oninput={(e) => {
 									const v = parseTimestamp(e.currentTarget.value);
-									if (v !== null) { editStart = v; if (v > editEnd) editEnd = v; }
+									if (v !== null) {
+										editStart = v;
+										if (v > editEnd) editEnd = v;
+									}
 								}}
 								class="w-24 border p-1 font-mono text-sm"
 							/>
@@ -187,7 +216,11 @@
 								value={formatTime(editEnd)}
 								oninput={(e) => {
 									const v = parseTimestamp(e.currentTarget.value);
-									if (v !== null) { const c = Math.min(v, duration); editEnd = c; if (c < editStart) editStart = c; }
+									if (v !== null) {
+										const c = Math.min(v, duration);
+										editEnd = c;
+										if (c < editStart) editStart = c;
+									}
 								}}
 								class="w-24 border p-1 font-mono text-sm"
 							/>
@@ -195,10 +228,30 @@
 					</div>
 				{:else}
 					<div class="mt-4">
-						<label class="mb-1 block font-body text-sm font-medium" for="edit-start">{m.note_edit_start()} ({formatTime(editStart)})</label>
-						<input id="edit-start" type="range" min="0" max={duration} step="0.1" bind:value={editStart} class="w-full" />
-						<label class="mb-1 mt-2 block font-body text-sm font-medium" for="edit-end">{m.note_edit_end()} ({formatTime(editEnd)})</label>
-						<input id="edit-end" type="range" min="0" max={duration} step="0.1" bind:value={editEnd} class="w-full" />
+						<label class="mb-1 block font-body text-sm font-medium" for="edit-start">
+							{m.note_edit_start()} ({formatTime(editStart)})
+						</label>
+						<input
+							id="edit-start"
+							type="range"
+							min="0"
+							max={duration}
+							step="0.1"
+							bind:value={editStart}
+							class="w-full"
+						/>
+						<label class="mb-1 mt-2 block font-body text-sm font-medium" for="edit-end">
+							{m.note_edit_end()} ({formatTime(editEnd)})
+						</label>
+						<input
+							id="edit-end"
+							type="range"
+							min="0"
+							max={duration}
+							step="0.1"
+							bind:value={editEnd}
+							class="w-full"
+						/>
 					</div>
 				{/if}
 
@@ -206,7 +259,9 @@
 				{#if freshAnnotation.tags.length > 0}
 					<div class="mt-3 flex flex-wrap gap-1">
 						{#each freshAnnotation.tags as tag}
-							<span class="bg-gray-100 px-2 py-0.5 font-body text-xs text-gray-600">{tag.name}</span>
+							<span class="bg-gray-100 px-2 py-0.5 font-body text-xs text-gray-600">
+								{tag.name}
+							</span>
 						{/each}
 					</div>
 				{/if}
@@ -232,12 +287,16 @@
 						class="border border-gray-300 px-4 py-2 font-body text-sm hover:bg-gray-100 disabled:opacity-50"
 						disabled={submitting}
 						onclick={() => (showModal = false)}
-					>{m.note_edit_cancel()}</button>
+					>
+						{m.note_edit_cancel()}
+					</button>
 					<button
 						class="border border-gray-900 px-4 py-2 font-body text-sm hover:bg-gray-900 hover:text-white disabled:opacity-50"
 						disabled={submitting}
 						onclick={() => void handleSubmit()}
-					>{submitting ? m.note_edit_saving() : m.note_edit_save()}</button>
+					>
+						{submitting ? m.note_edit_saving() : m.note_edit_save()}
+					</button>
 				</div>
 			{/if}
 		</div>

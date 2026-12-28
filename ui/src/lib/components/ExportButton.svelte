@@ -33,6 +33,10 @@
 		{m.export_asked()} <a href="{base}/settings#files" class="underline">{m.export_where()}</a>
 	</p>
 {:else}
-	<button class={look} disabled={status === 'asking'} onclick={() => void ask()}>{label ?? m.export_button()}</button>
-	{#if status === 'failed'}<p role="alert" class="font-body text-sm text-red-700">{m.export_failed()}</p>{/if}
+	<button class={look} disabled={status === 'asking'} onclick={() => void ask()}>
+		{label ?? m.export_button()}
+	</button>
+	{#if status === 'failed'}<p role="alert" class="font-body text-sm text-red-700">
+			{m.export_failed()}
+		</p>{/if}
 {/if}

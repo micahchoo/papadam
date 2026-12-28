@@ -40,10 +40,20 @@
 				}}
 			>
 				<label for="email">{m.forgot_email()}</label>
-				<input id="email" type="email" autocomplete="email" required bind:value={email}
-					class="mb-4 mt-1 w-full border border-gray-300 px-4 py-3 text-base focus:outline-none focus:ring-2 focus:ring-brand-accent" />
+				<input
+					id="email"
+					type="email"
+					autocomplete="email"
+					required
+					bind:value={email}
+					class="mb-4 mt-1 w-full border border-gray-300 px-4 py-3 text-base focus:outline-none focus:ring-2 focus:ring-brand-accent"
+				/>
 				{#if error}<p role="alert" class="mb-4 text-red-700">{error}</p>{/if}
-				<button type="submit" disabled={sending} class="w-full bg-brand-primary px-4 py-3 text-white hover:opacity-90 disabled:opacity-50">
+				<button
+					type="submit"
+					disabled={sending}
+					class="w-full bg-brand-primary px-4 py-3 text-white hover:opacity-90 disabled:opacity-50"
+				>
 					{sending ? m.forgot_sending() : m.forgot_send()}
 				</button>
 			</form>

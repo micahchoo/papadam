@@ -12,10 +12,17 @@
 	let error = $state('');
 
 	const items = $derived([
-		...(bin?.recordings.map((r) => ({ uuid: r.uuid, name: r.name, until: r.delete_at, restore: archive.restore })) ?? []),
+		...(bin?.recordings.map((r) => ({
+			uuid: r.uuid,
+			name: r.name,
+			until: r.delete_at,
+			restore: archive.restore
+		})) ?? []),
 		...(bin?.notes.map((n) => ({
 			uuid: n.uuid,
-			name: m.bin_note({ text: plain(n.annotation_text) || new Date(n.created_at).toLocaleDateString($dateLocale) }),
+			name: m.bin_note({
+				text: plain(n.annotation_text) || new Date(n.created_at).toLocaleDateString($dateLocale)
+			}),
 			until: n.delete_at,
 			restore: annotations.restore
 		})) ?? [])
@@ -58,7 +65,8 @@
 	<summary class="cursor-pointer">{m.bin_title()}</summary>
 	{#if failed}
 		<p role="alert" class="mt-3 text-red-700">
-			{m.bin_failed()} <button class="underline" onclick={() => void load()}>{m.activity_again()}</button>
+			{m.bin_failed()}
+			<button class="underline" onclick={() => void load()}>{m.activity_again()}</button>
 		</p>
 	{:else if !bin}
 		<p class="mt-3 text-gray-600">{m.activity_loading()}</p>
@@ -72,11 +80,21 @@
 						{item.name}
 						{#if item.until}
 							<span class="block text-sm text-gray-600">
-								{m.bin_until({ date: new Date(item.until).toLocaleDateString($dateLocale, { dateStyle: 'medium' }) })}
+								{m.bin_until({
+									date: new Date(item.until).toLocaleDateString($dateLocale, {
+										dateStyle: 'medium'
+									})
+								})}
 							</span>
 						{/if}
 					</span>
-					<button class="border border-gray-900 px-4 py-2 hover:bg-gray-100 disabled:opacity-50" disabled={busy !== ''} onclick={() => void putBack(item)}>{m.bin_restore()}</button>
+					<button
+						class="border border-gray-900 px-4 py-2 hover:bg-gray-100 disabled:opacity-50"
+						disabled={busy !== ''}
+						onclick={() => void putBack(item)}
+					>
+						{m.bin_restore()}
+					</button>
 				</li>
 			{/each}
 		</ul>

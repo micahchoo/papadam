@@ -13,17 +13,32 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/svelte';
 import type { Annotation, User } from '$lib/api';
 
 // ── Hoisted mocks ──────────────────────────────────────────────────────────────
-const { mockAllowed, mockTimeRangeInputMode, mockSelectedMediaDuration, mockPlaybackPosition, mockAnnoGet, mockAnnoUpdate } = vi.hoisted(() => {
+const {
+	mockAllowed,
+	mockTimeRangeInputMode,
+	mockSelectedMediaDuration,
+	mockPlaybackPosition,
+	mockAnnoGet,
+	mockAnnoUpdate
+} = vi.hoisted(() => {
 	function writable<T>(initial: T) {
 		let value = initial;
 		const subs = new Set<(v: T) => void>();
 		return {
-			set(v: T) { value = v; subs.forEach((fn) => fn(v)); },
-			update(fn: (v: T) => T) { value = fn(value); subs.forEach((s) => s(value)); },
+			set(v: T) {
+				value = v;
+				subs.forEach((fn) => fn(v));
+			},
+			update(fn: (v: T) => T) {
+				value = fn(value);
+				subs.forEach((s) => s(value));
+			},
 			subscribe(fn: (v: T) => void) {
 				fn(value);
 				subs.add(fn);
-				return () => { subs.delete(fn); };
+				return () => {
+					subs.delete(fn);
+				};
 			}
 		};
 	}

@@ -33,10 +33,17 @@
 <div class="mx-auto max-w-md px-4 py-12 font-body text-lg">
 	{#if problem === 'ended'}
 		<p role="alert">{m.card_ended()}</p>
-		<a href="{base}/auth/login" class="mt-4 block bg-brand-primary px-6 py-4 text-center text-white">{m.login_title()}</a>
+		<a
+			href="{base}/auth/login"
+			class="mt-4 block bg-brand-primary px-6 py-4 text-center text-white"
+		>
+			{m.login_title()}
+		</a>
 	{:else if problem}
 		<p role="alert">{m.login_offline()}</p>
-		<button class="mt-4 w-full bg-brand-primary px-6 py-4 text-white" onclick={() => void open()}>{m.activity_again()}</button>
+		<button class="mt-4 w-full bg-brand-primary px-6 py-4 text-white" onclick={() => void open()}>
+			{m.activity_again()}
+		</button>
 	{:else}
 		<p role="status">{m.login_busy()}</p>
 	{/if}

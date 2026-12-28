@@ -29,7 +29,9 @@ export function canRecord(): boolean {
 
 /** A phone on a page without https: its own recorder and camera can still give a file */
 export function canAskPhone(): boolean {
-	return !canRecord() && typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
+	return (
+		!canRecord() && typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches
+	);
 }
 
 export function problemOf(error: unknown): RecordingProblem {
@@ -41,7 +43,8 @@ export function problemOf(error: unknown): RecordingProblem {
 
 /** An older iPhone cannot play webm, which other browsers record by default. */
 function playableEverywhere(kind: RecordingKind): MediaRecorderOptions {
-	const mimeType = kind === 'audio' ? 'audio/mp4;codecs=mp4a.40.2' : 'video/mp4;codecs=avc1.42E01E,mp4a.40.2';
+	const mimeType =
+		kind === 'audio' ? 'audio/mp4;codecs=mp4a.40.2' : 'video/mp4;codecs=avc1.42E01E,mp4a.40.2';
 	return MediaRecorder.isTypeSupported(mimeType) ? { mimeType } : {};
 }
 
@@ -66,7 +69,9 @@ function meter(stream: MediaStream): { peak: () => number | null; close: () => v
 		peak: () => {
 			analyser.getByteTimeDomainData(samples);
 			// 128 is silence
-			return context.state === 'running' ? Math.max(...samples.map((s) => Math.abs(s - 128))) / 127 : null;
+			return context.state === 'running'
+				? Math.max(...samples.map((s) => Math.abs(s - 128))) / 127
+				: null;
 		},
 		close: () => void context.close()
 	};

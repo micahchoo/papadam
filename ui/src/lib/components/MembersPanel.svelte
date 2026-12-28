@@ -23,7 +23,10 @@
 	function opened(e: Event): void {
 		if (!(e.currentTarget as HTMLDetailsElement).open || !isMember) return;
 		// Without them the list is still useful
-		groups.hellos(group.id).then(({ data }) => (hellos = data)).catch(() => undefined);
+		groups
+			.hellos(group.id)
+			.then(({ data }) => (hellos = data))
+			.catch(() => undefined);
 	}
 	let text = $state('');
 	let found = $state<User[] | null>(null);
@@ -94,7 +97,9 @@
 </script>
 
 <details class="mt-4 border border-gray-300 bg-white font-body" ontoggle={opened}>
-	<summary class="cursor-pointer px-4 py-3 font-medium">{m.members_title()} ({group.users.length})</summary>
+	<summary class="cursor-pointer px-4 py-3 font-medium">
+		{m.members_title()} ({group.users.length})
+	</summary>
 	<div class="border-t border-gray-200 px-4 py-3">
 		<p class="mb-2 text-sm text-gray-600">{m.role_help()}</p>
 		<ul class="divide-y divide-gray-200">
@@ -102,7 +107,9 @@
 				<li class="flex min-h-[48px] flex-wrap items-center justify-between gap-2 py-1">
 					<span>
 						{member.username}
-						<span class="text-gray-600">{member.id === meId ? `(${m.members_you()})` : fullName(member)}</span>
+						<span class="text-gray-600">
+							{member.id === meId ? `(${m.members_you()})` : fullName(member)}
+						</span>
 					</span>
 					{#if !canManage || (member.id === meId && onlyKeeper)}
 						<span class="text-sm text-gray-600">{roleName(member.role)}</span>
@@ -120,16 +127,33 @@
 					{#if canManage && member.id !== meId}
 						{#if confirming === member.id}
 							<span class="flex gap-2">
-								<button disabled={busy} onclick={() => void remove(member.id)} class="bg-red-700 px-3 py-2 text-sm text-white">
+								<button
+									disabled={busy}
+									onclick={() => void remove(member.id)}
+									class="bg-red-700 px-3 py-2 text-sm text-white"
+								>
 									{m.members_remove_confirm({ name: member.username })}
 								</button>
-								<button onclick={() => (confirming = null)} class="px-3 py-2 text-sm underline">{m.members_cancel()}</button>
+								<button onclick={() => (confirming = null)} class="px-3 py-2 text-sm underline">
+									{m.members_cancel()}
+								</button>
 							</span>
 						{:else}
-							<button onclick={() => (confirming = member.id)} class="px-3 py-2 text-sm text-red-700 underline">{m.members_remove()}</button>
+							<button
+								onclick={() => (confirming = member.id)}
+								class="px-3 py-2 text-sm text-red-700 underline"
+							>
+								{m.members_remove()}
+							</button>
 						{/if}
 					{/if}
-				{#if hellos[member.id]}<audio controls preload="none" src={hellos[member.id]} aria-label={m.hello_of({ name: member.username })} class="w-full"></audio>{/if}
+					{#if hellos[member.id]}<audio
+							controls
+							preload="none"
+							src={hellos[member.id]}
+							aria-label={m.hello_of({ name: member.username })}
+							class="w-full"
+						></audio>{/if}
 				</li>
 			{/each}
 		</ul>
@@ -138,8 +162,14 @@
 
 		{#if adding}
 			<label for="member-search" class="mt-4 block">{m.members_search_label()}</label>
-			<input id="member-search" type="search" autocomplete="off" bind:value={text} oninput={search}
-				class="mb-3 mt-1 w-full border border-gray-300 bg-white px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-brand-accent" />
+			<input
+				id="member-search"
+				type="search"
+				autocomplete="off"
+				bind:value={text}
+				oninput={search}
+				class="mb-3 mt-1 w-full border border-gray-300 bg-white px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-brand-accent"
+			/>
 			{#if text.trim().length < 2}
 				<p class="text-sm text-gray-600">{m.members_search_hint()}</p>
 			{:else if found?.length === 0}
@@ -152,7 +182,13 @@
 							{#if memberIds.has(person.id)}
 								<span class="text-sm text-gray-600">{m.members_already()}</span>
 							{:else}
-								<button disabled={busy} onclick={() => void add(person)} class="bg-brand-primary px-4 py-2 text-sm text-white disabled:opacity-50">{m.members_add_button()}</button>
+								<button
+									disabled={busy}
+									onclick={() => void add(person)}
+									class="bg-brand-primary px-4 py-2 text-sm text-white disabled:opacity-50"
+								>
+									{m.members_add_button()}
+								</button>
 							{/if}
 						</li>
 					{/each}
@@ -165,13 +201,28 @@
 
 		<div class="mt-4 flex flex-wrap gap-3">
 			{#if canManage && !adding}
-				<button onclick={() => (adding = true)} class="border border-gray-900 px-5 py-2.5 hover:bg-gray-900 hover:text-white disabled:opacity-50">{m.members_add()}</button>
+				<button
+					onclick={() => (adding = true)}
+					class="border border-gray-900 px-5 py-2.5 hover:bg-gray-900 hover:text-white disabled:opacity-50"
+				>
+					{m.members_add()}
+				</button>
 			{/if}
 			{#if canManage && !inviting}
-				<button onclick={() => (inviting = true)} class="border border-gray-900 px-5 py-2.5 hover:bg-gray-900 hover:text-white">{m.invite_button()}</button>
+				<button
+					onclick={() => (inviting = true)}
+					class="border border-gray-900 px-5 py-2.5 hover:bg-gray-900 hover:text-white"
+				>
+					{m.invite_button()}
+				</button>
 			{/if}
 			{#if canManage && !hosting}
-				<button onclick={() => (hosting = true)} class="border border-gray-900 px-5 py-2.5 hover:bg-gray-900 hover:text-white">{m.guest_button()}</button>
+				<button
+					onclick={() => (hosting = true)}
+					class="border border-gray-900 px-5 py-2.5 hover:bg-gray-900 hover:text-white"
+				>
+					{m.guest_button()}
+				</button>
 			{/if}
 			{#if !isMember}
 				<!-- An administrator from outside has nothing to leave -->
@@ -180,11 +231,21 @@
 			{:else if confirming === meId}
 				<span class="flex flex-wrap items-center gap-2">
 					<span>{m.members_leave_confirm()}</span>
-					<button disabled={busy} onclick={() => void remove(meId)} class="bg-red-700 px-4 py-2 text-white">{m.members_leave()}</button>
-					<button onclick={() => (confirming = null)} class="px-3 py-2 underline">{m.members_cancel()}</button>
+					<button
+						disabled={busy}
+						onclick={() => void remove(meId)}
+						class="bg-red-700 px-4 py-2 text-white"
+					>
+						{m.members_leave()}
+					</button>
+					<button onclick={() => (confirming = null)} class="px-3 py-2 underline">
+						{m.members_cancel()}
+					</button>
 				</span>
 			{:else}
-				<button onclick={() => (confirming = meId)} class="px-3 py-2 text-red-700 underline">{m.members_leave()}</button>
+				<button onclick={() => (confirming = meId)} class="px-3 py-2 text-red-700 underline">
+					{m.members_leave()}
+				</button>
 			{/if}
 		</div>
 	</div>

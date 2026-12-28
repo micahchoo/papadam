@@ -35,7 +35,9 @@
 	});
 </script>
 
-<svelte:head>{#if exhibit}<title>{exhibit.title}</title>{/if}</svelte:head>
+<svelte:head>
+	{#if exhibit}<title>{exhibit.title}</title>{/if}
+</svelte:head>
 
 <div class="mx-auto max-w-3xl px-4 py-8 font-body">
 	{#if failed}
@@ -44,15 +46,30 @@
 		<p class="text-gray-600">{m.activity_loading()}</p>
 	{:else}
 		<h1 class="break-words font-heading text-4xl font-black tracking-tight">{exhibit.title}</h1>
-		{#if exhibit.description}<p class="mt-3 whitespace-pre-line text-gray-700">{exhibit.description}</p>{/if}
-		{#if !exhibit.is_public}<p class="mt-3 inline-block bg-gray-900 px-2 py-1 text-sm text-white">{m.exhibit_private()}</p>{/if}
+		{#if exhibit.description}<p class="mt-3 whitespace-pre-line text-gray-700">
+				{exhibit.description}
+			</p>{/if}
+		{#if !exhibit.is_public}<p class="mt-3 inline-block bg-gray-900 px-2 py-1 text-sm text-white">
+				{m.exhibit_private()}
+			</p>{/if}
 
 		{#if steps.length > 0}
-			<button class="mt-6 w-full bg-brand-primary px-6 py-5 text-xl text-white sm:w-auto" onclick={() => (walking = true)}>▶ {m.walk_start()}</button>
+			<button
+				class="mt-6 w-full bg-brand-primary px-6 py-5 text-xl text-white sm:w-auto"
+				onclick={() => (walking = true)}
+			>
+				▶ {m.walk_start()}
+			</button>
 		{/if}
 		<div class="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2">
-			{#if exhibit.is_public}<ShareLink kind="exhibit" uuid={exhibit.uuid} name={exhibit.title} />{/if}
-			<a href="{base}/exhibits/{exhibit.uuid}/booklet" class="py-2 underline">{m.booklet_title()}</a>
+			{#if exhibit.is_public}<ShareLink
+					kind="exhibit"
+					uuid={exhibit.uuid}
+					name={exhibit.title}
+				/>{/if}
+			<a href="{base}/exhibits/{exhibit.uuid}/booklet" class="py-2 underline">
+				{m.booklet_title()}
+			</a>
 			{#if $canChange(exhibit.group, exhibit.created_by)}
 				<a href="{base}/exhibits/{exhibit.uuid}/edit" class="py-2 underline">{m.exhibits_edit()}</a>
 			{/if}
@@ -66,13 +83,20 @@
 					<li class="border-t border-gray-300 pt-5">
 						<ItemView {step} />
 						{#if step.recording}
-							<a href="{base}/groups/{step.recording.group.id}/media/{step.recording.uuid}" class="mt-2 inline-block py-2 text-sm underline">{m.exhibit_open_recording()}</a>
+							<a
+								href="{base}/groups/{step.recording.group.id}/media/{step.recording.uuid}"
+								class="mt-2 inline-block py-2 text-sm underline"
+							>
+								{m.exhibit_open_recording()}
+							</a>
 						{/if}
 					</li>
 				{/each}
 			</ol>
 		{/if}
-		<p class="mt-8"><a href="{base}/exhibits" class="text-sm underline">{m.exhibit_all_link()}</a></p>
+		<p class="mt-8">
+			<a href="{base}/exhibits" class="text-sm underline">{m.exhibit_all_link()}</a>
+		</p>
 	{/if}
 </div>
 

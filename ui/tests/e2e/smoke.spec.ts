@@ -43,10 +43,7 @@ test.describe('home page', () => {
 		const contactPattern = new RegExp(CONTACT_DOMAIN.replace('.', '\\.'), 'i');
 		await expect(page.locator('footer')).toBeVisible();
 		await expect(
-			page
-				.locator('footer')
-				.getByRole('link', { name: contactPattern })
-				.first()
+			page.locator('footer').getByRole('link', { name: contactPattern }).first()
 		).toBeVisible();
 	});
 

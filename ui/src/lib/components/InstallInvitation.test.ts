@@ -5,7 +5,10 @@ import { invitation, watchInstall } from '$lib/install';
 import InstallInvitation from './InstallInvitation.svelte';
 
 const canInstall = (outcome: string) =>
-	Object.assign(new Event('beforeinstallprompt', { cancelable: true }), { prompt: vi.fn(() => Promise.resolve()), userChoice: Promise.resolve({ outcome }) });
+	Object.assign(new Event('beforeinstallprompt', { cancelable: true }), {
+		prompt: vi.fn(() => Promise.resolve()),
+		userChoice: Promise.resolve({ outcome })
+	});
 
 beforeEach(() => {
 	localStorage.clear();

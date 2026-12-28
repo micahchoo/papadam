@@ -1,11 +1,23 @@
 import 'fake-indexeddb/auto';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { forgetTokens, newId, onlyOnWifi, putInOutbox, saveTokens, setOnlyOnWifi, sendWaiting, throwAway, waitingThings, WaitsInOutbox } from './outbox';
+import {
+	forgetTokens,
+	newId,
+	onlyOnWifi,
+	putInOutbox,
+	saveTokens,
+	setOnlyOnWifi,
+	sendWaiting,
+	throwAway,
+	waitingThings,
+	WaitsInOutbox
+} from './outbox';
 
 const tokenOf = (user: string): string => `x.${btoa(JSON.stringify({ user_id: user }))}.y`;
 const server = vi.fn<(url: string | URL, init: RequestInit) => Promise<Response>>();
 vi.stubGlobal('fetch', server);
-const says = (status: number, body = {}) => Promise.resolve(new Response(JSON.stringify(body), { status }));
+const says = (status: number, body = {}) =>
+	Promise.resolve(new Response(JSON.stringify(body), { status }));
 
 async function note(text: string): Promise<void> {
 	const form = new FormData();
@@ -32,7 +44,9 @@ describe('the outbox', () => {
 		await note('one');
 		await note('two');
 		const [first] = await waitingThings();
-		server.mockImplementationOnce(() => says(201)).mockImplementationOnce(() => Promise.reject(new TypeError('no network')));
+		server
+			.mockImplementationOnce(() => says(201))
+			.mockImplementationOnce(() => Promise.reject(new TypeError('no network')));
 		await expect(sendWaiting()).rejects.toThrow();
 		expect((server.mock.calls[0]?.[1].body as FormData).get('uuid')).toBe(first?.id);
 		expect(await texts()).toEqual(['two']);
@@ -49,7 +63,9 @@ describe('the outbox', () => {
 	it('keeps what the server refuses, sends the rest, and asks again only on demand', async () => {
 		await note('bad');
 		await note('good');
-		server.mockImplementation((_, init) => says((init.body as FormData).get('annotation_text') === 'bad' ? 403 : 201));
+		server.mockImplementation((_, init) =>
+			says((init.body as FormData).get('annotation_text') === 'bad' ? 403 : 201)
+		);
 		await sendWaiting();
 		expect(await waitingThings()).toMatchObject([{ name: 'bad', refused: true }]);
 		server.mockClear();
@@ -100,7 +116,17 @@ describe('without a network', () => {
 		const { default: axios, AxiosError } = await import('axios');
 		let status: number | null = null;
 		axios.defaults.adapter = (config) =>
-			Promise.reject(new AxiosError('x', undefined, config, null, status === null ? undefined : ({ status, data: {}, config, headers: {}, statusText: '' } as never)));
+			Promise.reject(
+				new AxiosError(
+					'x',
+					undefined,
+					config,
+					null,
+					status === null
+						? undefined
+						: ({ status, data: {}, config, headers: {}, statusText: '' } as never)
+				)
+			);
 		// Only now: the client copies the settings of axios
 		const { annotations } = await import('$lib/api');
 		const form = new FormData();
@@ -115,7 +141,10 @@ describe('without a network', () => {
 
 describe('only on Wi-Fi', () => {
 	const network = (type: string | undefined): void => {
-		Object.defineProperty(navigator, 'connection', { configurable: true, value: type === undefined ? undefined : Object.assign(new EventTarget(), { type }) });
+		Object.defineProperty(navigator, 'connection', {
+			configurable: true,
+			value: type === undefined ? undefined : Object.assign(new EventTarget(), { type })
+		});
 	};
 	async function recording(name: string): Promise<void> {
 		const form = new FormData();

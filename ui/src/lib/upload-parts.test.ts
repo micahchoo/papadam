@@ -9,7 +9,8 @@ import { forgetUpload, sendInParts } from './upload-parts';
 
 const file = new File(['abcdefghij'], 'song.mp3', { type: 'audio/mpeg', lastModified: 5 });
 const offline = () => new AxiosError('Network Error', 'ERR_NETWORK');
-const refusal = (status: number) => new AxiosError(String(status), undefined, undefined, undefined, { status } as AxiosResponse);
+const refusal = (status: number) =>
+	new AxiosError(String(status), undefined, undefined, undefined, { status } as AxiosResponse);
 const sent = () => uploads.sendPart.mock.calls.map((call) => call[1] as number);
 
 let stop: AbortController;
@@ -34,7 +35,10 @@ describe('sendInParts', () => {
 	});
 
 	it('waits when the network goes away, tells it, and sends only that part again', async () => {
-		uploads.sendPart.mockResolvedValueOnce({}).mockRejectedValueOnce(offline()).mockRejectedValueOnce(refusal(503));
+		uploads.sendPart
+			.mockResolvedValueOnce({})
+			.mockRejectedValueOnce(offline())
+			.mockRejectedValueOnce(refusal(503));
 		const waited: boolean[] = [];
 		const done = send(vi.fn((p: { waiting: boolean }) => waited.push(p.waiting)));
 		await vi.runAllTimersAsync();

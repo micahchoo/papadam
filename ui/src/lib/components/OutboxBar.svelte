@@ -1,6 +1,14 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { connection, onOutboxChange, sendWaiting, SYNC_TAG, throwAway, waitingThings, waitsForWifi } from '$lib/outbox';
+	import {
+		connection,
+		onOutboxChange,
+		sendWaiting,
+		SYNC_TAG,
+		throwAway,
+		waitingThings,
+		waitsForWifi
+	} from '$lib/outbox';
 	import type { Waiting } from '$lib/outbox';
 	import { dateLocale } from '$lib/stores';
 	import * as m from '$lib/i18n/messages';
@@ -19,7 +27,8 @@
 		forWifi = things.some((w) => w.kind === 'recording') && (await waitsForWifi());
 		if (things.length === 0) return;
 		// The browser then sends also when papadam is closed; not in every browser
-		const worker = (await navigator.serviceWorker?.getRegistration()) as (ServiceWorkerRegistration & { sync?: { register(tag: string): Promise<void> } }) | undefined;
+		const worker = (await navigator.serviceWorker?.getRegistration()) as
+			(ServiceWorkerRegistration & { sync?: { register(tag: string): Promise<void> } }) | undefined;
 		await worker?.sync?.register(SYNC_TAG).catch(() => undefined);
 	}
 
@@ -58,7 +67,11 @@
 
 {#if things.length > 0}
 	<details class="border-b-2 border-gray-900 bg-amber-100 px-4 py-3 font-body text-gray-900">
-		<summary class="mx-auto max-w-6xl cursor-pointer font-bold"><span role="status">{sending ? m.outbox_sending() : m.outbox_title({ count: String(things.length) })}</span></summary>
+		<summary class="mx-auto max-w-6xl cursor-pointer font-bold">
+			<span role="status">
+				{sending ? m.outbox_sending() : m.outbox_title({ count: String(things.length) })}
+			</span>
+		</summary>
 		<div class="mx-auto max-w-6xl">
 			{#if forWifi}<p class="mt-2 font-bold">{m.outbox_wifi()}</p>{/if}
 			<p class="mt-2">{m.outbox_safe()}</p>
@@ -67,22 +80,35 @@
 					<li class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 py-2">
 						<span class="min-w-0 break-words">
 							{title(thing)}
-							<small class="block">{new Date(thing.at).toLocaleString($dateLocale, { dateStyle: 'medium', timeStyle: 'short' })}</small>
+							<small class="block">
+								{new Date(thing.at).toLocaleString($dateLocale, {
+									dateStyle: 'medium',
+									timeStyle: 'short'
+								})}
+							</small>
 							{#if thing.refused}<span class="block text-red-800">{m.outbox_refused()}</span>{/if}
 						</span>
 						{#if asking === thing.id}
 							<span class="flex flex-wrap items-center gap-2" role="alert">
 								{m.outbox_throw_sure()}
-								<button class={button} onclick={() => void throwAway(thing.id).then(look)}>{m.outbox_throw_yes()}</button>
-								<button class={button} onclick={() => (asking = null)}>{m.outbox_throw_no()}</button>
+								<button class={button} onclick={() => void throwAway(thing.id).then(look)}>
+									{m.outbox_throw_yes()}
+								</button>
+								<button class={button} onclick={() => (asking = null)}>
+									{m.outbox_throw_no()}
+								</button>
 							</span>
 						{:else}
-							<button class="px-2 py-2 underline" onclick={() => (asking = thing.id)}>{m.outbox_throw()}</button>
+							<button class="px-2 py-2 underline" onclick={() => (asking = thing.id)}>
+								{m.outbox_throw()}
+							</button>
 						{/if}
 					</li>
 				{/each}
 			</ul>
-			<button class={button} disabled={sending} onclick={() => void send(true)}>{sending ? m.outbox_sending() : m.outbox_send()}</button>
+			<button class={button} disabled={sending} onclick={() => void send(true)}>
+				{sending ? m.outbox_sending() : m.outbox_send()}
+			</button>
 			{#if away}<p role="alert" class="mt-2">{m.outbox_away()}</p>{/if}
 		</div>
 	</details>
