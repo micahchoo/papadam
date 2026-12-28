@@ -265,8 +265,11 @@ export interface MediaStore extends Partial<Place> {
 	upload: string | null;
 	tags: Tag[];
 	is_public: boolean;
-	/** Nested Group object — MediaStoreSerializer uses GroupSerializer (not a flat FK id) */
-	group: Group;
+	/** What a page about a recording needs of its collection; the members are not in it */
+	group: Pick<
+		Group,
+		'id' | 'name' | 'is_public' | 'mark' | 'map_picture' | 'extra_group_questions'
+	>;
 	orig_name: string;
 	/** With less wind and hum; empty when nobody made it */
 	clean_sound?: string | null;

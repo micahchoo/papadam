@@ -9,7 +9,8 @@ from rest_framework import serializers
 from papadapi.archive.conversion import conversion_failed
 from papadapi.archive.models import MediaStore
 from papadapi.archive.when import is_when
-from papadapi.common.serializers import GroupSerializer, TagsSerializer
+from papadapi.common.models import Group
+from papadapi.common.serializers import QuestionsSerializer, TagsSerializer
 from papadapi.users.serializers import UserSerializer
 
 if TYPE_CHECKING:
@@ -51,9 +52,27 @@ class CareSerializer(serializers.ModelSerializer):
         )
 
 
+class CollectionOfRecordingSerializer(serializers.ModelSerializer):
+    """What a page about a recording needs of its collection. Everybody who may
+    open the recording gets it, so the members are not in it."""
+
+    extra_group_questions = QuestionsSerializer(many=True)
+
+    class Meta:
+        model = Group
+        fields = (
+            "id",
+            "name",
+            "is_public",
+            "mark",
+            "map_picture",
+            "extra_group_questions",
+        )
+
+
 class MediaStoreSerializer(serializers.ModelSerializer):
     tags = TagsSerializer(many=True, read_only=True)
-    group = GroupSerializer(read_only=True)
+    group = CollectionOfRecordingSerializer(read_only=True)
     created_by = UserSerializer(read_only=True)
     transcript_vtt_url = serializers.SerializerMethodField()
 

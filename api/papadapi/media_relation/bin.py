@@ -39,7 +39,7 @@ class BinView(APIView):
         waiting = Q(group=group, **IN_BIN)
         recordings = [
             r
-            for r in MediaStore.objects.filter(waiting).order_by(*newest_first)
+            for r in MediaStore.objects.filter(waiting).shown().order_by(*newest_first)
             if user_can_change(request.user, group, r.created_by_id)
         ]
         present = set(

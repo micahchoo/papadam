@@ -40,12 +40,14 @@ if TYPE_CHECKING:
 
     from papadapi.users.models import User
 
+    from .models import MediaStoreQuerySet
+
 _MOST = 200
 _LONGEST_GREETING = 120
 _PLAYS = Q(file_extension__startswith="audio/") | Q(file_extension__startswith="video/")
 
 
-def _readable(user: Any) -> QuerySet[MediaStore]:
+def _readable(user: Any) -> MediaStoreQuerySet:
     return MediaStore.objects.filter(visible_items(user), is_delete=False)
 
 
@@ -94,7 +96,8 @@ def _short(play_list: PlayList) -> dict[str, Any]:
 def _shown(play_list: PlayList, user: Any) -> dict[str, Any]:
     mine = play_list.owner_id == user.pk
     order = {i.recording_id: i.order for i in play_list.items.all()}
-    open_now = sorted(_readable(user).filter(pk__in=order), key=lambda m: order[m.pk])
+    found = _readable(user).filter(pk__in=order).shown()
+    open_now = sorted(found, key=lambda m: order[m.pk])
     return {
         **_short(play_list),
         "mine": mine,

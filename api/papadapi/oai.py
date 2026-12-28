@@ -115,7 +115,8 @@ def _recordings() -> QuerySet[Any]:
         "second",
         output_field=DateTimeField(),
     )
-    return public_recordings().select_related("group").annotate(changed=changed)
+    found = public_recordings().select_related("group").prefetch_related("tags")
+    return found.annotate(changed=changed)
 
 
 def _one(identifier: str) -> MediaStore:

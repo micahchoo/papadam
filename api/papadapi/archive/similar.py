@@ -17,15 +17,16 @@ from papadapi.common.permissions import visible_items
 if TYPE_CHECKING:
     import uuid
 
-    from django.db.models import QuerySet
     from rest_framework.request import Request
+
+    from papadapi.archive.models import MediaStoreQuerySet
 
 SHOWN = 6
 # The same voice says more than a shared tag; a tag says more than a year
 _SPEAKER, _TAG, _YEAR = 5, 2, 1
 
 
-def similar_to(media: MediaStore, readable: QuerySet[MediaStore]) -> list[MediaStore]:
+def similar_to(media: MediaStore, readable: MediaStoreQuerySet) -> list[MediaStore]:
     def points(rule: Q | None, worth: int) -> Case | Value:
         if rule is None:
             return Value(0)
@@ -37,7 +38,8 @@ def similar_to(media: MediaStore, readable: QuerySet[MediaStore]) -> list[MediaS
     year = Q(happened__startswith=media.happened[:4]) if media.happened else None
     tags = list(media.tags.values_list("pk", flat=True))
     return list(
-        readable.exclude(pk=media.pk)
+        readable.shown()
+        .exclude(pk=media.pk)
         .annotate(shared=Count("tags", filter=Q(tags__in=tags), distinct=True))
         .annotate(
             points=F("shared") * _TAG + points(speaker, _SPEAKER) + points(year, _YEAR)
