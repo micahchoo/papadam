@@ -94,12 +94,16 @@ def is_truthy(val: Any) -> bool:
     return str(val).lower() in ("true", "1", "yes")
 
 
+def _as_stored(name: str) -> str:
+    return name.strip().lower()
+
+
 def find_tags(names: Iterable[str]) -> list[Tags]:
     """The tag of each name; a new name gets a new tag.
 
     Call this before you store the item: a name that is too long is refused here.
     """
-    cleaned = (name.strip().lower() for name in names)
+    cleaned = (_as_stored(name) for name in names)
     wanted = list(dict.fromkeys(name for name in cleaned if name))
     longest = Tags._meta.get_field("name").max_length or 0
     if any(len(name) > longest for name in wanted):
@@ -144,6 +148,32 @@ def add_tags(item: MediaStore | Annotation, tags: list[Tags]) -> None:
 def tag_with(item: MediaStore | Annotation, names: Iterable[str]) -> None:
     """Add the tags with these names to an item that is already stored."""
     add_tags(item, find_tags(names))
+
+
+def tag_many(wanted: Iterable[tuple[MediaStore | Annotation, list[str]]]) -> None:
+    """Add to each stored item the tags with its names, in a few trips for all.
+
+    In a long transaction, call this last: from here to its end, each other
+    person who uses one of these tags waits.
+    """
+    wanted = list(wanted)
+    tags = find_tags(name for _, names in wanted for name in names)
+    if not tags:
+        return
+    known = {tag.name: tag.pk for tag in tags}
+    for model, column in ((MediaStore, "mediastore_id"), (Annotation, "annotation_id")):
+        links: QuerySet[Any] = model.tags.through._default_manager.all()
+        links.bulk_create(
+            [
+                links.model(**{column: item.pk, "tags_id": known[name]})
+                for item, names in wanted
+                if isinstance(item, model)
+                for name in map(_as_stored, names)
+                if name
+            ],
+            ignore_conflicts=True,  # one name can come twice
+        )
+    count_tags(tags)
 
 
 def get_final_tags_count(

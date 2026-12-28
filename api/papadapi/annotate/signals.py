@@ -16,6 +16,7 @@ from papadapi.annotate.models import Annotation
 from papadapi.archive.models import MediaStore
 from papadapi.archive.signals import media_copied
 from papadapi.common.bin import binned, restored
+from papadapi.common.functions import tag_many
 
 if TYPE_CHECKING:
     from datetime import datetime
@@ -24,7 +25,11 @@ if TYPE_CHECKING:
 
 
 def on_media_copied(
-    sender: type, old_uuid: str, new_uuid: str, **kwargs: object
+    sender: type,
+    old_uuid: str,
+    new_uuid: str,
+    copy_tags: bool = False,
+    **kwargs: object,
 ) -> None:
     """Duplicate all annotations from old_uuid to new_uuid.
 
@@ -34,10 +39,14 @@ def on_media_copied(
     """
     group = MediaStore.objects.get(uuid=new_uuid).group
     copies: dict[int, Annotation] = {}
-    for annotation in Annotation.objects.filter(
-        media_reference_id=old_uuid, is_delete=False
-    ).order_by("id"):
+    tags = []
+    for annotation in (
+        Annotation.objects.filter(media_reference_id=old_uuid, is_delete=False)
+        .order_by("id")
+        .prefetch_related("tags")
+    ):
         old_id = annotation.pk
+        tags.append((annotation, [tag.name for tag in annotation.tags.all()]))
         annotation.pk = None
         annotation._state.adding = True
         annotation.uuid = uuid.uuid4()
@@ -49,6 +58,8 @@ def on_media_copied(
         annotation.group = group
         annotation.save()
         copies[old_id] = annotation
+    if copy_tags:
+        tag_many(tags)
 
 
 def on_media_saved(

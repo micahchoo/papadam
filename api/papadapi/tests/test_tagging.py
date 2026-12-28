@@ -192,6 +192,21 @@ def test_a_copy_counts_too(client, song, note):
     assert count_of(client, "rain") == 2
 
 
+@pytest.mark.parametrize("with_tags", [True, False])
+def test_the_notes_of_a_copy_have_tags_if_the_copy_has(client, song, note, with_tags):
+    added_to_note(client, song, note, "rain,song")
+    sent = {
+        "from_group": song.group.pk,
+        "to_group": song.group.pk,
+        "copy_tags": with_tags,
+        "copy_annotations": True,
+    }
+    made = client.put(f"{A}/archive/copy/{song.uuid}/", sent, format="json")
+    [copy] = client.get(f"{A}/annotate/search/{made.data['uuid']}/").data
+    assert sorted(t["name"] for t in copy["tags"]) == ["rain", "song"] * with_tags
+    assert count_of(client, "rain") == 1 + with_tags
+
+
 # ── Taking tags away ──────────────────────────────────────────────────────────
 
 

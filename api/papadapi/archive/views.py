@@ -502,13 +502,15 @@ class MediaStoreCopySet(
         m.save()
         index(m, [Line(n.start, n.end, n.text) for n in old_media.spoken.all()])
         _write_down(request, Did.ADDED, m)
-        if is_truthy(data.get("copy_tags", False)):
+        copy_tags = is_truthy(data.get("copy_tags", False))
+        if copy_tags:
             tag_with(m, [tag.name for tag in old_media.tags.all()])
         if is_truthy(data.get("copy_annotations", False)):
             media_copied.send(
                 sender=self.__class__,
                 old_uuid=str(obj_uuid),
                 new_uuid=str(m.uuid),
+                copy_tags=copy_tags,
             )
         serializer = MediaStoreSerializer(m)
         return Response(serializer.data)

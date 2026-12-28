@@ -19,7 +19,7 @@ from papadapi.archive.places import read_spot
 from papadapi.archive.when import is_when
 from papadapi.archive.words import read_rows, set_words
 from papadapi.common.activity import Did, Kind, write_down
-from papadapi.common.functions import tag_with
+from papadapi.common.functions import tag_many
 from papadapi.common.marks import MarkForm
 from papadapi.common.models import Group, Membership, Question
 from papadapi.common.permissions import visible_items
@@ -53,6 +53,7 @@ class Importer:
         # How many recordings were here before
         self.known = 0
         self._new_uuid: dict[str, str] = {}
+        self._tags: list[tuple[MediaStore | Annotation, list[str]]] = []
 
     def where_it_belongs(self) -> Group:
         """Into the collection that it comes from, or into a new one."""
@@ -114,8 +115,9 @@ class Importer:
         What was erased here comes back only when a person chose this collection
         for it (*forget*), never by itself.
         """
-        # Two at once would both find that a recording is missing
-        Group.objects.select_for_update().get(pk=group.pk)
+        # Two at once would both find that a recording is missing. "no_key": people
+        # can add to the collection meanwhile, and the copy of files can take hours.
+        Group.objects.select_for_update(no_key=True).get(pk=group.pk)
         rows = self._rows("archive")
         erased = set() if forget else erased_in(group)
         rows = {k: r for k, r in rows.items() if _uuid(k) not in erased}
@@ -143,12 +145,14 @@ class Importer:
         ).bring(self._beside("things", erased), self._beside("to_do", erased))
         if self.recordings or self.beside:
             write_down(self.person, group, Did.ADDED, Kind.COLLECTION, group.name)
+        tag_many(self._tags)
 
     def notes_onto(self, media: MediaStore) -> None:
         archive = self._object(self.bundle.data.get("archive"))
         if "annotation" not in archive:
             raise BadBundleError("the bundle holds recordings, not a note")
         self._notes(self._object(archive["annotation"]), media)
+        tag_many(self._tags)
 
     # ── parts ────────────────────────────────────────────────────────────────
 
@@ -272,10 +276,11 @@ class Importer:
         note: Annotation = form.save(
             group=media.group, created_by=self.person, origin=_uuid(key)
         )
-        for field in NOTE_FILES:
-            if row.get(field):
-                setattr(note, field, self.bundle.open(str(row[field])))
-        note.save()
+        files = [field for field in NOTE_FILES if row.get(field)]
+        for field in files:
+            setattr(note, field, self.bundle.open(str(row[field])))
+        if files:
+            note.save()
         self._tag(note, row)
         self.notes.append(note)
         return note
@@ -292,9 +297,14 @@ class Importer:
         except (ValueError, TypeError) as exc:
             raise BadBundleError("media_ref_uuid") from exc
 
-    @staticmethod
-    def _tag(item: MediaStore | Annotation, row: Row) -> None:
-        tag_with(item, str(row.get("tags") or "").split(","))
+    def _tag(self, item: MediaStore | Annotation, row: Row) -> None:
+        """Only remember them: a tag in use is locked until the import ends.
+
+        One that is too long is cut, as a name is: it must not stop the rest.
+        """
+        names = str(row.get("tags") or "").split(",")
+        # Small letters first: that can make a name longer
+        self._tags.append((item, [name.strip().lower()[:100] for name in names]))
 
 
 def erased_in(group: Group) -> set[UUID]:

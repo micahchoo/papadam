@@ -5,13 +5,14 @@ import json
 import shutil
 import subprocess
 import tarfile
+from concurrent.futures import ThreadPoolExecutor
 from unittest.mock import patch
 
 import pytest
 from django.core.files.base import ContentFile
 from django.core.files.storage import default_storage
 from django.core.files.uploadedfile import SimpleUploadedFile
-from django.db import connection
+from django.db import OperationalError, connection, transaction
 from django.test.utils import CaptureQueriesContext
 from PIL import Image
 from rest_framework.test import APIClient
@@ -28,6 +29,7 @@ from papadapi.conftest import (
     UserFactory,
 )
 from papadapi.importexport.bundle import BundleReader
+from papadapi.importexport.importing import Importer
 from papadapi.importexport.models import IERequest
 from papadapi.importexport.tasks import _export_sync, _import_sync
 
@@ -430,3 +432,148 @@ def test_a_recording_takes_one_trip_to_export_for_its_notes_only(client, keeper)
     few = trips_to_export(client, a_collection(keeper, FEW, 0))
     many = trips_to_export(client, a_collection(keeper, MANY, 0))
     assert many - few <= MANY - FEW
+
+
+def tags_of(item):
+    return sorted(tag.name for tag in item.tags.all())
+
+
+def count_of(client, name):
+    tags = client.get("/api/v1/tags/").data
+    [count] = [tag["count"] for tag in tags if tag["name"] == name]
+    return count
+
+
+class TestTags:
+    def bring(self, client, songs, *rows):
+        data = {"archive": {str(n): row for n, row in enumerate(rows)}}
+        done = run_import(
+            client,
+            make_bundle(data, **{"a.mp3": SOUND}),
+            type="archive",
+            import_into_group=songs.id,
+        )
+        assert done.is_authorized, done.detail
+
+    def test_each_item_gets_its_own_tags_and_each_tag_its_count(self, client, songs):
+        MediaStoreFactory(group=songs).tags.add(Tags.objects.create(name="rain"))
+        notes = {
+            "a": {"annotation_text": "first", "tags": "rain,river"},
+            "b": {"annotation_text": "answer", "tags": "", "reply_to": "a"},
+        }
+        self.bring(
+            client,
+            songs,
+            recording(name="one", tags="Rain, rain ,,song", annotations=notes),
+            recording(name="two", tags="song"),
+            recording(name="three"),
+        )
+        got = {m.name: tags_of(m) for m in MediaStore.objects.filter(orig_name="a.mp3")}
+        assert got == {"one": ["rain", "song"], "two": ["song"], "three": []}
+        first, answer = Annotation.objects.order_by("id")
+        assert (tags_of(first), tags_of(answer)) == (["rain", "river"], [])
+        assert answer.reply_to == first
+        assert {name: count_of(client, name) for name in ("rain", "song", "river")} == {
+            "rain": 3,
+            "song": 2,
+            "river": 1,
+        }
+
+    def test_a_note_alone_brings_its_tags_and_they_are_counted(
+        self, client, songs, rain
+    ):
+        note = Annotation.objects.get(annotation_text="Listen here")
+        note.tags.add(Tags.objects.get(name="monsoon"))
+        bundle = run_export(client, "annotation", note.uuid)
+        other = MediaStoreFactory(group=songs)
+        run_import(client, bundle, type="annotation", import_for_media=str(other.uuid))
+        copy = Annotation.objects.get(media_reference_id=str(other.uuid))
+        assert tags_of(copy) == ["monsoon"]
+        assert count_of(client, "monsoon") == 3
+
+    def test_a_tag_that_is_too_long_is_cut_and_the_rest_arrives(self, client, songs):
+        """As a long name is. One of these letters becomes two when it is small."""
+        long, grows = "a" * 99 + " bc", "\u0130" * 100
+        self.bring(client, songs, recording(tags=f"{long},{grows},rain"))
+        self.bring(client, songs, recording(tags=long, name="again"))
+        first, again = MediaStore.objects.order_by("id")
+        assert tags_of(again) == ["a" * 99]
+        assert {"a" * 99, "rain"} < set(tags_of(first))
+        assert len(tags_of(first)) == 3
+
+    def test_tags_take_as_many_trips_for_many_items_as_for_few(self, client, songs):
+        def trips(items, tags):
+            note = {"annotation_text": "x", "tags": tags}
+            row = recording(tags=tags, annotations={"n": note})
+            with CaptureQueriesContext(connection) as made:
+                self.bring(client, songs, *[row] * items)
+            return len(made)
+
+        trips(1, "warm")
+        few = trips(2, "a,b") - trips(2, "")
+        assert trips(6, "c,d,e,f") - trips(6, "") == few
+
+
+@pytest.mark.skipif(
+    connection.vendor != "postgresql", reason="SQLite does not lock single rows"
+)
+@pytest.mark.django_db(transaction=True)
+class TestOthersCanWork:
+    """While an import copies files, which can take hours."""
+
+    @pytest.fixture
+    def during(self, keeper, songs):
+        """Do something on a second connection in the middle of an import."""
+
+        def run(work):
+            row = recording(tags="rain", annotations={"n": {"annotation_text": "x"}})
+            last = {**row, "media_file_name": "last.mp3"}
+            files = {"a.mp3": SOUND, "last.mp3": SOUND}
+            bundle = make_bundle({"archive": {"x": row, "y": last}}, **files)
+            result = []
+
+            def elsewhere():
+                try:
+                    with connection.cursor() as cursor:
+                        cursor.execute("SET lock_timeout = '1s'")
+                    return work()
+                finally:
+                    connection.close()
+
+            class Slow(BundleReader):
+                def open(self, name):
+                    if name == "last.mp3":
+                        with ThreadPoolExecutor(1) as pool:
+                            result.append(pool.submit(elsewhere).result())
+                    return super().open(name)
+
+            with transaction.atomic():
+                Importer(Slow(io.BytesIO(bundle)), keeper).recordings_into(songs)
+            return result[0]
+
+        return run
+
+    def test_an_upload_with_the_same_tag_does_not_wait(self, client, songs, during):
+        def upload():
+            sent = {
+                "name": "New",
+                "group": songs.pk,
+                "tags": "rain",
+                "upload": SimpleUploadedFile("n.mp3", SOUND, "audio/mpeg"),
+            }
+            return client.post("/api/v1/archive/", sent, format="multipart")
+
+        Tags.objects.create(name="rain")
+        assert during(upload).status_code == 200
+        assert count_of(client, "rain") == 3
+
+    def test_a_second_import_into_the_collection_waits(self, keeper, songs, during):
+        def second():
+            empty = BundleReader(io.BytesIO(make_bundle({"archive": {}})))
+            with pytest.raises(OperationalError, match="lock timeout"), (
+                transaction.atomic()
+            ):
+                Importer(empty, keeper).recordings_into(songs)
+            return True
+
+        assert during(second)
