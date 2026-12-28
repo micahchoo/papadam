@@ -308,6 +308,7 @@
 			<AnnotationMedia
 				src={annotation.annotation_audio}
 				mediaType="audio"
+				name={annotation.created_by?.username ?? m.person_unknown()}
 				noteId={annotation.uuid}
 				{hlsStartLevel}
 			/>
@@ -315,6 +316,7 @@
 			<AnnotationMedia
 				src={annotation.annotation_video}
 				mediaType="video"
+				name={annotation.created_by?.username ?? m.person_unknown()}
 				noteId={annotation.uuid}
 				{hlsStartLevel}
 			/>

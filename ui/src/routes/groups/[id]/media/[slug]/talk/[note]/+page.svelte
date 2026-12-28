@@ -99,6 +99,7 @@
 							<AnnotationMedia
 								{src}
 								mediaType={note.annotation_video ? 'video' : 'audio'}
+								name={note.created_by?.username ?? m.person_unknown()}
 								noteId={note.uuid}
 								autoplay={speaks === note.uuid}
 								onended={() => {

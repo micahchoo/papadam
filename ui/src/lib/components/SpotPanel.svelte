@@ -115,6 +115,7 @@
 			{#if open.annotation_audio}{#key open.uuid}<AnnotationMedia
 						src={open.annotation_audio}
 						mediaType="audio"
+						name={open.created_by?.username ?? m.person_unknown()}
 						noteId={open.uuid}
 					/>{/key}{/if}
 			{#if open.created_by}<p class="text-sm text-gray-600">{open.created_by.username}</p>{/if}
