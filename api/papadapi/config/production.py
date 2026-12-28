@@ -80,6 +80,12 @@ class Production(Common):
                 # asks for each few seconds of a recording.
                 traces_sample_rate=0,
                 before_send=_without_addresses,
-                # A signed link or a password can be in a variable
-                data_collection={"stack_frame_variables": False},
+                data_collection={
+                    # A signed link or a password can be in a variable
+                    "stack_frame_variables": False,
+                    # The name, email and IP address of the person who is logged in
+                    "user_info": False,
+                    # What a job works on: for WhatsApp, a number and the message
+                    "queues": False,
+                },
             )
