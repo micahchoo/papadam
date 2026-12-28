@@ -225,3 +225,18 @@ class TakeBack(models.Model):
 
     def __str__(self) -> str:
         return f"{self.recording_name}: {self.decision or 'waiting'}"
+
+
+class Favourite(models.Model):
+    """A recording that a person wants to find again. Nobody else sees it."""
+
+    user = models.ForeignKey("users.User", on_delete=models.CASCADE)
+    recording = models.ForeignKey(MediaStore, on_delete=models.CASCADE)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["user", "recording"], name="one_favourite")
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.user} {self.recording}"

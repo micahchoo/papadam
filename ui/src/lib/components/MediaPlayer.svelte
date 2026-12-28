@@ -43,6 +43,8 @@
 		transcriptUrl?: string;
 		/** The uuid of the recording: the player continues where the person stopped, and uses the copy on this device. */
 		resumeId?: string;
+		/** The person leaves the page while it plays; it was at this second */
+		onleave?: (seconds: number) => void;
 	}
 
 	const {
@@ -56,7 +58,8 @@
 		soundShape = [],
 		noteParts = [],
 		transcriptUrl = '',
-		resumeId = ''
+		resumeId = '',
+		onleave = () => undefined
 	}: Props = $props();
 
 	let videoEl = $state<HTMLVideoElement | null>(null);
@@ -119,6 +122,17 @@
 		else brokenStream = streamUrl;
 		return true;
 	}
+
+	// Must stay above the effect that attaches the stream: clean-ups run from top to
+	// bottom, and the end of the stream sets the player back to 0.
+	onDestroy(() => {
+		if (current && !current.paused && !current.ended && !inSnippet) onleave(current.currentTime);
+	});
+	// bind:this is already empty when onDestroy runs
+	let current: HTMLMediaElement | null = null;
+	$effect(() => {
+		current = (isAudio ? audioEl : videoEl) ?? current;
+	});
 
 	$effect(() => {
 		const el = isAudio ? audioEl : videoEl;
@@ -199,6 +213,10 @@
 	function onTimeUpdate(e: Event) {
 		const el = e.target as HTMLMediaElement;
 		playbackPosition.set(el.currentTime);
+		if (loop && loop.to !== null && el.currentTime >= loop.to && !inSnippet) {
+			el.currentTime = loop.from;
+			return;
+		}
 		playAnswers(el);
 		if (resumeId && !el.paused && !inSnippet && Math.abs(el.currentTime - savedAt) >= 5) {
 			savedAt = el.currentTime;
@@ -251,9 +269,16 @@
 		el.currentTime = Math.max(0, Math.min(el.duration, el.currentTime + delta));
 	}
 
-	onDestroy(() => {
-		hlsHandle?.destroy();
-	});
+	/** The part that plays again and again; without an end it still waits for one */
+	let loop = $state<{ from: number; to: number | null } | null>(null);
+
+	function markLoop(): void {
+		const at = $playbackPosition;
+		if (loop?.to === null && at > loop.from) {
+			loop = { from: loop.from, to: at };
+			seek(loop.from);
+		} else loop = { from: at, to: null };
+	}
 </script>
 
 <div class="media-player-container pb-5">
@@ -344,6 +369,16 @@
 						{#each SPEEDS as s (s)}<option value={s}>{s}×</option>{/each}
 					</select>
 				</label>
+			</div>
+			<div class="mt-3 flex flex-wrap items-center justify-center gap-2 font-body text-sm">
+				{#if loop && loop.to !== null}
+					<span role="status">{m.repeat_now({ start: clock(loop.from), end: clock(loop.to) })}</span>
+					<button class="border border-gray-900 px-3 py-2" onclick={() => (loop = null)}>{m.repeat_stop()}</button>
+				{:else}
+					<button class="border border-gray-400 px-3 py-2" onclick={markLoop}>
+						{loop ? m.repeat_to_here({ start: clock(loop.from) }) : m.repeat_from_here()}
+					</button>
+				{/if}
 			</div>
 			{#if spokenAnswers.length}
 				<label class="mt-3 flex items-center justify-center gap-2 font-body text-sm">

@@ -9,6 +9,7 @@
 	import OutboxBar from '$lib/components/OutboxBar.svelte';
 	import UndoBar from '$lib/components/UndoBar.svelte';
 	import { loadConfig, loadUIConfig } from '$lib/config';
+	import BottomPlayer from '$lib/components/BottomPlayer.svelte';
 	import { watchInstall } from '$lib/install';
 	import { currentUser, uiConfig } from '$lib/stores';
 	import { auth } from '$lib/api';
@@ -123,3 +124,6 @@
 		</div>
 	</footer>
 {/key}
+<!-- Outside the key: another language must not stop the sound -->
+<BottomPlayer />
+

@@ -8,7 +8,8 @@
 	import type { Group, MediaStore } from '$lib/api';
 	import { selectedGroup, groupMediaList, dateLocale, canAdd, currentUser } from '$lib/stores';
 
-	import { recordingsPage } from '$lib/keep';
+	import { allRecordings, recordingsPage } from '$lib/keep';
+	import { playInRow } from '$lib/queue';
 	import * as m from '$lib/i18n/messages';
 	import KeepPanel from '$lib/components/KeepPanel.svelte';
 	import ActivityPanel from '$lib/components/ActivityPanel.svelte';
@@ -83,6 +84,27 @@
 		}
 	});
 
+	let gathering = $state(false);
+	let playAllFailed = $state(false);
+
+	/** Like a radio station of the collection. A hard story waits until a person chooses it. */
+	async function playAll(): Promise<void> {
+		gathering = true;
+		playAllFailed = false;
+		try {
+			const all = await allRecordings(groupId);
+			playInRow(
+				all
+					.filter((r) => r.upload && !r.warning && /^(audio|video)\//.test(r.file_extension))
+					.map((r) => ({ uuid: r.uuid, name: r.name, group: groupId }))
+			);
+		} catch {
+			playAllFailed = true;
+		} finally {
+			gathering = false;
+		}
+	}
+
 	async function loadMore(): Promise<void> {
 		loadingMore = true;
 		loadMoreError = null;
@@ -147,6 +169,10 @@
 				</div>
 			{/if}
 			<TagPictures pictures={$selectedGroup.tag_pictures ?? []} {groupId} />
+			{#if $groupMediaList.length > 1}
+				<button class="mt-4 border border-gray-900 px-5 py-3 font-body disabled:opacity-50" disabled={gathering} onclick={() => void playAll()}>▶ {m.queue_play_all()}</button>
+				{#if playAllFailed}<p role="alert" class="mt-1 font-body text-red-700">{m.queue_failed()}</p>{/if}
+			{/if}
 			<details class="mt-4 font-body">
 				<summary class="cursor-pointer py-2">{m.collection_more()}</summary>
 				<div class="border-l-2 border-gray-300 pl-4">

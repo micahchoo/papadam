@@ -3,6 +3,8 @@
 	import { partOf } from '$lib/note-time';
 	import type { SpokenAnswer } from '$lib/note-time';
 	import { onMount } from 'svelte';
+	import { playInRow } from '$lib/queue';
+	import FavouriteButton from '$lib/components/FavouriteButton.svelte';
 	import { LEGAL_WORDS, LICENCES } from '$lib/licences';
 	import { base } from '$app/paths';
 	import { page } from '$app/stores';
@@ -166,6 +168,11 @@
 		annotations = annotations.map((a) => (a.uuid === updated.uuid ? updated : a));
 	}
 
+	/** The page goes away, the sound stays */
+	function keepPlaying(at: number): void {
+		if (recording) playInRow([{ uuid: recording.uuid, name: recording.name, group: recording.group.id }], at);
+	}
+
 	function editMedia() {
 		if (!recording) return;
 		mediaName = recording.name;
@@ -272,6 +279,7 @@
 							{noteParts}
 							transcriptUrl={recording.transcript_vtt_url}
 							resumeId={recording.uuid}
+							onleave={keepPlaying}
 						/>
 						{#if $canAdd(recording.group.id) && $allowedAnnotationTypes.includes('audio')}
 							<HoldToAnswer
@@ -321,6 +329,7 @@
 							year: 'numeric'
 						})}
 					</p>
+					{#if $currentUser}<FavouriteButton uuid={recording.uuid} />{/if}
 					{#if recording.speaker}
 						<p class="mt-1 font-body">
 							{m.speaker_is()}

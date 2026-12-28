@@ -16,6 +16,7 @@
 	/** Chosen by touch on another page: everything of one speaker, or with one tag */
 	const speaker = $derived($page.url.searchParams.get('speaker') ?? '');
 	const tag = $derived($page.url.searchParams.get('tag') ?? '');
+	const favourite = $derived($page.url.searchParams.has('favourite'));
 	const place = $derived($page.url.searchParams.get('in') ?? 'all');
 	const kind = $derived(KINDS.find((k) => k === $page.url.searchParams.get('kind')));
 
@@ -34,7 +35,7 @@
 
 	$effect(() => {
 		text = q;
-		void run(q, place, kind, 1, { speaker, tag });
+		void run(q, place, kind, 1, { speaker, tag, favourite });
 	});
 
 	$effect(() => {
@@ -46,10 +47,10 @@
 		);
 	});
 
-	async function run(word: string, where: string, type: Kind | undefined, number: number, only: { speaker: string; tag: string }): Promise<void> {
+	async function run(word: string, where: string, type: Kind | undefined, number: number, only: { speaker: string; tag: string; favourite: boolean }): Promise<void> {
 		latest += 1;
 		const mark = latest;
-		if (!word && !only.speaker && !only.tag) {
+		if (!word && !only.speaker && !only.tag && !only.favourite) {
 			status = 'idle';
 			results = [];
 			return;
@@ -61,6 +62,7 @@
 				...(word ? { search: word } : {}),
 				...(only.speaker ? { speaker: only.speaker } : {}),
 				...(only.tag ? { tag: only.tag } : {}),
+				...(only.favourite ? { favourite: 1 as const } : {}),
 				page: number,
 				...(type ? { mediaType: type } : {}),
 				...(where === 'mine' ? { searchFrom: 'my_collections' } : {}),
@@ -81,14 +83,15 @@
 		}
 	}
 
-	function search(change: { q?: string; in?: string; kind?: string; speaker?: string; tag?: string }): void {
-		const next = { q: text.trim(), in: place, kind: kind ?? '', speaker, tag, ...change };
+	function search(change: { q?: string; in?: string; kind?: string; speaker?: string; tag?: string; favourite?: boolean }): void {
+		const next = { q: text.trim(), in: place, kind: kind ?? '', speaker, tag, favourite, ...change };
 		const params = new URLSearchParams();
 		if (next.q) params.set('q', next.q);
 		if (next.in !== 'all') params.set('in', next.in);
 		if (next.kind) params.set('kind', next.kind);
 		if (next.speaker) params.set('speaker', next.speaker);
 		if (next.tag) params.set('tag', next.tag);
+		if (next.favourite) params.set('favourite', '1');
 		void goto(`${base}/search?${params.toString()}`, { keepFocus: true, noScroll: true });
 	}
 </script>
@@ -96,11 +99,11 @@
 <svelte:head><title>{m.search_title()}</title></svelte:head>
 
 <div class="mx-auto max-w-3xl px-4 py-6 font-body">
-	<h1 class="mb-4 font-heading text-3xl font-black tracking-tight">{speaker || tag || m.search_title()}</h1>
-	{#if speaker || tag}
+	<h1 class="mb-4 font-heading text-3xl font-black tracking-tight">{speaker || tag || (favourite ? m.favourite_title() : m.search_title())}</h1>
+	{#if speaker || tag || favourite}
 		<p class="mb-4">
-			{speaker ? m.search_only_speaker() : m.search_only_tag()}
-			<button class="ml-2 underline" onclick={() => search({ speaker: '', tag: '' })}>{m.search_show_all()}</button>
+			{speaker ? m.search_only_speaker() : tag ? m.search_only_tag() : m.favourite_note()}
+			<button class="ml-2 underline" onclick={() => search({ speaker: '', tag: '', favourite: false })}>{m.search_show_all()}</button>
 		</p>
 	{/if}
 
@@ -172,6 +175,6 @@
 		{/each}
 	</ul>
 	{#if hasMore && results.length > 0}
-		<button class="mt-4 w-full border border-gray-900 px-4 py-2.5 hover:bg-gray-100" disabled={status === 'loading'} onclick={() => void run(q, place, kind, pages + 1, { speaker, tag })}>{m.search_more()}</button>
+		<button class="mt-4 w-full border border-gray-900 px-4 py-2.5 hover:bg-gray-100" disabled={status === 'loading'} onclick={() => void run(q, place, kind, pages + 1, { speaker, tag, favourite })}>{m.search_more()}</button>
 	{/if}
 </div>

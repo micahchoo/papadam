@@ -41,6 +41,7 @@
 
 <div class="mx-auto max-w-2xl px-4 py-6 font-body">
 	<h1 class="font-heading text-3xl font-black tracking-tight">{m.news_title()}</h1>
+	<p class="mt-3"><a href="{base}/search?favourite=1" class="underline">★ {m.favourite_title()}</a></p>
 	{#if failed}
 		<p role="alert" class="mt-4 text-red-700">{m.news_failed()} <button class="underline" onclick={() => void load()}>{m.activity_again()}</button></p>
 	{:else if !list}

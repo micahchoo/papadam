@@ -476,5 +476,19 @@
 	"trim_keeps": "केवल यह हिस्सा भेजा जाएगा: {start} से {end}।",
 	"trim_the_end": "अंत तक",
 	"trim_listen": "इसे सुनें",
-	"trim_undo": "सब रखें"
+	"trim_undo": "सब रखें",
+	"queue_label": "प्लेयर",
+	"queue_before": "पिछला",
+	"queue_next": "अगला",
+	"queue_close": "रोकें और बंद करें",
+	"queue_failed": "यह अभी नहीं चल रहा। फिर कोशिश करें, या अगले पर जाएँ।",
+	"queue_play_all": "सब चलाएँ",
+	"repeat_from_here": "हिस्सा दोहराएँ: यहाँ से",
+	"repeat_to_here": "{start} से यहाँ तक दोहराएँ",
+	"repeat_now": "{start} से {end} दोहराया जा रहा है।",
+	"repeat_stop": "दोहराना बंद करें",
+	"favourite_add": "मेरी पसंद में जोड़ें",
+	"favourite_is": "मेरी पसंद में है",
+	"favourite_title": "मेरी पसंद",
+	"favourite_note": "यह सूची केवल आप देखते हैं।"
 }

@@ -623,6 +623,7 @@ export const archive = {
 		/** The whole name of a speaker, or of a tag */
 		speaker?: string;
 		tag?: string;
+		favourite?: 1;
 		page?: number;
 		page_size?: number;
 	}) => http.get<PaginatedResponse<MediaStore>>('/api/v1/archive/', { params }),
@@ -756,6 +757,13 @@ export const news = {
 };
 
 export type RequestKind = 'take_back' | 'problem';
+
+/** Private: nobody else sees them. The list is archive.list({ favourite: 1 }). */
+export const favourites = {
+	has: (uuid: string) => http.get<{ chosen: boolean }>(`/api/v1/archive/${uuid}/favourite/`),
+	add: (uuid: string) => http.put<void>(`/api/v1/archive/${uuid}/favourite/`),
+	remove: (uuid: string) => http.delete<void>(`/api/v1/archive/${uuid}/favourite/`)
+};
 
 export interface TakeBackStatus {
 	uuid: string;

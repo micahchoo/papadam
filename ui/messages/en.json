@@ -570,5 +570,19 @@
 	"trim_keeps": "Only this part is sent: {start} to {end}.",
 	"trim_the_end": "the end",
 	"trim_listen": "Listen to it",
-	"trim_undo": "Keep everything"
+	"trim_undo": "Keep everything",
+	"queue_label": "Player",
+	"queue_before": "The one before",
+	"queue_next": "Next",
+	"queue_close": "Stop and close",
+	"queue_failed": "This does not play now. Try again, or go to the next one.",
+	"queue_play_all": "Play all",
+	"repeat_from_here": "Repeat a part: start here",
+	"repeat_to_here": "Repeat from {start} to here",
+	"repeat_now": "It repeats {start} to {end}.",
+	"repeat_stop": "Stop repeating",
+	"favourite_add": "Add to my favourites",
+	"favourite_is": "In my favourites",
+	"favourite_title": "My favourites",
+	"favourite_note": "Only you see this list."
 }

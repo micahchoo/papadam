@@ -209,4 +209,45 @@ describe('MediaPlayer', () => {
 		const el = container.querySelector('audio') as HTMLAudioElement;
 		expect([el.playbackRate, el.defaultPlaybackRate]).toEqual([0.5, 0.5]);
 	});
+
+	it('repeats the part between two marks until it is stopped', async () => {
+		const { container } = render(MediaPlayer, { props: { src: 'https://example.com/a.mp3' } });
+		const el = container.querySelector('audio') as HTMLAudioElement;
+		const at = async (seconds: number): Promise<void> => {
+			el.currentTime = seconds;
+			await fireEvent(el, new Event('timeupdate'));
+		};
+		await at(10);
+		await fireEvent.click(screen.getByRole('button', { name: m.repeat_from_here() }));
+		await at(20);
+		await fireEvent.click(screen.getByRole('button', { name: m.repeat_to_here({ start: '0:10' }) }));
+		expect(el.currentTime).toBe(10);
+		await at(20.2);
+		expect(el.currentTime).toBe(10);
+		await fireEvent.click(screen.getByRole('button', { name: m.repeat_stop() }));
+		await at(20.2);
+		expect(el.currentTime).toBe(20.2);
+	});
+
+	it.each([
+		[false, 1],
+		[true, 0]
+	])('hands the sound over when the page goes away, only while it plays (paused: %s)', (paused, calls) => {
+		const onleave = vi.fn();
+		// As the real one: the end of the stream stops the player and sets it back
+		vi.mocked(attachHls).mockImplementationOnce((media) => ({
+			hls: null,
+			destroy: () => {
+				Object.defineProperty(media, 'paused', { value: true, configurable: true });
+				media.currentTime = 0;
+			}
+		}));
+		const { container, unmount } = render(MediaPlayer, { props: { src: 'https://example.com/a.mp3', onleave } });
+		const el = container.querySelector('audio') as HTMLAudioElement;
+		Object.defineProperty(el, 'paused', { value: paused, configurable: true });
+		el.currentTime = 33;
+		unmount();
+		expect(onleave).toHaveBeenCalledTimes(calls);
+		if (calls) expect(onleave).toHaveBeenCalledWith(33);
+	});
 });

@@ -24,6 +24,7 @@ from papadapi.archive.take_back import AskView, TakeBackListView, TakeBackView
 from papadapi.archive.views import (
     ConsentView,
     CoverView,
+    FavouriteView,
     GroupMediaStats,
     InstanceMediaStats,
     MediaStoreAddTag,
@@ -163,6 +164,7 @@ urlpatterns = [
     path("api/v1/take-back/", TakeBackListView.as_view()),
     path("api/v1/take-back/<uuid:uuid>/", TakeBackView.as_view()),
     path("api/v1/archive/<uuid:uuid>/take-back/", AskView.as_view()),
+    path("api/v1/archive/<uuid:uuid>/favourite/", FavouriteView.as_view()),
     path("api/v1/archive/<uuid:uuid>/consent/", ConsentView.as_view()),
     path("api/v1/archive/<uuid:uuid>/cover/", CoverView.as_view()),
     path(

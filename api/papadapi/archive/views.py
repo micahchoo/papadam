@@ -58,7 +58,7 @@ from papadapi.users.permissions import IsSuperUser
 
 from .conversion import conversion_failed, start_conversion
 from .cutting import cut_file
-from .models import MediaStore
+from .models import Favourite, MediaStore
 from .serializers import CareSerializer, MediaStoreSerializer
 
 log = structlog.get_logger(__name__)
@@ -318,6 +318,11 @@ class MediaStoreCreateSet(
                 exact = Q(**{f"{field}__iexact": wanted})
                 final_query = final_query & exact if final_query else exact
 
+        if "favourite" in self.request.GET:
+            mine = Favourite.objects.filter(user=self.request.user.pk)
+            chosen = Q(pk__in=mine.values("recording"))
+            final_query = final_query & chosen if final_query else chosen
+
         # mediaType filter: narrows by MIME prefix (audio/video/image).
         # Unknown values silently ignored — no 400, preserves existing client behaviour.
         _ALLOWED_MEDIA_TYPES: frozenset[str] = frozenset({"audio", "video", "image"})
@@ -458,6 +463,30 @@ class InstanceMediaStats(viewsets.GenericViewSet):
 
     def list(self, request: Request) -> Response:
         return Response(daily_counts(MediaStore.objects.filter(is_delete=False)))
+
+
+class FavouriteView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def _media(self, request: Request, uuid: uuid.UUID) -> MediaStore:
+        readable = MediaStore.objects.filter(
+            visible_items(request.user), is_delete=False
+        )
+        return get_object_or_404(readable, uuid=uuid)
+
+    def get(self, request: Request, uuid: uuid.UUID) -> Response:
+        mine = self._media(request, uuid).favourite_set.filter(user=request.user.pk)
+        return Response({"chosen": mine.exists()})
+
+    def put(self, request: Request, uuid: uuid.UUID) -> Response:
+        media = self._media(request, uuid)
+        Favourite.objects.get_or_create(user_id=request.user.pk, recording=media)
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+    def delete(self, request: Request, uuid: uuid.UUID) -> Response:
+        # Also when it is not readable any more
+        Favourite.objects.filter(user=request.user.pk, recording__uuid=uuid).delete()
+        return Response(status=status.HTTP_204_NO_CONTENT)
 
 
 class SpeakersView(APIView):
