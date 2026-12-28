@@ -615,6 +615,12 @@ http.interceptors.response.use(
 
 		original._retry = true;
 		let refused = String(original.headers.get('Authorization') ?? '').replace('Bearer ', '');
+		// Somebody else can log in while a request is on its way: a refusal ends only
+		// the login that the request belongs to
+		const sender = ownerOf(refused);
+		const ofAnother = (token: string | null): boolean =>
+			sender !== null && token !== null && ownerOf(token) !== sender;
+		if (ofAnother(localStorage.getItem('access_token'))) return Promise.reject(rawErr);
 		for (let i = 0; i < NEW_TOKENS_TO_TRY && localStorage.getItem('refresh_token'); i++) {
 			let access: string | null;
 			try {
@@ -624,6 +630,7 @@ http.interceptors.response.use(
 				return Promise.reject(rawErr);
 			}
 			if (access === null) break;
+			if (ofAnother(access)) return Promise.reject(rawErr);
 			try {
 				return await http(original);
 			} catch (err) {
@@ -631,6 +638,10 @@ http.interceptors.response.use(
 				refused = access;
 			}
 		}
+		const now = localStorage.getItem('access_token');
+		// On a page for logging in, no login means that the next one is about to begin
+		const between = now === null && window.location.href.includes(resolve('auth/'));
+		if (between || ofAnother(now)) return Promise.reject(rawErr);
 		await loseSession();
 		window.location.href = resolve('auth/login');
 		return Promise.reject(rawErr);
