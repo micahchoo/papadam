@@ -16,8 +16,10 @@ from django.utils import timezone
 if TYPE_CHECKING:
     from collections.abc import Awaitable, Callable
     from datetime import date
+    from uuid import UUID
 
 from papadapi.archive.models import MediaStore
+from papadapi.archive.versions import make_clean, make_hidden
 from papadapi.common.ffmpeg import (
     MAIN_PLAYLIST,
     ConversionError,
@@ -143,3 +145,15 @@ async def draw_sound(ctx: dict, media_id: int) -> None:
 async def upload_to_storage(ctx: dict, media_id: int, folder_path: str) -> None:
     """ARQ task: only for jobs from when the upload was a job of its own."""
     await _store(await MediaStore.objects.aget(id=media_id), folder_path)
+
+
+async def clean_sound_task(ctx: dict, media_id: int) -> None:
+    """ARQ task: a second version of the sound with less wind and hum."""
+    await sync_to_async(make_clean)(media_id)
+
+
+async def hide_voice_task(
+    ctx: dict, media_id: int, new: str, by: UUID, name: str, public: bool
+) -> None:
+    """ARQ task: a new recording in which nobody can know the voice."""
+    await sync_to_async(make_hidden)(media_id, new, by, name, public)

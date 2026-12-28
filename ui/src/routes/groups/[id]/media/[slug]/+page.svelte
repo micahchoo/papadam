@@ -27,6 +27,9 @@
 	import HoldToAnswer from '$lib/components/HoldToAnswer.svelte';
 	import ImportNoteButton from '$lib/components/ImportNoteButton.svelte';
 	import Cover from '$lib/components/Cover.svelte';
+	import Chapters from '$lib/components/Chapters.svelte';
+	import ClipMaker from '$lib/components/ClipMaker.svelte';
+	import SoundPanel from '$lib/components/SoundPanel.svelte';
 	import FileProof from '$lib/components/FileProof.svelte';
 	import TakeBackAsk from '$lib/components/TakeBackAsk.svelte';
 	import HardStory from '$lib/components/HardStory.svelte';
@@ -53,6 +56,10 @@
 	let mediaIsPublic = $state(true);
 	const answered = $derived(recording?.extra_group_response?.filter((a) => a.response) ?? []);
 	let showCopyModal = $state(false);
+	/** A picture or a document has no parts and no sound */
+	const plays = $derived(/^(audio|video)\//.test(recording?.file_extension ?? ''));
+	/** The second that a shared link names */
+	const startAt = Math.max(0, Number($page.url.searchParams.get('t')) || 0);
 
 	let mediaPlayerRef = $state<{ playSnippet: (start: number, end: number) => void; pause: () => void; resume: () => void; seek: (seconds: number) => void } | null>(null);
 	let transcriptText = $state<string | null>(null);
@@ -274,6 +281,8 @@
 							bind:this={mediaPlayerRef}
 							src={recording.upload}
 							streamUrl={recording.stream_url}
+							cleanUrl={recording.clean_sound ?? ''}
+							{startAt}
 							sound={recording.file_extension.startsWith('audio/')}
 							controls={true}
 							{imageAnnotations}
@@ -285,6 +294,14 @@
 							onleave={keepPlaying}
 						/>
 						<ReactionBar uuid={recording.uuid} onseek={(to: number) => mediaPlayerRef?.seek(to)} />
+						{#if plays}
+							<Chapters
+								{recording}
+								canEdit={$canChange(recording.group.id, recording.created_by?.id)}
+								onseek={(to: number) => mediaPlayerRef?.seek(to)}
+								onchange={(changed: MediaStore) => (recording = changed)}
+							/>
+						{/if}
 						{#if $canAdd(recording.group.id) && $allowedAnnotationTypes.includes('audio')}
 							<HoldToAnswer
 								recordingUuid={recording.uuid}
@@ -369,6 +386,7 @@
 					{#if $canChange(recording.group.id, recording.created_by?.id)}
 						<CoverPanel {recording} onchange={(changed: MediaStore) => (recording = changed)} />
 						<ConsentPanel {recording} onchange={(changed: MediaStore) => (recording = changed)} />
+						{#if plays}<SoundPanel {recording} onchange={(changed: MediaStore) => (recording = changed)} />{/if}
 					{/if}
 				</header>
 				<!-- eslint-disable-next-line svelte/no-at-html-tags -->
@@ -386,6 +404,7 @@
 						{/each}
 					</dl>
 				{/if}
+				{#if plays}<ClipMaker {recording} />{/if}
 				<FileProof uuid={recording.uuid} />
 				{#if !$canChange(recording.group.id, recording.created_by?.id)}<TakeBackAsk uuid={recording.uuid} kind="take_back" /><TakeBackAsk uuid={recording.uuid} kind="problem" />{/if}
 			</div>

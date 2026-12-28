@@ -180,6 +180,14 @@ export type MediaProcessingStatus =
 	| 'Stream completed'
 	| 'Stream upload error';
 
+/** A named part of a recording, from this second on */
+export interface Chapter {
+	start: number;
+	name: string;
+	/** One emoji, or empty */
+	picture: string;
+}
+
 export interface MediaStore {
 	id: number;
 	uuid: string;
@@ -191,6 +199,10 @@ export interface MediaStore {
 	/** Nested Group object — MediaStoreSerializer uses GroupSerializer (not a flat FK id) */
 	group: Group;
 	orig_name: string;
+	/** With less wind and hum; empty when nobody made it */
+	clean_sound?: string | null;
+	/** Not in a copy that a phone kept from before parts existed */
+	chapters?: Chapter[];
 	orig_size: number;
 	file_extension: string;
 	media_processing_status: MediaProcessingStatus;
@@ -681,6 +693,19 @@ export const archive = {
 	delete: (uuid: string) => http.delete<void>(`/api/v1/archive/${uuid}/`),
 
 	restore: (uuid: string) => http.post<MediaStore>(`/api/v1/archive/${uuid}/restore/`),
+
+	setChapters: (uuid: string, chapters: Chapter[]) => http.put<MediaStore>(`/api/v1/archive/${uuid}/chapters/`, { chapters }),
+
+	cleanSound: (uuid: string) => http.post<{ job_id: string }>(`/api/v1/archive/${uuid}/clean-sound/`),
+
+	removeCleanSound: (uuid: string) => http.delete<void>(`/api/v1/archive/${uuid}/clean-sound/`),
+
+	/** The answer has the uuid of the new recording; it is there when the job is complete */
+	hideVoice: (uuid: string, name: string, closeOriginal: boolean) =>
+		http.post<{ job_id: string; uuid: string }>(`/api/v1/archive/${uuid}/hide-voice/`, { name, close_original: closeOriginal }),
+
+	clip: (uuid: string, start: number, seconds: number) =>
+		http.post<Blob>(`/api/v1/archive/${uuid}/clip/`, { start, seconds }, { responseType: 'blob' }),
 
 	proof: (uuid: string) => http.get<{ proof: FileProof | null }>(`/api/v1/archive/${uuid}/proof/`),
 

@@ -9,6 +9,7 @@ from django.utils import timezone
 from django.utils.dateparse import parse_date, parse_datetime
 
 from papadapi.annotate.serializers import AnnotationSerializer
+from papadapi.archive.chapters import read_chapters
 from papadapi.archive.models import MediaStore
 from papadapi.archive.when import is_when
 from papadapi.common.functions import create_or_update_tag
@@ -116,6 +117,7 @@ class Importer:
             licence=_licence(row.get("licence")),
             warning=str(row.get("warning") or "")[:300],
             opens_on=_day(row.get("opens_on")),
+            chapters=read_chapters(row.get("chapters")) or [],
             is_public=bool(row.get("is_public", True)) and not row.get("opens_on"),
             group=group,
             created_by=self.person,

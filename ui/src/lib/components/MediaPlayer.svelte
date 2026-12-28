@@ -1,6 +1,7 @@
 <script lang="ts">
-	import { onDestroy } from 'svelte';
+	import { onDestroy, untrack } from 'svelte';
 	import { canKeep, keptFile } from '$lib/keep';
+	import { clock } from '$lib/clock';
 	import * as m from '$lib/i18n/messages';
 	import { placeIn, rememberPlace } from '$lib/resume';
 	import { attachHls } from '$lib/hls';
@@ -28,6 +29,10 @@
 		src?: string;
 		/** The converted streams of src. When they do not play, the player uses src. */
 		streamUrl?: string;
+		/** The same with less wind and hum, when somebody made it */
+		cleanUrl?: string;
+		/** Start at this second, because a link says so */
+		startAt?: number;
 		/** Set it when the name of the file does not tell sound from video, as with .webm */
 		sound?: boolean;
 		autoplay?: boolean;
@@ -50,6 +55,8 @@
 	const {
 		src = '',
 		streamUrl = '',
+		cleanUrl = '',
+		startAt = 0,
 		sound = false,
 		autoplay = false,
 		controls = true,
@@ -93,12 +100,15 @@
 
 	/** The copy on this device: null while it looks, empty when there is none */
 	let kept = $state<string | null>('');
+	// Without $derived the effect runs again each time the page gets a new object
+	// with the same uuid, and the player starts again
+	const keptId = $derived(resumeId);
 	$effect(() => {
-		if (!resumeId || !canKeep()) return;
+		if (!keptId || !canKeep()) return;
 		let found: string | null = null;
 		let gone = false;
 		kept = null;
-		void keptFile(resumeId).catch(() => null).then((url) => {
+		void keptFile(keptId).catch(() => null).then((url) => {
 			found = url;
 			if (gone && url) URL.revokeObjectURL(url);
 			else kept = url ?? '';
@@ -111,14 +121,29 @@
 
 	/** The stream that did not play here */
 	let brokenStream = $state('');
-	const playing = $derived(kept || (streamUrl && streamUrl !== brokenStream ? streamUrl : src));
-	let continueAt = 0;
+	let clearer = $state(false);
+	/** The server signs a link anew in each answer. The file is the same. */
+	const fileOf = (link: string): string | undefined => link.replace(/^.*\/api\/v1\/files\/[^/]+\//, '').split('?')[0];
+	const sameFile = (a: string, b: string): boolean => fileOf(a) === fileOf(b);
+	let attached = '';
+	const playing = $derived.by(() => {
+		const wanted = clearer && cleanUrl ? cleanUrl : kept || (streamUrl && streamUrl !== brokenStream ? streamUrl : src);
+		// A new tag must not send the listener back to the start
+		if (!sameFile(wanted, attached)) attached = wanted;
+		return attached;
+	});
+	const hasSource = $derived(!!src);
+	// svelte-ignore state_referenced_locally
+	let continueAt = startAt;
+	let playOn = false;
+	let source = '';
+
 
 	/** The stream did not play: go on with the original file from the same place. */
 	function useOriginal(): boolean {
-		if (playing === src) return false;
-		continueAt = (isAudio ? audioEl : videoEl)?.currentTime ?? 0;
-		if (kept) kept = '';
+		if (sameFile(playing, src)) return false;
+		if (clearer) clearer = false;
+		else if (kept) kept = '';
 		else brokenStream = streamUrl;
 		return true;
 	}
@@ -136,14 +161,26 @@
 
 	$effect(() => {
 		const el = isAudio ? audioEl : videoEl;
-		if (el && src && kept !== null) {
+		if (el && hasSource && kept !== null) {
 			hlsHandle?.destroy();
 			hlsError = '';
+			const now = untrack(() => src);
+			if (source && !sameFile(source, now)) {
+				continueAt = 0;
+				playOn = false;
+			}
+			source = now;
 			hlsHandle = attachHls(el, playing, qualityToStartLevel($defaultQuality), (msg) => {
 				if (!useOriginal()) hlsError = msg;
 			});
 		}
 		return () => {
+			// The same recording can get another file: its stream, a clearer sound,
+			// the original after an error. The listener stays at their second.
+			if (el && el.currentTime > 0) {
+				continueAt = el.currentTime;
+				playOn = !el.paused;
+			}
 			hlsHandle?.destroy();
 			hlsHandle = null;
 		};
@@ -192,14 +229,14 @@
 		resumedAt = null;
 	}
 
-	const clock = (s: number): string => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
-
 	function onLoadedMetadata(e: Event) {
 		const el = e.target as HTMLMediaElement;
 		selectedMediaDuration.set(el.duration);
 		if (continueAt > 0) {
 			el.currentTime = continueAt;
 			continueAt = 0;
+			if (playOn) void el.play();
+			playOn = false;
 			return;
 		}
 		// A snippet that was asked for already goes first
@@ -380,6 +417,12 @@
 					</button>
 				{/if}
 			</div>
+			{#if cleanUrl}
+				<label class="mt-3 flex items-center justify-center gap-2 font-body text-sm">
+					<input type="checkbox" bind:checked={clearer} class="h-5 w-5" />
+					{m.clean_listen()}
+				</label>
+			{/if}
 			{#if spokenAnswers.length}
 				<label class="mt-3 flex items-center justify-center gap-2 font-body text-sm">
 					<input type="checkbox" bind:checked={withAnswers} class="h-5 w-5" />

@@ -26,6 +26,12 @@ from papadapi.annotate.views import (
 )
 from papadapi.archive.saved_searches import SavedSearchesView, SavedSearchView
 from papadapi.archive.take_back import AskView, TakeBackListView, TakeBackView
+from papadapi.archive.versions import (
+    ChaptersView,
+    CleanSoundView,
+    ClipView,
+    HideVoiceView,
+)
 from papadapi.archive.views import (
     ConsentView,
     CoverView,
@@ -183,6 +189,10 @@ urlpatterns = [
     path("api/v1/note-changes/", ChangesView.as_view()),
     path("api/v1/note-changes/<uuid:uuid>/", ChangeView.as_view()),
     path("api/v1/archive/<uuid:uuid>/proof/", ProofView.as_view()),
+    path("api/v1/archive/<uuid:uuid>/clean-sound/", CleanSoundView.as_view()),
+    path("api/v1/archive/<uuid:uuid>/hide-voice/", HideVoiceView.as_view()),
+    path("api/v1/archive/<uuid:uuid>/clip/", ClipView.as_view()),
+    path("api/v1/archive/<uuid:uuid>/chapters/", ChaptersView.as_view()),
     path("api/v1/group/<int:id>/table/", TableView.as_view()),
     path("api/v1/archive/<uuid:uuid>/favourite/", FavouriteView.as_view()),
     path("api/v1/archive/<uuid:uuid>/consent/", ConsentView.as_view()),

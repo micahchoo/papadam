@@ -31,10 +31,12 @@ from papadapi.annotate.tasks import (  # noqa: E402
     transcode_annotation_video,
 )
 from papadapi.archive.tasks import (  # noqa: E402
+    clean_sound_task,
     convert_to_hls,
     convert_to_hls_audio,
     delete_media_post_schedule,
     draw_sound,
+    hide_voice_task,
     open_hourly,
     upload_to_storage,
 )
@@ -70,6 +72,8 @@ class WorkerSettings:
         convert_to_hls_audio,
         upload_to_storage,
         draw_sound,
+        func(clean_sound_task, timeout=3 * 3600, max_tries=1),
+        func(hide_voice_task, timeout=3 * 3600, max_tries=1),
         # All the collections of a person can take hours
         func(export_request_task, timeout=6 * 3600),
         import_request_task,

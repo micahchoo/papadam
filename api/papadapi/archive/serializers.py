@@ -96,8 +96,12 @@ class MediaStoreSerializer(serializers.ModelSerializer):
             "consent_at",
             "cover",
             "sound_shape",
+            "clean_sound",
+            "chapters",
         )
         read_only_fields = (
+            "clean_sound",
+            "chapters",
             "sound_shape",
             "cover",
             "uuid",

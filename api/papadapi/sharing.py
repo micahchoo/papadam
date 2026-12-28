@@ -103,6 +103,12 @@ def _pictures(item: _Item) -> Iterator[str]:
             yield note.annotation_image.name
 
 
+def _moment(seconds: str) -> str:
+    """The part of a link that opens a recording at this second."""
+    known = seconds.isascii() and seconds.isdigit() and len(seconds) <= 6
+    return f"?t={seconds}" if known else ""
+
+
 @require_safe
 def share_page(request: HttpRequest, kind: str, uuid: UUID) -> HttpResponse:
     item = _find(kind, uuid)
@@ -117,7 +123,7 @@ def share_page(request: HttpRequest, kind: str, uuid: UUID) -> HttpResponse:
             _PAGE,
             name=item.name,
             text=Truncator(plain(item.text)).chars(200),
-            url=site + item.path,
+            url=site + item.path + _moment(request.GET.get("t", "")),
             image=image,
         )
     )

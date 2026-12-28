@@ -137,6 +137,7 @@ def describe_recording(
         "happened": media.happened,
         "licence": media.licence,
         "warning": media.warning,
+        "chapters": media.chapters,
         "opens_on": media.opens_on.isoformat() if media.opens_on else None,
         "tags": ",".join(t.name for t in media.tags.all()),
         "is_public": media.is_public,

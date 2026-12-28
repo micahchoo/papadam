@@ -38,6 +38,10 @@ def consent_path(instance: MediaStore, filename: str) -> str:
     return f"consent/{uuid.uuid4().hex}{os.path.splitext(filename)[1][:10]}"
 
 
+def clean_path(instance: MediaStore, filename: str) -> str:
+    return f"clean/{uuid.uuid4().hex}.m4a"
+
+
 def cover_path(instance: MediaStore, filename: str) -> str:
     return f"cover/{uuid.uuid4().hex}.jpg"
 
@@ -172,6 +176,18 @@ class MediaStore(Binnable):
     cover = models.FileField(
         _("Cover photo"), max_length=100, upload_to=cover_path, blank=True, default=""
     )
+
+    # With less wind and hum, for who wants it. The original stays as it is.
+    clean_sound = models.FileField(
+        _("Cleaned sound"),
+        max_length=100,
+        upload_to=clean_path,
+        blank=True,
+        default="",
+    )
+
+    # [{"start": 12.5, "name": "The flood", "picture": "🌧️"}]; see chapters.py
+    chapters = models.JSONField(default=list, blank=True, editable=False)
 
     more_file_fields = ("transcript_name", "stream_name")
 

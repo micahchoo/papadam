@@ -23,6 +23,7 @@ vi.mock('$lib/stores', async () => {
 
 import { attachHls } from '$lib/hls';
 import MediaPlayer from './MediaPlayer.svelte';
+import PageOfPlayer from './MediaPlayer.page.svelte';
 import { playerSkipSeconds } from '$lib/stores';
 
  
@@ -249,5 +250,89 @@ describe('MediaPlayer', () => {
 		unmount();
 		expect(onleave).toHaveBeenCalledTimes(calls);
 		if (calls) expect(onleave).toHaveBeenCalledWith(33);
+	});
+});
+
+describe('another sound of the same recording', () => {
+	const src = 'https://example.com/a.mp3';
+	const load = (el: HTMLAudioElement) => fireEvent(el, new Event('loadedmetadata'));
+	const last = () => vi.mocked(attachHls).mock.calls.at(-1)?.[1];
+
+	it('changes to the clearer sound at the same second, and plays on', async () => {
+		const play = vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue();
+		render(MediaPlayer, { props: { src, cleanUrl: 'https://example.com/clean.m4a' } });
+		const el = document.querySelector('audio');
+		if (!el) throw new Error('no player');
+		await waitFor(() => expect(last()).toBe(src));
+		el.currentTime = 12;
+		Object.defineProperty(el, 'paused', { configurable: true, value: false });
+		await fireEvent.click(screen.getByLabelText(m.clean_listen()));
+		await waitFor(() => expect(last()).toBe('https://example.com/clean.m4a'));
+		el.currentTime = 0;
+		await load(el);
+		expect(el.currentTime).toBe(12);
+		expect(play).toHaveBeenCalledOnce();
+		await fireEvent.click(screen.getByLabelText(m.clean_listen()));
+		await waitFor(() => expect(last()).toBe(src));
+	});
+
+	it.each([
+		[`${src}?sign=1`, `${src}?sign=2`],
+		['https://example.com/api/v1/files/99-ab/archive/a.mp3', '/api/v1/files/100-cd/archive/a.mp3']
+	])('plays on when only the signature of the link is new: %s', async (first, second) => {
+		const { rerender } = render(MediaPlayer, { props: { src: first } });
+		await waitFor(() => expect(last()).toBe(first));
+		const before = vi.mocked(attachHls).mock.calls.length;
+		await rerender({ src: second });
+		await new Promise((resolve) => setTimeout(resolve, 20));
+		expect(vi.mocked(attachHls).mock.calls).toHaveLength(before);
+		await rerender({ src: 'https://example.com/b.mp3?sign=2' });
+		await waitFor(() => expect(last()).toBe('https://example.com/b.mp3?sign=2'));
+	});
+
+	it('plays on when the page gets the same recording again', async () => {
+		vi.stubGlobal('caches', { open: vi.fn().mockResolvedValue({ match: vi.fn().mockResolvedValue(undefined) }), match: vi.fn().mockResolvedValue(undefined), has: vi.fn().mockResolvedValue(false) });
+		const { rerender } = render(PageOfPlayer, { recording: { uuid: 'u', upload: src } });
+		await waitFor(() => expect(last()).toBe(src));
+		await new Promise((resolve) => setTimeout(resolve, 20));
+		const before = vi.mocked(attachHls).mock.calls.length;
+		await rerender({ recording: { uuid: 'u', upload: src } });
+		await new Promise((resolve) => setTimeout(resolve, 20));
+		expect(vi.mocked(attachHls).mock.calls).toHaveLength(before);
+		vi.unstubAllGlobals();
+	});
+
+	it('goes on from the same second when the converted stream is ready', async () => {
+		const { rerender } = render(MediaPlayer, { props: { src } });
+		const el = document.querySelector('audio');
+		if (!el) throw new Error('no player');
+		await waitFor(() => expect(last()).toBe(src));
+		el.currentTime = 12;
+		await rerender({ src, streamUrl: 'https://example.com/main.m3u8' });
+		await waitFor(() => expect(last()).toBe('https://example.com/main.m3u8'));
+		el.currentTime = 0;
+		await load(el);
+		expect(el.currentTime).toBe(12);
+	});
+
+	it('starts another recording at its start', async () => {
+		const { rerender } = render(MediaPlayer, { props: { src } });
+		const el = document.querySelector('audio');
+		if (!el) throw new Error('no player');
+		el.currentTime = 12;
+		await rerender({ src: 'https://example.com/b.mp3' });
+		await waitFor(() => expect(last()).toBe('https://example.com/b.mp3'));
+		el.currentTime = 0;
+		await load(el);
+		expect(el.currentTime).toBe(0);
+	});
+
+	it('opens at the second of a shared link', async () => {
+		render(MediaPlayer, { props: { src, startAt: 42 } });
+		const el = document.querySelector('audio');
+		if (!el) throw new Error('no player');
+		await load(el);
+		expect(el.currentTime).toBe(42);
+		expect(screen.queryByLabelText(m.clean_listen())).toBeNull();
 	});
 });
