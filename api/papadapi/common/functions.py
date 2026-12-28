@@ -58,12 +58,27 @@ def build_group_filter(
     return Q(group__in=groups) & visible_items(user)
 
 
-def build_text_filter(text: str, fields: dict[str, str], where: str | None) -> Q:
+def with_any(model: type[MediaStore | Annotation], **rule: str) -> Q:
+    """Items of *model* with at least one tag, or one spoken line, that fits *rule*.
+
+    A question inside the question, not a join: a join gives one row for each
+    tag times each line, and the database must then sort them to find doubles.
+    """
+    return Q(pk__in=model.objects.filter(**rule).values("pk"))
+
+
+def build_text_filter(
+    model: type[MediaStore | Annotation],
+    text: str,
+    fields: dict[str, str],
+    where: str | None,
+) -> Q:
     """Find *text* in the field that *where* names, or in any of *fields*."""
     chosen = [fields[where]] if where in fields else fields.values()
     query = Q()
     for field in chosen:
-        query |= Q(**{f"{field}__icontains": text})
+        rule = {f"{field}__icontains": text}
+        query |= with_any(model, **rule) if "__" in field else Q(**rule)
     return query
 
 

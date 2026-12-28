@@ -58,8 +58,8 @@ class AnnotationQuerySet(models.QuerySet["Annotation"]):
     def shown(self) -> Self:
         """With all that AnnotationSerializer reads, so that a list of many notes
         does not go to the database for each of them."""
-        # No join for the author: a list sorts whole rows to find doubles, and
-        # wider rows made it slower
+        # No join for the author: read apart, each author comes once and not again
+        # in every row
         return self.prefetch_related("created_by", "tags")
 
 

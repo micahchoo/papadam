@@ -49,6 +49,7 @@ from papadapi.common.functions import (
     build_text_filter,
     create_or_update_tag,
     is_truthy,
+    with_any,
 )
 from papadapi.common.mixins import TagAddMixin, TagRemoveMixin
 from papadapi.common.models import FileProof, Group
@@ -312,6 +313,7 @@ class MediaStoreCreateSet(
 
         if search_query:
             query = build_text_filter(
+                MediaStore,
                 search_query,
                 {
                     "name": "name",
@@ -336,12 +338,16 @@ class MediaStoreCreateSet(
         for param, field in (
             ("speaker", "speaker"),
             ("language", "language"),
-            ("tag", "tags__name"),
         ):
             wanted = self.request.GET.get(param, "").strip()
             if wanted:
                 exact = Q(**{f"{field}__iexact": wanted})
                 final_query = final_query & exact if final_query else exact
+
+        tag = self.request.GET.get("tag", "").strip()
+        if tag:
+            tagged = with_any(MediaStore, tags__name__iexact=tag)
+            final_query = final_query & tagged if final_query else tagged
 
         year = self.request.GET.get("year")
         if year:
@@ -364,8 +370,8 @@ class MediaStoreCreateSet(
             return (
                 MediaStore.objects.filter(final_query & Q(is_delete=False))
                 .shown()
-                .distinct()
-                .order_by("created_at")
+                # Without the id, pages can repeat or skip a recording
+                .order_by("created_at", "id")
             )
         else:
             return None

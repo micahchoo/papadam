@@ -93,6 +93,7 @@ class AnnotationCreateSet(
 
         if search_query:
             query = build_text_filter(
+                Annotation,
                 search_query,
                 {"name": "annotation_text", "tags": "tags__name"},
                 search_where,
@@ -115,8 +116,7 @@ class AnnotationCreateSet(
             return (
                 Annotation.objects.filter(final_query & Q(is_delete=False))
                 .shown()
-                .distinct()
-                .order_by("created_at")
+                .order_by("created_at", "id")
             )
         return Annotation.objects.none()
 
