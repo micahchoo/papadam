@@ -4,7 +4,7 @@ import json
 from typing import TYPE_CHECKING, Any, cast
 
 from django.core.exceptions import ValidationError as DjangoValidationError
-from django.db.models import Q
+from django.db.models import Exists, OuterRef, Q
 from django.shortcuts import get_object_or_404, redirect
 from rest_framework import generics, mixins, status, viewsets
 from rest_framework.decorators import action
@@ -19,7 +19,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Mapping
+    from collections.abc import Callable, Mapping, Sequence
 
     from django.db.models import QuerySet
     from rest_framework.request import Request
@@ -103,22 +103,30 @@ class TagsViewSet(
     pagination_class = CustomPageNumberPagination
     permission_classes = [IsAuthenticatedOrReadOnly]
 
+    def paginate_queryset(
+        self, queryset: QuerySet[Any] | Sequence[Any]
+    ) -> list[Any] | None:
+        # Only a client that names a page needs the count: that page may not
+        # exist. The first page always does.
+        if {"page", "page_size"} & self.request.query_params.keys():
+            return super().paginate_queryset(queryset)
+        return list(queryset[: CustomPageNumberPagination.page_size])
+
     def get_paginated_response(self, data: list[dict[str, Any]]) -> Response:
         return Response(data)
 
     def get_queryset(self) -> QuerySet[Tags]:
         """Hide tags that are used only in collections the user cannot see."""
         visible = visible_items(self.request.user)
-        unused = Q(mediastore__isnull=True, annotation__isnull=True)
-        return (
-            Tags.objects.filter(
-                unused
-                | Q(mediastore__in=MediaStore.objects.filter(visible))
-                | Q(annotation__in=Annotation.objects.filter(visible))
-            )
-            .distinct()
-            .order_by("-count", "name")
-        )
+        # Exists, not a join: a join makes a row for each recording times each note
+        recordings = MediaStore.objects.filter(tags=OuterRef("pk"))
+        notes = Annotation.objects.filter(tags=OuterRef("pk"))
+        # Unused goes first: measured on Postgres, the other order takes twice as long
+        return Tags.objects.filter(
+            (~Exists(recordings) & ~Exists(notes))
+            | Exists(recordings.filter(visible))
+            | Exists(notes.filter(visible))
+        ).order_by("-count", "name", "id")  # two tags can have the same name
 
 
 class GroupViewSet(
