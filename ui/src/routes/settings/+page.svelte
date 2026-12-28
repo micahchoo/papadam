@@ -173,249 +173,248 @@
 		</p>
 	{/if}
 
-	{#if mayChange}
-		<h2 class="mb-3 font-heading text-2xl font-bold tracking-tight">{m.set_site()}</h2>
-		{#if !loaded && !error}
-			<p class="mb-4 font-body text-sm text-gray-500">{m.activity_loading()}</p>
-		{/if}
-
-		<form
-			onsubmit={(e) => {
-				e.preventDefault();
-				void save();
-			}}
-			class="space-y-5"
-		>
-			<!-- Branding -->
-			<fieldset class="card p-5">
-				<legend class="float-left mb-3 w-full text-lg font-semibold">{m.set_brand()}</legend>
-				<div class="clear-both"></div>
-
-				<label class="mb-3 block">
-					<span class="font-body text-sm text-gray-700">{m.set_name()}</span>
-					<input
-						type="text"
-						bind:value={brandName}
-						maxlength="100"
-						class="field mt-1 block w-full"
-					/>
-				</label>
-
-				<label class="mb-3 block">
-					<span class="font-body text-sm text-gray-700">{m.set_logo()}</span>
-					<input
-						type="url"
-						bind:value={brandLogoUrl}
-						maxlength="500"
-						placeholder="https://example.com/logo.png"
-						class="field mt-1 block w-full"
-					/>
-				</label>
-
-				<div class="flex gap-4">
-					<label class="block flex-1">
-						<span class="font-body text-sm text-gray-700">{m.set_colour_main()}</span>
-						<input
-							type="color"
-							bind:value={primaryColor}
-							class="mt-1 block h-10 w-full cursor-pointer border border-line"
-						/>
-					</label>
-					<label class="block flex-1">
-						<span class="font-body text-sm text-gray-700">{m.set_colour_second()}</span>
-						<input
-							type="color"
-							bind:value={accentColor}
-							class="mt-1 block h-10 w-full cursor-pointer border border-line"
-						/>
-					</label>
-				</div>
-			</fieldset>
-
-			<!-- Interaction profile -->
-			<fieldset class="card p-5">
-				<legend class="float-left mb-3 w-full text-lg font-semibold">{m.set_look()}</legend>
-				<div class="clear-both"></div>
-
-				<label class="mb-3 block">
-					<span class="font-body text-sm text-gray-700">{m.set_profile()}</span>
-					<select bind:value={profile} class="field mt-1 block w-full">
-						<option value="standard">{m.set_profile_standard()}</option>
-						<option value="icon">{m.set_profile_icon()}</option>
-						<option value="voice">{m.set_profile_voice()}</option>
-						<option value="high-contrast">{m.set_contrast()}</option>
-					</select>
-				</label>
-
-				<label class="mb-3 block">
-					<span class="font-body text-sm text-gray-700">{m.set_scheme()}</span>
-					<select bind:value={colorScheme} class="field mt-1 block w-full">
-						<option value="default">{m.set_usual()}</option>
-						<option value="warm">{m.set_warm()}</option>
-						<option value="cool">{m.set_cool()}</option>
-						<option value="high-contrast">{m.set_contrast()}</option>
-					</select>
-				</label>
-
-				<label class="mb-3 block">
-					<span class="font-body text-sm text-gray-700">{m.settings_language()}</span>
-					<select bind:value={language} class="field mt-1 block w-full">
-						{#each languages as tag}
-							<option value={tag}>{LANGUAGES[tag]}</option>
-						{/each}
-						{#if !isLocale(language)}
-							<option value={language}>{language}</option>
-						{/if}
-					</select>
-				</label>
-
-				<label class="mb-3 block">
-					<span class="font-body text-sm text-gray-700">
-						{m.set_letters({ size: `${Math.round(fontScale * 100)}%` })}
-					</span>
-					<input
-						type="range"
-						bind:value={fontScale}
-						min="0.8"
-						max="2.0"
-						step="0.1"
-						class="mt-1 block w-full"
-					/>
-				</label>
-
-				<label class="block">
-					<span class="font-body text-sm text-gray-700">{m.set_icons()}</span>
-					<input
-						type="text"
-						bind:value={iconSet}
-						maxlength="200"
-						placeholder="default"
-						class="field mt-1 block w-full"
-					/>
-				</label>
-			</fieldset>
-
-			<!-- Accessibility -->
-			<fieldset class="card p-5">
-				<legend class="float-left mb-3 w-full text-lg font-semibold">{m.set_help()}</legend>
-				<div class="clear-both"></div>
-
-				<label class="flex items-center gap-3">
-					<input type="checkbox" bind:checked={voiceEnabled} class="h-4 w-4" />
-					<span class="font-body text-sm text-gray-700">{m.set_voice()}</span>
-				</label>
-
-				<label class="mt-3 flex items-center gap-3">
-					<input type="checkbox" bind:checked={offlineFirst} class="h-4 w-4" />
-					<span class="font-body text-sm text-gray-700">{m.set_offline()}</span>
-				</label>
-			</fieldset>
-
-			<!-- Player controls -->
-			<fieldset class="card p-5">
-				<legend class="float-left mb-3 w-full text-lg font-semibold">{m.set_player()}</legend>
-				<div class="clear-both"></div>
-
-				<div class="mb-3 flex gap-4">
-					<label class="block flex-1">
-						<span class="font-body text-sm text-gray-700">
-							{m.set_back({ seconds: String(skipBackward) })}
-						</span>
-						<input
-							type="range"
-							bind:value={skipBackward}
-							min="5"
-							max="60"
-							step="5"
-							class="mt-1 block w-full"
-						/>
-					</label>
-					<label class="block flex-1">
-						<span class="font-body text-sm text-gray-700">
-							{m.set_forward({ seconds: String(skipForward) })}
-						</span>
-						<input
-							type="range"
-							bind:value={skipForward}
-							min="5"
-							max="60"
-							step="5"
-							class="mt-1 block w-full"
-						/>
-					</label>
-				</div>
-
-				<label class="mb-3 block">
-					<span class="font-body text-sm text-gray-700">{m.set_quality()}</span>
-					<select bind:value={defaultQuality} class="field mt-1 block w-full">
-						<option value="auto">{m.set_quality_auto()}</option>
-						<option value="low">{m.set_low()}</option>
-						<option value="medium">{m.set_medium()}</option>
-						<option value="high">{m.set_high()}</option>
-					</select>
-				</label>
-
-				<label class="flex items-center gap-3">
-					<input type="checkbox" bind:checked={showWaveform} class="h-4 w-4" />
-					<span class="font-body text-sm text-gray-700">{m.set_waveform()}</span>
-				</label>
-
-				<label class="mt-3 flex items-center gap-3">
-					<input type="checkbox" bind:checked={showTranscript} class="h-4 w-4" />
-					<span class="font-body text-sm text-gray-700">{m.set_transcript()}</span>
-				</label>
-			</fieldset>
-
-			<!-- Annotation capabilities -->
-			<fieldset class="card p-5">
-				<legend class="float-left mb-3 w-full text-lg font-semibold">{m.set_notes()}</legend>
-				<div class="clear-both"></div>
-
-				<p class="mb-2 font-body text-xs text-gray-500">{m.set_may_hold()}</p>
-				<label class="flex items-center gap-3">
-					<input type="checkbox" bind:checked={allowImages} class="h-4 w-4" />
-					<span class="font-body text-sm text-gray-700">{m.set_pictures()}</span>
-				</label>
-				<label class="mt-2 flex items-center gap-3">
-					<input type="checkbox" bind:checked={allowAudio} class="h-4 w-4" />
-					<span class="font-body text-sm text-gray-700">{m.set_sound()}</span>
-				</label>
-				<label class="mt-2 flex items-center gap-3">
-					<input type="checkbox" bind:checked={allowVideo} class="h-4 w-4" />
-					<span class="font-body text-sm text-gray-700">{m.set_video()}</span>
-				</label>
-				<label class="mt-2 flex items-center gap-3">
-					<input type="checkbox" bind:checked={allowMediaRef} class="h-4 w-4" />
-					<span class="font-body text-sm text-gray-700">{m.set_other_recording()}</span>
-				</label>
-			</fieldset>
-
-			<!-- Features -->
-			<fieldset class="card p-5">
-				<legend class="float-left mb-3 w-full text-lg font-semibold">{m.set_parts()}</legend>
-				<div class="clear-both"></div>
-
-				<label class="flex items-center gap-3">
-					<input type="checkbox" bind:checked={exhibitEnabled} class="h-4 w-4" />
-					<span class="font-body text-sm text-gray-700">{m.set_exhibits()}</span>
-				</label>
-			</fieldset>
-
-			<button type="submit" disabled={saving || !loaded} class="btn btn-main w-full">
-				{saving ? m.set_storing() : m.edit_save()}
-			</button>
-		</form>
-	{/if}
-
 	{#if $currentUser?.is_superuser}
-		<section class="mt-12 border-t border-line pt-6">
-			<HealthPanel />
-			<UpdatePanel />
+		<HealthPanel />
+		<UpdatePanel />
+	{/if}
+	<div class="tools">
+		{#if mayChange}
+			<details open={$currentUser?.is_superuser !== true}>
+				<summary>{m.set_site()}</summary>
+				{#if !loaded && !error}
+					<p class="mb-4 font-body text-sm text-gray-500">{m.activity_loading()}</p>
+				{/if}
+
+				<form
+					onsubmit={(e) => {
+						e.preventDefault();
+						void save();
+					}}
+					class="space-y-5"
+				>
+					<!-- Branding -->
+					<fieldset class="card p-5">
+						<legend class="float-left mb-3 w-full text-lg font-semibold">{m.set_brand()}</legend>
+						<div class="clear-both"></div>
+
+						<label class="mb-3 block">
+							<span class="font-body text-sm text-gray-700">{m.set_name()}</span>
+							<input
+								type="text"
+								bind:value={brandName}
+								maxlength="100"
+								class="field mt-1 block w-full"
+							/>
+						</label>
+
+						<label class="mb-3 block">
+							<span class="font-body text-sm text-gray-700">{m.set_logo()}</span>
+							<input
+								type="url"
+								bind:value={brandLogoUrl}
+								maxlength="500"
+								placeholder="https://example.com/logo.png"
+								class="field mt-1 block w-full"
+							/>
+						</label>
+
+						<div class="flex gap-4">
+							<label class="block flex-1">
+								<span class="font-body text-sm text-gray-700">{m.set_colour_main()}</span>
+								<input
+									type="color"
+									bind:value={primaryColor}
+									class="mt-1 block h-10 w-full cursor-pointer border border-line"
+								/>
+							</label>
+							<label class="block flex-1">
+								<span class="font-body text-sm text-gray-700">{m.set_colour_second()}</span>
+								<input
+									type="color"
+									bind:value={accentColor}
+									class="mt-1 block h-10 w-full cursor-pointer border border-line"
+								/>
+							</label>
+						</div>
+					</fieldset>
+
+					<!-- Interaction profile -->
+					<fieldset class="card p-5">
+						<legend class="float-left mb-3 w-full text-lg font-semibold">{m.set_look()}</legend>
+						<div class="clear-both"></div>
+
+						<label class="mb-3 block">
+							<span class="font-body text-sm text-gray-700">{m.set_profile()}</span>
+							<select bind:value={profile} class="field mt-1 block w-full">
+								<option value="standard">{m.set_profile_standard()}</option>
+								<option value="icon">{m.set_profile_icon()}</option>
+								<option value="voice">{m.set_profile_voice()}</option>
+								<option value="high-contrast">{m.set_contrast()}</option>
+							</select>
+						</label>
+
+						<label class="mb-3 block">
+							<span class="font-body text-sm text-gray-700">{m.set_scheme()}</span>
+							<select bind:value={colorScheme} class="field mt-1 block w-full">
+								<option value="default">{m.set_usual()}</option>
+								<option value="warm">{m.set_warm()}</option>
+								<option value="cool">{m.set_cool()}</option>
+								<option value="high-contrast">{m.set_contrast()}</option>
+							</select>
+						</label>
+
+						<label class="mb-3 block">
+							<span class="font-body text-sm text-gray-700">{m.settings_language()}</span>
+							<select bind:value={language} class="field mt-1 block w-full">
+								{#each languages as tag}
+									<option value={tag}>{LANGUAGES[tag]}</option>
+								{/each}
+								{#if !isLocale(language)}
+									<option value={language}>{language}</option>
+								{/if}
+							</select>
+						</label>
+
+						<label class="mb-3 block">
+							<span class="font-body text-sm text-gray-700">
+								{m.set_letters({ size: `${Math.round(fontScale * 100)}%` })}
+							</span>
+							<input
+								type="range"
+								bind:value={fontScale}
+								min="0.8"
+								max="2.0"
+								step="0.1"
+								class="mt-1 block w-full"
+							/>
+						</label>
+
+						<label class="block">
+							<span class="font-body text-sm text-gray-700">{m.set_icons()}</span>
+							<input
+								type="text"
+								bind:value={iconSet}
+								maxlength="200"
+								placeholder="default"
+								class="field mt-1 block w-full"
+							/>
+						</label>
+					</fieldset>
+
+					<!-- Accessibility -->
+					<fieldset class="card p-5">
+						<legend class="float-left mb-3 w-full text-lg font-semibold">{m.set_help()}</legend>
+						<div class="clear-both"></div>
+
+						<label class="flex items-center gap-3">
+							<input type="checkbox" bind:checked={voiceEnabled} class="h-4 w-4" />
+							<span class="font-body text-sm text-gray-700">{m.set_voice()}</span>
+						</label>
+
+						<label class="mt-3 flex items-center gap-3">
+							<input type="checkbox" bind:checked={offlineFirst} class="h-4 w-4" />
+							<span class="font-body text-sm text-gray-700">{m.set_offline()}</span>
+						</label>
+					</fieldset>
+
+					<!-- Player controls -->
+					<fieldset class="card p-5">
+						<legend class="float-left mb-3 w-full text-lg font-semibold">{m.set_player()}</legend>
+						<div class="clear-both"></div>
+
+						<div class="mb-3 flex gap-4">
+							<label class="block flex-1">
+								<span class="font-body text-sm text-gray-700">
+									{m.set_back({ seconds: String(skipBackward) })}
+								</span>
+								<input
+									type="range"
+									bind:value={skipBackward}
+									min="5"
+									max="60"
+									step="5"
+									class="mt-1 block w-full"
+								/>
+							</label>
+							<label class="block flex-1">
+								<span class="font-body text-sm text-gray-700">
+									{m.set_forward({ seconds: String(skipForward) })}
+								</span>
+								<input
+									type="range"
+									bind:value={skipForward}
+									min="5"
+									max="60"
+									step="5"
+									class="mt-1 block w-full"
+								/>
+							</label>
+						</div>
+
+						<label class="mb-3 block">
+							<span class="font-body text-sm text-gray-700">{m.set_quality()}</span>
+							<select bind:value={defaultQuality} class="field mt-1 block w-full">
+								<option value="auto">{m.set_quality_auto()}</option>
+								<option value="low">{m.set_low()}</option>
+								<option value="medium">{m.set_medium()}</option>
+								<option value="high">{m.set_high()}</option>
+							</select>
+						</label>
+
+						<label class="flex items-center gap-3">
+							<input type="checkbox" bind:checked={showWaveform} class="h-4 w-4" />
+							<span class="font-body text-sm text-gray-700">{m.set_waveform()}</span>
+						</label>
+
+						<label class="mt-3 flex items-center gap-3">
+							<input type="checkbox" bind:checked={showTranscript} class="h-4 w-4" />
+							<span class="font-body text-sm text-gray-700">{m.set_transcript()}</span>
+						</label>
+					</fieldset>
+
+					<!-- Annotation capabilities -->
+					<fieldset class="card p-5">
+						<legend class="float-left mb-3 w-full text-lg font-semibold">{m.set_notes()}</legend>
+						<div class="clear-both"></div>
+
+						<p class="mb-2 font-body text-xs text-gray-500">{m.set_may_hold()}</p>
+						<label class="flex items-center gap-3">
+							<input type="checkbox" bind:checked={allowImages} class="h-4 w-4" />
+							<span class="font-body text-sm text-gray-700">{m.set_pictures()}</span>
+						</label>
+						<label class="mt-2 flex items-center gap-3">
+							<input type="checkbox" bind:checked={allowAudio} class="h-4 w-4" />
+							<span class="font-body text-sm text-gray-700">{m.set_sound()}</span>
+						</label>
+						<label class="mt-2 flex items-center gap-3">
+							<input type="checkbox" bind:checked={allowVideo} class="h-4 w-4" />
+							<span class="font-body text-sm text-gray-700">{m.set_video()}</span>
+						</label>
+						<label class="mt-2 flex items-center gap-3">
+							<input type="checkbox" bind:checked={allowMediaRef} class="h-4 w-4" />
+							<span class="font-body text-sm text-gray-700">{m.set_other_recording()}</span>
+						</label>
+					</fieldset>
+
+					<!-- Features -->
+					<fieldset class="card p-5">
+						<legend class="float-left mb-3 w-full text-lg font-semibold">{m.set_parts()}</legend>
+						<div class="clear-both"></div>
+
+						<label class="flex items-center gap-3">
+							<input type="checkbox" bind:checked={exhibitEnabled} class="h-4 w-4" />
+							<span class="font-body text-sm text-gray-700">{m.set_exhibits()}</span>
+						</label>
+					</fieldset>
+
+					<button type="submit" disabled={saving || !loaded} class="btn btn-main w-full">
+						{saving ? m.set_storing() : m.edit_save()}
+					</button>
+				</form>
+			</details>
+		{/if}
+		{#if $currentUser?.is_superuser}
 			<NumbersLink />
-			<p class="mb-8 font-body">
-				<a href={resolve('settings/wall')} class="underline">{m.wall_title()}</a> ·
-				<a href={resolve('me/helped')} class="underline">{m.nums_helped()}</a>
-			</p>
 			<ActivityPanel
 				title={m.activity_site_title()}
 				sources={[
@@ -425,6 +424,8 @@
 					{ label: m.activity_collections(), load: stats.siteGroups }
 				]}
 			/>
-		</section>
-	{/if}
+			<p><a href={resolve('settings/wall')}>{m.wall_title()}</a></p>
+			<p><a href={resolve('me/helped')}>{m.nums_helped()}</a></p>
+		{/if}
+	</div>
 </div>

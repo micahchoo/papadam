@@ -47,8 +47,8 @@
 	}
 </script>
 
-<div class="flex min-h-[70vh] items-center justify-center">
-	<div class="w-full max-w-sm rounded-lg bg-white p-8 shadow-md">
+<div class="flex min-h-[70vh] items-center justify-center px-4 py-6">
+	<div class="card w-full max-w-sm p-6">
 		<h1 class="mb-6 text-center text-2xl font-bold text-gray-700">{m.login_title()}</h1>
 
 		{#if error}

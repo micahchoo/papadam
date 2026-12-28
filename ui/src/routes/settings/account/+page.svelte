@@ -145,147 +145,133 @@
 
 {#if $currentUser}
 	<div class="mx-auto max-w-xl px-4 py-6 font-body">
-		<h1 class="font-heading text-4xl font-bold tracking-tight">{m.account_title()}</h1>
-
+		<h1>{m.account_title()}</h1>
 		<p class="mt-2 text-gray-700">
 			{m.account_username_line({ username: $currentUser.username })}
 		</p>
-
-		<form
-			class="mt-8 border-t border-line pt-5"
-			onsubmit={(e) => {
-				e.preventDefault();
-				void saveProfile();
-			}}
-		>
-			<h2 class="mb-4 font-heading text-2xl font-bold">{m.account_profile()}</h2>
-			<label for="first">{m.account_first_name()}</label>
-			<input
-				id="first"
-				autocomplete="given-name"
-				bind:value={firstName}
-				class="field mb-3 mt-1 w-full"
-			/>
-			<label for="last">{m.account_last_name()}</label>
-			<input
-				id="last"
-				autocomplete="family-name"
-				bind:value={lastName}
-				class="field mb-3 mt-1 w-full"
-			/>
-			<label for="mail">{m.account_email()}</label>
-			<input
-				id="mail"
-				type="email"
-				autocomplete="email"
-				bind:value={email}
-				aria-describedby="mail-note"
-				class="field mb-3 mt-1 w-full"
-			/>
-			<p id="mail-note" class="mb-3 text-sm text-gray-600">{m.account_reset_note()}</p>
-			{#if emailChanged}
-				<p class="mb-1 text-sm">{m.account_email_needs_password()}</p>
-				{@render passwordNow('profile')}
-			{/if}
-			{@render result('profile')}
-			<button type="submit" disabled={busy !== null} class="btn">
-				{busy === 'profile' ? m.account_saving() : m.account_save()}
-			</button>
-		</form>
-
-		<HelloPanel />
-		<section class="mt-10 border-t border-line pt-5">
-			<h2 class="mb-2 font-heading text-2xl font-bold">{m.card_title()}</h2>
-			<p class="mb-3 text-gray-700">{m.card_note()}</p>
-			<a href={resolve('settings/card')} class="btn inline-block">
-				{m.card_title()}
-			</a>
-		</section>
-		<section class="mt-10 border-t border-line pt-5">
-			<h2 class="mb-2 font-heading text-2xl font-bold">{m.safer_title()}</h2>
-			<p class="mb-3 text-gray-700">{m.safer_note()}</p>
-			<a href={resolve('settings/safer')} class="btn inline-block">{m.safer_title()}</a>
-		</section>
-		<SharedPhone />
-		<p class="mt-4">
-			<a href={resolve('settings/phone')} class="underline">
-				{m.phone_title()}: {m.phone_large()}, {m.phone_low()}
-			</a>
-		</p>
-
-		<form
-			class="mt-10 border-t border-line pt-5"
-			onsubmit={(e) => {
-				e.preventDefault();
-				void saveUsername();
-			}}
-		>
-			<h2 class="mb-4 font-heading text-2xl font-bold">{m.account_username()}</h2>
-			<label for="username">{m.account_new_username()}</label>
-			<input
-				id="username"
-				autocomplete="username"
-				required
-				bind:value={username}
-				class="field mb-3 mt-1 w-full"
-			/>
-			{@render passwordNow('username')}
-			{@render result('username')}
-			<button type="submit" disabled={busy !== null} class="btn">
-				{m.account_username_change()}
-			</button>
-		</form>
-
-		<form
-			class="mt-10 border-t border-line pt-5"
-			onsubmit={(e) => {
-				e.preventDefault();
-				void savePassword();
-			}}
-		>
-			<h2 class="mb-4 font-heading text-2xl font-bold">{m.account_password()}</h2>
-			{@render passwordNow('password')}
-			<label for="new-password">{m.account_new_password()}</label>
-			<input
-				id="new-password"
-				type="password"
-				autocomplete="new-password"
-				required
-				bind:value={newPassword}
-				class="field mb-3 mt-1 w-full"
-			/>
-			<p class="mb-3 text-sm text-gray-600">{m.account_password_note()}</p>
-			{@render result('password')}
-			<button type="submit" disabled={busy !== null} class="btn">
-				{m.account_password_change()}
-			</button>
-		</form>
-
-		<form
-			class="mt-10 border-t border-line pt-5"
-			onsubmit={(e) => {
-				e.preventDefault();
-				void deleteAccount();
-			}}
-		>
-			<h2 class="mb-2 font-heading text-2xl font-bold">{m.account_delete()}</h2>
-			<p class="mb-4 text-gray-700">{m.account_delete_note()}</p>
-			{#if deleting}
-				{@render passwordNow('delete')}
-				{@render result('delete')}
-				<div class="flex gap-3">
-					<button type="submit" disabled={busy !== null} class="btn btn-danger">
-						{m.account_delete_confirm()}
+		<div class="tools mt-6">
+			<details>
+				<summary>{m.account_profile()}</summary>
+				<form
+					onsubmit={(e) => {
+						e.preventDefault();
+						void saveProfile();
+					}}
+				>
+					<label for="first">{m.account_first_name()}</label>
+					<input
+						id="first"
+						autocomplete="given-name"
+						bind:value={firstName}
+						class="field mb-3 mt-1 w-full"
+					/>
+					<label for="last">{m.account_last_name()}</label>
+					<input
+						id="last"
+						autocomplete="family-name"
+						bind:value={lastName}
+						class="field mb-3 mt-1 w-full"
+					/>
+					<label for="mail">{m.account_email()}</label>
+					<input
+						id="mail"
+						type="email"
+						autocomplete="email"
+						bind:value={email}
+						aria-describedby="mail-note"
+						class="field mb-3 mt-1 w-full"
+					/>
+					<p id="mail-note" class="mb-3 text-sm text-gray-600">{m.account_reset_note()}</p>
+					{#if emailChanged}
+						<p class="mb-1 text-sm">{m.account_email_needs_password()}</p>
+						{@render passwordNow('profile')}
+					{/if}
+					{@render result('profile')}
+					<button type="submit" disabled={busy !== null} class="btn">
+						{busy === 'profile' ? m.account_saving() : m.account_save()}
 					</button>
-					<button type="button" onclick={() => (deleting = false)} class="btn">
-						{m.members_cancel()}
+				</form>
+			</details>
+			<HelloPanel />
+			<details>
+				<summary>{m.account_username()}</summary>
+				<form
+					onsubmit={(e) => {
+						e.preventDefault();
+						void saveUsername();
+					}}
+				>
+					<label for="username">{m.account_new_username()}</label>
+					<input
+						id="username"
+						autocomplete="username"
+						required
+						bind:value={username}
+						class="field mb-3 mt-1 w-full"
+					/>
+					{@render passwordNow('username')}
+					{@render result('username')}
+					<button type="submit" disabled={busy !== null} class="btn">
+						{m.account_username_change()}
 					</button>
-				</div>
-			{:else}
-				<button type="button" onclick={() => (deleting = true)} class="btn btn-warn">
-					{m.account_delete_start()}
-				</button>
-			{/if}
-		</form>
+				</form>
+			</details>
+			<details>
+				<summary>{m.account_password()}</summary>
+				<form
+					onsubmit={(e) => {
+						e.preventDefault();
+						void savePassword();
+					}}
+				>
+					{@render passwordNow('password')}
+					<label for="new-password">{m.account_new_password()}</label>
+					<input
+						id="new-password"
+						type="password"
+						autocomplete="new-password"
+						required
+						bind:value={newPassword}
+						class="field mb-3 mt-1 w-full"
+					/>
+					<p class="mb-3 text-sm text-gray-600">{m.account_password_note()}</p>
+					{@render result('password')}
+					<button type="submit" disabled={busy !== null} class="btn">
+						{m.account_password_change()}
+					</button>
+				</form>
+			</details>
+			<p><a href={resolve('settings/safer')}>{m.safer_title()}</a></p>
+			<p><a href={resolve('settings/card')}>{m.card_title()}</a></p>
+			<SharedPhone />
+			<p><a href={resolve('settings/phone')}>{m.phone_title()}</a></p>
+			<details>
+				<summary>{m.account_delete()}</summary>
+				<form
+					onsubmit={(e) => {
+						e.preventDefault();
+						void deleteAccount();
+					}}
+				>
+					<p class="mb-4 text-gray-700">{m.account_delete_note()}</p>
+					{#if deleting}
+						{@render passwordNow('delete')}
+						{@render result('delete')}
+						<div class="flex gap-3">
+							<button type="submit" disabled={busy !== null} class="btn btn-danger">
+								{m.account_delete_confirm()}
+							</button>
+							<button type="button" onclick={() => (deleting = false)} class="btn">
+								{m.members_cancel()}
+							</button>
+						</div>
+					{:else}
+						<button type="button" onclick={() => (deleting = true)} class="btn btn-warn">
+							{m.account_delete_start()}
+						</button>
+					{/if}
+				</form>
+			</details>
+		</div>
 	</div>
 {/if}

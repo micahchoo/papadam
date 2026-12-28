@@ -31,9 +31,9 @@
 	onMount(() => void run(numbers.link));
 </script>
 
-<details class="card mb-8 p-5">
-	<summary class="cursor-pointer text-lg font-semibold">{m.nums_share_title()}</summary>
-	<p class="my-3">{m.nums_share_what()}</p>
+<details>
+	<summary>{m.nums_share_title()}</summary>
+	<p class="mb-3">{m.nums_share_what()}</p>
 	{#if link}
 		<LinkToShare
 			{link}

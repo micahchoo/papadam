@@ -144,22 +144,35 @@ h3 {
 [data-color-scheme='high-contrast'] {
 	--scheme-bg: #ffffff;
 	--line: #000000;
-	--brand-primary: #000000;
-	--brand-accent: #ffdd00;
+	/* Stronger than the colours that the archive chose, which the page sets later */
+	--brand-primary: #000000 !important;
+	--brand-accent: #0000cc !important;
 	background-color: #ffffff;
 	color: #000000;
 }
 
-[data-profile='high-contrast'] a,
-[data-color-scheme='high-contrast'] a {
+[data-profile='high-contrast'] a:not(.btn):not(.chip),
+[data-color-scheme='high-contrast'] a:not(.btn):not(.chip) {
 	color: #0000cc;
 	text-decoration: underline;
 }
 
-[data-profile='high-contrast'] button,
-[data-color-scheme='high-contrast'] button {
-	border: 2px solid currentColor;
-	outline-offset: 2px;
+[data-profile='high-contrast'] .btn,
+[data-color-scheme='high-contrast'] .btn,
+[data-profile='high-contrast'] .chip,
+[data-color-scheme='high-contrast'] .chip {
+	border: 2px solid #000000;
+}
+
+[data-profile='high-contrast'] .text-gray-400,
+[data-color-scheme='high-contrast'] .text-gray-400,
+[data-profile='high-contrast'] .text-gray-500,
+[data-color-scheme='high-contrast'] .text-gray-500,
+[data-profile='high-contrast'] .text-gray-600,
+[data-color-scheme='high-contrast'] .text-gray-600,
+[data-profile='high-contrast'] .text-gray-700,
+[data-color-scheme='high-contrast'] .text-gray-700 {
+	color: #000000;
 }
 
 /* ── Warm colour scheme ────────────────────────────────────────────────────

@@ -24,8 +24,8 @@
 	}
 </script>
 
-<div class="flex min-h-[70vh] items-center justify-center px-4">
-	<div class="w-full max-w-sm bg-white p-8 font-body shadow-md">
+<div class="flex min-h-[70vh] items-center justify-center px-4 py-6">
+	<div class="card w-full max-w-sm p-6 font-body">
 		<h1 class="mb-4 font-heading text-2xl font-bold">{m.forgot_title()}</h1>
 		{#if !canEmail}
 			<p>{m.forgot_no_email()}</p>

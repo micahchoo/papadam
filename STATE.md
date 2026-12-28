@@ -7,12 +7,12 @@ _Ephemeral metrics snapshot. Updated after every session. For accumulated knowle
 | Check | Result |
 |-------|--------|
 | `svelte-check` | **0 errors, 0 warnings** |
-| `eslint` | **1 error, 7 warnings** — service-worker.ts is not in the tsconfig |
-| `vitest run` | **647/647 tests** |
-| `pytest` | **1157/1157 on Postgres** (`api/test-postgres.sh`), about 26 s, no Redis needed. Coverage last measured 77%, below the 80% gate |
+| `eslint` | **0 errors**; some warnings |
+| `vitest run` | **715/715 tests** |
+| `pytest` | **1253/1253 on Postgres** (`api/test-postgres.sh`), about 50 s, no Redis needed. Coverage last measured 77%, below the 80% gate |
 | `ruff` | **clean** |
 | `mypy` | **0 errors** (tests included). A new error is a fault, not a baseline |
-| `lint-imports` | **10 kept, 0 broken**. Tests and type-only imports do not count |
+| `lint-imports` | **11 kept, 0 broken**. Tests and type-only imports do not count |
 | `npm run build` | **passes** |
 
 ## Known Debt
@@ -22,10 +22,9 @@ _Ephemeral metrics snapshot. Updated after every session. For accumulated knowle
 - `transcribe_media` worker not covered by pytest (separate process, no test setup)
 - `data-voice` attribute set but unconsumed (Phase 5)
 - Annotations route uses placeholder group ID in media links (backend doesn't return group ID on annotations)
-- Google Fonts loaded via CSS @import (consider self-hosting for production)
 
 ## Last Session
 
 _Overwrite this section each session with: what changed, what was completed, any new gaps._
 
-2026-12-27: see `HANDOFF.md`. Built: cover photos, the shape of the sound, speed, spoken answers in between, labels with codes, photos without their place, links with a preview for WhatsApp, collections as plain folders and tables, everyday screens in Hindi, Kannada and Tamil, spoken consent, backup with proof, health page, one install script, and work without a network (open, keep, outbox, home screen).
+2026-12-27, late: all 22 ideas of the second list are built, inside a new and smaller menu (`docs/architecture/places.md`). See the section "Second list" in `HANDOFF.md`. Gaps: things, to-dos and lists are not in the export or the exchange between archives; Telegram and WhatsApp were tested against a stand-in only; no second archive ran on a real server.

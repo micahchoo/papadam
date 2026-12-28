@@ -24,6 +24,20 @@ Done this session, in the working tree:
 - `config.json` loads from deep pages and from a subfolder.
 - The ctx_ section is gone from `CLAUDE.md`.
 
+## Second list: 22 ideas, all built
+
+The map of the menu is `docs/architecture/places.md`. A new feature takes its place from there.
+- **Things, to-dos** (114, 151, 153, 163, 177): app `api/papadapi/things/`. **Lists** (158, 187): `archive/play_lists.py`.
+- **Voices** (112, 117, 121, 173): `MediaStore.turns`, `Annotation.said_again`; `SayAgain.svelte`, `WhoSpeaks.svelte`.
+- **Papers** (120, 152, 167), **many at once** (169), **language of a recording** (123): under Look after > Choose, and More.
+- **Safer login** (194): `users/second_step.py`. The normal login and `/nimda/` both ask for the code. Lost phone and paper: delete the row in `/nimda/`, Second steps.
+- **Own words** (130): `common/own_words.py`. Corrections change no screen until somebody puts the file into `ui/messages/`.
+- **Telegram and WhatsApp** (104, 105): `archive/{chats,telegram,whatsapp}.py`, guide `docs/docs/admin/chats.md`. The guest link of a collection is the key. Tested against a stand-in; needs real accounts from the user.
+- **Many archives** (191): `scripts/archives.sh`. Each archive is a stack of its own (database, files, passwords); only the door (`deploy/doors/*.caddy`) is shared. Routing and separation proven with a real Compose configuration and a real Caddy; a full second stack was not started.
+- **Numbers for a helper** (192): `papadapi/numbers.py`, `/numbers/<token>`, `/me/helped`. The browser of the helper asks each archive itself.
+
+The production build was walked at `/` and in a subfolder: 38 pages, no wrong link, nothing too wide.
+
 ## Packages (modernized 2026-12-28)
 
 - `ui/`: SvelteKit 3, Vite 8, TypeScript 6, Vitest 5. Tailwind stays at 3.4: version 4 needs Chrome 111, and people use old phones. `vite.config.js` pins the oldest browsers; `app.html` has the helpers that they lack.
@@ -93,4 +107,3 @@ Always pass those ports: Portainer uses 9000.
 2. coverage 77% to 80%, 21 eslint warnings.
 3. The other approved tickets (`sd list`): the design of live editing, then the ideas with label `idea`, priority 2 first.
    After those: the ideas the user checks in the decision inbox (`answers/ideas`, https://claude.ai/artifact/Qtvp7uJgPqNQfy2rARzYAk).
-4. Seen in the browser, not fixed: the site name is dark on dark blue; internal links ignore the subfolder base.
