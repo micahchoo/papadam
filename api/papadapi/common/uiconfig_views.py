@@ -50,17 +50,21 @@ class UIConfigView(APIView):
     permission_classes = [AllowAny]
 
     def get(self, request: Request) -> Response:
-        if request.user.is_anonymous:
-            return Response(_DEFAULT)
-        group = (
-            Group.objects.filter(users=request.user)
-            .select_related("uiconfig")
-            .first()
-        )
-        if group is None:
-            return Response(_DEFAULT)
-        config, _ = UIConfig.objects.get_or_create(group=group)
-        return Response(UIConfigSerializer(config).data)
+        own = None
+        if request.user.is_authenticated:
+            own = Group.objects.filter(users=request.user).first()
+        config: UIConfig | None
+        if own:
+            config, _ = UIConfig.objects.get_or_create(group=own)
+        else:
+            # Someone who follows a shared link must see whose site this is.
+            # Only of a public collection: its name can be a secret.
+            config = (
+                UIConfig.objects.filter(group__is_public=True, group__is_active=True)
+                .order_by("group_id")
+                .first()
+            )
+        return Response(UIConfigSerializer(config).data if config else _DEFAULT)
 
     def patch(self, request: Request) -> Response:
         if not request.user.is_authenticated:

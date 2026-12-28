@@ -694,6 +694,63 @@ export const annotations = {
 		http.put<Annotation>(`/api/v1/annotate/remove_tag/${uuid}/`, { tags: [tagId] })
 };
 
+// ── What waits for a person ───────────────────────────────────────────────────
+
+export interface NewsItem {
+	uuid: string;
+	recording: string;
+	recording_name: string;
+	group: number;
+	who: string;
+	kind: AnnotationType;
+	text: string;
+	is_reply: boolean;
+	is_new: boolean;
+	created_at: string;
+}
+
+export interface News {
+	/** The time of this list; send it back when the person has seen the list */
+	at: string;
+	new: number;
+	/** Speakers who wait for an answer of this keeper */
+	take_back: number;
+	items: NewsItem[];
+}
+
+export const news = {
+	get: () => http.get<News>('/api/v1/news/'),
+	seen: (at: string) => http.post<void>('/api/v1/news/', { seen: at })
+};
+
+export interface TakeBackStatus {
+	uuid: string;
+	recording_name: string;
+	created_at: string;
+	decision: '' | 'removed' | 'kept';
+	answer: string;
+	decided_at: string | null;
+}
+
+/** What a keeper reads: also who asks */
+export interface TakeBackRequest extends TakeBackStatus {
+	who: string;
+	reason: string;
+	recording: string | null;
+	group: number;
+	group_name: string;
+}
+
+/** A speaker asks for a recording to be taken away; they need no account */
+export const takeBack = {
+	ask: (recording: string, who: string, reason: string) =>
+		http.post<{ uuid: string }>(`/api/v1/archive/${recording}/take-back/`, { who, reason }),
+	get: (uuid: string) => http.get<TakeBackStatus>(`/api/v1/take-back/${uuid}/`),
+	list: () => http.get<TakeBackRequest[]>('/api/v1/take-back/'),
+	answer: (uuid: string, decision: 'removed' | 'kept', answer: string) =>
+		http.post<TakeBackStatus>(`/api/v1/take-back/${uuid}/`, { decision, answer })
+};
+
 // ── Tags ──────────────────────────────────────────────────────────────────────
 
 export const stats = {

@@ -97,6 +97,17 @@ def user_can_manage(user: User | AnonymousUser, group: Group) -> bool:
     return bool(user.is_superuser) and not keepers.exists()
 
 
+def managed_groups(user: User) -> QuerySet[Group]:
+    """The rule of ``user_can_manage`` for a list."""
+    keeper = Membership.Role.KEEPER
+    own = Membership.objects.filter(user=user, role=keeper).values("group")
+    rule = Q(pk__in=own)
+    if user.is_superuser:
+        kept = Membership.objects.filter(role=keeper).values("group")
+        rule |= ~Q(pk__in=kept)
+    return Group.objects.filter(rule)
+
+
 class ReadOnly(BasePermission):
     def has_permission(self, request: Request, view: APIView) -> bool:
         return request.method in SAFE_METHODS

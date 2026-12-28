@@ -6,9 +6,11 @@ get_final_tags_count  — pure data merge, no DB required
 """
 
 import pytest
+from rest_framework.test import APIClient
 
 from papadapi.common.functions import create_or_update_tag, get_final_tags_count
-from papadapi.common.models import Tags
+from papadapi.common.models import Tags, UIConfig
+from papadapi.conftest import GroupFactory
 
 # ── create_or_update_tag ──────────────────────────────────────────────────────
 
@@ -307,3 +309,15 @@ class TestCommonAdversarial:
             format="json",
         )
         assert resp.status_code == 400
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize(
+    ("is_public", "is_active", "shown"),
+    [(True, True, True), (False, True, False), (True, False, False)],
+)
+def test_a_visitor_sees_the_name_of_a_public_site_only(is_public, is_active, shown):
+    group = GroupFactory(is_public=is_public, is_active=is_active)
+    UIConfig.objects.filter(group=group).update(brand_name="Songs of the hill")
+    seen = APIClient().get("/api/v1/uiconfig/").data["brand_name"]
+    assert (seen == "Songs of the hill") is shown

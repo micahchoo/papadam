@@ -18,6 +18,8 @@ vi.mock('$lib/i18n/messages', () => ({
 	nav_home: () => 'Home',
 	nav_search: () => 'Search',
 	nav_menu: () => 'Menu',
+	nav_with_count: ({ name, count }: { name: string; count: number }) => `${name} (${count})`,
+	news_title: () => 'For you',
 	nav_collections: () => 'Collections',
 	nav_annotations: () => 'Annotations',
 	nav_exhibits: () => 'Exhibits',
@@ -36,6 +38,12 @@ vi.mock('$lib/stores', async () => {
 	};
 });
 
+vi.mock('$lib/news', async () => {
+	const { writable } = await import('svelte/store');
+	return { waiting: writable(0), countNews: vi.fn() };
+});
+
+import { waiting } from '$lib/news';
 import { page } from '$app/stores';
 import { isAuthenticated, uiConfig, exhibitEnabled } from '$lib/stores';
 import type { Writable } from 'svelte/store';
@@ -143,5 +151,20 @@ describe('NavBar', () => {
 		render(NavBar);
 		const heading = screen.getByRole('heading', { level: 1 });
 		expect(heading).toBeInTheDocument();
+	});
+
+	it('shows how much waits, also while the menu is closed on a phone', () => {
+		(isAuthenticated as unknown as Writable<boolean>).set(true);
+		waiting.set(3);
+		render(NavBar);
+		expect(screen.getByRole('button', { name: 'Menu (3)' })).toBeInTheDocument();
+		expect(screen.getByRole('link', { name: 'For you (3)' })).toHaveAttribute('href', '/news');
+	});
+
+	it('shows a visitor no number of the person before', () => {
+		(isAuthenticated as unknown as Writable<boolean>).set(false);
+		waiting.set(3);
+		render(NavBar);
+		expect(screen.getByRole('button', { name: 'Menu' })).toBeInTheDocument();
 	});
 });

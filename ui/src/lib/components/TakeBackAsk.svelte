@@ -1,0 +1,56 @@
+<script lang="ts">
+	import { base } from '$app/paths';
+	import { takeBack } from '$lib/api';
+	import * as m from '$lib/i18n/messages';
+
+	const { uuid }: { uuid: string } = $props();
+
+	const KEY = 'papadam:asked-back:';
+	// The speaker may have no account, so this device remembers the link
+	// svelte-ignore state_referenced_locally
+	let asked = $state(localStorage.getItem(KEY + uuid));
+	let who = $state('');
+	let reason = $state('');
+	let busy = $state(false);
+	let failed = $state(false);
+
+	const link = $derived(`${window.location.origin}${base}/take-back/${asked ?? ''}`);
+
+	async function ask(e: SubmitEvent): Promise<void> {
+		e.preventDefault();
+		busy = true;
+		failed = false;
+		try {
+			asked = (await takeBack.ask(uuid, who, reason)).data.uuid;
+			localStorage.setItem(KEY + uuid, asked);
+		} catch {
+			failed = true;
+		} finally {
+			busy = false;
+		}
+	}
+</script>
+
+{#if asked}
+	<div role="status" class="mt-6 border-l-4 border-gray-900 pl-4 font-body">
+		<p>{m.take_back_sent()}</p>
+		<a href={link} class="mt-1 block break-all underline">{link}</a>
+	</div>
+{:else}
+	<details class="mt-6 font-body">
+		<summary class="cursor-pointer py-2">{m.take_back_question()}</summary>
+		<form class="mt-2 space-y-3" onsubmit={(e: SubmitEvent) => void ask(e)}>
+			<p>{m.take_back_how()}</p>
+			<label class="block">
+				{m.take_back_who()}
+				<input bind:value={who} required maxlength="200" class="mt-1 block w-full border border-gray-400 bg-white p-2" />
+			</label>
+			<label class="block">
+				{m.take_back_reason()}
+				<textarea bind:value={reason} maxlength="2000" rows="2" class="mt-1 block w-full border border-gray-400 bg-white p-2"></textarea>
+			</label>
+			{#if failed}<p role="alert" class="text-red-700">{m.join_failed()}</p>{/if}
+			<button disabled={busy || !who.trim()} class="border border-gray-900 px-5 py-3 disabled:opacity-50">{m.take_back_ask()}</button>
+		</form>
+	</details>
+{/if}

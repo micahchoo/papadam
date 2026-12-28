@@ -21,6 +21,7 @@
 	import HoldToAnswer from '$lib/components/HoldToAnswer.svelte';
 	import ImportNoteButton from '$lib/components/ImportNoteButton.svelte';
 	import Cover from '$lib/components/Cover.svelte';
+	import TakeBackAsk from '$lib/components/TakeBackAsk.svelte';
 	import CoverPanel from '$lib/components/CoverPanel.svelte';
 	import ExportButton from '$lib/components/ExportButton.svelte';
 	import ShareLink from '$lib/components/ShareLink.svelte';
@@ -347,6 +348,7 @@
 						{/each}
 					</dl>
 				{/if}
+				{#if !$canChange(recording.group.id, recording.created_by?.id)}<TakeBackAsk uuid={recording.uuid} />{/if}
 			</div>
 
 			<!-- Right column: annotations as editorial marginalia -->

@@ -10,6 +10,7 @@ from rest_framework_simplejwt.views import (
     TokenVerifyView,
 )
 
+from papadapi.annotate.news import NewsView
 from papadapi.annotate.views import (
     AnnotationAddTag,
     AnnotationByMediaRetreiveSet,
@@ -19,6 +20,7 @@ from papadapi.annotate.views import (
     GroupAnnotationStats,
     InstanceAnnotationStats,
 )
+from papadapi.archive.take_back import AskView, TakeBackListView, TakeBackView
 from papadapi.archive.views import (
     ConsentView,
     CoverView,
@@ -153,6 +155,10 @@ urlpatterns = [
     path("api/v1/share/<str:kind>/<uuid:uuid>/", share_page),
     path("api/v1/share/<str:kind>/<uuid:uuid>/picture/", share_picture),
     path("api/v1/uiconfig/", UIConfigView.as_view(), name="uiconfig"),
+    path("api/v1/news/", NewsView.as_view()),
+    path("api/v1/take-back/", TakeBackListView.as_view()),
+    path("api/v1/take-back/<uuid:uuid>/", TakeBackView.as_view()),
+    path("api/v1/archive/<uuid:uuid>/take-back/", AskView.as_view()),
     path("api/v1/archive/<uuid:uuid>/consent/", ConsentView.as_view()),
     path("api/v1/archive/<uuid:uuid>/cover/", CoverView.as_view()),
     path(

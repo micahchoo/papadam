@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { page } from '$app/stores';
 	import * as m from '$lib/i18n/messages';
+	import { countNews, waiting } from '$lib/news';
 	import { isAuthenticated, uiConfig, exhibitEnabled } from '$lib/stores';
 
 	let open = $state(false);
@@ -8,7 +9,9 @@
 	$effect(() => {
 		void $page.url.pathname;
 		open = false;
+		if ($isAuthenticated) void countNews();
 	});
+	const wait = $derived($isAuthenticated ? $waiting : 0);
 
 	function navClass(path: string, exact = false): string {
 		const active = exact
@@ -38,7 +41,7 @@
 			class="border border-white px-3 py-2 font-body text-sm text-white md:hidden"
 			aria-expanded={open}
 			aria-controls="nav-links"
-			onclick={() => (open = !open)}>{m.nav_menu()}</button
+			onclick={() => (open = !open)}>{wait ? m.nav_with_count({ name: m.nav_menu(), count: wait }) : m.nav_menu()}</button
 		>
 		<div
 			id="nav-links"
@@ -48,6 +51,7 @@
 			<a href="/groups" class={navClass('/groups')}>{m.nav_collections()}</a>
 			<a href="/search" class={navClass('/search')}>{m.nav_search()}</a>
 			{#if $isAuthenticated}
+				<a href="/news" class={navClass('/news')}>{wait ? m.nav_with_count({ name: m.news_title(), count: wait }) : m.news_title()}</a>
 				<a href="/annotations" class={navClass('/annotations')}>{m.nav_annotations()}</a>
 			{/if}
 			{#if $exhibitEnabled}

@@ -1,0 +1,92 @@
+"""What other people said to a person: notes on their recordings, and answers.
+
+It is read from the notes themselves. A separate list of messages could keep
+what was deleted since, or what the person may not read any more.
+"""
+
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, Any, cast
+
+from django.db.models import Q
+from django.utils import timezone
+from django.utils.dateparse import parse_datetime
+from rest_framework import status
+from rest_framework.permissions import IsAuthenticated
+from rest_framework.response import Response
+from rest_framework.views import APIView
+
+from papadapi.archive.models import MediaStore, TakeBack
+from papadapi.common.permissions import managed_groups, visible_items
+
+from .models import Annotation
+
+if TYPE_CHECKING:
+    from rest_framework.request import Request
+
+    from papadapi.users.models import User
+
+SHOWN = 30
+
+
+class NewsView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request: Request) -> Response:
+        # Before the query: a note that comes meanwhile must stay new
+        at = timezone.now()
+        me = cast("User", request.user)
+        mine = MediaStore.objects.filter(created_by=me, is_delete=False)
+        on_mine = [str(uuid) for uuid in mine.values_list("uuid", flat=True)]
+        to_me = (
+            Annotation.objects.filter(visible_items(me), is_delete=False)
+            .filter(Q(media_reference_id__in=on_mine) | Q(reply_to__created_by=me))
+            .exclude(created_by=me)
+        )
+        latest = to_me.select_related("created_by", "reply_to").order_by("-created_at")
+        notes = list(latest[:SHOWN])
+        uuids = {n.media_reference_id for n in notes}
+        names = {
+            str(uuid): name
+            for uuid, name in MediaStore.objects.filter(
+                uuid__in=uuids, is_delete=False
+            ).values_list("uuid", "name")
+        }
+        items: list[dict[str, Any]] = [
+            {
+                "uuid": str(n.uuid),
+                "recording": n.media_reference_id,
+                "recording_name": names[n.media_reference_id],
+                "group": n.group_id,
+                "who": n.created_by.username if n.created_by else "",
+                "kind": n.annotation_type,
+                "text": n.annotation_text,
+                "is_reply": bool(n.reply_to and n.reply_to.created_by_id == me.pk),
+                "is_new": n.created_at > me.news_seen_at,
+                "created_at": n.created_at,
+            }
+            for n in notes
+            if n.media_reference_id in names
+        ]
+        waiting = TakeBack.objects.filter(decision="", group__in=managed_groups(me))
+        return Response(
+            {
+                "at": at,
+                "new": to_me.filter(created_at__gt=me.news_seen_at).count(),
+                "take_back": waiting.count(),
+                "items": items,
+            }
+        )
+
+    def post(self, request: Request) -> Response:
+        """The person has seen everything up to the time ``at`` of the list."""
+        try:
+            seen = parse_datetime(str(request.data.get("seen")))
+        except ValueError:
+            seen = None
+        if seen is None or timezone.is_naive(seen) or seen > timezone.now():
+            return Response({"seen": "Not a time."}, status=status.HTTP_400_BAD_REQUEST)
+        me = cast("User", request.user)
+        me.news_seen_at = seen
+        me.save(update_fields=["news_seen_at"])
+        return Response(status=status.HTTP_204_NO_CONTENT)

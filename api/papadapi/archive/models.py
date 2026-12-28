@@ -159,3 +159,39 @@ class MediaStore(Binnable):
 
     def get_absolute_url(self) -> str:
         return reverse("MediaStore_detail", kwargs={"pk": self.pk})
+
+
+class TakeBack(models.Model):
+    """A speaker asks for a recording to be taken away. A keeper must answer.
+
+    The uuid is the only key that the speaker has, for they may have no account.
+    The row stays when the recording is erased, so that the link still answers.
+    """
+
+    class Decision(models.TextChoices):
+        WAITING = "", _("Waiting")
+        REMOVED = "removed", _("Removed")
+        KEPT = "kept", _("Kept")
+
+    uuid = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    group = models.ForeignKey("common.Group", on_delete=models.CASCADE)
+    recording = models.ForeignKey(MediaStore, on_delete=models.SET_NULL, null=True)
+    recording_name = models.TextField()
+    who = models.CharField(_("Who asks, and how to reach them"), max_length=200)
+    reason = models.TextField(blank=True, default="", max_length=2000)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    decision = models.CharField(
+        max_length=10, choices=Decision.choices, default=Decision.WAITING, blank=True
+    )
+    answer = models.TextField(blank=True, default="", max_length=2000)
+    decided_at = models.DateTimeField(null=True, blank=True)
+    decided_by = models.ForeignKey(
+        "users.User", on_delete=models.SET_NULL, null=True, blank=True
+    )
+
+    class Meta:
+        ordering = ["decided_at", "created_at"]
+
+    def __str__(self) -> str:
+        return f"{self.recording_name}: {self.decision or 'waiting'}"
