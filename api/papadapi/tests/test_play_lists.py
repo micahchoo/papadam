@@ -8,6 +8,8 @@ import pytest
 from django.core.files.base import ContentFile
 from django.core.files.storage import default_storage
 from django.core.files.uploadedfile import SimpleUploadedFile
+from django.db import connection
+from django.test.utils import CaptureQueriesContext
 from rest_framework.test import APIClient
 
 from papadapi.archive import play_lists
@@ -52,13 +54,32 @@ def test_a_list_keeps_the_order_of_its_owner(asha, songs):
     made = make(asha, [c, a, c])
     assert names(made) == [c.name, a.name]
     address = f"/api/v1/lists/{made.data['uuid']}/"
-    asha.post(f"{address}add/", {"recordings": [str(b.uuid), str(a.uuid)]}, "json")
+    more = {"recordings": [str(b.uuid), str(a.uuid)]}
+    assert asha.post(f"{address}add/", more, "json").data["count"] == 3
     assert names(asha.get(address)) == [c.name, a.name, b.name]
     changed = {"recordings": [str(b.uuid), str(c.uuid)]}
     assert names(asha.patch(address, changed, "json")) == [b.name, c.name]
     assert asha.get("/api/v1/lists/").data[0]["count"] == 2
     assert asha.delete(address).status_code == 204
     assert asha.get("/api/v1/lists/").data == []
+
+
+def test_more_lists_do_not_take_more_trips(asha, songs):
+    def trips():
+        with CaptureQueriesContext(connection) as asked:
+            answer = asha.get("/api/v1/lists/")
+        return len(asked), {each["name"]: each["count"] for each in answer.data}
+
+    make(asha, [], name="Empty")
+    make(asha, songs, name="Full")
+    make(client_for(UserFactory()), songs, name="Of another person")
+    few, counts = trips()
+    assert counts == {"Empty": 0, "Full": len(songs)}
+    for n in range(8):
+        make(asha, songs[:1], name=f"One {n}")
+    many, counts = trips()
+    assert len(counts) == 10
+    assert many == few
 
 
 def test_the_link_of_a_list_never_opens_a_closed_recording(asha, songs):
