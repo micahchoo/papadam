@@ -106,6 +106,8 @@ class Annotation(Binnable):
         blank=True,
         related_name="replies",
     )
+    # It waits for an answer until somebody replies; nothing else is stored
+    is_question = models.BooleanField(_("Is a question"), default=False)
     media_ref_uuid = models.UUIDField(
         _("Referenced media UUID"),
         null=True,
@@ -197,3 +199,57 @@ class Annotation(Binnable):
         resp["next"] = "null"
         resp["results"] = resp_data
         return resp
+
+
+class Reaction(models.Model):
+    """One touch at a moment of a recording. It says something without words."""
+
+    class Kind(models.TextChoices):
+        HEART = "heart", _("Heart")
+        QUESTION = "question", _("Question")
+        STAR = "star", _("Star")
+
+    recording = models.ForeignKey(MediaStore, on_delete=models.CASCADE)
+    user = models.ForeignKey("users.User", on_delete=models.CASCADE)
+    kind = models.CharField(max_length=10, choices=Kind.choices)
+    at = models.FloatField(_("Seconds from the start"))
+
+    class Meta:
+        ordering = ["at", "pk"]
+
+    def __str__(self) -> str:
+        return f"{self.kind} {self.at}"
+
+
+class NoteChange(models.Model):
+    """A correction that somebody proposes; the author of the note decides."""
+
+    class Decision(models.TextChoices):
+        WAITING = "", _("Waiting")
+        ACCEPTED = "accepted", _("Accepted")
+        DECLINED = "declined", _("Declined")
+
+    uuid = models.UUIDField(default=uuid.uuid4, editable=False, unique=True)
+    note = models.ForeignKey(
+        Annotation, on_delete=models.CASCADE, related_name="changes"
+    )
+    proposed_by = models.ForeignKey("users.User", on_delete=models.CASCADE)
+    text = models.TextField()
+    decision = models.CharField(
+        max_length=10, choices=Decision.choices, default=Decision.WAITING, blank=True
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+    decided_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["created_at"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["note", "proposed_by"],
+                condition=models.Q(decision=""),
+                name="one_waiting_change",
+            )
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.note_id} {self.decision}"

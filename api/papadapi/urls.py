@@ -10,7 +10,10 @@ from rest_framework_simplejwt.views import (
     TokenVerifyView,
 )
 
+from papadapi.annotate.changes import ChangesView, ChangeView, ProposeChangeView
 from papadapi.annotate.news import NewsView
+from papadapi.annotate.reactions import ReactionsView, ReactionView
+from papadapi.annotate.to_recording import ToRecordingView
 from papadapi.annotate.views import (
     AnnotationAddTag,
     AnnotationByMediaRetreiveSet,
@@ -164,6 +167,12 @@ urlpatterns = [
     path("api/v1/take-back/", TakeBackListView.as_view()),
     path("api/v1/take-back/<uuid:uuid>/", TakeBackView.as_view()),
     path("api/v1/archive/<uuid:uuid>/take-back/", AskView.as_view()),
+    path("api/v1/archive/<uuid:uuid>/reactions/", ReactionsView.as_view()),
+    path("api/v1/reactions/<int:pk>/", ReactionView.as_view()),
+    path("api/v1/annotate/<uuid:uuid>/change/", ProposeChangeView.as_view()),
+    path("api/v1/annotate/<uuid:uuid>/to-recording/", ToRecordingView.as_view()),
+    path("api/v1/note-changes/", ChangesView.as_view()),
+    path("api/v1/note-changes/<uuid:uuid>/", ChangeView.as_view()),
     path("api/v1/archive/<uuid:uuid>/favourite/", FavouriteView.as_view()),
     path("api/v1/archive/<uuid:uuid>/consent/", ConsentView.as_view()),
     path("api/v1/archive/<uuid:uuid>/cover/", CoverView.as_view()),

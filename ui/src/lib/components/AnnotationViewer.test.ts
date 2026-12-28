@@ -218,10 +218,39 @@ describe('AnnotationViewer', () => {
 
 	// ── Reply button ─────────────────────────────────────────────────────────
 
-	it('shows Reply button for each root annotation', () => {
-		const anno = makeAnnotation();
-		render(AnnotationViewer, { props: { annotations: [anno] } });
-		expect(screen.getByText('Reply')).toBeInTheDocument();
+	it('offers a reply only to a person who may add here', () => {
+		const shown = render(AnnotationViewer, { props: { annotations: [makeAnnotation()] } });
+		expect(screen.queryByText(m.reply_button())).toBeNull();
+		shown.unmount();
+		signIn(MOCK_USER);
+		render(AnnotationViewer, { props: { annotations: [makeAnnotation()] } });
+		expect(screen.getByText(m.reply_button())).toBeInTheDocument();
+	});
+
+	it('shows if a question still waits', () => {
+		const question = makeAnnotation({ is_question: true });
+		const shown = render(AnnotationViewer, { props: { annotations: [question] } });
+		expect(screen.getByText(m.question_open())).toBeInTheDocument();
+		shown.unmount();
+		const answer = makeAnnotation({ id: 2, uuid: 'b', reply_to: 1, media_target: '' });
+		render(AnnotationViewer, { props: { annotations: [question, answer] } });
+		expect(screen.getByText(m.question_answered())).toBeInTheDocument();
+		expect(screen.getByRole('link', { name: m.talk_open() })).toHaveAttribute('href', expect.stringContaining(`/talk/${question.uuid}`));
+		// A reply has the place of its note: that is no mistake to report
+		expect(screen.queryByText(m.note_bad_time())).toBeNull();
+	});
+
+	it('offers a correction to others, and a new recording to the author', () => {
+		signIn({ id: '999', username: 'bob', first_name: 'Bob', last_name: 'B' });
+		const spoken = makeAnnotation({ annotation_type: 'audio', annotation_audio: '/a.mp3' });
+		const shown = render(AnnotationViewer, { props: { annotations: [spoken] } });
+		expect(screen.getByText(m.correct_button())).toBeInTheDocument();
+		expect(screen.queryByText(m.spoken_button())).toBeNull();
+		shown.unmount();
+		signIn(MOCK_USER);
+		render(AnnotationViewer, { props: { annotations: [spoken] } });
+		expect(screen.queryByText(m.correct_button())).toBeNull();
+		expect(screen.getByText(m.spoken_button())).toBeInTheDocument();
 	});
 
 	// ── Delete button visibility ─────────────────────────────────────────────
@@ -288,6 +317,7 @@ describe('AnnotationViewer', () => {
 	// ── Depth-based reply hiding ────────────────────────────────────────
 
 	it('hides Reply button at max nesting depth', () => {
+		signIn(MOCK_USER);
 		const root = makeAnnotation({ id: 1, annotation_text: 'Root' });
 		const child = makeAnnotation({
 			id: 2,

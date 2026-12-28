@@ -17,7 +17,7 @@ from rest_framework.views import APIView
 
 from papadapi.annotate.models import Annotation
 from papadapi.annotate.serializers import AnnotationSerializer
-from papadapi.common.permissions import visible_items
+from papadapi.common.permissions import user_can_access_group, visible_items
 
 if TYPE_CHECKING:
     from papadapi.users.models import User as UserModel
@@ -65,6 +65,11 @@ class AnnotationRepliesView(APIView):
             return Response(
                 {"detail": "Annotation not found."}, status=status.HTTP_404_NOT_FOUND
             )
+
+        if parent.group and not user_can_access_group(
+            request.user, parent.group, is_safe_method=False
+        ):
+            self.permission_denied(request, "You may only listen here.")
 
         # Build data dict with parent context defaults
         data = {

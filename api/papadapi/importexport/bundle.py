@@ -9,23 +9,19 @@ from __future__ import annotations
 
 import json
 import os
-import shutil
-import subprocess
 import tarfile
 import uuid
-from contextlib import contextmanager
 from tempfile import TemporaryDirectory
 from typing import IO, TYPE_CHECKING, Any
 
 import structlog
 from django.core.files import File
-from django.core.files.storage import default_storage
 
 from papadapi.annotate.models import Annotation
 from papadapi.common.permissions import user_can_change
+from papadapi.common.stored_files import fetched
 
 if TYPE_CHECKING:
-    from collections.abc import Iterator
 
     from django.db.models.fields.files import FieldFile
 
@@ -103,38 +99,6 @@ class BundleWriter:
         return name
 
 
-@contextmanager
-def fetched(stored: str) -> Iterator[str]:
-    """A stored file on the disk, for as long as the block runs."""
-    with TemporaryDirectory() as folder:
-        if stored.endswith(".m3u8"):
-            yield _join_stream(stored, folder)
-        else:
-            path = os.path.join(folder, os.path.basename(stored))
-            _fetch(stored, path)
-            yield path
-
-
-def _fetch(stored: str, path: str) -> None:
-    with default_storage.open(stored) as source, open(path, "wb") as target:
-        shutil.copyfileobj(source, target)
-
-
-def _join_stream(playlist: str, folder: str) -> str:
-    """Join the pieces of a converted note into one file that plays anywhere."""
-    stored = os.path.dirname(playlist)
-    for name in default_storage.listdir(stored)[1]:
-        _fetch(f"{stored}/{name}", os.path.join(folder, name))
-    ending = ".mp4" if stored.startswith("annotate/video/") else ".m4a"
-    path = os.path.join(folder, uuid.uuid4().hex + ending)
-    subprocess.run(  # noqa: S603 — fixed program, and names that this app made
-        ["ffmpeg", "-v", "error", "-i", os.path.basename(playlist), "-c", "copy", path],  # noqa: S607
-        cwd=folder,
-        check=True,
-    )
-    return path
-
-
 def describe_group(group: Group) -> dict[str, Any]:
     return {
         "group_name": group.name,
@@ -186,6 +150,7 @@ def describe_note(note: Annotation, bundle: BundleWriter) -> dict[str, Any]:
     data: dict[str, Any] = {
         "annotation_text": note.annotation_text,
         "annotation_type": note.annotation_type,
+        "is_question": note.is_question,
         "media_target": note.media_target,
         "tags": ",".join(t.name for t in note.tags.all()),
         "reply_to": str(note.reply_to.uuid) if note.reply_to else None,

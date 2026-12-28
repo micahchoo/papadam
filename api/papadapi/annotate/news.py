@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any, cast
 
-from django.db.models import Q
+from django.db.models import Exists, OuterRef, Q
 from django.utils import timezone
 from django.utils.dateparse import parse_datetime
 from rest_framework import status
@@ -17,16 +17,38 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from papadapi.archive.models import MediaStore, TakeBack
+from papadapi.common.models import Membership
 from papadapi.common.permissions import managed_groups, visible_items
 
+from .changes import changes_to_decide
 from .models import Annotation
 
 if TYPE_CHECKING:
+    from django.db.models import QuerySet
     from rest_framework.request import Request
 
     from papadapi.users.models import User
 
 SHOWN = 30
+
+
+def open_questions(me: User) -> QuerySet[Annotation]:
+    """What the collections of *me* want to know, the oldest first."""
+    may_answer = Membership.objects.filter(user=me).exclude(
+        role=Membership.Role.LISTENER
+    )
+    answers = Annotation.objects.filter(reply_to=OuterRef("pk"), is_delete=False)
+    return (
+        Annotation.objects.filter(
+            ~Exists(answers),
+            is_question=True,
+            is_delete=False,
+            group__in=may_answer.values("group"),
+        )
+        .exclude(created_by=me)
+        .select_related("created_by", "reply_to")
+        .order_by("created_at")
+    )
 
 
 class NewsView(APIView):
@@ -45,15 +67,17 @@ class NewsView(APIView):
         )
         latest = to_me.select_related("created_by", "reply_to").order_by("-created_at")
         notes = list(latest[:SHOWN])
-        uuids = {n.media_reference_id for n in notes}
+        questions = list(open_questions(me)[:SHOWN])
+        uuids = {n.media_reference_id for n in [*notes, *questions]}
         names = {
             str(uuid): name
             for uuid, name in MediaStore.objects.filter(
                 uuid__in=uuids, is_delete=False
             ).values_list("uuid", "name")
         }
-        items: list[dict[str, Any]] = [
-            {
+
+        def describe(n: Annotation) -> dict[str, Any]:
+            return {
                 "uuid": str(n.uuid),
                 "recording": n.media_reference_id,
                 "recording_name": names[n.media_reference_id],
@@ -65,16 +89,19 @@ class NewsView(APIView):
                 "is_new": n.created_at > me.news_seen_at,
                 "created_at": n.created_at,
             }
-            for n in notes
-            if n.media_reference_id in names
-        ]
+
+        def shown(found: list[Annotation]) -> list[dict[str, Any]]:
+            return [describe(n) for n in found if n.media_reference_id in names]
+
         waiting = TakeBack.objects.filter(decision="", group__in=managed_groups(me))
         return Response(
             {
                 "at": at,
                 "new": to_me.filter(created_at__gt=me.news_seen_at).count(),
                 "take_back": waiting.count(),
-                "items": items,
+                "changes": changes_to_decide(me).count(),
+                "questions": shown(questions),
+                "items": shown(notes),
             }
         )
 

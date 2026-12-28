@@ -219,6 +219,8 @@ export interface Annotation {
 	annotation_video: string | null;
 	annotation_type: AnnotationType;
 	reply_to: number | null;
+	/** It waits for an answer until somebody replies */
+	is_question?: boolean;
 	media_ref_uuid: string | null;
 	/** Only for a note in the bin: when it will be erased */
 	delete_at?: string | null;
@@ -720,6 +722,10 @@ export const annotations = {
 
 	restore: (uuid: string) => http.post<Annotation>(`/api/v1/annotate/${uuid}/restore/`),
 
+	/** A spoken note becomes a recording of its own */
+	toRecording: (uuid: string, name: string, description: string) =>
+		http.post<{ uuid: string; group: number }>(`/api/v1/annotate/${uuid}/to-recording/`, { name, description }),
+
 	addTag: (uuid: string, tagName: string) =>
 		http.put<Annotation>(`/api/v1/annotate/add_tag/${uuid}/`, { tags: [tagName] }),
 
@@ -748,12 +754,51 @@ export interface News {
 	new: number;
 	/** Speakers who wait for an answer of this keeper */
 	take_back: number;
+	/** Corrections that wait for a yes or a no of this person */
+	changes: number;
+	/** What the person's collections want to know */
+	questions: NewsItem[];
 	items: NewsItem[];
 }
 
 export const news = {
 	get: () => http.get<News>('/api/v1/news/'),
 	seen: (at: string) => http.post<void>('/api/v1/news/', { seen: at })
+};
+
+export type ReactionKind = 'heart' | 'question' | 'star';
+
+export interface Reaction {
+	id: number;
+	kind: ReactionKind;
+	/** Seconds from the start */
+	at: number;
+	mine: boolean;
+}
+
+export const reactions = {
+	list: (recording: string) => http.get<Reaction[]>(`/api/v1/archive/${recording}/reactions/`),
+	add: (recording: string, kind: ReactionKind, at: number) =>
+		http.post<Reaction>(`/api/v1/archive/${recording}/reactions/`, { kind, at }),
+	remove: (id: number) => http.delete<void>(`/api/v1/reactions/${id}/`)
+};
+
+export interface NoteChange {
+	uuid: string;
+	who: string;
+	/** The words of the note today */
+	now: string;
+	text: string;
+	decision: '' | 'accepted' | 'declined';
+	recording: string;
+	recording_name: string;
+	group: number;
+}
+
+export const noteChanges = {
+	propose: (note: string, text: string) => http.post<void>(`/api/v1/annotate/${note}/change/`, { text }),
+	list: () => http.get<{ waiting: NoteChange[]; decided: NoteChange[] }>('/api/v1/note-changes/'),
+	decide: (uuid: string, accept: boolean) => http.post<void>(`/api/v1/note-changes/${uuid}/`, { accept })
 };
 
 export type RequestKind = 'take_back' | 'problem';

@@ -255,7 +255,7 @@
 		resumeLater = false;
 	}
 
-	function seek(seconds: number): void {
+	export function seek(seconds: number): void {
 		const el = isAudio ? audioEl : videoEl;
 		if (!el) return;
 		el.currentTime = seconds;

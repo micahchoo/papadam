@@ -10,6 +10,10 @@
 	import EditAnnotationModal from '$lib/components/EditAnnotationModal.svelte';
 	import ExportButton from '$lib/components/ExportButton.svelte';
 	import TagEditor from '$lib/components/TagEditor.svelte';
+	import { base } from '$app/paths';
+	import CorrectNote from '$lib/components/CorrectNote.svelte';
+	import HoldToAnswer from '$lib/components/HoldToAnswer.svelte';
+	import NoteToRecording from '$lib/components/NoteToRecording.svelte';
 	import MediaRefCard from '$lib/components/MediaRefCard.svelte';
 
 	interface Props {
@@ -18,6 +22,9 @@
 		formatTime?: (s: number) => string;
 		onAnnotationDeleted?: (id: number) => void;
 		onAnnotationUpdated?: (updated: Annotation) => void;
+		/** The player must be silent while a person speaks */
+		onSpeakStart?: () => void;
+		onSpeakEnd?: () => void;
 	}
 
 	const {
@@ -25,7 +32,9 @@
 		onPlaySnippet = () => undefined,
 		formatTime = defaultFormatTime,
 		onAnnotationDeleted,
-		onAnnotationUpdated
+		onAnnotationUpdated,
+		onSpeakStart = () => undefined,
+		onSpeakEnd = () => undefined
 	}: Props = $props();
 
 	/** Map UIConfig quality to HLS.js startLevel for annotation media. */
@@ -103,7 +112,7 @@
 				}
 			}
 		} catch {
-			fetchReplyError = { ...fetchReplyError, [annotationId]: "Couldn't load replies" };
+			fetchReplyError = { ...fetchReplyError, [annotationId]: m.reply_load_failed() };
 		} finally {
 			fetchingReplies = { ...fetchingReplies, [annotationId]: false };
 		}
@@ -131,6 +140,18 @@
 		}
 	}
 
+	function showReply(annotation: Annotation, reply: Annotation): void {
+		localReplies = { ...localReplies, [annotation.id]: [...(localReplies[annotation.id] ?? []), reply] };
+		replyText = '';
+		expandedReplyFor = null;
+	}
+
+	/** Under one note at most one of these two forms is open */
+	let form = $state<{ id: number; kind: 'correct' | 'record' } | null>(null);
+	const openForm = (id: number, kind: 'correct' | 'record'): void => {
+		form = form?.id === id && form.kind === kind ? null : { id, kind };
+	};
+
 	async function handleReply(annotation: Annotation) {
 		if (!replyText.trim()) return;
 		submittingReply = true;
@@ -139,12 +160,7 @@
 			const { data: newReply } = await mediaRelation.createReply(annotation.uuid, {
 				annotation_text: replyText.trim()
 			});
-			localReplies = {
-				...localReplies,
-				[annotation.id]: [...(localReplies[annotation.id] ?? []), newReply]
-			};
-			replyText = '';
-			expandedReplyFor = null;
+			showReply(annotation, newReply);
 		} catch {
 			replyError = m.reply_failed();
 		} finally {
@@ -221,6 +237,11 @@
 			<span class="font-body text-xs font-medium uppercase tracking-wider text-gray-500">
 				{kindName(annotation.annotation_type)}
 			</span>
+			{#if annotation.is_question}
+				<span class="border-2 border-gray-900 px-2 py-0.5 font-body text-sm font-bold">
+					{allRepliesFor(annotation.id).length ? m.question_answered() : m.question_open()}
+				</span>
+			{/if}
 			{#if depth > 0}
 				<span class="font-body text-xs text-gray-400">
 					{parentAuthor ? m.reply_to({ name: parentAuthor }) : m.reply_plain()}
@@ -246,7 +267,7 @@
 					{formatTime(annotation.timeParts[0])}&ndash;{formatTime(annotation.timeParts[1])}
 				</span>
 			</p>
-		{:else}
+		{:else if depth === 0}
 			<p class="mt-1 font-body text-xs text-gray-400">{m.note_bad_time()}</p>
 		{/if}
 
@@ -288,12 +309,14 @@
 
 		<div class="mt-2 flex flex-wrap gap-x-4 gap-y-2">
 			{#if depth < MAX_REPLY_DEPTH}
+				{#if mayTag}
 				<button
 					class="font-body text-xs text-gray-500 hover:underline"
 					onclick={() => toggleReplyForm(annotation.id)}
 				>
 					{expandedReplyFor === annotation.id ? m.members_cancel() : m.reply_button()}
 				</button>
+				{/if}
 				{#if allRepliesFor(annotation.id).length === 0 && !expandedThreads.has(annotation.id)}
 					<button
 						class="font-body text-xs text-gray-500 hover:underline"
@@ -302,6 +325,15 @@
 						{m.reply_show()}
 					</button>
 				{/if}
+			{/if}
+			{#if depth === 0 && allRepliesFor(annotation.id).length > 0}
+				<a class="font-body text-xs text-gray-500 underline" href="{base}/groups/{annotation.group}/media/{annotation.media_reference_id}/talk/{annotation.uuid}">{m.talk_open()}</a>
+			{/if}
+			{#if mayTag && annotation.annotation_text && !$canChange(annotation.group ?? -1, annotation.created_by?.id)}
+				<button class="font-body text-xs text-gray-500 hover:underline" onclick={() => openForm(annotation.id, 'correct')}>{m.correct_button()}</button>
+			{/if}
+			{#if (annotation.annotation_audio || annotation.annotation_video) && $canChange(annotation.group ?? -1, annotation.created_by?.id)}
+				<button class="font-body text-xs text-gray-500 hover:underline" onclick={() => openForm(annotation.id, 'record')}>{m.spoken_button()}</button>
 			{/if}
 			{#if $isAuthenticated}
 				<ExportButton kind="annotation" id={annotation.uuid} class="font-body text-xs text-gray-500 hover:underline" />
@@ -326,6 +358,11 @@
 			<p class="mt-1 font-body text-xs text-red-600">{deleteError[annotation.id]}</p>
 		{/if}
 
+		{#if form?.id === annotation.id}
+			{#if form.kind === 'correct'}<CorrectNote note={annotation} onclose={() => (form = null)} />
+			{:else}<NoteToRecording note={annotation} onclose={() => (form = null)} />{/if}
+		{/if}
+
 		<!-- Loading / error for lazy replies -->
 		{#if fetchingReplies[annotation.id]}
 			<p class="mt-2 font-body text-xs text-gray-400">{m.activity_loading()}</p>
@@ -343,6 +380,13 @@
 		<!-- Inline reply form -->
 		{#if depth < MAX_REPLY_DEPTH && expandedReplyFor === annotation.id}
 			<div class="mt-3">
+				<HoldToAnswer
+					recordingUuid={annotation.media_reference_id}
+					replyTo={annotation}
+					onstart={onSpeakStart}
+					onend={onSpeakEnd}
+					onanswer={(reply: Annotation) => showReply(annotation, reply)}
+				/>
 				{#if replyError}
 					<p class="mb-2 font-body text-xs text-red-600">{replyError}</p>
 				{/if}

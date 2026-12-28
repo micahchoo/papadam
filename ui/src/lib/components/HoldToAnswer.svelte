@@ -10,12 +10,14 @@
 
 	interface Props {
 		recordingUuid: string;
+		/** The note that is answered. The answer then has the place of that note. */
+		replyTo?: { id: number; media_target: string };
 		onanswer: (note: Annotation) => void;
 		/** The player must be silent while the person speaks */
 		onstart: () => void;
 		onend: () => void;
 	}
-	const { recordingUuid, onanswer, onstart, onend }: Props = $props();
+	const { recordingUuid, replyTo, onanswer, onstart, onend }: Props = $props();
 
 	/** A shorter press is a tap: the recording then runs until the next tap. */
 	const TAP = 500;
@@ -61,7 +63,8 @@
 		form.append('media_reference_id', recordingUuid);
 		form.append('annotation_type', 'audio');
 		form.append('annotation_text', '');
-		form.append('media_target', `t=${from.toFixed(1)},${to.toFixed(1)}`);
+		form.append('media_target', replyTo?.media_target ?? `t=${from.toFixed(1)},${to.toFixed(1)}`);
+		if (replyTo) form.append('reply_to', String(replyTo.id));
 		form.append('annotation_audio', file);
 		await send(form);
 	}
@@ -124,7 +127,7 @@
 			}}
 			onkeyup={letGo}
 		>
-			{#if status === 'sending'}{m.answer_sending()}{:else if status === 'recording'}{held ? m.answer_let_go() : m.answer_tap()}{:else}{m.answer_hold()}{/if}
+			{#if status === 'sending'}{m.answer_sending()}{:else if status === 'recording'}{held ? m.answer_let_go() : m.answer_tap()}{:else}{replyTo ? m.answer_hold_reply() : m.answer_hold()}{/if}
 		</button>
 		{#if status === 'recording'}
 			<button type="button" class="mt-2 text-sm underline" onclick={() => recording?.cancel()}>{m.answer_discard()}</button>

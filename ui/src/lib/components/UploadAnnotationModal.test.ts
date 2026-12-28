@@ -121,9 +121,9 @@ describe('UploadAnnotationModal', () => {
 		expect(screen.getByLabelText(m.upload_tags())).toBeInTheDocument();
 	});
 
-	it('renders Create Annotation and Cancel buttons', () => {
+	it('can add the note or cancel', () => {
 		render(UploadAnnotationModal, { props: defaultProps });
-		expect(screen.getByText('Create Annotation')).toBeInTheDocument();
+		expect(screen.getByText(m.note_add())).toBeInTheDocument();
 		expect(screen.getByText('Cancel')).toBeInTheDocument();
 	});
 
@@ -150,7 +150,7 @@ describe('UploadAnnotationModal', () => {
 
 	it('shows error when submitting with zero time range', async () => {
 		render(UploadAnnotationModal, { props: defaultProps });
-		await fireEvent.click(screen.getByText('Create Annotation'));
+		await fireEvent.click(screen.getByText(m.note_add()));
 		await waitFor(() => {
 			expect(
 				screen.getByText(m.note_need_time())

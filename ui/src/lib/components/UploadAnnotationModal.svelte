@@ -24,6 +24,7 @@
 	let audioFile = $state<File | null>(null);
 	let videoFile = $state<File | null>(null);
 	let mediaRefUuid = $state('');
+	let isQuestion = $state(false);
 	let submitting = $state(false);
 	let submitError = $state<string | null>(null);
 
@@ -38,6 +39,7 @@
 		audioFile = null;
 		videoFile = null;
 		mediaRefUuid = '';
+		isQuestion = false;
 		showAnnotationModal = false;
 	}
 
@@ -57,12 +59,12 @@
 			return;
 		}
 		if (annotationType === 'video' && !videoFile) {
-			submitError = 'A video file is required for video annotations.';
+			submitError = m.note_edit_file_needed();
 			submitting = false;
 			return;
 		}
 		if (annotationType === 'media_ref' && !mediaRefUuid.trim()) {
-			submitError = 'A media UUID is required for media reference annotations.';
+			submitError = m.note_need_ref();
 			submitting = false;
 			return;
 		}
@@ -79,6 +81,7 @@
 			formData.append('annotation_text', newAnnotation.description);
 			formData.append('media_target', `t=${newAnnotation.start},${newAnnotation.end}`);
 			formData.append('tags', newAnnotation.tags);
+			if (isQuestion) formData.append('is_question', 'true');
 			if (annotationType === 'image' && imageFile) {
 				formData.append('annotation_image', imageFile);
 			}
@@ -316,6 +319,10 @@
 				class="w-full rounded border p-2"
 			></textarea>
 		</div>
+		<label class="mb-4 flex min-h-10 items-center gap-3">
+			<input type="checkbox" bind:checked={isQuestion} class="h-5 w-5" />
+			{m.question_ask()}
+		</label>
 		<div class="mb-4">
 			<label class="mb-2 block text-sm font-medium" for="anno-tags">{m.upload_tags()}</label>
 			<input
@@ -335,12 +342,12 @@
 			<button
 				class="rounded bg-gray-300 px-4 py-2 text-black hover:bg-gray-400 disabled:opacity-50"
 				disabled={submitting}
-				onclick={() => (showAnnotationModal = false)}>Cancel</button
+				onclick={() => (showAnnotationModal = false)}>{m.members_cancel()}</button
 			>
 			<button
 				class="rounded bg-brand-primary px-4 py-2 text-white hover:opacity-90 disabled:opacity-50"
 				disabled={submitting}
-				onclick={() => void submitAnnotation()}>{submitting ? 'Saving…' : 'Create Annotation'}</button
+				onclick={() => void submitAnnotation()}>{submitting ? m.upload_sending() : m.note_add()}</button
 			>
 		</div>
 	</div>

@@ -1,9 +1,11 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { base } from '$app/paths';
-	import { news, takeBack } from '$lib/api';
-	import type { News, TakeBackRequest } from '$lib/api';
+	import { news, noteChanges, takeBack } from '$lib/api';
+	import type { News, NewsItem, NoteChange, TakeBackRequest } from '$lib/api';
 	import TakeBackAnswer from '$lib/components/TakeBackAnswer.svelte';
+	import NoteChangeAnswer from '$lib/components/NoteChangeAnswer.svelte';
+	import { plainWords } from '$lib/plain-words';
 	import { kindName } from '$lib/note-kinds';
 	import { waiting } from '$lib/news';
 	import { dateLocale } from '$lib/stores';
@@ -11,16 +13,21 @@
 
 	let list = $state<News | null>(null);
 	let asked = $state<TakeBackRequest[]>([]);
+	let changes = $state<NoteChange[]>([]);
+	let decided = $state<NoteChange[]>([]);
 	let failed = $state(false);
+	const toAnswer = $derived(asked.length + changes.length);
 
 	async function load(): Promise<void> {
 		failed = false;
 		try {
-			const [seen, requests] = await Promise.all([news.get(), takeBack.list()]);
+			const [seen, requests, proposed] = await Promise.all([news.get(), takeBack.list(), noteChanges.list()]);
 			list = seen.data;
 			asked = requests.data;
-			waiting.set(asked.length);
-			if (list.new) void news.seen(list.at).catch(() => waiting.set(asked.length + (list?.new ?? 0)));
+			changes = proposed.data.waiting;
+			decided = proposed.data.decided;
+			waiting.set(toAnswer);
+			if (list.new) void news.seen(list.at).catch(() => waiting.set(toAnswer + (list?.new ?? 0)));
 		} catch {
 			failed = true;
 		}
@@ -29,11 +36,10 @@
 
 	function answered(uuid: string): void {
 		asked = asked.filter((a) => a.uuid !== uuid);
-		waiting.set(asked.length);
+		changes = changes.filter((c) => c.uuid !== uuid);
+		waiting.set(toAnswer);
 	}
 
-	/** The words of a note can hold markup */
-	const words = (html: string): string => new DOMParser().parseFromString(html, 'text/html').body.textContent ?? '';
 	const day = (at: string): string => new Date(at).toLocaleDateString($dateLocale, { day: 'numeric', month: 'short', year: 'numeric' });
 </script>
 
@@ -50,26 +56,43 @@
 		{#each asked as request (request.uuid)}
 			<TakeBackAnswer {request} ondone={() => answered(request.uuid)} />
 		{/each}
-		{#if list.items.length === 0 && asked.length === 0}
+		{#each changes as change (change.uuid)}
+			<NoteChangeAnswer {change} ondone={() => answered(change.uuid)} />
+		{/each}
+		{#if list.questions.length}
+			<h2 class="mt-6 font-heading text-xl font-bold">{m.question_list()}</h2>
+			<ul class="mt-2">{#each list.questions as item (item.uuid)}{@render note(item)}{/each}</ul>
+		{/if}
+		{#each decided as change (change.uuid)}
+			<p class="mt-4 border-l-4 border-gray-400 pl-3">
+				{change.decision === 'accepted' ? m.correct_accepted() : m.correct_declined()}
+				<a class="underline" href="{base}/groups/{change.group}/media/{change.recording}">{change.recording_name}</a>: “{change.text.slice(0, 120)}”
+			</p>
+		{/each}
+		{#if list.items.length === 0 && toAnswer === 0 && list.questions.length === 0 && decided.length === 0}
 			<p class="mt-4">{m.news_none()}</p>
 		{/if}
 		<ul class="mt-4">
 			{#each list.items as item (item.uuid)}
-				<li class="border-t border-gray-200">
-					<a
-						href="{base}/groups/{item.group}/media/{item.recording}"
-						class="block border-l-4 py-3 pl-3 hover:bg-gray-100 {item.is_new ? 'border-brand-primary' : 'border-transparent'}"
-					>
-						{#if item.is_new}<span class="mr-1 bg-brand-primary px-2 py-0.5 text-sm text-white">{m.news_new()}</span>{/if}
-						<span class="font-bold">{item.who || m.news_someone()}</span>
-						{item.is_reply ? m.news_replied() : m.news_noted()}
-						<span class="block font-heading text-lg">{item.recording_name}</span>
-						<span class="block text-sm text-gray-600">
-							{kindName(item.kind)} · {day(item.created_at)}{#if words(item.text)}{' · '}{words(item.text).slice(0, 120)}{/if}
-						</span>
-					</a>
-				</li>
+				{@render note(item)}
 			{/each}
 		</ul>
 	{/if}
 </div>
+
+{#snippet note(item: NewsItem)}
+	<li class="border-t border-gray-200">
+		<a
+			href="{base}/groups/{item.group}/media/{item.recording}"
+			class="block border-l-4 py-3 pl-3 hover:bg-gray-100 {item.is_new ? 'border-brand-primary' : 'border-transparent'}"
+		>
+			{#if item.is_new}<span class="mr-1 bg-brand-primary px-2 py-0.5 text-sm text-white">{m.news_new()}</span>{/if}
+			<span class="font-bold">{item.who || m.news_someone()}</span>
+			{list?.questions.includes(item) ? m.question_asks() : item.is_reply ? m.news_replied() : m.news_noted()}
+			<span class="block font-heading text-lg">{item.recording_name}</span>
+			<span class="block text-sm text-gray-600">
+				{kindName(item.kind)} · {day(item.created_at)}{#if plainWords(item.text)}{' · '}{plainWords(item.text).slice(0, 120)}{/if}
+			</span>
+		</a>
+	</li>
+{/snippet}

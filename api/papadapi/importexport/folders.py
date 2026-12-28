@@ -22,7 +22,8 @@ from papadapi.annotate.models import Annotation
 from papadapi.archive.models import MediaStore
 from papadapi.common.functions import plain
 from papadapi.common.permissions import user_can_change
-from papadapi.importexport.bundle import NOTE_FILES, fetched
+from papadapi.common.stored_files import fetched
+from papadapi.importexport.bundle import NOTE_FILES
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterable
@@ -43,7 +44,8 @@ RECORDING_COLUMNS = [
     "Who can listen", "Speaker said yes on", "File",
 ]  # fmt: skip
 NOTE_COLUMNS = [
-    "Collection", "Recording", "Note", "Answers note", "From", "To", "Text", "Tags",
+    "Collection", "Recording", "Note", "Answers note", "Is a question",
+    "From", "To", "Text", "Tags",
     "Added by", "Added on", "File", "Recording file",
 ]  # fmt: skip
 
@@ -143,6 +145,7 @@ class _Writer:
                     "Recording": media.name,
                     "Note": numbers[note.pk],
                     "Answers note": numbers.get(note.reply_to_id or 0, ""),
+                    "Is a question": "yes" if note.is_question else "",
                     "From": start,
                     "To": end,
                     "Text": plain(note.annotation_text),

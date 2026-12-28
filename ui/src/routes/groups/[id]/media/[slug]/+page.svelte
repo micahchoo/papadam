@@ -4,6 +4,7 @@
 	import type { SpokenAnswer } from '$lib/note-time';
 	import { onMount } from 'svelte';
 	import { playInRow } from '$lib/queue';
+	import ReactionBar from '$lib/components/ReactionBar.svelte';
 	import FavouriteButton from '$lib/components/FavouriteButton.svelte';
 	import { LEGAL_WORDS, LICENCES } from '$lib/licences';
 	import { base } from '$app/paths';
@@ -51,7 +52,7 @@
 	const answered = $derived(recording?.extra_group_response?.filter((a) => a.response) ?? []);
 	let showCopyModal = $state(false);
 
-	let mediaPlayerRef = $state<{ playSnippet: (start: number, end: number) => void; pause: () => void; resume: () => void } | null>(null);
+	let mediaPlayerRef = $state<{ playSnippet: (start: number, end: number) => void; pause: () => void; resume: () => void; seek: (seconds: number) => void } | null>(null);
 	let transcriptText = $state<string | null>(null);
 	let loadingTranscript = $state(false);
 
@@ -281,6 +282,7 @@
 							resumeId={recording.uuid}
 							onleave={keepPlaying}
 						/>
+						<ReactionBar uuid={recording.uuid} onseek={(to: number) => mediaPlayerRef?.seek(to)} />
 						{#if $canAdd(recording.group.id) && $allowedAnnotationTypes.includes('audio')}
 							<HoldToAnswer
 								recordingUuid={recording.uuid}
@@ -414,6 +416,8 @@
 							{formatTime}
 							onAnnotationDeleted={handleAnnotationDeleted}
 							onAnnotationUpdated={handleAnnotationUpdated}
+							onSpeakStart={() => mediaPlayerRef?.pause()}
+							onSpeakEnd={() => mediaPlayerRef?.resume()}
 						/>
 					{/if}
 				</div>

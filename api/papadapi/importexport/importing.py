@@ -158,6 +158,7 @@ class Importer:
             data={
                 "annotation_text": row.get("annotation_text") or "",
                 "annotation_type": kind,
+                "is_question": row.get("is_question") is True,
                 "media_target": row.get("media_target") or "",
                 "media_reference_id": str(media.uuid),
                 "reply_to": parent.pk if parent else None,

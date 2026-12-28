@@ -38,9 +38,9 @@ def test_replies_404_for_unknown_annotation(auth_client):
 
 
 @pytest.mark.django_db
-def test_create_reply(auth_client, annotation):
-    resp = auth_client.post(
-        f"/api/v1/media-relation/replies/{annotation.uuid}/",
+def test_create_reply(member_client, member_annotation):
+    resp = member_client.post(
+        f"/api/v1/media-relation/replies/{member_annotation.uuid}/",
         data={
             "annotation_text": "my reply",
             "media_target": "t=0,3",
@@ -50,13 +50,13 @@ def test_create_reply(auth_client, annotation):
     )
     assert resp.status_code == 201
     assert resp.data["annotation_type"] == "audio"
-    assert annotation.replies.count() == 1
+    assert member_annotation.replies.count() == 1
 
 
 @pytest.mark.django_db
-def test_create_reply_404_for_unknown_parent(auth_client):
+def test_create_reply_404_for_unknown_parent(member_client):
     import uuid
-    resp = auth_client.post(
+    resp = member_client.post(
         f"/api/v1/media-relation/replies/{uuid.uuid4()}/",
         data={"annotation_text": "orphan"},
         format="json",
@@ -65,9 +65,9 @@ def test_create_reply_404_for_unknown_parent(auth_client):
 
 
 @pytest.mark.django_db
-def test_create_reply_defaults_to_text_type(auth_client, annotation):
-    resp = auth_client.post(
-        f"/api/v1/media-relation/replies/{annotation.uuid}/",
+def test_create_reply_defaults_to_text_type(member_client, member_annotation):
+    resp = member_client.post(
+        f"/api/v1/media-relation/replies/{member_annotation.uuid}/",
         data={"annotation_text": "default type reply"},
         format="json",
     )
@@ -76,27 +76,27 @@ def test_create_reply_defaults_to_text_type(auth_client, annotation):
 
 
 @pytest.mark.django_db
-def test_create_reply_inherits_media_reference_id(auth_client, annotation):
-    resp = auth_client.post(
-        f"/api/v1/media-relation/replies/{annotation.uuid}/",
+def test_create_reply_inherits_media_reference_id(member_client, member_annotation):
+    resp = member_client.post(
+        f"/api/v1/media-relation/replies/{member_annotation.uuid}/",
         data={"annotation_text": "inherits parent media"},
         format="json",
     )
     assert resp.status_code == 201
-    assert resp.data["media_reference_id"] == annotation.media_reference_id
+    assert resp.data["media_reference_id"] == member_annotation.media_reference_id
 
 
 @pytest.mark.django_db
-def test_create_reply_sets_created_by(auth_client, user, annotation):
-    resp = auth_client.post(
-        f"/api/v1/media-relation/replies/{annotation.uuid}/",
+def test_create_reply_sets_created_by(member_client, member_annotation):
+    resp = member_client.post(
+        f"/api/v1/media-relation/replies/{member_annotation.uuid}/",
         data={"annotation_text": "authored reply"},
         format="json",
     )
     assert resp.status_code == 201
     from papadapi.annotate.models import Annotation
     reply = Annotation.objects.get(uuid=resp.data["uuid"])
-    assert reply.created_by == user
+    assert reply.created_by == member_client.user
 
 
 @pytest.mark.django_db
