@@ -36,9 +36,15 @@ class MediaStoreAdmin(BaseAdmin):
 
         # Read first: with a filter on the page, it holds none of them afterwards
         chosen = list(queryset)
-        queryset.update(is_instance_admin_withheld=True, is_delete=True)
+        # Without a time nobody else can take it back from the bin, and it is not erased
+        queryset.update(
+            is_instance_admin_withheld=True, is_delete=True, delete_at=None
+        )
         # update() sends no signal, and the lists show a note by its own marks
         for media in chosen:
+            if media.delete_at:
+                # It was in the bin: its notes must now wait for the administrator too
+                restored.send(MediaStore, item=media, delete_at=media.delete_at)
             binned.send(MediaStore, item=media, delete_at=WITH_ITS_RECORDING)
         self.message_user(
             request, "selected media successfully withheld", messages.SUCCESS
