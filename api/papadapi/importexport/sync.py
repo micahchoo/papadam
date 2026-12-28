@@ -82,12 +82,15 @@ def what_is_here(group: Group) -> dict[str, Any]:
     """``items`` can travel. ``known`` is also what is in the bin or was erased."""
     recordings = MediaStore.objects.filter(group=group)
     notes = Annotation.objects.filter(group=group)
+    # Each hour, and for all of them: only the columns that are read here
+    can_travel = recordings.filter(is_delete=False).only("uuid", "origin", "upload")
     given: dict[str, tuple[str, list[str]]] = {
         str(m.uuid): (str(m.world_id), [])
-        for m in recordings.filter(is_delete=False).order_by("pk")
+        for m in can_travel.order_by("pk")
         if m.upload
     }
-    for note in notes.filter(is_delete=False).order_by("pk"):
+    shown = notes.filter(is_delete=False).only("uuid", "origin", "media_reference_id")
+    for note in shown.order_by("pk"):
         if note.media_reference_id in given:
             given[note.media_reference_id][1].append(str(note.world_id))
     known = {str(item) for item in erased_in(group)}

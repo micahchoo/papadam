@@ -10,7 +10,9 @@ from unittest.mock import patch
 import pytest
 from django.core.files.base import ContentFile
 from django.core.files.uploadedfile import SimpleUploadedFile
+from django.db import connection
 from django.test import Client
+from django.test.utils import CaptureQueriesContext
 from rest_framework.test import APIClient
 
 from papadapi.annotate.models import Annotation
@@ -202,6 +204,22 @@ def test_one_bad_recording_does_not_hold_up_the_others(town, village):
 
 
 # ── The door ──────────────────────────────────────────────────────────────────
+
+
+def test_a_longer_list_takes_no_more_trips(town):
+    head = {"Authorization": f"Sync {town.code.partition('#')[2]}"}
+
+    def ask():
+        note(record(town, "rain"), "one")
+        with CaptureQueriesContext(connection) as asked:
+            answer = APIClient().get("/api/v1/sync/", headers=head)
+        items = answer.json()["items"]
+        assert sum(map(len, items.values())) == len(items)
+        return len(asked), len(items)
+
+    (few, short), (many, long) = ask(), ask()
+    assert long > short
+    assert many == few
 
 
 @pytest.mark.parametrize("how", ["stopped", "new code", "no keeper", "gone"])

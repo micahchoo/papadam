@@ -95,6 +95,10 @@ def _export(request: IERequest) -> None:
             if role_in(person, group) is None:
                 raise _StopError(NOT_ALLOWED)
             recordings = MediaStore.objects.filter(group=group, is_delete=False)
+            # What describe_recording reads, so that it does not ask for each one
+            recordings = recordings.select_related("group").prefetch_related(
+                "tags", "spoken"
+            )
             data["group"] = describe_group(group, bundle)
             data["things"] = describe_things(group, bundle)
             data["to_do"] = describe_to_do(group, bundle)
