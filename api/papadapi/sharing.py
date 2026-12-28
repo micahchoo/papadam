@@ -14,7 +14,7 @@ from django.conf import settings
 from django.contrib.auth.models import AnonymousUser
 from django.core.files.storage import default_storage
 from django.http import Http404, HttpResponse
-from django.shortcuts import get_object_or_404
+from django.shortcuts import get_object_or_404, redirect
 from django.utils.html import format_html
 from django.utils.text import Truncator
 from django.views.decorators.http import require_safe
@@ -63,6 +63,17 @@ class _Item(NamedTuple):
 
 def public_recordings() -> QuerySet[MediaStore]:
     return MediaStore.objects.filter(visible_items(AnonymousUser()), is_delete=False)
+
+
+def open_file_address(media: MediaStore) -> str:
+    """For others who keep it: the link of a file itself lives for some hours only."""
+    return f"{settings.PUBLIC_APP_URL.rstrip('/')}/api/v1/open-file/{media.uuid}/"
+
+
+@require_safe
+def open_file(request: HttpRequest, uuid: UUID) -> HttpResponse:
+    files = public_recordings().exclude(upload__in=["", None])
+    return redirect(get_object_or_404(files, uuid=uuid).upload.url)
 
 
 def _find(kind: str, uuid: UUID) -> _Item:

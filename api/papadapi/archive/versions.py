@@ -1,4 +1,4 @@
-"""Other versions of a recording: clean, with a hidden voice, a short part, chapters."""
+"""Other versions: clean, with a hidden voice or face, a short part, chapters."""
 
 from __future__ import annotations
 
@@ -23,6 +23,12 @@ from papadapi.archive.conversion import start_conversion
 from papadapi.archive.models import MediaStore
 from papadapi.archive.serializers import MediaStoreSerializer
 from papadapi.common.bin import erase_files
+from papadapi.common.face_tools import (
+    Area,
+    hide_in_photo,
+    hide_in_video,
+    read_areas,
+)
 from papadapi.common.ffmpeg import ConversionError
 from papadapi.common.permissions import user_can_change, visible_items
 from papadapi.common.sound_tools import clean, disguise, short_part
@@ -105,45 +111,104 @@ class HideVoiceView(_ChangeView):
         form.is_valid(raise_exception=True)
         if _kind(media) not in ("audio", "video"):
             raise serializers.ValidationError({"sound": "Nobody speaks here."})
-        was_public = media.is_public
-        if form.validated_data["close_original"]:
-            media.is_public = False
-            media.opens_on = None
-            media.save(update_fields=["is_public", "opens_on"])
-        new = uuid_module.uuid4()
-        me = cast("User", request.user)
-        name = form.validated_data["name"]
-        job = enqueue("hide_voice_task", media.pk, str(new), me.pk, name, was_public)
-        return Response({"job_id": job, "uuid": str(new)})
+        return _start_hiding("hide_voice_task", request, media, form)
+
+
+def _start_hiding(
+    task: str, request: Request, media: MediaStore, form: HideForm, *more: object
+) -> Response:
+    was_public = media.is_public
+    if form.validated_data["close_original"]:
+        media.is_public = False
+        media.opens_on = None
+        media.save(update_fields=["is_public", "opens_on"])
+    new = uuid_module.uuid4()
+    me = cast("User", request.user)
+    name = form.validated_data["name"]
+    job = enqueue(task, media.pk, str(new), me.pk, name, was_public, *more)
+    return Response({"job_id": job, "uuid": str(new)})
 
 
 def make_hidden(
     media_id: int, new: str, by: uuid.UUID, name: str, public: bool
 ) -> int:
-    """Nothing that can name the speaker goes along: no description, no photo."""
     old = MediaStore.objects.get(pk=media_id)
     with fetched(old.upload.name) as path:
         out = f"{path}.hidden.m4a"
         disguise(path, out)
-        with open(out, "rb") as made, transaction.atomic():
-            media = MediaStore(
-                uuid=uuid_module.UUID(new),
-                name=name,
-                group=old.group,
-                created_by_id=by,
-                is_public=public,
-                happened=old.happened,
-                licence=old.licence,
-                warning=old.warning,
-                orig_name="hidden-voice.m4a",
-                orig_size=os.path.getsize(out),
-                file_extension="audio/mp4",
-            )
-            media.upload = File(made, name="hidden-voice.m4a")
-            media.save()
-            media.tags.set(old.tags.all())
+        return _store_hidden(old, out, "audio/mp4", new, by, name, public=public)
+
+
+def _store_hidden(
+    old: MediaStore,
+    out: str,
+    kind: str,
+    new: str,
+    by: uuid.UUID,
+    name: str,
+    *,
+    public: bool,
+) -> int:
+    """Nothing that can name the person goes along: no description, no photo."""
+    file_name = f"hidden{os.path.splitext(out)[1]}"
+    with open(out, "rb") as made, transaction.atomic():
+        media = MediaStore(
+            uuid=uuid_module.UUID(new),
+            name=name,
+            group=old.group,
+            created_by_id=by,
+            is_public=public,
+            happened=old.happened,
+            licence=old.licence,
+            warning=old.warning,
+            orig_name=file_name,
+            orig_size=os.path.getsize(out),
+            file_extension=kind,
+        )
+        media.upload = File(made, name=file_name)
+        media.save()
+        media.tags.set(old.tags.all())
     start_conversion(media)
     return media.pk
+
+
+# ── A hidden face ─────────────────────────────────────────────────────────────
+
+
+class HideFacesView(_ChangeView):
+    """A new photo or video in which some parts cannot be seen."""
+
+    def post(self, request: Request, uuid: uuid.UUID) -> Response:
+        media = self._media(request, uuid)
+        form = HideForm(data=request.data)
+        form.is_valid(raise_exception=True)
+        if _kind(media) not in ("image", "video"):
+            raise serializers.ValidationError({"areas": "Nothing to see here."})
+        areas = read_areas(request.data.get("areas"))
+        if areas is None:
+            raise serializers.ValidationError({"areas": "Mark each face."})
+        rows = [list(area) for area in areas]
+        return _start_hiding("hide_faces_task", request, media, form, rows)
+
+
+def make_faceless(
+    media_id: int,
+    new: str,
+    by: uuid.UUID,
+    name: str,
+    public: bool,
+    rows: list[list[float | None]],
+) -> int:
+    old = MediaStore.objects.get(pk=media_id)
+    areas = [Area(*row) for row in rows]  # type: ignore[arg-type]
+    with fetched(old.upload.name) as path:
+        if _kind(old) == "image":
+            out, kind = f"{path}.hidden.jpg", "image/jpeg"
+            hide_in_photo(path, areas, out)
+        else:
+            out, kind = f"{path}.hidden.mp4", "video/mp4"
+            hide_in_video(path, areas, out)
+        return _store_hidden(old, out, kind, new, by, name, public=public)
 
 
 # ── A short part to share ─────────────────────────────────────────────────────

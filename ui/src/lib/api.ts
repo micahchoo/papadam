@@ -775,6 +775,12 @@ export function linkProblem(err: unknown): LinkProblem | undefined {
 	return LINK_PROBLEMS.find((p) => p === code);
 }
 
+/** In percent of the picture; in a video from "start" to "end", or the whole time */
+export interface HiddenArea extends Record<'x' | 'y' | 'w' | 'h', number> {
+	start?: number;
+	end?: number;
+}
+
 export const archive = {
 	/**
 	 * List media — backend filters by searchFrom/searchCollections, not by group id directly.
@@ -819,6 +825,9 @@ export const archive = {
 	/** The answer has the uuid of the new recording; it is there when the job is complete */
 	hideVoice: (uuid: string, name: string, closeOriginal: boolean) =>
 		http.post<{ job_id: string; uuid: string }>(`/api/v1/archive/${uuid}/hide-voice/`, { name, close_original: closeOriginal }),
+
+	hideFaces: (uuid: string, name: string, closeOriginal: boolean, areas: HiddenArea[]) =>
+		http.post<{ job_id: string; uuid: string }>(`/api/v1/archive/${uuid}/hide-faces/`, { name, close_original: closeOriginal, areas }),
 
 	clip: (uuid: string, start: number, seconds: number) =>
 		http.post<Blob>(`/api/v1/archive/${uuid}/clip/`, { start, seconds }, { responseType: 'blob' }),
@@ -1220,6 +1229,7 @@ export function embedLine(uuid: string, name: string): string {
 	frame.style.border = '0';
 	return frame.outerHTML;
 }
+export const harvestAddress = (): string => outside('/api/v1/oai/');
 export const podcastAddress = (group: number): string => outside(`/api/v1/group/${group}/podcast.xml`);
 
 export const shareAddress = (kind: ShareKind, uuid: string): string =>

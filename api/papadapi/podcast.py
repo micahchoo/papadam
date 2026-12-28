@@ -15,16 +15,14 @@ from xml.etree.ElementTree import (
 from django.conf import settings
 from django.db.models import Q
 from django.http import HttpResponse
-from django.shortcuts import get_object_or_404, redirect
+from django.shortcuts import get_object_or_404
 from django.views.decorators.http import require_safe
 
 from papadapi.common.functions import plain
 from papadapi.common.models import Group
-from papadapi.sharing import public_recordings
+from papadapi.sharing import open_file_address, public_recordings
 
 if TYPE_CHECKING:
-    from uuid import UUID
-
     from django.db.models import QuerySet
     from django.http import HttpRequest
 
@@ -83,18 +81,12 @@ def podcast_feed(request: HttpRequest, group_id: int) -> HttpResponse:
             _add(item, f"{{{_ITUNES}}}author", media.speaker)
         if media.warning:
             _add(item, f"{{{_ITUNES}}}explicit", "true")
-        # The link of a file lives for some hours only, and an app keeps this one
         _add(
             item,
             "enclosure",
-            url=f"{site}/api/v1/podcast/{media.uuid}/",
+            url=open_file_address(media),
             length=str(media.orig_size),
             type=media.file_extension,
         )
     body = tostring(rss, encoding="utf-8", xml_declaration=True)
     return HttpResponse(body, content_type="application/rss+xml; charset=utf-8")
-
-
-@require_safe
-def podcast_file(request: HttpRequest, uuid: UUID) -> HttpResponse:
-    return redirect(get_object_or_404(_episodes(), uuid=uuid).upload.url)

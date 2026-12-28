@@ -61,3 +61,12 @@ export function pollJob(
 		}
 	};
 }
+
+/** Waits until the server has done it; false when it could not. "gone" stops the asking. */
+export const jobDone = (jobId: string, gone: AbortSignal): Promise<boolean> =>
+	new Promise((resolve) => {
+		const poller = pollJob(jobId, (status) => {
+			if (TERMINAL.has(status)) resolve(status === 'complete');
+		});
+		gone.addEventListener('abort', () => poller.stop());
+	});

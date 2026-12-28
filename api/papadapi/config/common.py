@@ -208,6 +208,7 @@ class Common(Configuration):
 
     # Address of the web app, for links in emails. It is the API address when
     # one proxy serves both, as in deploy/Caddyfile.
+    SITE_NAME = env.str("SITE_NAME", "papadam")
     PUBLIC_APP_URL = env.str(
         "PUBLIC_APP_URL", env.str("PUBLIC_API_URL", "http://localhost:5173")
     ).rstrip("/")
@@ -220,7 +221,7 @@ class Common(Configuration):
         "PASSWORD_RESET_CONFIRM_URL": "auth/reset-password#{uid}/{token}",
         "EMAIL_FRONTEND_PROTOCOL": PUBLIC_APP_URL.partition("://")[0],
         "EMAIL_FRONTEND_DOMAIN": PUBLIC_APP_URL.partition("://")[2],
-        "EMAIL_FRONTEND_SITE_NAME": env.str("SITE_NAME", "papadam"),
+        "EMAIL_FRONTEND_SITE_NAME": SITE_NAME,
         "SEND_CONFIRMATION_EMAIL": False,
         "ACTIVATION_URL": "activate/{uid}/{token}",
         "SEND_ACTIVATION_EMAIL": False,

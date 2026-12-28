@@ -33,6 +33,7 @@
 	import Cover from '$lib/components/Cover.svelte';
 	import Chapters from '$lib/components/Chapters.svelte';
 	import ClipMaker from '$lib/components/ClipMaker.svelte';
+	import FacePanel from '$lib/components/FacePanel.svelte';
 	import SoundPanel from '$lib/components/SoundPanel.svelte';
 	import FileProof from '$lib/components/FileProof.svelte';
 	import SpotLayer from '$lib/components/SpotLayer.svelte';
@@ -391,6 +392,7 @@
 						<div class="large-hides">
 						<CoverPanel {recording} onchange={(changed: MediaStore) => (recording = changed)} />
 						<ConsentPanel {recording} onchange={(changed: MediaStore) => (recording = changed)} />
+						{#if /^(image|video)\//.test(recording.file_extension) && recording.upload}<FacePanel {recording} onchange={(changed: MediaStore) => (recording = changed)} />{/if}
 						{#if plays}<SoundPanel {recording} onchange={(changed: MediaStore) => (recording = changed)} />{/if}
 						</div>
 					{/if}

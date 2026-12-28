@@ -3,8 +3,7 @@
 	import { base } from '$app/paths';
 	import { archive } from '$lib/api';
 	import type { MediaStore } from '$lib/api';
-	import { pollJob } from '$lib/events';
-	import type { JobPoller } from '$lib/events';
+	import { jobDone } from '$lib/events';
 	import * as m from '$lib/i18n/messages';
 
 	const { recording, onchange }: { recording: MediaStore; onchange: (recording: MediaStore) => void } = $props();
@@ -19,26 +18,15 @@
 	let close = $state(true);
 	let hidden = $state('');
 
-	const pollers: JobPoller[] = [];
-	onDestroy(() => pollers.forEach((p) => p.stop()));
-
-	/** Wait until the server has done it; false when it could not */
-	const finished = (job: string): Promise<boolean> =>
-		new Promise((resolve) => {
-			pollers.push(
-				pollJob(job, (status) => {
-					if (status === 'complete') resolve(true);
-					if (status === 'failed' || status === 'not_found') resolve(false);
-				})
-			);
-		});
+	const gone = new AbortController();
+	onDestroy(() => gone.abort());
 
 	const refresh = async (): Promise<void> => onchange((await archive.get(recording.uuid)).data);
 
 	async function clean(): Promise<void> {
 		cleaning = 'busy';
 		try {
-			const good = await finished((await archive.cleanSound(recording.uuid)).data.job_id);
+			const good = await jobDone((await archive.cleanSound(recording.uuid)).data.job_id, gone.signal);
 			if (good) await refresh();
 			cleaning = good ? 'idle' : 'failed';
 		} catch {
@@ -62,7 +50,7 @@
 		try {
 			const { data } = await archive.hideVoice(recording.uuid, name, close);
 			if (close) await refresh();
-			const good = await finished(data.job_id);
+			const good = await jobDone(data.job_id, gone.signal);
 			hiding = good ? 'idle' : 'failed';
 			if (good) hidden = data.uuid;
 		} catch {

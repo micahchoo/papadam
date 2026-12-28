@@ -37,6 +37,7 @@ from papadapi.archive.versions import (
     ChaptersView,
     CleanSoundView,
     ClipView,
+    HideFacesView,
     HideVoiceView,
 )
 from papadapi.archive.views import (
@@ -86,8 +87,9 @@ from papadapi.importexport.views import (
     ImportGroupCreateSet,
     UserImportExportViewer,
 )
-from papadapi.podcast import podcast_feed, podcast_file
-from papadapi.sharing import share_page, share_picture
+from papadapi.oai import oai
+from papadapi.podcast import podcast_feed
+from papadapi.sharing import open_file, share_page, share_picture
 from papadapi.users.hello import HellosView, HelloView
 from papadapi.users.login_card import CardLoginView, MyCardView
 from papadapi.users.password_reset import PasswordResetRequestView
@@ -196,7 +198,8 @@ urlpatterns = [
     path("api/v1/embed/<uuid:uuid>/", embed_page),
     path("api/v1/embed/note/<uuid:uuid>/", embed_note),
     path("api/v1/group/<int:group_id>/podcast.xml", podcast_feed),
-    path("api/v1/podcast/<uuid:uuid>/", podcast_file),
+    path("api/v1/open-file/<uuid:uuid>/", open_file),
+    path("api/v1/oai/", oai),
     path("api/v1/health-report/", HealthReportView.as_view()),
     path("api/v1/uploads/", PartialUploadsView.as_view()),
     path("api/v1/uploads/<uuid:upload_id>/", PartialUploadView.as_view()),
@@ -225,6 +228,7 @@ urlpatterns = [
     path("api/v1/archive/<uuid:uuid>/proof/", ProofView.as_view()),
     path("api/v1/archive/<uuid:uuid>/clean-sound/", CleanSoundView.as_view()),
     path("api/v1/archive/<uuid:uuid>/hide-voice/", HideVoiceView.as_view()),
+    path("api/v1/archive/<uuid:uuid>/hide-faces/", HideFacesView.as_view()),
     path("api/v1/archive/<uuid:uuid>/clip/", ClipView.as_view()),
     path("api/v1/archive/<uuid:uuid>/chapters/", ChaptersView.as_view()),
     path("api/v1/group/<int:id>/table/", TableView.as_view()),

@@ -1,6 +1,6 @@
 <script lang="ts">
 	import CopyText from '$lib/components/CopyText.svelte';
-	import { podcastAddress } from '$lib/api';
+	import { harvestAddress, podcastAddress } from '$lib/api';
 	import DOMPurify from 'dompurify';
 	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
@@ -221,6 +221,11 @@
 							<summary class="cursor-pointer underline">{m.podcast_title()}</summary>
 							<p class="my-2">{m.podcast_note()}</p>
 							<CopyText text={podcastAddress(groupId)} label={m.podcast_title()} />
+						</details>
+						<details class="large-hides my-4 font-body">
+							<summary class="cursor-pointer underline">{m.oai_title()}</summary>
+							<p class="my-2">{m.oai_note({ set: `collection-${groupId}` })}</p>
+							<CopyText text={harvestAddress()} label={m.oai_title()} />
 						</details>
 					{/if}
 					{#if $canAdd($selectedGroup.id)}<FillTable {groupId} onstored={loadMedia} />{/if}

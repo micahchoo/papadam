@@ -3,11 +3,10 @@ import { fireEvent, render, screen } from '@testing-library/svelte';
 import type { MediaStore } from '$lib/api';
 
 const mocks = vi.hoisted(() => ({
-	archive: { setChapters: vi.fn(), clip: vi.fn(), cleanSound: vi.fn(), removeCleanSound: vi.fn(), hideVoice: vi.fn(), get: vi.fn() },
-	pollJob: vi.fn()
+	archive: { setChapters: vi.fn(), clip: vi.fn(), cleanSound: vi.fn(), removeCleanSound: vi.fn(), hideVoice: vi.fn(), hideFaces: vi.fn(), get: vi.fn() },
+	jobStatus: vi.fn()
 }));
-vi.mock('$lib/api', () => ({ archive: mocks.archive, shareAddress: (_: string, uuid: string) => `http://x/share/${uuid}/` }));
-vi.mock('$lib/events', () => ({ pollJob: mocks.pollJob }));
+vi.mock('$lib/api', () => ({ archive: mocks.archive, events: { jobStatus: mocks.jobStatus }, shareAddress: (_: string, uuid: string) => `http://x/share/${uuid}/` }));
 vi.mock('$lib/stores', async () => ({ playbackPosition: (await import('svelte/store')).writable(0) }));
 
 import type { Writable } from 'svelte/store';
@@ -15,6 +14,7 @@ import * as m from '$lib/i18n/messages';
 import { playbackPosition } from '$lib/stores';
 import Chapters from './Chapters.svelte';
 import ClipMaker from './ClipMaker.svelte';
+import FacePanel from './FacePanel.svelte';
 import SoundPanel from './SoundPanel.svelte';
 
 const { archive } = mocks;
@@ -110,7 +110,7 @@ describe('ClipMaker', () => {
 });
 
 describe('SoundPanel', () => {
-	const ends = (status: string) => mocks.pollJob.mockImplementation((_: string, tell: (s: string) => void) => { tell(status); return { stop: vi.fn() }; });
+	const ends = (status: string) => mocks.jobStatus.mockResolvedValue({ data: { status } });
 
 	it('makes a clearer sound and shows it', async () => {
 		ends('complete');
@@ -147,5 +147,49 @@ describe('SoundPanel', () => {
 		render(SoundPanel, { recording: recording({ file_extension: 'video/mp4' }), onchange: vi.fn() });
 		expect(screen.queryByText(m.clean_make())).toBeNull();
 		expect(screen.getByText(m.hide_do())).toBeInTheDocument();
+	});
+});
+
+describe('FacePanel', () => {
+	const box = { left: 0, top: 0, width: 200, height: 100 } as DOMRect;
+	async function show(kind: string) {
+		mocks.jobStatus.mockResolvedValue({ data: { status: 'complete' } });
+		archive.hideFaces.mockResolvedValue({ data: { job_id: 'j', uuid: 'new' } });
+		archive.get.mockResolvedValue({ data: recording({ is_public: false }) });
+		const onchange = vi.fn();
+		render(FacePanel, { recording: recording({ file_extension: kind, upload: '/f' }), onchange });
+		const details = screen.getByText(m.faces_title()).closest('details') as HTMLDetailsElement;
+		details.open = true;
+		await fireEvent(details, new Event('toggle'));
+		const area = await screen.findByRole('application');
+		area.getBoundingClientRect = () => box;
+		const draw = async (a: [number, number], b: [number, number]) => {
+			await fireEvent.pointerDown(area, { clientX: a[0], clientY: a[1] });
+			await fireEvent.pointerUp(area, { clientX: b[0], clientY: b[1] });
+		};
+		return { draw, onchange, make: () => screen.getByText(m.faces_do()) };
+	}
+
+	it('hides what the person drew over, and suggests no name of a person', async () => {
+		const { draw, make, onchange } = await show('image/png');
+		expect(make()).toBeDisabled();
+		await draw([20, 10], [60, 50]);
+		await draw([100, 10], [140, 50]);
+		await fireEvent.click(screen.getAllByText(m.faces_remove())[0] as HTMLElement);
+		await fireEvent.click(make());
+		const [uuid, name, close, areas] = archive.hideFaces.mock.calls[0] as [string, string, boolean, unknown];
+		expect([uuid, close]).toEqual(['u1', true]);
+		expect(name).not.toContain('Sita');
+		expect(areas).toEqual([{ x: 50, y: 10, w: 20, h: 40 }]);
+		expect((await screen.findByText(m.faces_ready())).getAttribute('href')).toMatch(/media\/new$/);
+		expect(onchange).toHaveBeenCalled();
+	});
+
+	it('an end before the start is not sent', async () => {
+		const { draw, make } = await show('video/mp4');
+		await draw([20, 10], [60, 50]);
+		expect(make()).toBeEnabled();
+		await fireEvent.click(screen.getByText(m.faces_until())); // it ends at second 0
+		expect(make()).toBeDisabled();
 	});
 });

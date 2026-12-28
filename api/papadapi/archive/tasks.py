@@ -20,7 +20,7 @@ if TYPE_CHECKING:
 
 from papadapi.archive.from_link import fetch_link
 from papadapi.archive.models import MediaStore
-from papadapi.archive.versions import make_clean, make_hidden
+from papadapi.archive.versions import make_clean, make_faceless, make_hidden
 from papadapi.common.ffmpeg import (
     MAIN_PLAYLIST,
     ConversionError,
@@ -165,3 +165,16 @@ async def hide_voice_task(
 ) -> None:
     """ARQ task: a new recording in which nobody can know the voice."""
     await sync_to_async(make_hidden)(media_id, new, by, name, public)
+
+
+async def hide_faces_task(
+    ctx: dict,
+    media_id: int,
+    new: str,
+    by: UUID,
+    name: str,
+    public: bool,
+    areas: list[list[float | None]],
+) -> None:
+    """ARQ task: a new photo or video in which some faces cannot be seen."""
+    await sync_to_async(make_faceless)(media_id, new, by, name, public, areas)

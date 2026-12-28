@@ -933,5 +933,21 @@
 	"screen_leave": "Touch the screen, or press Esc, to end.",
 	"screen_none": "There is nothing public to play here.",
 	"screen_scan": "Hear it on your phone",
-	"exhibits_not_changed": "That did not work. Please try again."
+	"exhibits_not_changed": "That did not work. Please try again.",
+	"faces_title": "Hide a face",
+	"faces_note": "Touch each face, or draw over it. A new copy is made in which nobody can see what is there.",
+	"faces_video_note": "A face that moves: draw the area large, or mark it again at another time. Then watch the new video to the end before you share it.",
+	"faces_area": "The picture. Touch a face, or draw over it.",
+	"faces_one": "Face {n}",
+	"faces_whole": "the whole time",
+	"faces_from": "starts here",
+	"faces_until": "ends here",
+	"faces_remove": "Remove",
+	"faces_do": "Make the copy",
+	"faces_ready": "Open the new one",
+	"faces_time": "Time",
+	"faces_name": "Name of the copy, without the name of the person",
+	"faces_name_default": "A picture from {group}",
+	"oai_title": "For libraries and museums",
+	"oai_note": "Omeka and other library programs can collect the public recordings from this address (OAI-PMH). The name of this collection there is {set}."
 }

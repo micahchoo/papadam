@@ -84,7 +84,7 @@ def test_only_what_every_visitor_sees_goes_out(client, rain, hide):
     addresses = [
         f"/api/v1/embed/{rain.uuid}/",
         f"/api/v1/embed/note/{spoken.uuid}/",
-        f"/api/v1/podcast/{rain.uuid}/",
+        f"/api/v1/open-file/{rain.uuid}/",
     ]
     assert [client.get(a).status_code for a in addresses] == [200, 200, 302]
     if hide == "group":

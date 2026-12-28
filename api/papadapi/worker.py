@@ -37,6 +37,7 @@ from papadapi.archive.tasks import (  # noqa: E402
     delete_media_post_schedule,
     draw_sound,
     fetch_link_task,
+    hide_faces_task,
     hide_voice_task,
     open_hourly,
     upload_to_storage,
@@ -75,6 +76,7 @@ class WorkerSettings:
         draw_sound,
         func(clean_sound_task, timeout=3 * 3600, max_tries=1),
         func(fetch_link_task, timeout=3600, max_tries=1),
+        func(hide_faces_task, timeout=4 * 3600, max_tries=1),
         func(hide_voice_task, timeout=3 * 3600, max_tries=1),
         # All the collections of a person can take hours
         func(export_request_task, timeout=6 * 3600),
