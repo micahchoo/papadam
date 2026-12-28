@@ -49,11 +49,17 @@ def song(me, friend):
 @pytest.fixture
 def old_note(song, me):
     def make(address, **more):
-        return AnnotationFactory(
-            media_reference_id=address.format(song.uuid),
+        note = AnnotationFactory(
+            media_reference_id=str(song.uuid),
             group=song.group,
             **{"created_by": me, **more},
         )
+        # update(), because save() stores the bare uuid
+        note.media_reference_id = address.format(song.uuid)
+        type(note).objects.filter(pk=note.pk).update(
+            media_reference_id=note.media_reference_id
+        )
+        return note
 
     return make
 
@@ -100,9 +106,8 @@ def test_a_shared_exhibition_shows_its_picture(old_note, song):
     out = io.BytesIO()
     Image.new("RGB", (30, 20), "red").save(out, "PNG")
     for order, address in enumerate((BROKEN, WHOLE)):
-        note = old_note(address)
-        note.annotation_image = ContentFile(out.getvalue(), "p.png")
-        note.save()
+        picture = ContentFile(out.getvalue(), "p.png")
+        note = old_note(address, annotation_image=picture)
         ExhibitBlock.objects.create(
             exhibit=exhibit,
             block_type="annotation",

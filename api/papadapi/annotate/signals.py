@@ -70,19 +70,18 @@ def on_media_saved(
     **kwargs: object,
 ) -> None:
     """Hide or show the notes together with their recording."""
-    # This search reads every note. A new recording has none yet, and a conversion
-    # saves its state many times.
+    # A new recording has no notes yet, and a conversion saves its state many times.
     if created:
         return
     if update_fields is not None and "is_public" not in update_fields:
         return
-    Annotation.objects.filter(
-        media_reference_id__contains=str(instance.uuid)
-    ).exclude(is_public=instance.is_public).update(is_public=instance.is_public)
+    _notes_on(instance).exclude(is_public=instance.is_public).update(
+        is_public=instance.is_public
+    )
 
 
 def _notes_on(recording: MediaStore) -> QuerySet[Annotation]:
-    return Annotation.objects.filter(media_reference_id__contains=str(recording.uuid))
+    return Annotation.objects.filter(media_reference_id=str(recording.uuid))
 
 
 def on_media_binned(
