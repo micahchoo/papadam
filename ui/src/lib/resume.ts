@@ -31,6 +31,12 @@ export function rememberPlace(uuid: string, seconds: number, duration: number): 
 	}
 }
 
+/** The recordings that wait for their end, the last one first */
+export const waitingToEnd = (most: number): string[] =>
+	read()
+		.slice(0, most)
+		.map(([uuid]) => uuid);
+
 /** Seconds, or null to begin at the start */
 export function placeIn(uuid: string, duration: number): number | null {
 	const seconds = read().find(([u]) => u === uuid)?.[1];

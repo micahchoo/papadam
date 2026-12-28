@@ -36,13 +36,8 @@
 		});
 </script>
 
-<div class="mt-3 flex flex-wrap items-center gap-3 font-body text-sm">
-	<label
-		class={[
-			'cursor-pointer border border-gray-900 px-4 py-2 focus-within:ring hover:bg-gray-900 hover:text-white',
-			busy && 'opacity-50'
-		]}
-	>
+<div class="mt-3 flex flex-wrap items-center gap-3 font-body">
+	<label class={['btn cursor-pointer focus-within:ring', busy && 'opacity-50']}>
 		{#if busy}{m.edit_saving()}{:else}{recording.cover ? m.cover_change() : m.cover_add()}{/if}
 		<input type="file" accept="image/*" class="sr-only" disabled={busy} onchange={choose} />
 	</label>

@@ -58,11 +58,7 @@
 </script>
 
 {#if !wanted}
-	<button
-		type="button"
-		class="mt-2 border border-gray-900 px-4 py-3 font-body"
-		onclick={() => (wanted = true)}
-	>
+	<button type="button" class="btn mt-2" onclick={() => (wanted = true)}>
 		▶ {m.guide_play()}
 	</button>
 {:else if mediaType === 'audio'}

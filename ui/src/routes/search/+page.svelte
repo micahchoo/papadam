@@ -7,7 +7,7 @@
 	import { page } from '$app/state';
 	import { archive, groups } from '#lib/api.ts';
 	import type { MediaStore } from '#lib/api.ts';
-	import { currentUser } from '#lib/stores.ts';
+	import { currentUser, exhibitEnabled } from '#lib/stores.ts';
 	import * as m from '#lib/i18n/messages.js';
 
 	type Kind = 'audio' | 'video' | 'image';
@@ -116,11 +116,11 @@
 	}
 </script>
 
-<svelte:head><title>{m.search_title()}</title></svelte:head>
+<svelte:head><title>{m.nav_explore()}</title></svelte:head>
 
 <div class="mx-auto max-w-3xl px-4 py-6 font-body">
-	<h1 class="mb-4 font-heading text-3xl font-black tracking-tight">
-		{speaker || tag || year || (favourite ? m.favourite_title() : m.search_title())}
+	<h1 class="mb-4 font-heading text-3xl font-bold tracking-tight">
+		{speaker || tag || year || (favourite ? m.favourite_title() : m.nav_explore())}
 	</h1>
 	{#if isOnly(only)}
 		<p class="mb-4">
@@ -148,15 +148,15 @@
 		}}
 	>
 		<label for="search-text" class="mb-1 block">{m.search_label()}</label>
-		<div class="flex">
+		<div class="flex gap-2">
 			<input
 				id="search-text"
 				type="search"
 				bind:value={text}
 				placeholder={m.search_example()}
-				class="min-w-0 flex-1 border border-gray-500 bg-white px-3 py-2.5"
+				class="field min-w-0 flex-1"
 			/>
-			<button type="submit" class="bg-brand-primary px-5 py-2.5 text-white">{m.search_go()}</button>
+			<button type="submit" class="btn btn-main">{m.search_go()}</button>
 		</div>
 		<div class="mt-3 flex flex-wrap gap-4">
 			<label class="min-w-0">
@@ -164,7 +164,7 @@
 				<select
 					value={place}
 					onchange={(e: Event) => search({ in: (e.currentTarget as HTMLSelectElement).value })}
-					class="ml-1 max-w-56 border border-gray-400 bg-white px-2 py-2"
+					class="field ml-1 max-w-56"
 				>
 					<option value="all">{m.search_everywhere()}</option>
 					<option value="public">{m.search_public()}</option>
@@ -178,7 +178,7 @@
 				<select
 					value={kind ?? ''}
 					onchange={(e: Event) => search({ kind: (e.currentTarget as HTMLSelectElement).value })}
-					class="ml-1 border border-gray-400 bg-white px-2 py-2"
+					class="field ml-1"
 				>
 					<option value="">{m.search_kind_all()}</option>
 					<option value="audio">{m.search_kind_audio()}</option>
@@ -191,6 +191,24 @@
 
 	{#if $currentUser}
 		<SavedSearches query={status === 'done' ? page.url.searchParams.toString() : ''} />
+	{/if}
+
+	{#if status === 'idle'}
+		<ul class="mt-8 grid gap-4 sm:grid-cols-2">
+			<li>
+				<a href={resolve('groups')} class="card block p-5 text-lg font-semibold hover:underline">
+					{m.nav_collections()}
+				</a>
+			</li>
+			{#if $exhibitEnabled}<li>
+					<a
+						href={resolve('exhibits')}
+						class="card block p-5 text-lg font-semibold hover:underline"
+					>
+						{m.nav_exhibits()}
+					</a>
+				</li>{/if}
+		</ul>
 	{/if}
 
 	<div class="mt-6" aria-live="polite">
@@ -227,7 +245,7 @@
 	</ul>
 	{#if hasMore && results.length > 0}
 		<button
-			class="mt-4 w-full border border-gray-900 px-4 py-2.5 hover:bg-gray-100"
+			class="btn mt-4 w-full"
 			disabled={status === 'loading'}
 			onclick={() => void run(q, place, kind, pages + 1, only)}
 		>

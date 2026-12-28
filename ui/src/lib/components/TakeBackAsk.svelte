@@ -64,10 +64,7 @@
 					class="mt-1 block w-full border border-gray-400 bg-white p-2"></textarea>
 			</label>
 			{#if failed}<p role="alert" class="text-red-700">{m.join_failed()}</p>{/if}
-			<button
-				disabled={busy || !(isProblem ? reason : who).trim()}
-				class="border border-gray-900 px-5 py-3 disabled:opacity-50"
-			>
+			<button disabled={busy || !(isProblem ? reason : who).trim()} class="btn">
 				{m.take_back_ask()}
 			</button>
 		</form>

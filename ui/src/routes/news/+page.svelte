@@ -65,10 +65,7 @@
 <svelte:head><title>{m.news_title()}</title></svelte:head>
 
 <div class="mx-auto max-w-2xl px-4 py-6 font-body">
-	<h1 class="font-heading text-3xl font-black tracking-tight">{m.news_title()}</h1>
-	<p class="mt-3">
-		<a href={resolve('search?favourite=1')} class="underline">★ {m.favourite_title()}</a>
-	</p>
+	<h1 class="font-heading text-3xl font-bold tracking-tight">{m.news_title()}</h1>
 	{#if failed}
 		<p role="alert" class="mt-4 text-red-700">
 			{m.news_failed()}
@@ -96,7 +93,7 @@
 		{#each list.guests as guest (guest.uuid)}
 			<a
 				href={resolve(`groups/${guest.group}/media/${guest.uuid}`)}
-				class="mt-4 block border-2 border-gray-900 p-4 hover:bg-gray-100"
+				class="mt-4 block rounded-card border border-line p-4 hover:bg-gray-100"
 			>
 				<span class="font-heading text-xl font-bold">{m.guest_news({ name: guest.who })}</span>
 				<span class="block">{guest.name}</span>
@@ -136,14 +133,14 @@
 </div>
 
 {#snippet note(item: NewsItem)}
-	<li class="border-t border-gray-200">
+	<li class="border-t border-line">
 		<a
 			href={resolve(`groups/${item.group}/media/${item.recording}`)}
 			class="block border-l-4 py-3 pl-3 hover:bg-gray-100 {item.is_new
 				? 'border-brand-primary'
 				: 'border-transparent'}"
 		>
-			{#if item.is_new}<span class="mr-1 bg-brand-primary px-2 py-0.5 text-sm text-white">
+			{#if item.is_new}<span class="btn btn-main mr-1">
 					{m.news_new()}
 				</span>{/if}
 			<span class="font-bold">{item.who || m.news_someone()}</span>

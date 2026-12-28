@@ -16,7 +16,7 @@
 
 {#await loading then similar}
 	{#if similar.length}
-		<section class="mt-8 border-t-2 border-gray-900 pt-4">
+		<section class="mt-8 border-t border-line pt-4">
 			<h2 class="font-heading text-xl font-bold">{m.similar_title()}</h2>
 			<ul class="divide-y divide-gray-300">
 				{#each similar as r (r.uuid)}<RecordingRow

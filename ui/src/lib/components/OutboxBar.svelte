@@ -66,7 +66,7 @@
 </script>
 
 {#if things.length > 0}
-	<details class="border-b-2 border-gray-900 bg-amber-100 px-4 py-3 font-body text-gray-900">
+	<details class="border-b border-line bg-amber-100 px-4 py-3 font-body text-gray-900">
 		<summary class="mx-auto max-w-6xl cursor-pointer font-bold">
 			<span role="status">
 				{sending ? m.outbox_sending() : m.outbox_title({ count: String(things.length) })}

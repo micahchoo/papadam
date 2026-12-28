@@ -65,13 +65,13 @@
 				{#if step}
 					<ItemView {step} large autoplay={told || !story} />
 				{:else}
-					<h1 class="break-words font-heading text-5xl font-black">{exhibit.title}</h1>
+					<h1 class="break-words font-heading text-5xl font-bold">{exhibit.title}</h1>
 					<p class="mt-4 whitespace-pre-line text-xl">{exhibit.description}</p>
 				{/if}
 			</div>
 		{/key}
 	</div>
-	<div class="grid grid-cols-2 gap-3 border-t border-gray-300 p-3">
+	<div class="grid grid-cols-2 gap-3 border-t border-line p-3">
 		<button
 			class="border border-gray-900 bg-white py-4 text-lg disabled:opacity-30"
 			disabled={at === 0}

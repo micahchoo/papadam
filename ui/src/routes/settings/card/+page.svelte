@@ -57,7 +57,7 @@
 				&larr; {m.account_title()}
 			</a>
 
-			<h1 class="mt-2 font-heading text-4xl font-black tracking-tight">{m.card_title()}</h1>
+			<h1 class="mt-2 font-heading text-4xl font-bold tracking-tight">{m.card_title()}</h1>
 
 			<p class="mt-2">{m.card_note()}</p>
 		</div>
@@ -65,16 +65,13 @@
 			<p class="mt-4">{m.card_not_admin()}</p>
 		{:else}
 			{#if secret}
-				<div class="mt-6 w-72 border-2 border-gray-900 bg-white p-4 text-center">
+				<div class="mt-6 w-72 rounded-card border border-line bg-white p-4 text-center">
 					<QrCode text={cardAddress(secret)} label={m.card_title()} />
 					<p class="mt-2 break-words font-heading text-2xl font-bold">{$currentUser.username}</p>
 				</div>
 				<div class="print:hidden">
 					<p role="status" class="mt-4 font-bold">{m.card_once()}</p>
-					<button
-						class="mt-3 bg-brand-primary px-6 py-3 text-lg text-white"
-						onclick={() => window.print()}
-					>
+					<button class="btn btn-main mt-3 text-lg" onclick={() => window.print()}>
 						{m.card_print()}
 					</button>
 				</div>
@@ -105,13 +102,10 @@
 								autocomplete="current-password"
 								required
 								bind:value={password}
-								class="mt-1 block w-full border border-gray-300 bg-white px-3 py-2.5"
+								class="field mt-1 block w-full"
 							/>
 						</label>
-						<button
-							disabled={busy}
-							class="mt-3 border border-gray-900 px-5 py-3 disabled:opacity-50"
-						>
+						<button disabled={busy} class="btn mt-3">
 							{card.exists ? m.card_new() : m.card_make()}
 						</button>
 					</form>

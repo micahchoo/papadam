@@ -63,10 +63,10 @@
 	{:else if talk.length === 0}
 		<p class="mt-4">{m.talk_gone()}</p>
 	{:else}
-		<h1 class="mt-3 font-heading text-3xl font-black tracking-tight">{m.talk_title({ name })}</h1>
+		<h1 class="mt-3 font-heading text-3xl font-bold tracking-tight">{m.talk_title({ name })}</h1>
 		{#if spoken.length}
 			<button
-				class="mt-4 bg-brand-primary px-5 py-3 text-lg text-white"
+				class="btn btn-main mt-4 text-lg"
 				onclick={() => void speak(speaks ? null : (spoken[0]?.uuid ?? null))}
 			>
 				{speaks ? `■ ${m.talk_stop()}` : `▶ ${m.talk_play()}`}
@@ -80,7 +80,7 @@
 					aria-current={speaks === note.uuid || undefined}
 					class="border-l-4 py-3 pl-4 {speaks === note.uuid
 						? 'border-brand-primary bg-gray-100'
-						: 'border-gray-300'}"
+						: 'border-line'}"
 				>
 					<p class="font-bold">{note.created_by?.username ?? m.person_unknown()}</p>
 					{#if note.annotation_image}<Picture

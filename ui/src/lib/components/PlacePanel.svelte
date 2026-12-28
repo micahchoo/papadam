@@ -40,7 +40,7 @@
 <details class="my-3 font-body" bind:open>
 	<summary class="cursor-pointer py-1">{m.place_title()}</summary>
 	{#if open}
-		<form class="mt-2 border-l-2 border-gray-300 pl-4" onsubmit={(e: SubmitEvent) => void save(e)}>
+		<form class="mt-2 border-l-2 border-line pl-4" onsubmit={(e: SubmitEvent) => void save(e)}>
 			<label>
 				{m.place_name()}<input
 					bind:value={place.place}
@@ -70,7 +70,7 @@
 					</button>{/if}
 			{/if}
 			<div class="mt-3">
-				<button disabled={busy} class="bg-brand-primary px-5 py-3 text-white disabled:opacity-50">
+				<button disabled={busy} class="btn btn-main">
 					{m.edit_save()}
 				</button>
 			</div>

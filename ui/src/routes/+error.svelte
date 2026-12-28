@@ -10,7 +10,7 @@
 	<p class="mt-4 text-lg text-gray-600">
 		{page.status === 404 ? m.error_not_found() : m.error_generic()}
 	</p>
-	<a href={resolve('')} class="mt-8 rounded bg-brand-primary px-6 py-2 text-white hover:opacity-90">
+	<a href={resolve('')} class="btn btn-main mt-8">
 		{m.error_home()}
 	</a>
 </div>

@@ -52,7 +52,7 @@
 	<a href={resolve(`groups/${groupId}`)} class="text-sm underline">
 		&larr; {recordings[0]?.group.name ?? m.back_button()}
 	</a>
-	<h1 class="mt-2 font-heading text-3xl font-black tracking-tight">{m.screen_title()}</h1>
+	<h1 class="mt-2 font-heading text-3xl font-bold tracking-tight">{m.screen_title()}</h1>
 	{#if status === 'loading'}<p class="mt-4 text-gray-600">{m.activity_loading()}</p>
 	{:else if status === 'failed'}<p role="alert" class="mt-4 text-red-700">
 			{m.collection_failed()}
@@ -61,7 +61,7 @@
 	{:else}
 		<p class="mt-3">{m.screen_note()}</p>
 		<p class="mt-3">{m.screen_leave()}</p>
-		<button class="mt-6 bg-brand-primary px-8 py-5 text-xl text-white" onclick={start}>
+		<button class="btn btn-main mt-6 text-xl" onclick={start}>
 			▶ {m.screen_start()}
 		</button>
 	{/if}

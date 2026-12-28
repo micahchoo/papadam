@@ -29,7 +29,7 @@
 	onMount(() => void run(() => guests.link(groupId)));
 </script>
 
-<section class="mt-4 border-t border-gray-200 pt-4">
+<section class="mt-4 border-t border-line pt-4">
 	{#if link}
 		<LinkToShare
 			link="{window.location.origin}{resolve('')}guest/{link.token}"
@@ -53,14 +53,14 @@
 			<button
 				disabled={busy}
 				onclick={() => void run(() => guests.makeLink(groupId, 1))}
-				class="border border-gray-900 px-5 py-2.5 disabled:opacity-50"
+				class="btn"
 			>
 				{m.guest_one()}
 			</button>
 			<button
 				disabled={busy}
 				onclick={() => void run(() => guests.makeLink(groupId, 30))}
-				class="border border-gray-900 px-5 py-2.5 disabled:opacity-50"
+				class="btn"
 			>
 				{m.guest_many()}
 			</button>

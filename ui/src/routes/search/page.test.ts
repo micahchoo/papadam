@@ -13,6 +13,7 @@ vi.mock('#lib/stores.ts', async () => {
 	const { writable } = await import('svelte/store');
 	return {
 		currentUser: writable({ groups: [{ id: 2, name: 'My songs' }] }),
+		exhibitEnabled: writable(true),
 		dateLocale: writable('en')
 	};
 });

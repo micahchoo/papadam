@@ -32,7 +32,7 @@
 	const make = (role: InviteRole) => void run(() => groups.makeInvite(groupId, role));
 </script>
 
-<section class="mt-4 border-t border-gray-200 pt-4">
+<section class="mt-4 border-t border-line pt-4">
 	{#if invite}
 		<LinkToShare
 			link="{window.location.origin}{resolve('')}join/{invite.token}"
@@ -54,18 +54,10 @@
 	{:else if loaded}
 		<p class="mb-3">{m.invite_question()}</p>
 		<div class="flex flex-wrap gap-3">
-			<button
-				disabled={busy}
-				onclick={() => make('contributor')}
-				class="border border-gray-900 px-5 py-2.5 disabled:opacity-50"
-			>
+			<button disabled={busy} onclick={() => make('contributor')} class="btn">
 				{m.invite_can_add()}
 			</button>
-			<button
-				disabled={busy}
-				onclick={() => make('listener')}
-				class="border border-gray-900 px-5 py-2.5 disabled:opacity-50"
-			>
+			<button disabled={busy} onclick={() => make('listener')} class="btn">
 				{m.invite_can_listen()}
 			</button>
 		</div>

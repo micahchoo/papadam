@@ -67,7 +67,7 @@
 				bind:value={username}
 				autocomplete="username"
 				autocapitalize="none"
-				class="mb-4 w-full rounded border border-gray-300 px-4 py-2 text-sm focus:outline-none focus:ring focus:ring-blue-200"
+				class="field mb-4 w-full"
 			/>
 
 			<label class="mb-1 block text-sm font-medium text-gray-600" for="password">
@@ -78,14 +78,10 @@
 				type="password"
 				bind:value={password}
 				autocomplete="current-password"
-				class="mb-6 w-full rounded border border-gray-300 px-4 py-2 text-sm focus:outline-none focus:ring focus:ring-blue-200"
+				class="field mb-6 w-full"
 			/>
 
-			<button
-				type="submit"
-				disabled={loading}
-				class="w-full rounded bg-brand-primary px-4 py-2 text-white hover:opacity-90 disabled:opacity-50"
-			>
+			<button type="submit" disabled={loading} class="btn btn-main w-full">
 				{loading ? m.login_busy() : m.login_title()}
 			</button>
 		</form>

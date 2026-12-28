@@ -50,7 +50,7 @@
 		});
 </script>
 
-<section class="mt-4 border border-gray-300 bg-white p-4 font-body">
+<section class="bare font-body">
 	{#if recording.consent_at}
 		<p class="font-medium">
 			✓ {m.consent_given({
@@ -65,19 +65,11 @@
 			<audio controls autoplay src={voice} class="mt-3 w-full"></audio>
 		{/if}
 		<div class="mt-2 flex flex-wrap gap-3">
-			{#if !voice}<button
-					disabled={busy}
-					class="border border-gray-900 px-4 py-2"
-					onclick={() => void hear()}
-				>
+			{#if !voice}<button disabled={busy} class="btn" onclick={() => void hear()}>
 					{m.consent_hear()}
 				</button>{/if}
 			{#if removing}
-				<button
-					disabled={busy}
-					class="bg-red-700 px-4 py-2 text-white"
-					onclick={() => void takeAway()}
-				>
+				<button disabled={busy} class="btn btn-danger" onclick={() => void takeAway()}>
 					{m.consent_remove_confirm()}
 				</button>
 				<button class="px-3 py-2 underline" onclick={() => (removing = false)}>
@@ -92,7 +84,7 @@
 	{:else if unsent}
 		<p>{busy ? m.answer_sending() : m.consent_unsent()}</p>
 		{#if !busy}<button
-				class="mt-2 border border-gray-900 px-4 py-2"
+				class="btn mt-2"
 				onclick={() => {
 					if (unsent) void keep(unsent);
 				}}
@@ -100,8 +92,8 @@
 				{m.activity_again()}
 			</button>{/if}
 	{:else}
-		<details>
-			<summary class="cursor-pointer">{m.consent_missing()}</summary>
+		<details class="tool">
+			<summary>{m.consent_missing()}</summary>
 			<p class="mt-3">{m.consent_ask()}</p>
 			<p class="mb-3 mt-1 text-xl">“{m.consent_words()}”</p>
 			<Recorder onrecorded={(file: File) => void keep(file)} />
@@ -110,7 +102,7 @@
 				<input
 					type="file"
 					accept="audio/*,video/*"
-					class="mt-1 w-full border border-gray-300 px-3 py-2"
+					class="field mt-1 w-full"
 					onchange={(e: Event) => {
 						const file = (e.currentTarget as HTMLInputElement).files?.[0];
 						if (file) void keep(file);

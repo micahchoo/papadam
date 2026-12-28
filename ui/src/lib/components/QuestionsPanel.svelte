@@ -47,7 +47,7 @@
 	}
 </script>
 
-<section class="mt-6 border-t border-gray-300 pt-4 font-body text-sm" aria-labelledby="{uid}-title">
+<section class="mt-6 border-t border-line pt-4 font-body text-sm" aria-labelledby="{uid}-title">
 	<h3 id="{uid}-title" class="font-heading text-base font-bold">{m.questions_title()}</h3>
 	<p class="mb-3 text-gray-600">{m.questions_note()}</p>
 
@@ -67,13 +67,9 @@
 							required
 							aria-label={m.questions_text()}
 							bind:value={newText}
-							class="min-w-0 flex-1 border border-gray-400 px-2 py-1.5"
+							class="btn min-w-0 flex-1"
 						/>
-						<button
-							type="submit"
-							disabled={busy}
-							class="bg-brand-primary px-3 py-1.5 text-white disabled:opacity-50"
-						>
+						<button type="submit" disabled={busy} class="btn btn-main">
 							{m.questions_save()}
 						</button>
 						<button type="button" class="px-2 underline" onclick={() => (renaming = null)}>
@@ -88,7 +84,7 @@
 					</label>
 					<button
 						disabled={busy}
-						class="border border-red-700 px-3 py-1.5 text-red-700"
+						class="btn btn-warn"
 						onclick={() => void change(() => groups.removeQuestion(group.id, q.id, removeAnswers))}
 					>
 						{m.questions_remove()}
@@ -176,11 +172,7 @@
 				/>
 			</label>
 		{/if}
-		<button
-			type="submit"
-			disabled={busy}
-			class="bg-brand-primary px-4 py-2 text-white disabled:opacity-50"
-		>
+		<button type="submit" disabled={busy} class="btn btn-main">
 			{m.questions_add()}
 		</button>
 	</form>

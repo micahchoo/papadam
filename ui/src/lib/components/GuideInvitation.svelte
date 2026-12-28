@@ -6,11 +6,11 @@
 
 {#if !$guideSeen}
 	<aside
-		class="mx-auto mb-6 flex max-w-5xl flex-wrap items-center gap-3 border-2 border-gray-900 bg-white p-4 font-body"
+		class="mx-auto mb-6 flex max-w-5xl flex-wrap items-center gap-3 rounded-card border border-line bg-white p-4 font-body"
 	>
 		<p class="flex-1 basis-60 text-lg"><span aria-hidden="true">👋</span>{m.guide_new()}</p>
 
-		<a href={resolve('start')} class="bg-brand-primary px-6 py-3 text-white">
+		<a href={resolve('start')} class="btn btn-main">
 			{m.guide_start()}
 		</a>
 

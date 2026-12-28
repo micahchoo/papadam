@@ -123,10 +123,10 @@
 
 <div class="sticky mb-6 w-full flex-1 overflow-y-auto px-3 md:my-6 md:w-3/4">
 	<!-- Search target tabs -->
-	<div class="mb-3 flex border-b border-gray-300">
+	<div class="mb-3 flex border-b border-line">
 		<button
 			class="px-4 py-2 font-body text-sm tracking-wide {searchTarget === 'media'
-				? 'border-b-2 border-gray-900 font-semibold'
+				? 'border-b border-line font-semibold'
 				: 'text-gray-500 hover:text-gray-700'}"
 			onclick={() => handleTargetSwitch('media')}
 		>
@@ -134,7 +134,7 @@
 		</button>
 		<button
 			class="px-4 py-2 font-body text-sm tracking-wide {searchTarget === 'annotations'
-				? 'border-b-2 border-gray-900 font-semibold'
+				? 'border-b border-line font-semibold'
 				: 'text-gray-500 hover:text-gray-700'}"
 			onclick={() => handleTargetSwitch('annotations')}
 		>
@@ -147,7 +147,7 @@
 			{#if searchTarget === 'media'}
 				<select
 					bind:value={searchBy}
-					class="shrink-0 border border-gray-300 px-2 py-1 font-body text-sm focus:outline-none focus:ring focus:ring-gray-200"
+					class="shrink-0 border border-line px-2 py-1 font-body text-sm focus:outline-none focus:ring focus:ring-gray-200"
 				>
 					<option value="name">{m.upload_name()}</option>
 					<option value="tags">{m.tags_title()}</option>
@@ -160,7 +160,7 @@
 				oninput={handleAnnoSearchInput}
 				class="{searchTarget === 'media'
 					? 'min-w-0 flex-1'
-					: 'w-full'} border border-gray-300 px-4 py-2 font-body text-sm focus:outline-none focus:ring focus:ring-gray-200"
+					: 'w-full'} border border-line px-4 py-2 font-body text-sm focus:outline-none focus:ring focus:ring-gray-200"
 			/>
 		</div>
 		{#if searchTarget === 'media'}
@@ -172,7 +172,7 @@
 					<select
 						id="mediaType"
 						bind:value={mediaTypeFilter}
-						class="border border-gray-300 px-2 py-1 font-body text-sm focus:outline-none focus:ring focus:ring-gray-200"
+						class="border border-line px-2 py-1 font-body text-sm focus:outline-none focus:ring focus:ring-gray-200"
 					>
 						<option value="all">{m.search_kind_all()}</option>
 						<option value="audio">{m.search_kind_audio()}</option>
@@ -187,7 +187,7 @@
 					<select
 						id="sortOrder"
 						bind:value={sortOrder}
-						class="border border-gray-300 px-2 py-1 font-body text-sm focus:outline-none focus:ring focus:ring-gray-200"
+						class="border border-line px-2 py-1 font-body text-sm focus:outline-none focus:ring focus:ring-gray-200"
 					>
 						<option value="newest">{m.list_newest()}</option>
 						<option value="oldest">{m.list_oldest()}</option>
@@ -222,7 +222,7 @@
 					<div class="py-3">
 						<div class="flex items-start gap-2">
 							<span
-								class="shrink-0 px-1.5 py-0.5 font-body text-xs uppercase tracking-wider {typeBadgeClass(
+								class="shrink-0 px-1.5 py-0.5 font-body text-xs {typeBadgeClass(
 									anno.annotation_type
 								)}"
 							>

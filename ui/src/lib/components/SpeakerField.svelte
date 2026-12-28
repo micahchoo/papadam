@@ -31,7 +31,7 @@
 	list="{id}-known"
 	autocomplete="off"
 	onfocus={() => void suggest()}
-	class="mb-4 w-full rounded border border-gray-300 px-4 py-2 focus:outline-none focus:ring focus:ring-blue-200"
+	class="field mb-4 w-full"
 />
 <datalist id="{id}-known">
 	{#each known as s (s.name)}<option value={s.name}></option>{/each}

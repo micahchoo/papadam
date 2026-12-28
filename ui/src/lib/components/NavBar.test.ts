@@ -12,16 +12,12 @@ import { render, screen } from '@testing-library/svelte';
 
 vi.mock('#lib/i18n/messages.js', () => ({
 	nav_home: () => 'Home',
-	nav_search: () => 'Search',
-	nav_menu: () => 'Menu',
+	nav_explore: () => 'Explore',
+	nav_record: () => 'Record',
+	nav_places: () => 'Places',
 	nav_with_count: ({ name, count }: { name: string; count: number }) => `${name} (${count})`,
-	news_title: () => 'For you',
-	nav_collections: () => 'Collections',
-	nav_annotations: () => 'Annotations',
-	nav_exhibits: () => 'Exhibits',
-	nav_settings: () => 'Settings',
-	nav_account: () => 'Account',
-	nav_logout: () => 'Logout',
+	nav_news: () => 'For you',
+	nav_me: () => 'Me',
 	nav_login: () => 'Login'
 }));
 
@@ -29,8 +25,7 @@ vi.mock('#lib/stores.ts', async () => {
 	const { writable } = await import('svelte/store');
 	return {
 		isAuthenticated: writable(false),
-		uiConfig: writable<{ brand_name?: string; brand_logo_url?: string } | null>(null),
-		exhibitEnabled: writable(true)
+		uiConfig: writable<{ brand_name?: string; brand_logo_url?: string } | null>(null)
 	};
 });
 
@@ -40,7 +35,7 @@ vi.mock('#lib/news.ts', async () => {
 });
 
 import { waiting } from '#lib/news.ts';
-import { isAuthenticated, uiConfig, exhibitEnabled } from '#lib/stores.ts';
+import { isAuthenticated, uiConfig } from '#lib/stores.ts';
 import type { Writable } from 'svelte/store';
 import NavBar from './NavBar.svelte';
 
@@ -53,66 +48,46 @@ const mockUiConfig = uiConfig as unknown as Writable<{
 	brand_name?: string;
 	brand_logo_url?: string;
 } | null>;
-const mockExhibitEnabled = exhibitEnabled as unknown as Writable<boolean>;
 
 describe('NavBar', () => {
 	beforeEach(() => {
 		Object.assign(page, { url: new URL('http://localhost/') });
 		mockIsAuthenticated.set(false);
 		mockUiConfig.set(null);
-		mockExhibitEnabled.set(true);
 	});
 
-	// ── Navigation links ─────────────────────────────────────────────────────
+	// ── The limit of docs/architecture/places.md ──────────────────────────────
 
-	it('renders Home and Collections links for all users', () => {
-		render(NavBar);
-		expect(screen.getByText('Home')).toBeInTheDocument();
-		expect(screen.getByText('Collections')).toBeInTheDocument();
+	it.each([true, false])('never has more than five entries (logged in: %s)', (known) => {
+		mockIsAuthenticated.set(known);
+		const { container } = render(NavBar);
+		expect(container.querySelectorAll('nav a').length).toBeLessThanOrEqual(5);
 	});
 
-	it('renders Exhibits link when exhibit feature is enabled', () => {
-		mockExhibitEnabled.set(true);
-		render(NavBar);
-		expect(screen.getByText('Exhibits')).toBeInTheDocument();
-	});
-
-	it('hides Exhibits link when exhibit feature is disabled', () => {
-		mockExhibitEnabled.set(false);
-		render(NavBar);
-		expect(screen.queryByText('Exhibits')).not.toBeInTheDocument();
-	});
-
-	// ── Annotations link (auth-gated) ───────────────────────────────────────
-
-	it('shows Annotations link when user is authenticated', () => {
+	it('leads a known person to their own page, and a visitor to the login', () => {
 		mockIsAuthenticated.set(true);
-		render(NavBar);
-		expect(screen.getByText('Annotations')).toBeInTheDocument();
-	});
-
-	it('hides Annotations link when user is not authenticated', () => {
-		mockIsAuthenticated.set(false);
-		render(NavBar);
-		expect(screen.queryByText('Annotations')).not.toBeInTheDocument();
-	});
-
-	// ── Auth-dependent items ─────────────────────────────────────────────────
-
-	it('shows Login link when user is not authenticated', () => {
+		const { unmount } = render(NavBar);
+		expect(screen.getByRole('link', { name: 'Me' })).toHaveAttribute('href', '/me');
+		expect(screen.queryByText('Login')).not.toBeInTheDocument();
+		unmount();
 		mockIsAuthenticated.set(false);
 		render(NavBar);
 		expect(screen.getByText('Login')).toBeInTheDocument();
-		expect(screen.queryByText('Settings')).not.toBeInTheDocument();
-		expect(screen.queryByText('Logout')).not.toBeInTheDocument();
+		expect(screen.queryByText('Me')).not.toBeInTheDocument();
 	});
 
-	it('shows Settings and Logout links for authenticated user', () => {
+	it('has Record one touch away, and keeps the collection that is open', () => {
 		mockIsAuthenticated.set(true);
+		Object.assign(page, { url: new URL('http://localhost/groups/7/media/x') });
 		render(NavBar);
-		expect(screen.getByText('Settings')).toBeInTheDocument();
-		expect(screen.getByText('Logout')).toBeInTheDocument();
-		expect(screen.queryByText('Login')).not.toBeInTheDocument();
+		expect(screen.getByRole('link', { name: 'Record' })).toHaveAttribute('href', '/record?in=7');
+		expect(screen.getByRole('link', { name: 'Explore' })).toHaveAttribute('aria-current', 'page');
+	});
+
+	it('offers a visitor nothing that needs a login', () => {
+		mockIsAuthenticated.set(false);
+		render(NavBar);
+		expect(screen.queryByText('Record')).not.toBeInTheDocument();
 	});
 
 	// ── Brand text ───────────────────────────────────────────────────────────
@@ -146,15 +121,13 @@ describe('NavBar', () => {
 	it('handles empty brand_name gracefully by showing fallback', () => {
 		mockUiConfig.set({ brand_name: '', brand_logo_url: '' });
 		render(NavBar);
-		const heading = screen.getByRole('heading', { level: 1 });
-		expect(heading).toBeInTheDocument();
+		expect(screen.getByText('Papad.alt')).toBeInTheDocument();
 	});
 
-	it('shows how much waits, also while the menu is closed on a phone', () => {
+	it('shows how much waits', () => {
 		(isAuthenticated as unknown as Writable<boolean>).set(true);
 		waiting.set(3);
 		render(NavBar);
-		expect(screen.getByRole('button', { name: 'Menu (3)' })).toBeInTheDocument();
 		expect(screen.getByRole('link', { name: 'For you (3)' })).toHaveAttribute('href', '/news');
 	});
 
@@ -162,6 +135,6 @@ describe('NavBar', () => {
 		(isAuthenticated as unknown as Writable<boolean>).set(false);
 		waiting.set(3);
 		render(NavBar);
-		expect(screen.getByRole('button', { name: 'Menu' })).toBeInTheDocument();
+		expect(screen.getByRole('link', { name: 'Login' })).toBeInTheDocument();
 	});
 });

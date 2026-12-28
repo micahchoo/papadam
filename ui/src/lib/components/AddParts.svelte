@@ -72,7 +72,7 @@
 	oninput={typed}
 	aria-label={m.exedit_find()}
 	placeholder={m.exedit_find()}
-	class="w-full border border-gray-300 bg-white px-3 py-2.5"
+	class="field w-full"
 />
 <ul class="mt-3 divide-y divide-gray-300">
 	{#each found as r (r.uuid)}

@@ -60,7 +60,7 @@
 					<a href={resolve(`search?${s.query}`)} class="px-3 py-2 hover:bg-gray-100">{s.name}</a>
 
 					<button
-						class="border-l border-gray-300 px-3 py-2"
+						class="border-l border-line px-3 py-2"
 						aria-label={m.saved_forget({ name: s.name })}
 						onclick={() => void forget(s)}
 					>
@@ -82,10 +82,7 @@
 				class="mt-1 block w-full border border-gray-500 bg-white px-3 py-2"
 			/>
 		</label>
-		<button
-			class="bg-brand-primary px-5 py-2.5 text-white disabled:opacity-50"
-			disabled={!name.trim()}
-		>
+		<button class="btn btn-main" disabled={!name.trim()}>
 			{m.saved_keep()}
 		</button>
 		<button type="button" class="px-3 py-2.5 underline" onclick={() => (naming = false)}>

@@ -47,7 +47,7 @@
 {#if tags.length > 0 || canEdit}
 	<div class="mt-2 flex flex-wrap items-center gap-2 font-body text-sm">
 		{#each tags as tag (tag.id)}
-			<span class="inline-flex items-center bg-gray-100 text-gray-700">
+			<span class="chip">
 				<span class="px-2 py-1">{tag.name}</span>
 				{#if canEdit}
 					<button
@@ -62,15 +62,12 @@
 			</span>
 		{/each}
 		{#if canEdit && !adding}
-			<button
-				class="border border-gray-400 px-2 py-1 hover:bg-gray-100"
-				onclick={() => void open()}
-			>
+			<button class="btn" onclick={() => void open()}>
 				{m.tags_add()}
 			</button>
 		{:else if canEdit}
 			<form
-				class="flex"
+				class="flex gap-2"
 				onsubmit={(e) => {
 					e.preventDefault();
 					if (name.trim()) void run(() => onadd(name.trim()));
@@ -82,16 +79,12 @@
 					aria-label={m.tags_name()}
 					placeholder={m.tags_name()}
 					bind:value={name}
-					class="w-36 border border-gray-400 bg-white px-2 py-1"
+					class="field w-36"
 				/>
 				<datalist id={listId}>
 					{#each known as tag (tag.id)}<option value={tag.name}></option>{/each}
 				</datalist>
-				<button
-					type="submit"
-					disabled={busy}
-					class="bg-brand-primary px-3 py-1 text-white disabled:opacity-50"
-				>
+				<button type="submit" disabled={busy} class="btn btn-main">
 					{m.tags_save()}
 				</button>
 			</form>

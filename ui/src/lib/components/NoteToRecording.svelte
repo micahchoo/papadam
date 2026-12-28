@@ -44,10 +44,7 @@
 		/>
 	</label>
 	{#if failed}<p role="alert" class="text-sm text-red-700">{m.join_failed()}</p>{/if}
-	<button
-		class="mt-1 border border-gray-900 px-4 py-2 text-sm disabled:opacity-50"
-		disabled={busy || !name.trim()}
-	>
+	<button class="btn mt-1" disabled={busy || !name.trim()}>
 		{busy ? m.upload_sending() : m.spoken_make()}
 	</button>
 	<button type="button" class="px-3 py-2 text-sm underline" onclick={onclose}>

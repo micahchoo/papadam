@@ -124,15 +124,15 @@
 
 <div class="mt-6 flex flex-wrap gap-3">
 	{#if together}
-		<button class="grow bg-brand-primary px-6 py-4 text-lg text-white" onclick={stop}>
+		<button class="btn btn-main grow text-lg" onclick={stop}>
 			⏸ {m.compare_stop()}
 		</button>
 	{:else}
-		<button class="grow bg-brand-primary px-6 py-4 text-lg text-white" onclick={play}>
+		<button class="btn btn-main grow text-lg" onclick={play}>
 			▶ {m.compare_play()}
 		</button>
 	{/if}
-	<button class="border border-gray-900 px-6 py-4" onclick={fromStart}>{m.compare_start()}</button>
+	<button class="btn" onclick={fromStart}>{m.compare_start()}</button>
 </div>
 
 <fieldset class="mt-5">
@@ -153,7 +153,7 @@
 </fieldset>
 
 <div class="mt-6">
-	<button class="border border-gray-900 px-4 py-3" onclick={lineUp}>⇄ {m.compare_line_up()}</button>
+	<button class="btn" onclick={lineUp}>⇄ {m.compare_line_up()}</button>
 	{#if linedUp}<span role="status" class="ml-2 font-bold">✓ {m.compare_lined_up()}</span>{/if}
 	<p class="mt-1 text-sm text-gray-600">{m.compare_line_up_note()}</p>
 </div>

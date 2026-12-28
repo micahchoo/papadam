@@ -348,11 +348,7 @@
 			>
 				{m.members_cancel()}
 			</button>
-			<button
-				class="rounded bg-brand-primary px-4 py-2 text-white hover:opacity-90 disabled:opacity-50"
-				disabled={submitting}
-				onclick={() => void submitAnnotation()}
-			>
+			<button class="btn btn-main" disabled={submitting} onclick={() => void submitAnnotation()}>
 				{submitting ? m.upload_sending() : m.note_add()}
 			</button>
 		</div>

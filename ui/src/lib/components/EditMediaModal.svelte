@@ -140,11 +140,7 @@
 		{:else}
 			<p class="mb-4 text-sm text-gray-600">{m.media_collection_private()}</p>
 		{/if}
-		<button
-			onclick={() => void submitEdit()}
-			disabled={saving}
-			class="rounded bg-brand-primary px-4 py-2 text-white hover:opacity-90 disabled:opacity-50"
-		>
+		<button onclick={() => void submitEdit()} disabled={saving} class="btn btn-main">
 			{saving ? m.edit_saving() : m.edit_save()}
 		</button>
 		<button onclick={() => (showEditModal = false)} class="ml-2 rounded bg-gray-300 px-4 py-2">

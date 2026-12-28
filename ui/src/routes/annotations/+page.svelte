@@ -116,8 +116,8 @@
 </svelte:head>
 
 <div class="mx-auto max-w-5xl px-4 py-6">
-	<header class="mb-6 border-b-2 border-gray-900 pb-4">
-		<h1 class="font-heading text-4xl font-black tracking-tight">{m.list_notes()}</h1>
+	<header class="mb-6 border-b border-line pb-4">
+		<h1 class="font-heading text-4xl font-bold tracking-tight">{m.list_notes()}</h1>
 	</header>
 
 	<!-- Filters -->
@@ -129,7 +129,7 @@
 				bind:value={filterSearch}
 				oninput={handleSearchInput}
 				placeholder={m.list_search_notes()}
-				class="mt-1 block w-full border border-gray-300 px-3 py-2 font-body text-sm focus:outline-none focus:ring-2 focus:ring-brand-accent"
+				class="field mt-1 block w-full"
 			/>
 		</label>
 		<label>
@@ -137,7 +137,7 @@
 			<select
 				bind:value={filterGroup}
 				onchange={handleFilterChange}
-				class="mt-1 block w-full border border-gray-300 px-3 py-2 font-body text-sm"
+				class="field mt-1 block w-full"
 			>
 				<option value={0}>{m.list_all_collections()}</option>
 				{#each groupList as g}
@@ -147,11 +147,7 @@
 		</label>
 		<label>
 			<span class="font-body text-xs text-gray-600">{m.search_kind()}</span>
-			<select
-				bind:value={filterType}
-				onchange={handleFilterChange}
-				class="mt-1 block w-full border border-gray-300 px-3 py-2 font-body text-sm"
-			>
+			<select bind:value={filterType} onchange={handleFilterChange} class="field mt-1 block w-full">
 				<option value="">{m.search_kind_all()}</option>
 				<option value="text">{m.note_kind_text()}</option>
 				<option value="image">{m.note_kind_image()}</option>
@@ -166,10 +162,7 @@
 	{#if error}
 		<div class="py-12 text-center">
 			<p class="mb-3 font-body text-sm text-red-700">{error}</p>
-			<button
-				class="border border-gray-900 px-4 py-2 font-body text-sm hover:bg-gray-900 hover:text-white"
-				onclick={retryLoad}
-			>
+			<button class="btn" onclick={retryLoad}>
 				{m.activity_again()}
 			</button>
 		</div>
@@ -187,17 +180,11 @@
 								{anno.annotation_text || '(no text)'}
 							</p>
 							<div class="mt-2 flex flex-wrap items-center gap-2">
-								<span
-									class="px-2 py-0.5 font-body text-xs uppercase tracking-wider {typeBadgeClass(
-										anno.annotation_type
-									)}"
-								>
+								<span class="px-2 py-0.5 font-body text-xs {typeBadgeClass(anno.annotation_type)}">
 									{kindName(anno.annotation_type)}
 								</span>
 								{#each anno.tags.slice(0, 4) as tag}
-									<span
-										class="border border-gray-200 px-1.5 py-0.5 font-body text-xs text-gray-500"
-									>
+									<span class="border border-line px-1.5 py-0.5 font-body text-xs text-gray-500">
 										{tag.name}
 									</span>
 								{/each}
@@ -228,11 +215,7 @@
 
 		{#if hasMore}
 			<div class="mt-6 text-center">
-				<button
-					onclick={() => void loadMore()}
-					disabled={loadingMore}
-					class="border border-gray-900 px-6 py-2 font-body text-sm tracking-wide hover:bg-gray-900 hover:text-white disabled:opacity-50"
-				>
+				<button onclick={() => void loadMore()} disabled={loadingMore} class="btn">
 					{loadingMore ? m.activity_loading() : m.search_more()}
 				</button>
 			</div>

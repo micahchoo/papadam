@@ -90,7 +90,7 @@
 	{:else if status === 'undone'}
 		<p role="status" class="text-2xl">{m.guest_undone()}</p>
 	{:else if status === 'sent'}
-		<p role="status" class="font-heading text-3xl font-black">{m.guest_thanks()}</p>
+		<p role="status" class="font-heading text-3xl font-bold">{m.guest_thanks()}</p>
 		<button
 			disabled={busy}
 			class="mt-8 py-2 text-red-700 underline disabled:opacity-50"
@@ -101,7 +101,7 @@
 		{#if failed}<p role="alert" class="mt-2 text-red-700">{m.join_failed()}</p>{/if}
 	{:else}
 		<p>{m.guest_welcome()}</p>
-		<h1 class="mb-6 mt-1 break-words font-heading text-4xl font-black">{name}</h1>
+		<h1 class="mb-6 mt-1 break-words font-heading text-4xl font-bold">{name}</h1>
 		{#if !file}
 			<Recorder onrecorded={take} />
 			<label class="block {canRecord() ? 'text-base' : ''}">
@@ -142,10 +142,7 @@
 				</label>
 				<p class="text-base text-gray-700">{m.guest_who_hears({ name })}</p>
 				{#if failed}<p role="alert" class="text-red-700">{m.guest_failed()}</p>{/if}
-				<button
-					disabled={busy || !who.trim()}
-					class="w-full bg-brand-primary px-6 py-4 text-xl text-white disabled:opacity-50"
-				>
+				<button disabled={busy || !who.trim()} class="btn btn-main w-full text-xl">
 					{busy ? m.upload_sending() : m.guest_send()}
 				</button>
 			</form>

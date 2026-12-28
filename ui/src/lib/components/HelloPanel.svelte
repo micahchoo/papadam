@@ -13,7 +13,7 @@
 	});
 </script>
 
-<section class="mt-10 border-t-2 border-gray-900 pt-5">
+<section class="mt-10 border-t border-line pt-5">
 	<h2 class="mb-2 font-heading text-2xl font-bold">{m.hello_title()}</h2>
 	<p class="mb-4 text-gray-700">{m.hello_note()}</p>
 	<VoiceField

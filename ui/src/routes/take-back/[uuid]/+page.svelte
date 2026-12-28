@@ -31,7 +31,7 @@
 		<p>{m.activity_loading()}</p>
 	{:else}
 		<p>{asked.kind === 'problem' ? m.problem_title() : m.take_back_title()}</p>
-		<h1 class="mt-1 break-words font-heading text-3xl font-black">{asked.recording_name}</h1>
+		<h1 class="mt-1 break-words font-heading text-3xl font-bold">{asked.recording_name}</h1>
 		<p class="mt-4 text-lg">{WORDS[asked.decision]()}</p>
 		{#if asked.answer}
 			<blockquote class="mt-4 whitespace-pre-line break-words border-l-4 border-gray-900 pl-4">

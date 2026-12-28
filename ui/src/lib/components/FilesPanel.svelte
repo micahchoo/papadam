@@ -101,12 +101,12 @@
 	}
 </script>
 
-<section id="files" class="mt-12 border-t-2 border-gray-900 pt-6 font-body">
-	<h2 class="mb-1 font-heading text-2xl font-black tracking-tight">{m.files_title()}</h2>
+<section id="files" class="mt-12 border-t border-line pt-6 font-body">
+	<h2 class="mb-1 font-heading text-2xl font-bold tracking-tight">{m.files_title()}</h2>
 	<p class="mb-4 text-gray-700">{m.files_note()}</p>
 
 	<form
-		class="mb-6 space-y-3 border border-gray-300 p-4"
+		class="mb-6 space-y-3 border border-line p-4"
 		onsubmit={(e: SubmitEvent) => {
 			e.preventDefault();
 			void send();
@@ -132,23 +132,14 @@
 		{#if target === 'new'}
 			<label class="block">
 				{m.import_name()}
-				<input
-					type="text"
-					maxlength="100"
-					bind:value={name}
-					class="mt-1 block w-full border border-gray-400 px-3 py-2"
-				/>
+				<input type="text" maxlength="100" bind:value={name} class="btn mt-1 block w-full" />
 			</label>
 			<label class="flex items-center gap-2">
 				<input type="checkbox" bind:checked={makePublic} class="h-5 w-5" />
 				{m.import_public()}
 			</label>
 		{/if}
-		<button
-			type="submit"
-			disabled={busy || !files?.length}
-			class="bg-brand-primary px-4 py-2 text-white disabled:opacity-50"
-		>
+		<button type="submit" disabled={busy || !files?.length} class="btn btn-main">
 			{busy
 				? share
 					? m.import_percent({ percent: String(Math.round(share * 100)) })
@@ -163,7 +154,7 @@
 			<ExportButton
 				kind="folders"
 				label={m.takeout_all()}
-				class="border border-gray-900 px-4 py-2 hover:bg-gray-900 hover:text-white"
+				class="btn"
 				onasked={() => void load()}
 			/>
 			<p class="mt-1 text-sm text-gray-700">{m.takeout_folders()}. {m.takeout_folders_note()}</p>

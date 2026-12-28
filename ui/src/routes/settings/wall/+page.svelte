@@ -17,9 +17,9 @@
 
 <div class="mx-auto max-w-3xl px-4 py-6 font-body">
 	<div class="mb-8 print:hidden">
-		<a href={resolve('settings')} class="text-sm underline">&larr; {m.nav_settings()}</a>
+		<a href={resolve('settings')} class="text-sm underline">&larr; {m.me_archive()}</a>
 
-		<h1 class="mb-3 mt-2 font-heading text-4xl font-black tracking-tight">{m.wall_title()}</h1>
+		<h1 class="mb-3 mt-2 font-heading text-4xl font-bold tracking-tight">{m.wall_title()}</h1>
 
 		<p class="mb-4">{m.wall_note()}</p>
 		<div class="grid gap-4 sm:grid-cols-2">
@@ -35,12 +35,12 @@
 				/>
 			</label>
 		</div>
-		<button class="mt-4 bg-brand-primary px-6 py-3 text-white" onclick={() => window.print()}>
+		<button class="btn btn-main mt-4" onclick={() => window.print()}>
 			{m.labels_print()}
 		</button>
 	</div>
-	<div class="border-2 border-gray-900 bg-white p-6 text-center text-black">
-		{#if $uiConfig?.brand_name}<p class="mb-6 font-heading text-4xl font-black">
+	<div class="rounded-card border border-line bg-white p-6 text-center text-black">
+		{#if $uiConfig?.brand_name}<p class="mb-6 font-heading text-4xl font-bold">
 				{$uiConfig.brand_name}
 			</p>{/if}
 		<div class="flex flex-wrap justify-center gap-10">

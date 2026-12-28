@@ -8,10 +8,10 @@
 <svelte:head><title>{m.phone_title()}</title></svelte:head>
 
 <div class="mx-auto max-w-xl px-4 py-8 font-body">
-	<h1 class="font-heading text-3xl font-black">{m.phone_title()}</h1>
+	<h1 class="font-heading text-3xl font-bold">{m.phone_title()}</h1>
 	<PhoneChoices />
 	<PhoneTest />
-	<p class="mt-10 border-t-2 border-gray-900 pt-5">
+	<p class="mt-10 border-t border-line pt-5">
 		<a class="underline" href={resolve('start')}>{m.guide_new()}</a>
 	</p>
 </div>

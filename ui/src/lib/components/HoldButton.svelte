@@ -82,10 +82,10 @@
 	<div class="my-3 font-body">
 		<button
 			type="button"
-			class="w-full touch-none select-none rounded px-4 py-4 text-lg text-white disabled:opacity-60 {status ===
+			class="flex w-full touch-none select-none items-center justify-center gap-3 rounded-card border px-4 py-4 text-lg font-semibold disabled:opacity-60 {status ===
 			'recording'
-				? 'bg-red-700'
-				: 'bg-brand-primary'}"
+				? 'border-red-700 bg-red-700 text-white'
+				: 'border-line bg-surface'}"
 			disabled={sending}
 			onpointerdown={(e: PointerEvent) => {
 				if (e.button !== 0) return;
@@ -102,6 +102,10 @@
 			}}
 			onkeyup={letGo}
 		>
+			{#if status === 'idle' && !sending}<span
+					class="h-5 w-5 shrink-0 rounded-full bg-red-700"
+					aria-hidden="true"
+				></span>{/if}
 			{#if sending}{m.answer_sending()}{:else if status === 'recording'}{held
 					? m.answer_let_go()
 					: m.answer_tap()}{:else}{label}{/if}

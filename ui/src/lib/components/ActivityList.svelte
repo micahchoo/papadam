@@ -77,10 +77,7 @@
 			{m.activity_failed()}
 			<button class="underline" onclick={() => void load()}>{m.activity_again()}</button>
 		</p>
-	{:else if more}<button
-			class="mt-2 border border-gray-900 px-5 py-2.5"
-			onclick={() => void load()}
-		>
+	{:else if more}<button class="btn mt-2" onclick={() => void load()}>
 			{m.search_more()}
 		</button>{/if}
 </details>

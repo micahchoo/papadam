@@ -82,7 +82,7 @@
 {#if track && $queue}
 	<section
 		aria-label={m.queue_label()}
-		class="fixed inset-x-0 bottom-0 z-40 border-t-2 border-gray-900 bg-white p-2 font-body print:hidden"
+		class="fixed inset-x-0 bottom-16 z-30 border-t border-line bg-surface p-2 font-body md:bottom-0 print:hidden"
 	>
 		<div class="mx-auto flex max-w-3xl flex-wrap items-center gap-x-3 gap-y-1">
 			<a
@@ -94,32 +94,20 @@
 			{#if $queue.tracks.length > 1}
 				<span class="text-sm tabular-nums">{$queue.at + 1} / {$queue.tracks.length}</span>
 				<button
-					class="border border-gray-900 px-3 py-2 disabled:opacity-40"
+					class="btn"
 					disabled={$queue.at === 0}
 					aria-label={m.queue_before()}
 					onclick={() => step(-1)}
 				>
 					⏮
 				</button>
-				<button
-					class="border border-gray-900 px-3 py-2"
-					aria-label={m.queue_next()}
-					onclick={() => step(1)}
-				>
-					⏭
-				</button>
+				<button class="btn" aria-label={m.queue_next()} onclick={() => step(1)}> ⏭ </button>
 			{/if}
-			<button
-				class="border border-gray-900 px-3 py-2"
-				aria-label={m.queue_close()}
-				onclick={closeQueue}
-			>
-				✕
-			</button>
+			<button class="btn" aria-label={m.queue_close()} onclick={closeQueue}> ✕ </button>
 			<audio bind:this={el} controls class="h-10 w-full" onended={() => step(1)}></audio>
 			{#if failed}<p role="alert" class="w-full text-red-700">{m.queue_failed()}</p>{/if}
 		</div>
 	</section>
 	<!-- The end of the page stays free above the player -->
-	<div class="h-32 bg-gray-900 print:hidden"></div>
+	<div class="h-32 bg-surface print:hidden"></div>
 {/if}

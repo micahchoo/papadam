@@ -139,7 +139,7 @@
 		aria-label={m.note_edit_title()}
 	>
 		<div
-			class="max-h-full w-full max-w-md overflow-y-auto border border-gray-200 bg-white p-6 shadow-lg"
+			class="max-h-full w-full max-w-md overflow-y-auto border border-line bg-white p-6 shadow-lg"
 		>
 			{#if loading}
 				<p class="font-body text-sm text-gray-500">{m.note_edit_loading()}</p>
@@ -147,11 +147,7 @@
 				<h2 class="font-heading text-xl font-bold">{m.note_edit_title()}</h2>
 				<label class="mt-4 block font-body text-sm font-medium">
 					{m.note_edit_kind()}
-					<select
-						bind:value={kind}
-						onchange={() => (files = null)}
-						class="mt-1 block w-full border border-gray-300 bg-white px-3 py-2"
-					>
+					<select bind:value={kind} onchange={() => (files = null)} class="field mt-1 block w-full">
 						{#each kinds as k (k)}<option value={k}>{KIND_NAMES[k]()}</option>{/each}
 					</select>
 				</label>
@@ -270,11 +266,7 @@
 					<label class="mb-1 block font-body text-sm font-medium" for="edit-anno-text">
 						{m.note_edit_text()}
 					</label>
-					<textarea
-						id="edit-anno-text"
-						bind:value={editText}
-						rows="4"
-						class="w-full border border-gray-300 px-3 py-2 font-body text-sm focus:outline-none focus:ring-1 focus:ring-gray-400"
+					<textarea id="edit-anno-text" bind:value={editText} rows="4" class="field w-full"
 					></textarea>
 				</div>
 
@@ -284,17 +276,13 @@
 
 				<div class="mt-4 flex justify-end gap-3">
 					<button
-						class="border border-gray-300 px-4 py-2 font-body text-sm hover:bg-gray-100 disabled:opacity-50"
+						class="border border-line px-4 py-2 font-body text-sm hover:bg-gray-100 disabled:opacity-50"
 						disabled={submitting}
 						onclick={() => (showModal = false)}
 					>
 						{m.note_edit_cancel()}
 					</button>
-					<button
-						class="border border-gray-900 px-4 py-2 font-body text-sm hover:bg-gray-900 hover:text-white disabled:opacity-50"
-						disabled={submitting}
-						onclick={() => void handleSubmit()}
-					>
+					<button class="btn" disabled={submitting} onclick={() => void handleSubmit()}>
 						{submitting ? m.note_edit_saving() : m.note_edit_save()}
 					</button>
 				</div>

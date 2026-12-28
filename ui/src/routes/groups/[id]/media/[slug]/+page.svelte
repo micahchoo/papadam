@@ -1,4 +1,7 @@
 <script lang="ts">
+	import { partIn, partsOfRecording } from '#lib/parts.ts';
+	import Parts from '#lib/components/Parts.svelte';
+	import RecordingArt from '#lib/components/RecordingArt.svelte';
 	import CopyText from '#lib/components/CopyText.svelte';
 	import { embedLine } from '#lib/api.ts';
 	import { kindName } from '#lib/note-kinds.ts';
@@ -63,7 +66,6 @@
 	let showAnnotationModal = $state(false);
 	let showEditModal = $state(false);
 	let showDeleteConfirmation = $state(false);
-	let showMenu = $state(false);
 
 	// Edit modal fields (bound)
 	let mediaName = $state('');
@@ -73,6 +75,17 @@
 	let showCopyModal = $state(false);
 	/** A picture or a document has no parts and no sound */
 	const plays = $derived(/^(audio|video)\//.test(recording?.file_extension ?? ''));
+
+	const parts = $derived(partsOfRecording({ plays }));
+	const wanted = $derived(page.url.searchParams.get('part'));
+	// The tools are not a part: a listener does not need them
+	const more = $derived(wanted === 'more' && $currentUser !== null);
+	const part = $derived(more ? 'more' : partIn(parts, wanted));
+	const here = $derived(resolve(`groups/${page.params['id'] ?? ''}/media/${mediaUuid}`));
+	const mayChange = $derived(
+		recording !== null && $canChange(recording.group.id, recording.created_by?.id)
+	);
+	const open = $derived(recording !== null && recording.is_public && recording.group.is_public);
 
 	const seen = $derived(/^(image|video)\//.test(recording?.file_extension ?? ''));
 
@@ -217,7 +230,6 @@
 		mediaName = recording.name;
 		mediaDescription = recording.description;
 		mediaIsPublic = recording.is_public;
-		showMenu = false;
 		showEditModal = true;
 	}
 
@@ -259,360 +271,332 @@
 		<span>{error}</span>
 	</div>
 {:else if recording}
-	<div class="mx-auto max-w-6xl px-4 py-6">
-		<!-- Back + options -->
-		<div class="mb-4 flex items-center justify-between">
-			<button
-				class="font-body text-sm text-gray-500 hover:underline"
-				onclick={() => window.history.back()}
-			>
-				&larr; {m.back_button()}
-			</button>
-			{#if $currentUser}
-				{const mayChange = $derived($canChange(recording.group.id, recording.created_by?.id))}
-				<div class="relative">
-					<button
-						class="px-3 py-1 font-body text-sm text-gray-500 hover:bg-gray-100"
-						onclick={() => (showMenu = !showMenu)}
-						aria-label={m.recording_options()}
+	<div class="mx-auto max-w-3xl px-4 py-4 font-body">
+		<button class="mb-2 py-2 text-gray-600 hover:underline" onclick={() => window.history.back()}>
+			&larr; {m.back_button()}
+		</button>
+		{#if recording.conversion_failed && mayChange}
+			<ConvertAgain uuid={recording.uuid} ondone={(ready: MediaStore) => (recording = ready)} />
+		{/if}
+		<div class="mb-4 flex items-center gap-4">
+			<RecordingArt {recording} class="h-20 w-20 shrink-0 overflow-hidden rounded-card" />
+			<div class="min-w-0">
+				<h1 class="break-words text-2xl font-bold">{recording.name}</h1>
+				<p class="text-gray-600">
+					{recording.speaker ? `${recording.speaker} · ` : ''}<a
+						href={resolve(`groups/${recording.group.id}`)}
+						class="underline"
 					>
-						&hellip;
-					</button>
-					{#if showMenu}
-						<div class="absolute right-0 top-8 z-10 border border-gray-200 bg-white shadow-sm">
-							<button
-								class="block w-full px-4 py-2 text-left font-body text-sm hover:bg-gray-50"
-								onclick={() => {
-									showCopyModal = true;
-									showMenu = false;
-								}}
-							>
-								{m.media_menu_copy()}
-							</button>
-							<ExportButton
-								kind="archive"
-								id={recording.uuid}
-								class="block w-full px-4 py-2 text-left font-body text-sm hover:bg-gray-50"
-							/>
-							{#if $canAdd(recording.group.id)}<ImportNoteButton
-									recordingUuid={recording.uuid}
-								/>{/if}
-							{#if mayChange}
-								<button
-									class="block w-full px-4 py-2 text-left font-body text-sm hover:bg-gray-50"
-									onclick={editMedia}
-								>
-									{m.media_menu_edit()}
-								</button>
-								<button
-									class="block w-full px-4 py-2 text-left font-body text-sm text-red-600 hover:bg-gray-50"
-									onclick={() => {
-										showDeleteConfirmation = true;
-										showMenu = false;
-									}}
-								>
-									{m.media_menu_delete()}
-								</button>
-							{/if}
-						</div>
-					{/if}
+						{recording.group.name}
+					</a>
+				</p>
+			</div>
+		</div>
+		<HardStory warning={recording.warning}>
+			{#if recording.file_extension.startsWith('audio/')}
+				<Cover src={recording.cover} class="mb-3 max-h-80 w-full" />
+			{/if}
+			{#if recording.upload}
+				<MediaPlayer
+					bind:this={mediaPlayerRef}
+					src={recording.upload}
+					streamUrl={recording.stream_url}
+					cleanUrl={recording.clean_sound ?? ''}
+					{startAt}
+					sound={recording.file_extension.startsWith('audio/')}
+					controls={true}
+					{imageAnnotations}
+					{spokenAnswers}
+					soundShape={recording.sound_shape}
+					{noteParts}
+					transcriptUrl={recording.transcript_vtt_url}
+					resumeId={recording.uuid}
+					onleave={keepPlaying}
+					overlay={seen ? spots : undefined}
+				/>
+				{#if seen}
+					<SpotPanel
+						recordingUuid={recording.uuid}
+						notes={annotations}
+						mayAdd={$canAdd(recording.group.id)}
+						timed={plays}
+						bind:pointing
+						bind:drawn
+						bind:chosen={() => spotNote, showSpot}
+						onpoint={() => mediaPlayerRef?.pause()}
+						onadd={(note: Annotation) => (annotations = [...annotations, note])}
+					/>
+				{/if}
+				{#if plays}<ReactionBar
+						uuid={recording.uuid}
+						onseek={(to: number) => mediaPlayerRef?.seek(to)}
+					/>{/if}
+				{#if plays && !more}
+					<Chapters
+						{recording}
+						canEdit={false}
+						onseek={(to: number) => mediaPlayerRef?.seek(to)}
+						onchange={(changed: MediaStore) => (recording = changed)}
+					/>
+				{/if}
+				{#if !pointing && $canAdd(recording.group.id) && $allowedAnnotationTypes.includes('audio')}
+					<HoldToAnswer
+						recordingUuid={recording.uuid}
+						target={plays ? undefined : ''}
+						onstart={() => mediaPlayerRef?.pause()}
+						onend={() => mediaPlayerRef?.resume()}
+						onanswer={(note: Annotation) => (annotations = [...annotations, note])}
+					/>
+				{/if}
+			{:else}
+				<div
+					class="flex h-48 items-center justify-center bg-gray-100 font-body text-sm text-gray-500"
+				>
+					{m.recording_preparing()}
 				</div>
+			{/if}
+		</HardStory>
+
+		<div
+			class="mt-4 flex flex-wrap items-center justify-center gap-3"
+			data-sveltekit-replacestate
+			data-sveltekit-noscroll
+		>
+			{#if $currentUser}<FavouriteButton uuid={recording.uuid} />{/if}
+			{#if open}<ShareLink kind="media" uuid={recording.uuid} name={recording.name} />{/if}
+			{#if $currentUser}
+				<a
+					href={more ? here : `${here}?part=more`}
+					class={['btn large-hides', more && 'font-bold']}
+					aria-expanded={more}
+				>
+					{m.part_more()}
+				</a>
 			{/if}
 		</div>
 
-		<!-- Main layout: media + annotations side-by-side (newspaper editorial) -->
-		<div class="grid grid-cols-1 gap-8 lg:grid-cols-12">
-			<!-- Left column: player + metadata -->
-			<div class="lg:col-span-7">
-				{#if recording.conversion_failed && $canChange(recording.group.id, recording.created_by?.id)}
-					<ConvertAgain uuid={recording.uuid} ondone={(ready: MediaStore) => (recording = ready)} />
-				{/if}
-				<HardStory warning={recording.warning}>
-					{#if recording.file_extension.startsWith('audio/')}
-						<Cover src={recording.cover} class="mb-3 max-h-80 w-full" />
+		{#if more}
+			<section class="mt-6" aria-label={m.part_more()}>
+				<div class="flex flex-wrap gap-3">
+					{#if mayChange}<button class="btn" onclick={editMedia}>{m.media_menu_edit()}</button>{/if}
+					<button class="btn" onclick={() => (showCopyModal = true)}>{m.media_menu_copy()}</button>
+					<ExportButton kind="archive" id={recording.uuid} class="btn" />
+					{#if $canAdd(recording.group.id)}<ImportNoteButton recordingUuid={recording.uuid} />{/if}
+					{#if mayChange}
+						<button class="btn text-red-700" onclick={() => (showDeleteConfirmation = true)}>
+							{m.media_menu_delete()}
+						</button>
 					{/if}
-					{#if recording.upload}
-						<MediaPlayer
-							bind:this={mediaPlayerRef}
-							src={recording.upload}
-							streamUrl={recording.stream_url}
-							cleanUrl={recording.clean_sound ?? ''}
-							{startAt}
-							sound={recording.file_extension.startsWith('audio/')}
-							controls={true}
-							{imageAnnotations}
-							{spokenAnswers}
-							soundShape={recording.sound_shape}
-							{noteParts}
-							transcriptUrl={recording.transcript_vtt_url}
-							resumeId={recording.uuid}
-							onleave={keepPlaying}
-							overlay={seen ? spots : undefined}
-						/>
-						{#if seen}
-							<SpotPanel
-								recordingUuid={recording.uuid}
-								notes={annotations}
-								mayAdd={$canAdd(recording.group.id)}
-								timed={plays}
-								bind:pointing
-								bind:drawn
-								bind:chosen={() => spotNote, showSpot}
-								onpoint={() => mediaPlayerRef?.pause()}
-								onadd={(note: Annotation) => (annotations = [...annotations, note])}
-							/>
-						{/if}
-						{#if plays}<ReactionBar
-								uuid={recording.uuid}
-								onseek={(to: number) => mediaPlayerRef?.seek(to)}
-							/>{/if}
+				</div>
+				<div class="tools mt-4">
+					{#if mayChange}
 						{#if plays}
 							<Chapters
 								{recording}
-								canEdit={$canChange(recording.group.id, recording.created_by?.id)}
+								canEdit
 								onseek={(to: number) => mediaPlayerRef?.seek(to)}
 								onchange={(changed: MediaStore) => (recording = changed)}
 							/>
 						{/if}
-						{#if !pointing && $canAdd(recording.group.id) && $allowedAnnotationTypes.includes('audio')}
-							<HoldToAnswer
-								recordingUuid={recording.uuid}
-								target={plays ? undefined : ''}
-								onstart={() => mediaPlayerRef?.pause()}
-								onend={() => mediaPlayerRef?.resume()}
-								onanswer={(note: Annotation) => (annotations = [...annotations, note])}
-							/>
+						<PlacePanel {recording} onchange={(changed: MediaStore) => (recording = changed)} />
+
+						<CoverPanel {recording} onchange={(changed: MediaStore) => (recording = changed)} />
+
+						<ConsentPanel {recording} onchange={(changed: MediaStore) => (recording = changed)} />
+
+						{#if /^(image|video)\//.test(recording.file_extension) && recording.upload}
+							<FacePanel {recording} onchange={(changed: MediaStore) => (recording = changed)} />
 						{/if}
-					{:else}
-						<div
-							class="flex h-48 items-center justify-center bg-gray-100 font-body text-sm text-gray-500"
-						>
-							{m.recording_preparing()}
-						</div>
-					{/if}
-				</HardStory>
 
-				{#if plays}
-					<WordsPanel
-						uuid={recording.uuid}
-						canEdit={$canChange(recording.group.id, recording.created_by?.id)}
-						onseek={(to: number) => mediaPlayerRef?.seek(to)}
-					/>
-				{/if}
-
-				<header class="mt-6 border-b border-gray-200 pb-4">
-					<h1 class="font-heading text-3xl font-black tracking-tight">{recording.name}</h1>
-					<p class="mt-1 font-body text-sm text-gray-500">
-						{new Date(recording.created_at).toLocaleDateString($dateLocale, {
-							day: 'numeric',
-							month: 'short',
-							year: 'numeric'
-						})}
-					</p>
-					{#if $currentUser}<FavouriteButton uuid={recording.uuid} />{/if}
-					{#if recording.speaker}
-						<p class="mt-1 font-body">
-							{m.speaker_is()}
-							<a
-								class="underline"
-								href={resolve(
-									`search?${new URLSearchParams({
-										speaker: recording.speaker,
-										in: String(recording.group.id)
-									}).toString()}`
-								)}
-							>
-								{recording.speaker}
-							</a>
-						</p>
-					{/if}
-					{#if recording.happened}
-						<p class="mt-1 font-body">
-							{m.when_was({ when: whenText(recording.happened, $dateLocale) })}
-						</p>
-					{/if}
-					{#if recording.place}<p class="mt-1 font-body">
-							{m.place_was({ place: recording.place })}
-						</p>{/if}
-					{#if typeof recording.map_x === 'number' && recording.group.map_picture}
-						<p class="font-body">
-							<a
-								href={resolve(`groups/${recording.group.id}/map?at=${recording.uuid}`)}
-								class="underline"
-							>
-								🗺 {m.place_on_map()}
-							</a>
-						</p>
-					{/if}
-					{#if recording.licence}
-						<p class="mt-1 font-body text-sm">
-							{m.licence_is()}
-							{#if LEGAL_WORDS[recording.licence]}
-								<a class="underline" rel="license" href={LEGAL_WORDS[recording.licence]}>
-									{LICENCES[recording.licence]()}
-								</a>
-							{:else}{LICENCES[recording.licence]()}{/if}
-						</p>
-					{/if}
-					{#if !recording.is_public}
-						<p class="mt-2 inline-block bg-gray-900 px-2 py-1 font-body text-sm text-white">
-							{m.media_private_badge()}
-						</p>
-						{#if recording.opens_on}
-							<p class="mt-1 font-body text-sm">
-								{m.opens_on_day({
-									day: new Date(`${recording.opens_on}T00:00`).toLocaleDateString($dateLocale, {
-										dateStyle: 'long'
-									})
-								})}
-							</p>
+						{#if plays}
+							<SoundPanel {recording} onchange={(changed: MediaStore) => (recording = changed)} />
 						{/if}
 					{/if}
+					{#if plays}<ClipMaker {recording} />{/if}
 					{#if recording.is_public && recording.group.is_public}
-						<div class="mt-3">
-							<ShareLink kind="media" uuid={recording.uuid} name={recording.name} />
-						</div>
-						<details class="large-hides mt-3 font-body">
+						<details class="mt-3 font-body">
 							<summary class="cursor-pointer text-sm underline">{m.embed_title()}</summary>
 							<p class="my-2 text-sm">{m.embed_note()}</p>
 							<CopyText text={embedLine(recording.uuid, recording.name)} label={m.embed_title()} />
 						</details>
 					{/if}
-					<TagEditor
-						tags={recording.tags}
-						canEdit={$canAdd(recording.group.id)}
-						onadd={async (name: string) => {
-							recording = (await archive.addTag(mediaUuid, name)).data;
-						}}
-						onremove={async (tag: Tag) => {
-							recording = (await archive.removeTag(mediaUuid, tag.id)).data;
-						}}
-					/>
-					{#if $canChange(recording.group.id, recording.created_by?.id)}
-						<div class="large-hides">
-							<PlacePanel {recording} onchange={(changed: MediaStore) => (recording = changed)} />
-
-							<CoverPanel {recording} onchange={(changed: MediaStore) => (recording = changed)} />
-
-							<ConsentPanel {recording} onchange={(changed: MediaStore) => (recording = changed)} />
-
-							{#if /^(image|video)\//.test(recording.file_extension) && recording.upload}
-								<FacePanel {recording} onchange={(changed: MediaStore) => (recording = changed)} />
-							{/if}
-
-							{#if plays}
-								<SoundPanel {recording} onchange={(changed: MediaStore) => (recording = changed)} />
-							{/if}
-						</div>
+					<FileProof uuid={recording.uuid} />
+					{#if !mayChange}
+						<TakeBackAsk uuid={recording.uuid} kind="take_back" />
+						<TakeBackAsk uuid={recording.uuid} kind="problem" />
 					{/if}
-				</header>
-				<!-- eslint-disable-next-line svelte/no-at-html-tags -->
-				<div class="mt-4 font-body leading-relaxed text-gray-700">
-					{@html DOMPurify.sanitize(recording.description)}
 				</div>
+			</section>
+		{/if}
+
+		<div class="mt-4 font-body leading-relaxed text-gray-700">
+			{@html DOMPurify.sanitize(recording.description)}
+		</div>
+
+		<Parts {parts} chosen={part} address={here} />
+
+		{#if part === 'words'}
+			<WordsPanel
+				uuid={recording.uuid}
+				canEdit={mayChange}
+				onseek={(to: number) => mediaPlayerRef?.seek(to)}
+			/>
+			<p class="my-4 font-body">
+				<a class="underline" href={resolve(`compare?a=${recording.uuid}`)}>
+					{m.compare_with()}
+				</a>
+			</p>
+		{:else if part === 'about'}
+			<section>
+				<p class="mt-1 font-body text-sm text-gray-500">
+					{new Date(recording.created_at).toLocaleDateString($dateLocale, {
+						day: 'numeric',
+						month: 'short',
+						year: 'numeric'
+					})}
+				</p>
+				{#if recording.speaker}
+					<p class="mt-1 font-body">
+						{m.speaker_is()}
+						<a
+							class="underline"
+							href={resolve(
+								`search?${new URLSearchParams({
+									speaker: recording.speaker,
+									in: String(recording.group.id)
+								}).toString()}`
+							)}
+						>
+							{recording.speaker}
+						</a>
+					</p>
+				{/if}
+				{#if recording.happened}
+					<p class="mt-1 font-body">
+						{m.when_was({ when: whenText(recording.happened, $dateLocale) })}
+					</p>
+				{/if}
+				{#if recording.place}<p class="mt-1 font-body">
+						{m.place_was({ place: recording.place })}
+					</p>{/if}
+				{#if typeof recording.map_x === 'number' && recording.group.map_picture}
+					<p class="font-body">
+						<a
+							href={resolve(`groups/${recording.group.id}/map?at=${recording.uuid}`)}
+							class="underline"
+						>
+							🗺 {m.place_on_map()}
+						</a>
+					</p>
+				{/if}
+				{#if recording.licence}
+					<p class="mt-1 font-body text-sm">
+						{m.licence_is()}
+						{#if LEGAL_WORDS[recording.licence]}
+							<a class="underline" rel="license" href={LEGAL_WORDS[recording.licence]}>
+								{LICENCES[recording.licence]()}
+							</a>
+						{:else}{LICENCES[recording.licence]()}{/if}
+					</p>
+				{/if}
+				{#if !recording.is_public}
+					<p class="mt-2 inline-block bg-gray-900 px-2 py-1 font-body text-sm text-white">
+						{m.media_private_badge()}
+					</p>
+					{#if recording.opens_on}
+						<p class="mt-1 font-body text-sm">
+							{m.opens_on_day({
+								day: new Date(`${recording.opens_on}T00:00`).toLocaleDateString($dateLocale, {
+									dateStyle: 'long'
+								})
+							})}
+						</p>
+					{/if}
+				{/if}
+				<TagEditor
+					tags={recording.tags}
+					canEdit={$canAdd(recording.group.id)}
+					onadd={async (name: string) => {
+						recording = (await archive.addTag(mediaUuid, name)).data;
+					}}
+					onremove={async (tag: Tag) => {
+						recording = (await archive.removeTag(mediaUuid, tag.id)).data;
+					}}
+				/>
 				{#if answered.length > 0}
 					<h2 class="mt-6 font-heading text-lg font-bold">{m.media_details()}</h2>
 					<dl class="mt-2 font-body">
 						{#each answered as a (a.question_id)}
-							<div class="border-t border-gray-200 py-2">
+							<div class="border-t border-line py-2">
 								<dt class="text-sm text-gray-600">{a.question}</dt>
 								<dd class="break-words">{a.response}</dd>
 							</div>
 						{/each}
 					</dl>
 				{/if}
-
-				{#if plays}
-					<p class="my-4 font-body">
-						<a class="underline" href={resolve(`compare?a=${recording.uuid}`)}>
-							{m.compare_with()}
-						</a>
-					</p>
-				{/if}
-
-				<div class="large-hides">
-					{#if plays}
-						<ClipMaker {recording} />
-					{/if}
-
-					<FileProof uuid={recording.uuid} />
-				</div>
-				{#if !$canChange(recording.group.id, recording.created_by?.id)}<TakeBackAsk
-						uuid={recording.uuid}
-						kind="take_back"
-					/><TakeBackAsk uuid={recording.uuid} kind="problem" />{/if}
 				<SimilarRecordings uuid={recording.uuid} />
-			</div>
-
-			<!-- Right column: annotations as editorial marginalia -->
-			<aside class="border-l border-gray-200 pl-6 lg:col-span-5">
-				<div class="sticky top-20">
-					<div class="mb-4 flex items-baseline justify-between border-b border-gray-900 pb-2">
-						<h3 class="font-heading text-lg font-bold">{m.list_notes()}</h3>
-						{#if $canAdd(recording.group.id)}
-							<button
-								class="border border-gray-900 px-3 py-1 font-body text-xs tracking-wide hover:bg-gray-900 hover:text-white"
-								onclick={() => (showAnnotationModal = true)}
+			</section>
+			{#if mediaRefs.length > 0}
+				<section class="mt-10 border-t border-line pt-6 lg:mt-8">
+					<h3 class="mb-3 font-heading text-lg font-bold">{m.recording_linked_from()}</h3>
+					<div class="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+						{#each mediaRefs as ref}
+							<a
+								href={resolve(
+									`groups/${ref.group ?? recording.group.id}/media/${ref.media_reference_id}`
+								)}
+								class="block border-l-2 border-line py-2 pl-3 hover:bg-gray-50"
 							>
-								+ {m.note_new()}
-							</button>
-						{:else}
-							<a href={resolve(`groups/${recording.group.id}`)} class="font-body text-sm underline">
-								{m.media_join_to_add()}
+								<p class="line-clamp-2 font-body text-sm text-gray-700">
+									{ref.annotation_text || 'Media reference'}
+								</p>
+								<span class="font-body text-xs text-gray-400">
+									{kindName(ref.annotation_type)} · {new Date(ref.created_at).toLocaleDateString(
+										$dateLocale,
+										{ dateStyle: 'medium' }
+									)}
+								</span>
 							</a>
-						{/if}
+						{/each}
 					</div>
-					{#if annotationError}
-						<div class="py-4 text-center">
-							<p class="mb-2 font-body text-sm text-red-700">{annotationError}</p>
-							<button
-								class="font-body text-sm text-gray-600 underline-offset-2 hover:underline"
-								disabled={annotationRetrying}
-								onclick={retryAnnotations}
-							>
-								{annotationRetrying ? m.activity_loading() : m.activity_again()}
-							</button>
-						</div>
+				</section>
+			{/if}
+		{:else if part === 'notes'}
+			<section aria-label={m.list_notes()}>
+				<div class="mb-4">
+					{#if $canAdd(recording.group.id)}
+						<button class="btn" onclick={() => (showAnnotationModal = true)}>
+							+ {m.note_new()}
+						</button>
 					{:else}
-						<AnnotationViewer
-							{annotations}
-							onPlaySnippet={handlePlaySnippet}
-							{formatTime}
-							onAnnotationDeleted={handleAnnotationDeleted}
-							onAnnotationUpdated={handleAnnotationUpdated}
-							onSpeakStart={() => mediaPlayerRef?.pause()}
-							onSpeakEnd={() => mediaPlayerRef?.resume()}
-							onShowSpot={seen ? showNote : undefined}
-						/>
+						<a href={resolve(`groups/${recording.group.id}`)} class="underline">
+							{m.media_join_to_add()}
+						</a>
 					{/if}
 				</div>
-			</aside>
-		</div>
-
-		<!-- Cross-media references ("See also" marginalia) — below on mobile, sidebar on desktop -->
-		{#if mediaRefs.length > 0}
-			<section class="mt-10 border-t border-gray-200 pt-6 lg:mt-8">
-				<h3 class="mb-3 font-heading text-lg font-bold">{m.recording_linked_from()}</h3>
-				<div class="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
-					{#each mediaRefs as ref}
-						<a
-							href={resolve(
-								`groups/${ref.group ?? recording.group.id}/media/${ref.media_reference_id}`
-							)}
-							class="block border-l-2 border-gray-200 py-2 pl-3 hover:bg-gray-50"
+				{#if annotationError}
+					<div class="py-4 text-center">
+						<p class="mb-2 font-body text-sm text-red-700">{annotationError}</p>
+						<button
+							class="font-body text-sm text-gray-600 underline-offset-2 hover:underline"
+							disabled={annotationRetrying}
+							onclick={retryAnnotations}
 						>
-							<p class="line-clamp-2 font-body text-sm text-gray-700">
-								{ref.annotation_text || 'Media reference'}
-							</p>
-							<span class="font-body text-xs text-gray-400">
-								{kindName(ref.annotation_type)} · {new Date(ref.created_at).toLocaleDateString(
-									$dateLocale,
-									{ dateStyle: 'medium' }
-								)}
-							</span>
-						</a>
-					{/each}
-				</div>
+							{annotationRetrying ? m.activity_loading() : m.activity_again()}
+						</button>
+					</div>
+				{:else}
+					<AnnotationViewer
+						{annotations}
+						onPlaySnippet={handlePlaySnippet}
+						{formatTime}
+						onAnnotationDeleted={handleAnnotationDeleted}
+						onAnnotationUpdated={handleAnnotationUpdated}
+						onSpeakStart={() => mediaPlayerRef?.pause()}
+						onSpeakEnd={() => mediaPlayerRef?.resume()}
+						onShowSpot={seen ? showNote : undefined}
+					/>
+				{/if}
 			</section>
 		{/if}
 	</div>
@@ -643,21 +627,18 @@
 
 	{#if showDeleteConfirmation}
 		<div class="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
-			<div class="border border-gray-200 bg-white p-6 shadow-lg">
+			<div class="border border-line bg-white p-6 shadow-lg">
 				<h2 class="font-heading text-lg font-bold">{m.delete_title()}</h2>
 				<p class="mt-2 font-body text-sm text-gray-700">{m.delete_note()}</p>
 				<div class="mt-4 flex justify-end gap-3">
 					<button
-						class="border border-gray-300 px-4 py-2 font-body text-sm hover:bg-gray-100"
+						class="border border-line px-4 py-2 font-body text-sm hover:bg-gray-100"
 						onclick={() => (showDeleteConfirmation = false)}
 					>
 						{m.members_cancel()}
 					</button>
 
-					<button
-						class="border border-red-500 px-4 py-2 font-body text-sm text-red-600 hover:bg-red-50"
-						onclick={() => void deleteMedia()}
-					>
+					<button class="btn btn-warn" onclick={() => void deleteMedia()}>
 						{m.delete_confirm()}
 					</button>
 				</div>

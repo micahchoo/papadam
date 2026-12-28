@@ -48,10 +48,7 @@
 		<p class="mt-2">{m.tags_join_guess()}</p>
 		<div class="mt-1 flex flex-wrap gap-2">
 			{#each doubles as same (same[0]?.id)}
-				<button
-					class="border border-gray-900 px-3 py-2"
-					onclick={() => choose(same.map((t) => t.id))}
-				>
+				<button class="btn" onclick={() => choose(same.map((t) => t.id))}>
 					{same.map((t) => t.name).join(' + ')}
 				</button>
 			{/each}
@@ -83,10 +80,7 @@
 					class="mt-1 block w-full border border-gray-400 bg-white p-2"
 				/>
 			</label>
-			<button
-				class="mt-2 bg-brand-primary px-5 py-3 text-white disabled:opacity-50"
-				disabled={busy || !name.trim()}
-			>
+			<button class="btn btn-main mt-2" disabled={busy || !name.trim()}>
 				{m.tags_join_do({
 					tags: picked.map((t) => t.name).join(', '),
 					name: name.trim().toLowerCase()

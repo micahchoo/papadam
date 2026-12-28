@@ -32,7 +32,7 @@
 	<p role="status" class="font-body text-sm">
 		{m.export_asked()}
 
-		<a href={resolve('settings#files')} class="underline">{m.export_where()}</a>
+		<a href={resolve('me/files')} class="underline">{m.export_where()}</a>
 	</p>
 {:else}
 	<button class={look} disabled={status === 'asking'} onclick={() => void ask()}>

@@ -51,14 +51,10 @@
 					autocomplete="new-password"
 					required
 					bind:value={password}
-					class="mb-4 mt-1 w-full border border-gray-300 px-4 py-3 text-base focus:outline-none focus:ring-2 focus:ring-brand-accent"
+					class="field mb-4 mt-1 w-full"
 				/>
 				{#if error}<p role="alert" class="mb-4 text-red-700">{error}</p>{/if}
-				<button
-					type="submit"
-					disabled={saving}
-					class="w-full bg-brand-primary px-4 py-3 text-white hover:opacity-90 disabled:opacity-50"
-				>
+				<button type="submit" disabled={saving} class="btn btn-main w-full">
 					{saving ? m.reset_saving() : m.reset_save()}
 				</button>
 			</form>

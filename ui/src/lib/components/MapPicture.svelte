@@ -62,7 +62,7 @@
 			</button>
 		</div>
 	{:else}<p class="text-gray-600">{m.activity_loading()}</p>{/if}
-	<div bind:this={frame} class="max-h-[75vh] overflow-auto border border-gray-300 bg-white">
+	<div bind:this={frame} class="max-h-[75vh] overflow-auto border border-line bg-white">
 		<div class="relative" style="width:{zoom * 100}%">
 			<img
 				{src}

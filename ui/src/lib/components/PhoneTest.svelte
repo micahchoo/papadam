@@ -79,13 +79,9 @@
 	});
 </script>
 
-<section class="mt-10 border-t-2 border-gray-900 pt-5">
+<section class="mt-10 border-t border-line pt-5">
 	<h2 class="mb-3 font-heading text-2xl font-bold">{m.test_title()}</h2>
-	<button
-		class="w-full bg-brand-primary px-6 py-4 text-lg text-white disabled:opacity-60"
-		disabled={running}
-		onclick={() => void run()}
-	>
+	<button class="btn btn-main w-full text-lg" disabled={running} onclick={() => void run()}>
 		{listening ? m.test_speak() : running ? m.test_running() : m.test_start()}
 	</button>
 	<ul class="mt-3 divide-y divide-gray-300" aria-live="polite">

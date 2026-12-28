@@ -52,7 +52,7 @@
 	}
 </script>
 
-<details class="mb-4 w-full border border-gray-400 px-3 text-sm">
+<details class="btn mb-4 w-full">
 	<summary class="cursor-pointer py-3 text-center">{m.link_title()}</summary>
 	<label class="block">
 		{m.link_label()}<input
@@ -60,13 +60,13 @@
 			bind:value={url}
 			disabled={busy}
 			placeholder="https://"
-			class="mt-1 w-full border border-gray-400 px-3 py-2"
+			class="btn mt-1 w-full"
 		/>
 	</label>
 	<p class="mt-1 text-gray-600">{m.link_note()}</p>
 	<button
 		type="button"
-		class="my-3 bg-brand-primary px-5 py-2.5 text-white disabled:opacity-50"
+		class="btn btn-main my-3"
 		disabled={busy || !url.trim()}
 		onclick={() => void fetchIt()}
 	>

@@ -29,11 +29,7 @@
 </script>
 
 {#if chosen !== null}
-	<button
-		class="mt-2 border border-gray-900 px-4 py-2 font-body text-sm"
-		aria-pressed={chosen}
-		onclick={() => void change()}
-	>
+	<button class="btn" aria-pressed={chosen} onclick={() => void change()}>
 		{chosen ? '★' : '☆'}
 		{chosen ? m.favourite_is() : m.favourite_add()}
 	</button>

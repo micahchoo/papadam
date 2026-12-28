@@ -47,7 +47,7 @@
 			&larr; {group?.name ?? m.back_button()}
 		</a>
 
-		<h1 class="mt-2 font-heading text-3xl font-black tracking-tight">{m.labels_title()}</h1>
+		<h1 class="mt-2 font-heading text-3xl font-bold tracking-tight">{m.labels_title()}</h1>
 
 		{#if status === 'loading'}
 			<p class="mt-4 text-gray-600">{m.activity_loading()}</p>
@@ -73,7 +73,7 @@
 				{/each}
 			</ul>
 			<button
-				class="mb-8 bg-brand-primary px-6 py-3 text-white disabled:opacity-50"
+				class="btn btn-main mb-8"
 				disabled={chosen.length === 0}
 				onclick={() => window.print()}
 			>

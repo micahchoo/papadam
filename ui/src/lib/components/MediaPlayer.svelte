@@ -224,6 +224,13 @@
 		if (!answers.length && el && !el.ended) void el.play();
 	}
 
+	let paused = $state(true);
+	function playOrPause(): void {
+		if (!audioEl) return;
+		if (audioEl.paused) void audioEl.play();
+		else audioEl.pause();
+	}
+
 	let resumedAt = $state<number | null>(null);
 	let savedAt = 0;
 	/** A clip of a note is not the place where the person stopped */
@@ -236,9 +243,15 @@
 		resumedAt = null;
 	}
 
+	/** A sound that a browser recorded has no length until it was played or converted */
+	function showLength(e: Event): void {
+		const { duration } = e.target as HTMLMediaElement;
+		selectedMediaDuration.set(Number.isFinite(duration) ? duration : null);
+	}
+
 	function onLoadedMetadata(e: Event) {
 		const el = e.target as HTMLMediaElement;
-		selectedMediaDuration.set(el.duration);
+		showLength(e);
 		if (continueAt > 0) {
 			el.currentTime = continueAt;
 			continueAt = 0;
@@ -338,12 +351,13 @@
 					<!-- svelte-ignore a11y_autoplay (only after the person asks to hear it) -->
 					<audio
 						bind:this={audioEl}
-						{controls}
 						{autoplay}
-						class="w-full"
+						class="hidden"
+						bind:paused
 						onplay={() => (answers = [])}
 						onended={(e) => playAnswers(e.currentTarget, true)}
 						onloadedmetadata={onLoadedMetadata}
+						ondurationchange={showLength}
 						onerror={useOriginal}
 						ontimeupdate={onTimeUpdate}
 					>
@@ -359,6 +373,7 @@
 						onplay={() => (answers = [])}
 						onended={(e) => playAnswers(e.currentTarget, true)}
 						onloadedmetadata={onLoadedMetadata}
+						ondurationchange={showLength}
 						onerror={useOriginal}
 						ontimeupdate={onTimeUpdate}
 					>
@@ -397,7 +412,7 @@
 							onended={nextAnswer}
 						/>
 					{/key}
-					<button class="mt-1 border border-gray-900 px-4 py-2 text-sm" onclick={nextAnswer}>
+					<button class="btn mt-1" onclick={nextAnswer}>
 						{m.answers_skip()}
 					</button>
 				</div>
@@ -417,42 +432,76 @@
 					onseek={seek}
 				/>
 			{/if}
-			<div class="mt-2 flex flex-wrap items-center justify-center gap-4">
+			{#if isAudio && controls}
+				<div class="mt-3 flex items-center gap-3 font-body text-sm tabular-nums">
+					<span>{clock($playbackPosition)}</span>
+					<input
+						type="range"
+						min="0"
+						max={$selectedMediaDuration ?? 0}
+						step="1"
+						value={$playbackPosition}
+						oninput={(e: Event) => seek(Number((e.currentTarget as HTMLInputElement).value))}
+						aria-label={m.play_where()}
+						aria-valuetext={clock($playbackPosition)}
+						class="h-8 min-w-0 flex-1 accent-[var(--brand-primary)]"
+					/>
+					<!-- Not 0:00 while nobody knows it yet -->
+					<span class="min-w-8">{$selectedMediaDuration ? clock($selectedMediaDuration) : ''}</span>
+				</div>
+			{/if}
+			<div class="mt-2 flex items-center justify-center gap-6 font-body">
 				<button
 					onclick={() => skip(-$playerSkipSeconds[0])}
-					class="rounded bg-gray-200 px-3 py-1 text-sm text-gray-700 hover:bg-gray-300"
+					class="btn"
 					aria-label={m.player_back({ seconds: String($playerSkipSeconds[0]) })}
 				>
-					← {$playerSkipSeconds[0]}s
+					−{$playerSkipSeconds[0]}
 				</button>
-				<button
-					onclick={() => skip($playerSkipSeconds[1])}
-					class="rounded bg-gray-200 px-3 py-1 text-sm text-gray-700 hover:bg-gray-300"
-					aria-label={m.player_forward({ seconds: String($playerSkipSeconds[1]) })}
-				>
-					{$playerSkipSeconds[1]}s →
-				</button>
-				<label class="font-body text-sm">
-					{m.player_speed()}
-					<select bind:value={speed} class="ml-1 border border-gray-400 bg-white px-2 py-1">
-						{#each SPEEDS as s (s)}<option value={s}>{s}×</option>{/each}
-					</select>
-				</label>
-			</div>
-			<div class="mt-3 flex flex-wrap items-center justify-center gap-2 font-body text-sm">
-				{#if loop && loop.to !== null}
-					<span role="status">
-						{m.repeat_now({ start: clock(loop.from), end: clock(loop.to) })}
-					</span>
-					<button class="border border-gray-900 px-3 py-2" onclick={() => (loop = null)}>
-						{m.repeat_stop()}
-					</button>
-				{:else}
-					<button class="border border-gray-400 px-3 py-2" onclick={markLoop}>
-						{loop ? m.repeat_to_here({ start: clock(loop.from) }) : m.repeat_from_here()}
+				{#if isAudio && controls}
+					<button
+						onclick={playOrPause}
+						class="flex h-20 w-20 items-center justify-center rounded-full bg-brand-primary text-white hover:opacity-90"
+						aria-label={paused ? m.play_start() : m.play_stop()}
+					>
+						<svg viewBox="0 0 24 24" class="h-10 w-10" fill="currentColor" aria-hidden="true">
+							<path d={paused ? 'M8 5v14l11-7z' : 'M6 5h4v14H6zM14 5h4v14h-4z'} />
+						</svg>
 					</button>
 				{/if}
+				<button
+					onclick={() => skip($playerSkipSeconds[1])}
+					class="btn"
+					aria-label={m.player_forward({ seconds: String($playerSkipSeconds[1]) })}
+				>
+					+{$playerSkipSeconds[1]}
+				</button>
 			</div>
+			<details class="mt-3 text-center font-body">
+				<summary class="inline-block cursor-pointer px-3 py-2 text-gray-600">
+					{m.player_more()}
+				</summary>
+				<div class="mt-3 flex flex-wrap items-center justify-center gap-3 font-body text-sm">
+					<label>
+						{m.player_speed()}
+						<select bind:value={speed} class="field ml-1">
+							{#each SPEEDS as s (s)}<option value={s}>{s}×</option>{/each}
+						</select>
+					</label>
+					{#if loop && loop.to !== null}
+						<span role="status">
+							{m.repeat_now({ start: clock(loop.from), end: clock(loop.to) })}
+						</span>
+						<button class="btn" onclick={() => (loop = null)}>
+							{m.repeat_stop()}
+						</button>
+					{:else}
+						<button class="btn" onclick={markLoop}>
+							{loop ? m.repeat_to_here({ start: clock(loop.from) }) : m.repeat_from_here()}
+						</button>
+					{/if}
+				</div>
+			</details>
 			{#if cleanUrl}
 				<label class="mt-3 flex items-center justify-center gap-2 font-body text-sm">
 					<input type="checkbox" bind:checked={clearer} class="h-5 w-5" />

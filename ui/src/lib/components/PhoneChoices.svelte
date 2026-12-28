@@ -20,7 +20,7 @@
 	change: (on: boolean) => void,
 	cannot = false
 )}
-	<div class="border-b border-gray-300 py-4">
+	<div class="border-b border-line py-4">
 		<label class="flex min-h-11 items-center gap-3 text-lg font-bold">
 			<input
 				type="checkbox"

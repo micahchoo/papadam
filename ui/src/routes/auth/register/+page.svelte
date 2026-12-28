@@ -86,7 +86,7 @@
 				bind:value={username}
 				autocomplete="username"
 				autocapitalize="none"
-				class="mb-4 w-full rounded border border-gray-300 px-4 py-2 text-sm focus:outline-none focus:ring focus:ring-blue-200"
+				class="field mb-4 w-full"
 			/>
 
 			<label class="mb-1 block text-sm font-medium text-gray-600" for="email">
@@ -97,7 +97,7 @@
 				type="email"
 				bind:value={email}
 				autocomplete="email"
-				class="mb-4 w-full rounded border border-gray-300 px-4 py-2 text-sm focus:outline-none focus:ring focus:ring-blue-200"
+				class="field mb-4 w-full"
 			/>
 
 			<div class="mb-4 grid grid-cols-2 gap-2">
@@ -105,23 +105,13 @@
 					<label class="mb-1 block text-sm font-medium text-gray-600" for="firstName">
 						{m.register_first()}
 					</label>
-					<input
-						id="firstName"
-						type="text"
-						bind:value={firstName}
-						class="w-full rounded border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring focus:ring-blue-200"
-					/>
+					<input id="firstName" type="text" bind:value={firstName} class="field w-full" />
 				</div>
 				<div>
 					<label class="mb-1 block text-sm font-medium text-gray-600" for="lastName">
 						{m.register_last()}
 					</label>
-					<input
-						id="lastName"
-						type="text"
-						bind:value={lastName}
-						class="w-full rounded border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring focus:ring-blue-200"
-					/>
+					<input id="lastName" type="text" bind:value={lastName} class="field w-full" />
 				</div>
 			</div>
 
@@ -133,14 +123,10 @@
 				type="password"
 				bind:value={password}
 				autocomplete="new-password"
-				class="mb-6 w-full rounded border border-gray-300 px-4 py-2 text-sm focus:outline-none focus:ring focus:ring-blue-200"
+				class="field mb-6 w-full"
 			/>
 
-			<button
-				type="submit"
-				disabled={loading}
-				class="w-full rounded bg-brand-primary px-4 py-2 text-white hover:opacity-90 disabled:opacity-50"
-			>
+			<button type="submit" disabled={loading} class="btn btn-main w-full">
 				{loading ? m.register_busy() : m.register_title()}
 			</button>
 		</form>

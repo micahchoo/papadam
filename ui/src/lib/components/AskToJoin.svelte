@@ -39,7 +39,7 @@
 	<p class="text-red-700">{m.collection_failed()}</p>
 {:else if answer !== null}
 	<div class="max-w-md font-body">
-		<h1 class="font-heading text-3xl font-black">{m.ask_private()}</h1>
+		<h1 class="font-heading text-3xl font-bold">{m.ask_private()}</h1>
 		{#if answer === 'waiting'}
 			<p role="status" class="mt-4 text-lg">{m.ask_waiting()}</p>
 		{:else if answer === 'no'}
@@ -54,10 +54,7 @@
 						rows="2"
 						class="mt-1 block w-full border border-gray-400 bg-white p-2"></textarea>
 				</label>
-				<button
-					disabled={busy}
-					class="mt-4 w-full bg-brand-primary px-6 py-4 text-lg text-white disabled:opacity-50"
-				>
+				<button disabled={busy} class="btn btn-main mt-4 w-full text-lg">
 					{m.ask_button()}
 				</button>
 			</form>

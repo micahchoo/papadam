@@ -29,12 +29,10 @@
 	<p role="status" class="px-4 py-2 font-body text-sm">
 		{m.import_note_sent()}
 
-		<a href={resolve('settings#files')} class="underline">{m.export_where()}</a>
+		<a href={resolve('me/files')} class="underline">{m.export_where()}</a>
 	</p>
 {:else}
-	<label
-		class="block cursor-pointer px-4 py-2 font-body text-sm focus-within:outline hover:bg-gray-50"
-	>
+	<label class="btn cursor-pointer focus-within:ring">
 		{status === 'sending' ? m.import_sending() : m.import_note()}
 		<input
 			type="file"

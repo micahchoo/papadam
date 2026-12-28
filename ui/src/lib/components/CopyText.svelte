@@ -23,9 +23,9 @@
 		aria-label={label}
 		value={text}
 		onfocus={(e: FocusEvent) => (e.currentTarget as HTMLInputElement).select()}
-		class="min-w-0 flex-1 basis-56 border border-gray-300 bg-white px-3 py-2.5 text-sm"
+		class="min-w-0 flex-1 basis-56 border border-line bg-white px-3 py-2.5 text-sm"
 	/>
-	<button type="button" onclick={() => void copy()} class="border border-gray-900 px-5 py-2.5">
+	<button type="button" onclick={() => void copy()} class="btn">
 		{copied ? m.invite_copied() : m.invite_copy()}
 	</button>
 </div>

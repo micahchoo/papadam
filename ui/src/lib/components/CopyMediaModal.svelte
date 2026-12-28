@@ -92,11 +92,7 @@
 				</label>
 				{#if error}<p role="alert" class="mt-2 text-red-700">{error}</p>{/if}
 				<div class="mt-5 flex gap-3">
-					<button
-						type="submit"
-						disabled={busy || target === null}
-						class="bg-brand-primary px-5 py-2.5 text-white disabled:opacity-50"
-					>
+					<button type="submit" disabled={busy || target === null} class="btn btn-main">
 						{m.copy_submit()}
 					</button>
 					<button type="button" onclick={onclose} class="px-3 py-2 underline">

@@ -124,20 +124,20 @@
 		autocomplete="current-password"
 		required
 		bind:value={current[part]}
-		class="mb-3 mt-1 w-full border border-gray-300 bg-white px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-brand-accent"
+		class="field mb-3 mt-1 w-full"
 	/>
 {/snippet}
 
 {#if $currentUser}
 	<div class="mx-auto max-w-xl px-4 py-6 font-body">
-		<h1 class="font-heading text-4xl font-black tracking-tight">{m.account_title()}</h1>
+		<h1 class="font-heading text-4xl font-bold tracking-tight">{m.account_title()}</h1>
 
 		<p class="mt-2 text-gray-700">
 			{m.account_username_line({ username: $currentUser.username })}
 		</p>
 
 		<form
-			class="mt-8 border-t-2 border-gray-900 pt-5"
+			class="mt-8 border-t border-line pt-5"
 			onsubmit={(e) => {
 				e.preventDefault();
 				void saveProfile();
@@ -149,14 +149,14 @@
 				id="first"
 				autocomplete="given-name"
 				bind:value={firstName}
-				class="mb-3 mt-1 w-full border border-gray-300 bg-white px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-brand-accent"
+				class="field mb-3 mt-1 w-full"
 			/>
 			<label for="last">{m.account_last_name()}</label>
 			<input
 				id="last"
 				autocomplete="family-name"
 				bind:value={lastName}
-				class="mb-3 mt-1 w-full border border-gray-300 bg-white px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-brand-accent"
+				class="field mb-3 mt-1 w-full"
 			/>
 			<label for="mail">{m.account_email()}</label>
 			<input
@@ -165,7 +165,7 @@
 				autocomplete="email"
 				bind:value={email}
 				aria-describedby="mail-note"
-				class="mb-3 mt-1 w-full border border-gray-300 bg-white px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-brand-accent"
+				class="field mb-3 mt-1 w-full"
 			/>
 			<p id="mail-note" class="mb-3 text-sm text-gray-600">{m.account_reset_note()}</p>
 			{#if emailChanged}
@@ -173,23 +173,16 @@
 				{@render passwordNow('profile')}
 			{/if}
 			{@render result('profile')}
-			<button
-				type="submit"
-				disabled={busy !== null}
-				class="border border-gray-900 px-5 py-2.5 hover:bg-gray-900 hover:text-white disabled:opacity-50"
-			>
+			<button type="submit" disabled={busy !== null} class="btn">
 				{busy === 'profile' ? m.account_saving() : m.account_save()}
 			</button>
 		</form>
 
 		<HelloPanel />
-		<section class="mt-10 border-t-2 border-gray-900 pt-5">
+		<section class="mt-10 border-t border-line pt-5">
 			<h2 class="mb-2 font-heading text-2xl font-bold">{m.card_title()}</h2>
 			<p class="mb-3 text-gray-700">{m.card_note()}</p>
-			<a
-				href={resolve('settings/card')}
-				class="inline-block border border-gray-900 px-5 py-2.5 hover:bg-gray-900 hover:text-white"
-			>
+			<a href={resolve('settings/card')} class="btn inline-block">
 				{m.card_title()}
 			</a>
 		</section>
@@ -201,7 +194,7 @@
 		</p>
 
 		<form
-			class="mt-10 border-t-2 border-gray-900 pt-5"
+			class="mt-10 border-t border-line pt-5"
 			onsubmit={(e) => {
 				e.preventDefault();
 				void saveUsername();
@@ -214,21 +207,17 @@
 				autocomplete="username"
 				required
 				bind:value={username}
-				class="mb-3 mt-1 w-full border border-gray-300 bg-white px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-brand-accent"
+				class="field mb-3 mt-1 w-full"
 			/>
 			{@render passwordNow('username')}
 			{@render result('username')}
-			<button
-				type="submit"
-				disabled={busy !== null}
-				class="border border-gray-900 px-5 py-2.5 hover:bg-gray-900 hover:text-white disabled:opacity-50"
-			>
+			<button type="submit" disabled={busy !== null} class="btn">
 				{m.account_username_change()}
 			</button>
 		</form>
 
 		<form
-			class="mt-10 border-t-2 border-gray-900 pt-5"
+			class="mt-10 border-t border-line pt-5"
 			onsubmit={(e) => {
 				e.preventDefault();
 				void savePassword();
@@ -243,21 +232,17 @@
 				autocomplete="new-password"
 				required
 				bind:value={newPassword}
-				class="mb-3 mt-1 w-full border border-gray-300 bg-white px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-brand-accent"
+				class="field mb-3 mt-1 w-full"
 			/>
 			<p class="mb-3 text-sm text-gray-600">{m.account_password_note()}</p>
 			{@render result('password')}
-			<button
-				type="submit"
-				disabled={busy !== null}
-				class="border border-gray-900 px-5 py-2.5 hover:bg-gray-900 hover:text-white disabled:opacity-50"
-			>
+			<button type="submit" disabled={busy !== null} class="btn">
 				{m.account_password_change()}
 			</button>
 		</form>
 
 		<form
-			class="mt-10 border-t-2 border-gray-900 pt-5"
+			class="mt-10 border-t border-line pt-5"
 			onsubmit={(e) => {
 				e.preventDefault();
 				void deleteAccount();
@@ -269,27 +254,15 @@
 				{@render passwordNow('delete')}
 				{@render result('delete')}
 				<div class="flex gap-3">
-					<button
-						type="submit"
-						disabled={busy !== null}
-						class="bg-red-700 px-5 py-2.5 text-white hover:bg-red-800 disabled:opacity-50"
-					>
+					<button type="submit" disabled={busy !== null} class="btn btn-danger">
 						{m.account_delete_confirm()}
 					</button>
-					<button
-						type="button"
-						onclick={() => (deleting = false)}
-						class="border border-gray-900 px-5 py-2.5 hover:bg-gray-900 hover:text-white disabled:opacity-50"
-					>
+					<button type="button" onclick={() => (deleting = false)} class="btn">
 						{m.members_cancel()}
 					</button>
 				</div>
 			{:else}
-				<button
-					type="button"
-					onclick={() => (deleting = true)}
-					class="border border-red-700 px-5 py-2.5 text-red-700 hover:bg-red-50"
-				>
+				<button type="button" onclick={() => (deleting = true)} class="btn btn-warn">
 					{m.account_delete_start()}
 				</button>
 			{/if}

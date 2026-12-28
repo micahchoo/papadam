@@ -55,7 +55,7 @@
 {:else}
 	<button
 		type="button"
-		class="w-full border-2 border-gray-900 px-4 py-4 text-lg"
+		class="w-full rounded-card border border-line px-4 py-4 text-lg"
 		onclick={() => void open()}
 	>
 		{m.card_show()}

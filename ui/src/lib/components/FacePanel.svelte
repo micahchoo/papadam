@@ -80,7 +80,7 @@
 <details class="my-3 font-body" bind:open>
 	<summary class="cursor-pointer py-1">{m.faces_title()}</summary>
 	{#if open}
-		<form class="mt-2 border-l-2 border-gray-300 pl-4" onsubmit={(e: SubmitEvent) => void hide(e)}>
+		<form class="mt-2 border-l-2 border-line pl-4" onsubmit={(e: SubmitEvent) => void hide(e)}>
 			<p>{m.faces_note()}</p>
 			{#if video}<p class="mt-1">{m.faces_video_note()}</p>{/if}
 			<div class="relative mt-3 inline-block max-w-full select-none">
@@ -167,19 +167,14 @@
 				{/each}
 			</ol>
 			<label class="block">
-				{m.faces_name()}<input
-					bind:value={name}
-					required
-					maxlength="300"
-					class="mt-1 w-full border border-gray-400 px-3 py-2"
-				/>
+				{m.faces_name()}<input bind:value={name} required maxlength="300" class="btn mt-1 w-full" />
 			</label>
 			<label class="mt-2 flex items-center gap-2 py-1">
 				<input type="checkbox" bind:checked={close} class="h-5 w-5" />
 				{m.hide_close()}
 			</label>
 			<button
-				class="mt-2 bg-brand-primary px-5 py-3 text-white disabled:opacity-50"
+				class="btn btn-main mt-2"
 				disabled={work === 'busy' || areas.length === 0 || areas.some(wrong) || !name.trim()}
 			>
 				{m.faces_do()}

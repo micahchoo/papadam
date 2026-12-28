@@ -8,16 +8,19 @@
 	--brand-primary: #1e3a5f;
 	--brand-accent: #3b82f6;
 	--font-scale: 1;
-	--scheme-bg: #faf8f5;
-	--font-heading: 'Playfair Display', Georgia, serif;
-	--font-body: 'Inter', system-ui, sans-serif;
+	--scheme-bg: #f6f4f1;
+	--surface: #ffffff;
+	--line: #e2ddd6;
+	--font:
+		system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans', 'Noto Sans Devanagari',
+		'Noto Sans Kannada', 'Noto Sans Tamil', sans-serif;
 	/* Scale all rem-based type with the UIConfig font_scale setting. */
 	font-size: calc(100% * var(--font-scale));
 }
 
-/* ── Newspaper typography base ─────────────────────────────────────────────── */
+/* ── Letters ───────────────────────────────────────────────────────────────── */
 body {
-	font-family: var(--font-body);
+	font-family: var(--font);
 	color: #1a1a1a;
 	background-color: var(--scheme-bg);
 }
@@ -25,22 +28,112 @@ body {
 h1,
 h2,
 h3 {
-	font-family: var(--font-heading);
+	font-family: var(--font);
 	color: #1a1a1a;
-	line-height: 1.15;
+	line-height: 1.25;
+	letter-spacing: -0.01em;
 }
 
 h1 {
-	font-size: 2rem;
-	font-weight: 900;
+	font-size: 1.75rem;
+	font-weight: 700;
 }
 h2 {
-	font-size: 1.5rem;
+	font-size: 1.25rem;
 	font-weight: 700;
 }
 h3 {
 	font-size: 1.125rem;
 	font-weight: 600;
+}
+
+/* ── The few shapes that everything is made of ────────────────────────────────
+   docs/architecture/places.md: one filled button on a screen, the rest is quiet. */
+@layer components {
+	.btn {
+		@apply inline-flex min-h-[2.75rem] items-center justify-center gap-2 rounded-full border border-line bg-surface px-5 py-2 text-center font-medium text-gray-900;
+	}
+	.btn:hover {
+		@apply bg-gray-100;
+	}
+	.btn:disabled {
+		@apply opacity-50;
+	}
+	.btn-main {
+		@apply border-transparent bg-brand-primary text-white;
+	}
+	.btn-main:hover {
+		@apply bg-brand-primary opacity-90;
+	}
+	.btn-danger {
+		@apply border-transparent bg-red-700 text-white;
+	}
+	.btn-danger:hover {
+		@apply bg-red-800;
+	}
+	.btn-warn {
+		@apply text-red-700;
+	}
+	.card {
+		@apply rounded-card border border-line bg-surface;
+	}
+	.field {
+		@apply rounded-xl border border-gray-400 bg-surface px-4 py-2.5;
+	}
+	/* A list of closed tools: one card, one line each */
+	.tools {
+		@apply overflow-hidden rounded-card border border-line bg-surface;
+	}
+	.tools.tools > * {
+		@apply m-0 border-0 border-b border-line bg-transparent px-5 py-0;
+	}
+	.tools.tools > div,
+	.tools.tools > section:not(.bare) {
+		@apply py-4;
+	}
+	.tools.tools > :last-child {
+		@apply border-b-0;
+	}
+	.tools.tools > p > a,
+	.tools.tools > details > summary,
+	.tools .tool > summary {
+		@apply flex min-h-[3.5rem] cursor-pointer items-center justify-between gap-3 py-3 text-lg no-underline;
+	}
+	.tools.tools > details > summary,
+	.tools .tool > summary {
+		list-style: none;
+	}
+	.tools.tools > details > summary::-webkit-details-marker,
+	.tools .tool > summary::-webkit-details-marker {
+		display: none;
+	}
+	.tools.tools > p > a::after,
+	.tools.tools > details > summary::after,
+	.tools .tool > summary::after {
+		content: '';
+		flex: none;
+		width: 0.6rem;
+		height: 0.6rem;
+		border: solid currentColor;
+		border-width: 0 2px 2px 0;
+		transform: rotate(-45deg);
+	}
+	.tools.tools > details[open] > summary::after,
+	.tools .tool[open] > summary::after {
+		transform: rotate(45deg);
+	}
+	.tools.tools > details[open],
+	.tools .tool[open] {
+		@apply pb-5;
+	}
+	.chip {
+		@apply inline-flex min-h-[2.75rem] items-center gap-2 rounded-full bg-gray-200 px-4 py-2 text-gray-900;
+	}
+}
+
+:focus-visible {
+	outline: 3px solid var(--brand-accent);
+	outline-offset: 2px;
 }
 
 /* ── High-contrast profile ─────────────────────────────────────────────────
@@ -50,6 +143,7 @@ h3 {
 [data-profile='high-contrast'],
 [data-color-scheme='high-contrast'] {
 	--scheme-bg: #ffffff;
+	--line: #000000;
 	--brand-primary: #000000;
 	--brand-accent: #ffdd00;
 	background-color: #ffffff;
@@ -116,4 +210,8 @@ progress::-moz-progress-bar {
 }
 .large .large-hides {
 	display: none;
+}
+/* Five names must fit beside each other, also with large letters */
+.large header nav .text-xs {
+	font-size: 0.7rem;
 }

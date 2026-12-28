@@ -96,11 +96,11 @@
 	}
 </script>
 
-<details class="mt-4 border border-gray-300 bg-white font-body" ontoggle={opened}>
-	<summary class="cursor-pointer px-4 py-3 font-medium">
+<details class="mt-4 border border-line bg-white font-body" ontoggle={opened}>
+	<summary class="cursor-pointer font-medium">
 		{m.members_title()} ({group.users.length})
 	</summary>
-	<div class="border-t border-gray-200 px-4 py-3">
+	<div class="border-t border-line px-4 py-3">
 		<p class="mb-2 text-sm text-gray-600">{m.role_help()}</p>
 		<ul class="divide-y divide-gray-200">
 			{#each group.users as member (member.id)}
@@ -119,7 +119,7 @@
 							disabled={busy}
 							value={member.role}
 							onchange={(e) => void setRole(member.id, e.currentTarget, member.role)}
-							class="ml-auto border border-gray-300 bg-white px-2 py-2 text-sm"
+							class="ml-auto border border-line bg-white px-2 py-2 text-sm"
 						>
 							{#each ROLES as r (r.role)}<option value={r.role}>{r.name()}</option>{/each}
 						</select>
@@ -130,7 +130,7 @@
 								<button
 									disabled={busy}
 									onclick={() => void remove(member.id)}
-									class="bg-red-700 px-3 py-2 text-sm text-white"
+									class="btn btn-danger"
 								>
 									{m.members_remove_confirm({ name: member.username })}
 								</button>
@@ -168,7 +168,7 @@
 				autocomplete="off"
 				bind:value={text}
 				oninput={search}
-				class="mb-3 mt-1 w-full border border-gray-300 bg-white px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-brand-accent"
+				class="field mb-3 mt-1 w-full"
 			/>
 			{#if text.trim().length < 2}
 				<p class="text-sm text-gray-600">{m.members_search_hint()}</p>
@@ -182,11 +182,7 @@
 							{#if memberIds.has(person.id)}
 								<span class="text-sm text-gray-600">{m.members_already()}</span>
 							{:else}
-								<button
-									disabled={busy}
-									onclick={() => void add(person)}
-									class="bg-brand-primary px-4 py-2 text-sm text-white disabled:opacity-50"
-								>
+								<button disabled={busy} onclick={() => void add(person)} class="btn btn-main">
 									{m.members_add_button()}
 								</button>
 							{/if}
@@ -201,26 +197,17 @@
 
 		<div class="mt-4 flex flex-wrap gap-3">
 			{#if canManage && !adding}
-				<button
-					onclick={() => (adding = true)}
-					class="border border-gray-900 px-5 py-2.5 hover:bg-gray-900 hover:text-white disabled:opacity-50"
-				>
+				<button onclick={() => (adding = true)} class="btn">
 					{m.members_add()}
 				</button>
 			{/if}
 			{#if canManage && !inviting}
-				<button
-					onclick={() => (inviting = true)}
-					class="border border-gray-900 px-5 py-2.5 hover:bg-gray-900 hover:text-white"
-				>
+				<button onclick={() => (inviting = true)} class="btn">
 					{m.invite_button()}
 				</button>
 			{/if}
 			{#if canManage && !hosting}
-				<button
-					onclick={() => (hosting = true)}
-					class="border border-gray-900 px-5 py-2.5 hover:bg-gray-900 hover:text-white"
-				>
+				<button onclick={() => (hosting = true)} class="btn">
 					{m.guest_button()}
 				</button>
 			{/if}
@@ -231,11 +218,7 @@
 			{:else if confirming === meId}
 				<span class="flex flex-wrap items-center gap-2">
 					<span>{m.members_leave_confirm()}</span>
-					<button
-						disabled={busy}
-						onclick={() => void remove(meId)}
-						class="bg-red-700 px-4 py-2 text-white"
-					>
+					<button disabled={busy} onclick={() => void remove(meId)} class="btn btn-danger">
 						{m.members_leave()}
 					</button>
 					<button onclick={() => (confirming = null)} class="px-3 py-2 underline">

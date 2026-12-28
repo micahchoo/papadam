@@ -9,12 +9,16 @@ export default {
 				// Opacity variants (bg-brand-primary/50) are not supported because
 				// Tailwind can't inspect a CSS variable's channel values at build time.
 				'brand-primary': 'var(--brand-primary)',
-				'brand-accent': 'var(--brand-accent)'
+				'brand-accent': 'var(--brand-accent)',
+				line: 'var(--line)',
+				surface: 'var(--surface)'
 			},
 			fontFamily: {
-				heading: ['Playfair Display', 'Georgia', 'serif'],
-				body: ['Inter', 'system-ui', 'sans-serif']
-			}
+				// The letters of the phone: no download, and they draw Indian scripts well
+				heading: ['var(--font)'],
+				body: ['var(--font)']
+			},
+			borderRadius: { card: '1rem' }
 		}
 	},
 

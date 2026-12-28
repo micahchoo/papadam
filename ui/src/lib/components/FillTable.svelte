@@ -105,7 +105,7 @@
 				<p role="status" class="font-bold">
 					{m.table_looks({ count: String(answer.changed.length) })}
 				</p>
-				<ul class="max-h-96 divide-y divide-gray-200 overflow-y-auto border-y border-gray-300">
+				<ul class="max-h-96 divide-y divide-gray-200 overflow-y-auto border-y border-line">
 					{#each answer.changed as row (row.uuid)}
 						<li class="break-words py-2">
 							<strong>{row.name}</strong>
@@ -119,11 +119,7 @@
 						</li>
 					{/each}
 				</ul>
-				<button
-					class="bg-brand-primary px-5 py-3 text-white disabled:opacity-50"
-					disabled={busy}
-					onclick={() => void store()}
-				>
+				<button class="btn btn-main" disabled={busy} onclick={() => void store()}>
 					{m.table_store()}
 				</button>
 			{/if}

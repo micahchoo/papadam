@@ -103,17 +103,17 @@
 	}
 </script>
 
-<div class="mx-auto max-w-5xl px-4 py-8">
+<div class="mx-auto max-w-5xl px-4 py-6">
 	<!-- Masthead -->
-	<header class="mb-8 border-b-2 border-gray-900 pb-4">
+	<header class="mb-6">
 		<div class="flex items-baseline justify-between">
-			<h1 class="font-heading text-4xl font-black tracking-tight">{m.exhibits_title()}</h1>
+			<h1 class="text-3xl font-bold tracking-tight">{m.exhibits_title()}</h1>
 			{#if $isAuthenticated}
 				<button
 					onclick={() => {
 						showCreate = !showCreate;
 					}}
-					class="border border-gray-900 px-5 py-2 font-body text-sm font-medium tracking-wide hover:bg-gray-900 hover:text-white"
+					class="btn"
 				>
 					{showCreate ? m.exhibits_cancel() : m.exhibits_new()}
 				</button>
@@ -122,7 +122,7 @@
 	</header>
 
 	{#if showCreate}
-		<div class="mb-8 border border-gray-200 p-6">
+		<div class="card mb-8 p-6">
 			<h2 class="mb-4 font-heading text-xl font-bold">{m.exhibits_new()}</h2>
 			{#if createError}
 				<p class="mb-3 border border-red-300 bg-red-50 px-3 py-2 font-body text-sm text-red-700">
@@ -133,21 +133,12 @@
 			<label class="mb-1 block font-body text-sm font-medium text-gray-600" for="ex-title">
 				{m.upload_name()}
 			</label>
-			<input
-				id="ex-title"
-				type="text"
-				bind:value={newTitle}
-				class="mb-4 w-full border border-gray-300 px-3 py-2 font-body text-sm focus:outline-none focus:ring focus:ring-gray-200"
-			/>
+			<input id="ex-title" type="text" bind:value={newTitle} class="field mb-4 w-full" />
 
 			<label class="mb-1 block font-body text-sm font-medium text-gray-600" for="ex-desc">
 				{m.upload_description()}
 			</label>
-			<textarea
-				id="ex-desc"
-				bind:value={newDescription}
-				rows="3"
-				class="mb-4 w-full border border-gray-300 px-3 py-2 font-body text-sm focus:outline-none focus:ring focus:ring-gray-200"
+			<textarea id="ex-desc" bind:value={newDescription} rows="3" class="field mb-4 w-full"
 			></textarea>
 
 			<label class="mb-4 flex items-center gap-2 font-body text-sm text-gray-600">
@@ -155,11 +146,7 @@
 				{m.exhibits_everyone()}
 			</label>
 
-			<button
-				onclick={() => void handleCreate()}
-				disabled={creating}
-				class="bg-brand-primary px-5 py-2 font-body text-sm text-white hover:opacity-90 disabled:opacity-50"
-			>
+			<button onclick={() => void handleCreate()} disabled={creating} class="btn btn-main">
 				{creating ? m.edit_saving() : m.exhibits_create()}
 			</button>
 		</div>
@@ -173,9 +160,9 @@
 		<p class="py-12 text-center font-body text-sm text-gray-400">{m.exhibits_empty()}</p>
 	{:else}
 		<!-- Magazine-style feature spread -->
-		<div class="grid grid-cols-1 gap-x-8 gap-y-10 md:grid-cols-2">
+		<div class="grid grid-cols-1 gap-4 md:grid-cols-2">
 			{#each exhibitList as exhibit, i}
-				<article class={['border-t border-gray-300 pt-4', i === 0 && 'md:col-span-2']}>
+				<article class={['card p-5', i === 0 && 'md:col-span-2']}>
 					<div class="flex items-start justify-between">
 						<div>
 							<h2
@@ -198,7 +185,7 @@
 									{exhibit.description}
 								</p>
 							{/if}
-							<p class="mt-2 font-body text-xs text-gray-400">
+							<p class="mt-2 font-body text-sm text-gray-600">
 								{m.exhibits_parts({ count: String(exhibit.blocks.length) })}
 								<span class="mx-1">&middot;</span>
 								{exhibit.is_public ? m.exhibit_public() : m.exhibit_private()}
@@ -242,11 +229,7 @@
 			</div>
 		{:else if hasMore}
 			<div class="mt-6 text-center">
-				<button
-					onclick={() => void loadMore()}
-					disabled={loadingMore}
-					class="border border-gray-900 px-6 py-2 font-body text-sm tracking-wide hover:bg-gray-900 hover:text-white disabled:opacity-50"
-				>
+				<button onclick={() => void loadMore()} disabled={loadingMore} class="btn">
 					{loadingMore ? m.activity_loading() : m.search_more()}
 				</button>
 			</div>

@@ -223,7 +223,7 @@
 	}
 </script>
 
-<div class="annotation-viewer">
+<div class="annotation-viewer font-body">
 	{#if rootAnnotations.length > 0}
 		<ul class="space-y-0">
 			{#each rootAnnotations as annotation}
@@ -231,7 +231,7 @@
 			{/each}
 		</ul>
 	{:else}
-		<p class="py-6 font-body text-sm text-gray-400">{m.media_no_annotations()}</p>
+		<p class="py-6 text-base text-gray-600">{m.media_no_annotations()}</p>
 	{/if}
 </div>
 
@@ -242,28 +242,32 @@
 )}
 	{const mayTag = $derived($canAdd(annotation.group ?? -1))}
 	<li
-		class={['border-l-2 py-3 pl-4', depth === 0 ? 'ml-0 border-gray-300' : 'border-gray-200']}
-		style:margin-left="{depth * 1.5}rem"
+		class={[depth === 0 ? 'card mb-3 p-4' : 'border-l-2 border-line py-3 pl-4']}
+		style:margin-left={depth > 1 ? '0.75rem' : undefined}
 	>
 		<!-- Type badge + meta -->
 		<div class="flex items-baseline gap-2">
-			<span class="font-body text-xs font-medium uppercase tracking-wider text-gray-500">
-				{annotation.names_person ? m.spot_named() : kindName(annotation.annotation_type)}
+			<span class="font-semibold">{annotation.created_by?.username ?? m.person_unknown()}</span>
+			<span class="text-sm text-gray-600">
+				{annotation.names_person
+					? m.spot_named()
+					: kindName(annotation.annotation_type)}{#if depth > 0}
+					&middot; {formatDate(annotation.created_at)}{/if}
 			</span>
 			{#if annotation.is_question}
-				<span class="border-2 border-gray-900 px-2 py-0.5 font-body text-sm font-bold">
+				<span class="rounded-card border border-line px-2 py-0.5 text-base font-bold">
 					{allRepliesFor(annotation.id).length ? m.question_answered() : m.question_open()}
 				</span>
 			{/if}
 			{#if depth > 0}
-				<span class="font-body text-xs text-gray-400">
+				<span class="text-base text-gray-600">
 					{parentAuthor ? m.reply_to({ name: parentAuthor }) : m.reply_plain()}
 				</span>
 			{/if}
 		</div>
 
 		{#if annotation.media_target && annotation.timeParts}
-			<p class="mt-1 font-body text-xs text-gray-500">
+			<p class="mt-1 text-base text-gray-600">
 				<span
 					class="cursor-pointer underline decoration-dotted"
 					role="button"
@@ -281,13 +285,10 @@
 				</span>
 			</p>
 		{:else if depth === 0 && !spotOf(annotation.media_target)}
-			<p class="mt-1 font-body text-xs text-gray-400">{m.note_bad_time()}</p>
+			<p class="mt-1 text-base text-gray-600">{m.note_bad_time()}</p>
 		{/if}
 		{#if depth === 0 && onShowSpot && spotOf(annotation.media_target)}
-			<button
-				class="mt-1 border border-gray-400 px-3 py-1 font-body text-sm hover:bg-gray-100"
-				onclick={() => onShowSpot(annotation)}
-			>
+			<button class="btn mt-1" onclick={() => onShowSpot(annotation)}>
 				◯ {m.spot_show()}
 			</button>
 		{/if}
@@ -297,7 +298,7 @@
 			<Picture
 				src={annotation.annotation_image}
 				alt={m.note_kind_image()}
-				class="mt-2 max-w-full border border-gray-200"
+				class="mt-2 max-w-full border border-line"
 			/>
 		{:else if annotation.annotation_type === 'audio' && annotation.annotation_audio}
 			<AnnotationMedia
@@ -318,41 +319,25 @@
 		{/if}
 
 		{#if annotation.annotation_text || annotation.annotation_type === 'text'}
-			<div class="mt-2 font-body text-sm leading-relaxed text-gray-800">
+			<div class="mt-2 text-base leading-relaxed text-gray-800">
 				{@html DOMPurify.sanitize(annotation.annotation_text || m.note_empty())}
 			</div>
 		{/if}
 
-		<!-- Tags -->
-		<TagEditor
-			tags={annotation.tags}
-			canEdit={mayTag}
-			onadd={async (name: string) =>
-				showTags(annotation, (await annoApi.addTag(annotation.uuid, name)).data)}
-			onremove={async (tag: Tag) =>
-				showTags(annotation, (await annoApi.removeTag(annotation.uuid, tag.id)).data)}
-		/>
-
-		<p class="mt-1 font-body text-xs text-gray-400">
-			{annotation.created_by?.username ?? m.person_unknown()}
-			{#if depth > 0}
-				&middot; {formatDate(annotation.created_at)}
-			{/if}
-		</p>
+		{#each annotation.tags as tag (tag.id)}
+			<span class="chip mr-2 mt-2">{tag.name}</span>
+		{/each}
 
 		<div class="mt-2 flex flex-wrap gap-x-4 gap-y-2">
 			{#if depth < MAX_REPLY_DEPTH}
 				{#if mayTag}
-					<button
-						class="font-body text-xs text-gray-500 hover:underline"
-						onclick={() => toggleReplyForm(annotation.id)}
-					>
+					<button class="py-2 underline" onclick={() => toggleReplyForm(annotation.id)}>
 						{expandedReplyFor === annotation.id ? m.members_cancel() : m.reply_button()}
 					</button>
 				{/if}
 				{#if allRepliesFor(annotation.id).length === 0 && !expandedThreads.has(annotation.id)}
 					<button
-						class="font-body text-xs text-gray-500 hover:underline"
+						class="py-2 underline"
 						onclick={() => void loadReplies(annotation.id, annotation.uuid)}
 					>
 						{m.reply_show()}
@@ -361,7 +346,7 @@
 			{/if}
 			{#if depth === 0 && allRepliesFor(annotation.id).length > 0}
 				<a
-					class="font-body text-xs text-gray-500 underline"
+					class="py-2 underline"
 					href={resolve(
 						`groups/${annotation.group}/media/${annotation.media_reference_id}/talk/${annotation.uuid}`
 					)}
@@ -369,47 +354,51 @@
 					{m.talk_open()}
 				</a>
 			{/if}
-			{#if mayTag && annotation.annotation_text && !$canChange(annotation.group ?? -1, annotation.created_by?.id)}
-				<button
-					class="font-body text-xs text-gray-500 hover:underline"
-					onclick={() => openForm(annotation.id, 'correct')}
-				>
-					{m.correct_button()}
-				</button>
-			{/if}
-			{#if (annotation.annotation_audio || annotation.annotation_video) && $canChange(annotation.group ?? -1, annotation.created_by?.id)}
-				<button
-					class="font-body text-xs text-gray-500 hover:underline"
-					onclick={() => openForm(annotation.id, 'record')}
-				>
-					{m.spoken_button()}
-				</button>
-			{/if}
-			{#if $isAuthenticated}
-				<ExportButton
-					kind="annotation"
-					id={annotation.uuid}
-					class="font-body text-xs text-gray-500 hover:underline"
-				/>
-			{/if}
-			{#if $canChange(annotation.group ?? -1, annotation.created_by?.id)}
-				<button
-					class="font-body text-xs text-gray-500 hover:underline"
-					onclick={() => void openEditModal(annotation)}
-					aria-label={m.note_edit_title()}
-				>
-					{m.media_menu_edit()}
-				</button>
-				<button
-					class="font-body text-xs text-red-500 hover:underline"
-					onclick={() => void deleteAnno(annotation)}
-				>
-					{m.media_menu_delete()}
-				</button>
-			{/if}
 		</div>
+		{#if $isAuthenticated}
+			<details class="text-base">
+				<summary class="inline-block cursor-pointer py-2 text-gray-600 underline">
+					{m.part_more()}
+				</summary>
+				<div class="flex flex-wrap items-center gap-3">
+					{#if mayTag && annotation.annotation_text && !$canChange(annotation.group ?? -1, annotation.created_by?.id)}
+						<button class="py-2 underline" onclick={() => openForm(annotation.id, 'correct')}>
+							{m.correct_button()}
+						</button>
+					{/if}
+					{#if (annotation.annotation_audio || annotation.annotation_video) && $canChange(annotation.group ?? -1, annotation.created_by?.id)}
+						<button class="py-2 underline" onclick={() => openForm(annotation.id, 'record')}>
+							{m.spoken_button()}
+						</button>
+					{/if}
+					{#if $isAuthenticated}
+						<ExportButton kind="annotation" id={annotation.uuid} class="py-2 underline" />
+					{/if}
+					{#if $canChange(annotation.group ?? -1, annotation.created_by?.id)}
+						<button
+							class="py-2 underline"
+							onclick={() => void openEditModal(annotation)}
+							aria-label={m.note_edit_title()}
+						>
+							{m.media_menu_edit()}
+						</button>
+						<button class="py-2 text-red-700 underline" onclick={() => void deleteAnno(annotation)}>
+							{m.media_menu_delete()}
+						</button>
+					{/if}
+				</div>
+				<TagEditor
+					tags={annotation.tags}
+					canEdit={mayTag}
+					onadd={async (name: string) =>
+						showTags(annotation, (await annoApi.addTag(annotation.uuid, name)).data)}
+					onremove={async (tag: Tag) =>
+						showTags(annotation, (await annoApi.removeTag(annotation.uuid, tag.id)).data)}
+				/>
+			</details>
+		{/if}
 		{#if deleteError[annotation.id]}
-			<p class="mt-1 font-body text-xs text-red-600">{deleteError[annotation.id]}</p>
+			<p class="mt-1 text-base text-red-700">{deleteError[annotation.id]}</p>
 		{/if}
 
 		{#if form?.id === annotation.id}
@@ -422,10 +411,10 @@
 
 		<!-- Loading / error for lazy replies -->
 		{#if fetchingReplies[annotation.id]}
-			<p class="mt-2 font-body text-xs text-gray-400">{m.activity_loading()}</p>
+			<p class="mt-2 text-base text-gray-600">{m.activity_loading()}</p>
 		{/if}
 		{#if fetchReplyError[annotation.id]}
-			<p class="mt-2 font-body text-xs text-red-500">
+			<p class="mt-2 text-base text-red-700">
 				{fetchReplyError[annotation.id]}
 				<button
 					class="ml-2 underline"
@@ -447,18 +436,14 @@
 					onanswer={(reply: Annotation) => showReply(annotation, reply)}
 				/>
 				{#if replyError}
-					<p class="mb-2 font-body text-xs text-red-600">{replyError}</p>
+					<p class="mb-2 text-base text-red-700">{replyError}</p>
 				{/if}
-				<textarea
-					bind:value={replyText}
-					rows="2"
-					placeholder={m.reply_write()}
-					class="w-full border border-gray-300 px-3 py-2 font-body text-sm focus:outline-none focus:ring-1 focus:ring-gray-400"
+				<textarea bind:value={replyText} rows="2" placeholder={m.reply_write()} class="field w-full"
 				></textarea>
 				<button
 					onclick={() => void handleReply(annotation)}
 					disabled={submittingReply}
-					class="mt-1 border border-gray-900 px-3 py-1 font-body text-sm hover:bg-gray-900 hover:text-white disabled:opacity-50"
+					class="btn mt-1"
 				>
 					{submittingReply ? m.upload_sending() : m.reply_send()}
 				</button>

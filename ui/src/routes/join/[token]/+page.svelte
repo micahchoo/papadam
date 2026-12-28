@@ -45,16 +45,16 @@
 
 <div class="mx-auto max-w-md px-4 py-12 font-body">
 	{#if problem === 'ended'}
-		<h1 class="font-heading text-3xl font-black">{m.join_ended()}</h1>
+		<h1 class="font-heading text-3xl font-bold">{m.join_ended()}</h1>
 		<p class="mt-3">{m.join_ended_note()}</p>
 	{:else if invitation}
 		<p>{m.join_invited()}</p>
-		<h1 class="mt-1 break-words font-heading text-4xl font-black">{invitation.name}</h1>
+		<h1 class="mt-1 break-words font-heading text-4xl font-bold">{invitation.name}</h1>
 		{#if invitation.is_member}
 			<p class="mt-4">{m.join_member()}</p>
 			<a
 				href={resolve(`groups/${invitation.group}`)}
-				class="mt-4 block bg-brand-primary px-6 py-4 text-center text-lg text-white"
+				class="btn btn-main mt-4 block text-center text-lg"
 			>
 				{m.join_open()}
 			</a>
@@ -66,20 +66,20 @@
 				<button
 					disabled={busy}
 					onclick={() => void join()}
-					class="mt-6 w-full bg-brand-primary px-6 py-4 text-lg text-white disabled:opacity-50"
+					class="btn btn-main mt-6 w-full text-lg"
 				>
 					{m.join_button()}
 				</button>
 			{:else}
 				<a
 					href={withNext(resolve('auth/register'), page.url.pathname)}
-					class="mt-6 block bg-brand-primary px-6 py-4 text-center text-lg text-white"
+					class="btn btn-main mt-6 block text-center text-lg"
 				>
 					{m.join_new()}
 				</a>
 				<a
 					href={withNext(resolve('auth/login'), page.url.pathname)}
-					class="mt-3 block border border-gray-900 px-6 py-4 text-center text-lg"
+					class="btn mt-3 block text-center text-lg"
 				>
 					{m.join_known()}
 				</a>

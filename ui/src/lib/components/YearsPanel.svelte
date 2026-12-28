@@ -38,7 +38,7 @@
 	{:else if !years}
 		<p class="mt-3 text-gray-600">{m.activity_loading()}</p>
 	{:else}
-		<ol class="mt-3 flex items-end overflow-x-auto border-b-2 border-gray-900">
+		<ol class="mt-3 flex items-end overflow-x-auto border-b border-line">
 			{#each years as y, i (y.year)}
 				{const gap = $derived(i > 0 ? Number(y.year) - Number(years[i - 1]?.year) : 1)}
 				{#if gap > 1}<li aria-hidden="true" class="px-1 text-gray-500">…</li>{/if}

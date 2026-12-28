@@ -39,7 +39,7 @@
 		</label>
 		{#if status === 'failed'}<p role="alert" class="text-sm text-red-700">{m.join_failed()}</p>{/if}
 		<button
-			class="mt-1 border border-gray-900 px-4 py-2 text-sm disabled:opacity-50"
+			class="btn mt-1"
 			disabled={status === 'sending' || !text.trim() || text.trim() === before.trim()}
 		>
 			{m.correct_send()}

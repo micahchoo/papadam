@@ -43,10 +43,10 @@
 <fieldset class="mt-3 w-full">
 	<legend class="text-sm text-gray-700">{m.trim_how()}</legend>
 	<div class="mt-2 flex flex-wrap gap-2">
-		<button type="button" class="rounded border border-gray-900 px-3 py-2" onclick={startHere}>
+		<button type="button" class="btn" onclick={startHere}>
 			{m.trim_start()}
 		</button>
-		<button type="button" class="rounded border border-gray-900 px-3 py-2" onclick={endHere}>
+		<button type="button" class="btn" onclick={endHere}>
 			{m.trim_end()}
 		</button>
 	</div>

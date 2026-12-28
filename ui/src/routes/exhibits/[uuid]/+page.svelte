@@ -45,7 +45,7 @@
 	{:else if !exhibit}
 		<p class="text-gray-600">{m.activity_loading()}</p>
 	{:else}
-		<h1 class="break-words font-heading text-4xl font-black tracking-tight">{exhibit.title}</h1>
+		<h1 class="break-words font-heading text-4xl font-bold tracking-tight">{exhibit.title}</h1>
 
 		{#if exhibit.description}
 			<p class="mt-3 whitespace-pre-line text-gray-700">{exhibit.description}</p>
@@ -58,10 +58,7 @@
 		{/if}
 
 		{#if steps.length > 0}
-			<button
-				class="mt-6 w-full bg-brand-primary px-6 py-5 text-xl text-white sm:w-auto"
-				onclick={() => (walking = true)}
-			>
+			<button class="btn btn-main mt-6 w-full text-xl sm:w-auto" onclick={() => (walking = true)}>
 				▶ {m.walk_start()}
 			</button>
 		{/if}
@@ -85,7 +82,7 @@
 		{:else}
 			<ol class="mt-8 space-y-8">
 				{#each steps as step (step.block.id)}
-					<li class="border-t border-gray-300 pt-5">
+					<li class="border-t border-line pt-5">
 						<ItemView {step} />
 						{#if step.recording}
 							<a

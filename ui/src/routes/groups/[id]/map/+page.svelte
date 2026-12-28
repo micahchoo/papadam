@@ -74,7 +74,7 @@
 <div class="mx-auto max-w-5xl px-4 py-6 font-body">
 	<a href={resolve(`groups/${groupId}`)} class="text-sm underline">&larr; {m.back_button()}</a>
 
-	<h1 class="mb-4 mt-2 font-heading text-3xl font-black tracking-tight">{m.map_title()}</h1>
+	<h1 class="mb-4 mt-2 font-heading text-3xl font-bold tracking-tight">{m.map_title()}</h1>
 
 	{#if failed}
 		<p role="alert" class="text-red-700">{m.map_failed()}</p>
@@ -101,7 +101,7 @@
 			</MapPicture>
 			<div aria-live="polite">
 				{#if chosen}
-					<section class="mt-4 border-2 border-gray-900 bg-white p-4">
+					<section class="mt-4 rounded-card border border-line bg-white p-4">
 						<h2 class="font-heading text-xl font-bold">{nameOf(chosen)}</h2>
 						{@render list(chosen.recordings)}
 					</section>

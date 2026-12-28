@@ -107,7 +107,7 @@
 		>
 			<span class="min-w-0">
 				<span
-					class="block break-words font-heading text-[clamp(1.5rem,4vw,4rem)] font-black leading-tight"
+					class="block break-words font-heading text-[clamp(1.5rem,4vw,4rem)] font-bold leading-tight"
 				>
 					{now.name}
 				</span>

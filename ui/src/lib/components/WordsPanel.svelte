@@ -75,7 +75,7 @@
 
 {#if lines.length || canEdit}
 	<details
-		class="my-4 border-y border-gray-300 py-1 font-body"
+		class="my-4 border-y border-line py-1 font-body"
 		open={$showTranscript && lines.length > 0}
 	>
 		<summary class="cursor-pointer py-2 font-heading text-lg font-bold">{m.words_title()}</summary>
@@ -90,9 +90,9 @@
 			{#if shown.length === 0}<p role="status">{m.words_none()}</p>{/if}
 		{/if}
 		{#if shown.length}
-			<ol class="max-h-80 overflow-y-auto border border-gray-300 bg-white">
+			<ol class="max-h-80 overflow-y-auto border border-line bg-white">
 				{#each shown as line (line)}
-					<li class="flex border-b border-gray-200 {line === lines[now] ? 'bg-amber-100' : ''}">
+					<li class="flex border-b border-line {line === lines[now] ? 'bg-amber-100' : ''}">
 						<button
 							class="flex min-w-0 grow gap-3 px-2 py-2 text-left hover:bg-gray-100"
 							aria-current={line === lines[now] ? 'true' : undefined}
@@ -117,7 +117,7 @@
 		{/if}
 		{#if canEdit}
 			{#if start === null}
-				<button class="mt-3 border border-gray-400 px-3 py-2 hover:bg-gray-100" onclick={begin}>
+				<button class="btn mt-3" onclick={begin}>
 					{m.words_write({ time: clock($playbackPosition) })}
 				</button>
 				<p class="mt-1 text-sm text-gray-600">{m.words_note()}</p>
@@ -132,13 +132,10 @@
 							required
 							autofocus
 							rows="2"
-							class="mt-1 w-full border border-gray-400 px-3 py-2"></textarea>
+							class="btn mt-1 w-full"></textarea>
 					</label>
 					<div class="mt-2 flex gap-3">
-						<button
-							class="bg-brand-primary px-4 py-2 text-white disabled:opacity-50"
-							disabled={busy || !text.trim()}
-						>
+						<button class="btn btn-main" disabled={busy || !text.trim()}>
 							{m.chapters_save()}
 						</button>
 						<button type="button" class="px-3 py-2 underline" onclick={() => (start = null)}>

@@ -42,10 +42,7 @@
 		<ul class="mt-3 flex flex-wrap gap-2">
 			{#each speakers as s (s.name)}
 				<li>
-					<a
-						href={songsOf(s.name)}
-						class="block border border-gray-400 px-4 py-2 hover:bg-gray-100"
-					>
+					<a href={songsOf(s.name)} class="btn block">
 						{s.name} <span class="text-sm text-gray-600">{s.count}</span>
 					</a>
 				</li>

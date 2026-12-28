@@ -37,7 +37,7 @@
 {:else}
 	<a
 		href={resolve(`groups/${media.group.id}/media/${media.uuid}`)}
-		class="mt-2 flex items-center gap-3 border border-gray-200 bg-gray-50 p-3 transition-colors hover:border-brand-primary hover:bg-white"
+		class="mt-2 flex items-center gap-3 border border-line bg-gray-50 p-3 transition-colors hover:border-brand-primary hover:bg-white"
 	>
 		<span
 			class="bg-brand-primary/10 flex h-10 w-10 flex-shrink-0 items-center justify-center text-brand-primary"
@@ -57,7 +57,7 @@
 			</svg>
 		</span>
 		<span class="min-w-0 flex-1">
-			<span class="block font-body text-xs uppercase tracking-wide text-gray-400">
+			<span class="block font-body text-xs text-gray-400">
 				{m.media_ref_label()}
 			</span>
 			<span class="block truncate font-heading text-sm font-bold text-gray-900">{media.name}</span>

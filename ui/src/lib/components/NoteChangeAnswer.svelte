@@ -23,7 +23,7 @@
 	}
 </script>
 
-<section class="mt-4 border-2 border-gray-900 p-4">
+<section class="mt-4 rounded-card border border-line p-4">
 	<h2 class="font-heading text-xl font-bold">{m.correct_asked({ name: change.who })}</h2>
 
 	<a class="underline" href={resolve(`groups/${change.group}/media/${change.recording}`)}>
@@ -38,18 +38,10 @@
 	</dl>
 	{#if failed}<p role="alert" class="mt-2 text-red-700">{m.join_failed()}</p>{/if}
 	<div class="mt-3 flex flex-wrap gap-3">
-		<button
-			disabled={busy}
-			class="bg-brand-primary px-5 py-3 text-white disabled:opacity-50"
-			onclick={() => void decide(true)}
-		>
+		<button disabled={busy} class="btn btn-main" onclick={() => void decide(true)}>
 			{m.correct_accept()}
 		</button>
-		<button
-			disabled={busy}
-			class="border border-gray-900 px-5 py-3 disabled:opacity-50"
-			onclick={() => void decide(false)}
-		>
+		<button disabled={busy} class="btn" onclick={() => void decide(false)}>
 			{m.correct_decline()}
 		</button>
 	</div>

@@ -97,7 +97,7 @@
 	</p>
 	<progress max={rows.length} value={done} aria-label={m.upload_sending()} class="mt-2 h-3 w-full"
 	></progress>
-	<ul class="mt-4 max-h-[50vh] divide-y divide-gray-200 overflow-y-auto border-y border-gray-300">
+	<ul class="mt-4 max-h-[50vh] divide-y divide-gray-200 overflow-y-auto border-y border-line">
 		{#each rows as row}
 			<li class="flex items-baseline justify-between gap-4 py-2">
 				<span class="min-w-0 break-words">{row.name}</span>
@@ -118,13 +118,10 @@
 	</ul>
 	{#if running}<p class="mt-3 text-sm text-gray-700">{m.many_stop_note()}</p>{/if}
 	<div class="mt-4 flex flex-wrap gap-3">
-		<button class="border border-gray-900 px-6 py-3" onclick={onclose}>
+		<button class="btn" onclick={onclose}>
 			{running ? m.upload_stop() : m.many_close()}
 		</button>
-		{#if !running && failed}<button
-				class="bg-brand-primary px-6 py-3 text-white"
-				onclick={() => void send()}
-			>
+		{#if !running && failed}<button class="btn btn-main" onclick={() => void send()}>
 				{m.activity_again()}
 			</button>{/if}
 	</div>

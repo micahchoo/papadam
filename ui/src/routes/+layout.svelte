@@ -80,7 +80,7 @@
 <!-- Another language draws everything again -->
 {#key $language}
 	<div class="contents print:hidden">
-		<NavBar />
+		<NavBar ready={layoutReady} />
 		<UndoBar />
 		{#if $currentUser}<OutboxBar />{/if}
 	</div>
@@ -96,65 +96,25 @@
 		{/if}
 	</main>
 
-	<footer class="w-full bg-gray-900 p-10 text-gray-400 print:hidden">
+	<footer
+		class="w-full border-t border-line bg-surface px-6 pb-28 pt-8 text-gray-600 md:pb-10 print:hidden"
+	>
 		<LanguageChoice />
-		<p class="mx-auto mb-8 max-w-6xl font-body">
-			<a href={resolve('settings/phone')} class="inline-block py-2 text-base text-white underline">
+		<p class="mx-auto mb-4 max-w-6xl font-body">
+			<a
+				href={resolve('settings/phone')}
+				class="inline-block py-2 text-base text-gray-800 underline"
+			>
 				{m.phone_title()}: {m.phone_large()}, {m.phone_low()}, {m.test_title()}
 			</a>
 		</p>
-		<div
-			class="mx-auto flex max-w-6xl flex-col items-center justify-between gap-6 text-sm lg:flex-row lg:items-start"
-		>
-			<div class="text-center text-sm lg:text-left">
-				<p class="mb-1 max-w-md">
-					{m.foot_made({ maker: 'Aruvu Collaboratory LLP', base: 'Janastu Servelots' })}
-				</p>
-				<ul class="list-none">
-					<li>
-						{m.foot_email()}:
-						<a href="mailto:wellbeing@aruvu.org" class="text-gray-300 hover:underline">
-							wellbeing@aruvu.org
-						</a>
-					</li>
-					<li>
-						{m.foot_website()}:
-						<a href="https://aruvu.org" class="text-gray-300 hover:underline">aruvu.org</a>
-					</li>
-				</ul>
-			</div>
-			<div class="text-center text-sm lg:text-right">
-				<p class="mb-4">{m.foot_links()}:</p>
-				<ul class="flex list-none justify-center gap-x-3 md:flex-col lg:justify-end">
-					<li>
-						<a
-							href="https://github.com/Aruvu-collab"
-							target="_blank"
-							class="text-gray-300 hover:underline"
-						>
-							GitHub
-						</a>
-					</li>
-					<li>
-						<a
-							href="https://instagram.com/aruvu"
-							target="_blank"
-							class="text-gray-300 hover:underline"
-						>
-							Instagram
-						</a>
-					</li>
-					<li>
-						<a href="https://aruvu.org" target="_blank" class="text-gray-300 hover:underline">
-							{m.foot_website()}
-						</a>
-					</li>
-				</ul>
-			</div>
-		</div>
-		<div class="mt-6 text-center text-sm text-gray-400">
-			&copy; {new Date().getFullYear()} Aruvu Collaboratory LLP
-		</div>
+		<p class="mx-auto max-w-6xl font-body text-sm">
+			{m.foot_made({ maker: 'Aruvu Collaboratory LLP', base: 'Janastu Servelots' })}
+			<a href="mailto:wellbeing@aruvu.org" class="underline">wellbeing@aruvu.org</a>
+			· <a href="https://aruvu.org" class="underline">aruvu.org</a>
+			· <a href="https://github.com/Aruvu-collab" class="underline">GitHub</a>
+			· <a href="https://instagram.com/aruvu" class="underline">Instagram</a>
+		</p>
 	</footer>
 {/key}
 <!-- Outside the key: another language must not stop the sound -->

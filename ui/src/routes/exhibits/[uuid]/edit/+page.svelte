@@ -98,7 +98,7 @@
 			await goto(resolve('exhibits'));
 		});
 
-	const field = 'mb-4 mt-1 w-full border border-gray-300 bg-white px-3 py-2.5';
+	const field = 'mb-4 mt-1 w-full border border-line bg-white px-3 py-2.5';
 </script>
 
 <div class="mx-auto max-w-3xl px-4 py-8 pb-24 font-body">
@@ -109,7 +109,7 @@
 			&larr; {exhibit.title || m.back_button()}
 		</a>
 
-		<h1 class="mb-6 mt-2 font-heading text-3xl font-black tracking-tight">{m.exedit_title()}</h1>
+		<h1 class="mb-6 mt-2 font-heading text-3xl font-bold tracking-tight">{m.exedit_title()}</h1>
 
 		<form onsubmit={save}>
 			<label>
@@ -126,12 +126,12 @@
 					bind:checked={exhibit.is_public}
 				/>{m.exhibits_everyone()}
 			</label>
-			<button disabled={busy} class="bg-brand-primary px-6 py-3 text-white disabled:opacity-50">
+			<button disabled={busy} class="btn btn-main">
 				{m.edit_save()}
 			</button>
 		</form>
 
-		<section class="mt-8 border-t-2 border-gray-900 pt-5">
+		<section class="mt-8 border-t border-line pt-5">
 			<h2 class="font-heading text-2xl font-bold">{m.story_whole()}</h2>
 			<p class="mb-3 text-gray-700">{m.story_note()}</p>
 			<VoiceField
@@ -146,13 +146,13 @@
 			/>
 		</section>
 
-		<section class="mt-8 border-t-2 border-gray-900 pt-5">
+		<section class="mt-8 border-t border-line pt-5">
 			<h2 class="mb-3 font-heading text-2xl font-bold">{m.exedit_parts()}</h2>
 			{#if steps.length === 0}<p class="text-gray-600">{m.exhibit_no_blocks()}</p>{/if}
 			<ol class="space-y-3">
 				{#each steps as step, at (step.block.id)}
 					{const name = $derived(nameOfStep(step) || m.walk_gone())}
-					<li class="border border-gray-300 bg-white p-3">
+					<li class="border border-line bg-white p-3">
 						<div class="flex items-center gap-2">
 							<span class="min-w-0 flex-1 break-words font-bold">{at + 1}. {name}</span>
 							<button
@@ -177,7 +177,7 @@
 							<textarea
 								rows="2"
 								value={step.block.caption}
-								class="mt-1 w-full border border-gray-300 px-3 py-2 text-base"
+								class="field mt-1 w-full"
 								onchange={(e: Event) => {
 									const caption = (e.currentTarget as HTMLTextAreaElement).value;
 									void change(async () => {
@@ -217,16 +217,16 @@
 			</ol>
 		</section>
 
-		<section class="mt-8 border-t-2 border-gray-900 pt-5">
+		<section class="mt-8 border-t border-line pt-5">
 			<h2 class="mb-3 font-heading text-2xl font-bold">{m.exedit_add()}</h2>
 			<AddParts groupId={exhibit.group} {busy} onadd={add} />
 		</section>
 
-		<section class="mt-8 border-t-2 border-gray-900 pt-5">
+		<section class="mt-8 border-t border-line pt-5">
 			{#if sure}
 				<p class="mb-3">{m.exedit_delete_sure()}</p>
 
-				<button disabled={busy} class="bg-red-700 px-5 py-3 text-white" onclick={remove}>
+				<button disabled={busy} class="btn btn-danger" onclick={remove}>
 					{m.exedit_delete_yes()}
 				</button>
 

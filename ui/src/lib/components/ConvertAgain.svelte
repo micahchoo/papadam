@@ -35,7 +35,7 @@
 	onDestroy(() => poller?.stop());
 </script>
 
-<p role="status" class="mb-4 border border-gray-300 bg-white px-4 py-3 font-body text-sm">
+<p role="status" class="mb-4 border border-line bg-white px-4 py-3 font-body text-sm">
 	{#if status === 'busy'}
 		{m.upload_converting()}
 	{:else}

@@ -17,22 +17,19 @@ test.describe('home page', () => {
 		await page.goto('/');
 
 		// Nav present
-		await expect(page.locator('nav')).toBeVisible();
+		await expect(page.getByRole('navigation').first()).toBeVisible();
 		await expect(page.getByRole('link', { name: BRAND_NAME }).first()).toBeVisible();
 
 		// Hero content
 		const brandPattern = new RegExp(BRAND_NAME.replace('.', '\\.'), 'i');
 		await expect(page.getByRole('heading', { name: brandPattern }).first()).toBeVisible();
-
-		// CTA button
-		await expect(page.getByRole('button', { name: /View Collections/i })).toBeVisible();
 	});
 
 	test('navigation links are present', async ({ page }) => {
 		await page.goto('/');
 
 		await expect(page.getByRole('link', { name: 'Home' })).toBeVisible();
-		await expect(page.getByRole('link', { name: 'Collections' })).toBeVisible();
+		await expect(page.getByRole('link', { name: 'Explore' })).toBeVisible();
 		// Unauthenticated: Login link shown
 		await expect(page.getByRole('link', { name: 'Login' })).toBeVisible();
 	});
@@ -47,10 +44,11 @@ test.describe('home page', () => {
 		).toBeVisible();
 	});
 
-	test('View Collections button navigates to /groups', async ({ page }) => {
+	test('Explore leads to the collections', async ({ page }) => {
 		await page.goto('/');
 
-		await page.getByRole('button', { name: /View Collections/i }).click();
+		await page.getByRole('link', { name: 'Explore' }).click();
+		await page.getByRole('link', { name: 'Collections' }).click();
 		await expect(page).toHaveURL(/\/groups/);
 	});
 });
@@ -64,7 +62,7 @@ test.describe('groups page', () => {
 		await page.goto('/groups');
 
 		// Nav should still be there (layout renders)
-		await expect(page.locator('nav')).toBeVisible();
+		await expect(page.getByRole('navigation').first()).toBeVisible();
 
 		// No uncaught JS errors (API failure is handled gracefully)
 		expect(errors.filter((e) => !e.includes('Failed to load collection'))).toHaveLength(0);
@@ -72,8 +70,8 @@ test.describe('groups page', () => {
 });
 
 test.describe('exhibits page', () => {
-	test('nav includes Exhibits link', async ({ page }) => {
-		await page.goto('/');
+	test('Explore leads to the exhibits', async ({ page }) => {
+		await page.goto('/search');
 		await expect(page.getByRole('link', { name: 'Exhibits' })).toBeVisible();
 	});
 
@@ -84,7 +82,7 @@ test.describe('exhibits page', () => {
 		await page.goto('/exhibits');
 
 		// Layout renders
-		await expect(page.locator('nav')).toBeVisible();
+		await expect(page.getByRole('navigation').first()).toBeVisible();
 
 		// No uncaught JS errors
 		expect(errors).toHaveLength(0);
@@ -99,7 +97,7 @@ test.describe('adversarial routes', () => {
 		await page.goto('/nonexistent-route-12345');
 
 		// App should still render layout (nav present)
-		await expect(page.locator('nav')).toBeVisible();
+		await expect(page.getByRole('navigation').first()).toBeVisible();
 
 		// No uncaught JS errors
 		expect(errors).toHaveLength(0);

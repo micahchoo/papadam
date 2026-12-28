@@ -22,7 +22,7 @@
 	}
 </script>
 
-<section class="mt-4 border-2 border-gray-900 p-4">
+<section class="mt-4 rounded-card border border-line p-4">
 	<h2 class="font-heading text-xl font-bold">
 		{m.ask_wants({ name: request.who, collection: request.group_name })}
 	</h2>
@@ -37,18 +37,10 @@
 		></audio>{/if}
 	{#if failed}<p role="alert" class="mt-2 text-red-700">{m.join_failed()}</p>{/if}
 	<div class="mt-3 flex flex-wrap gap-3">
-		<button
-			disabled={busy}
-			class="bg-brand-primary px-5 py-3 text-white disabled:opacity-50"
-			onclick={() => void answer('contributor')}
-		>
+		<button disabled={busy} class="btn btn-main" onclick={() => void answer('contributor')}>
 			{m.ask_yes_add()}
 		</button>
-		<button
-			disabled={busy}
-			class="border border-gray-900 px-5 py-3 disabled:opacity-50"
-			onclick={() => void answer('listener')}
-		>
+		<button disabled={busy} class="btn" onclick={() => void answer('listener')}>
 			{m.ask_yes_listen()}
 		</button>
 		<button

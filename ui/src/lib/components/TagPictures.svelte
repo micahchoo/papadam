@@ -13,7 +13,7 @@
 			<li>
 				<a
 					href={withTag(p.name)}
-					class="flex w-24 flex-col items-center border border-gray-300 bg-white px-2 py-3 text-center font-body text-sm hover:border-gray-900"
+					class="flex w-24 flex-col items-center border border-line bg-white px-2 py-3 text-center font-body text-sm hover:border-gray-900"
 				>
 					<span class="text-4xl leading-tight" aria-hidden="true">{p.picture}</span>
 					<span class="mt-1 w-full truncate">{p.name}</span>

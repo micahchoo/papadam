@@ -72,11 +72,7 @@
 	{/if}
 
 	{#if step === 0}
-		<button
-			class="bg-brand-primary px-6 py-6 text-2xl text-white disabled:opacity-60"
-			disabled={playing}
-			onclick={() => void listen()}
-		>
+		<button class="btn btn-main text-2xl" disabled={playing} onclick={() => void listen()}>
 			▶ {m.guide_play()}
 		</button>
 	{:else if step === 1}
@@ -97,7 +93,10 @@
 			</div>
 		{/if}
 	{/if}
-	<button class="border-2 border-gray-900 bg-white px-6 py-4 text-xl font-bold" onclick={next}>
+	<button
+		class="rounded-card border border-line bg-white px-6 py-4 text-xl font-bold"
+		onclick={next}
+	>
 		{last ? m.guide_done() : m.guide_next()} →
 	</button>
 </div>

@@ -76,11 +76,7 @@
 	<p class="mt-2 text-sm text-gray-700">{m.clip_how()}</p>
 	<div class="mt-2 flex flex-wrap gap-2">
 		{#each LENGTHS as seconds (seconds)}
-			<button
-				class="border border-gray-900 px-3 py-2 text-sm hover:bg-gray-900 hover:text-white disabled:opacity-50"
-				disabled={busy}
-				onclick={() => void make(seconds)}
-			>
+			<button class="btn" disabled={busy} onclick={() => void make(seconds)}>
 				{m.clip_seconds({ seconds: String(seconds), time: clock($playbackPosition) })}
 			</button>
 		{/each}
@@ -96,13 +92,10 @@
 				<audio controls src={address} class="w-full"></audio>
 			{/if}
 			<div class="mt-2 flex flex-wrap items-center gap-3">
-				{#if canSend}<button
-						class="bg-brand-primary px-5 py-3 text-white"
-						onclick={() => void send()}
-					>
+				{#if canSend}<button class="btn btn-main" onclick={() => void send()}>
 						{m.clip_share()}
 					</button>{/if}
-				<a href={address} download={file.name} class="border border-gray-900 px-4 py-2">
+				<a href={address} download={file.name} class="btn">
 					{m.clip_save()}
 				</a>
 			</div>

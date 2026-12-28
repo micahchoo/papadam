@@ -8,13 +8,10 @@
 </script>
 
 {#if warning && !open}
-	<section class="border-2 border-gray-900 bg-white p-6 font-body">
+	<section class="rounded-card border border-line bg-white p-6 font-body">
 		<h2 class="font-heading text-xl font-bold">{m.warning_title()}</h2>
 		<p class="mt-2 text-lg">{warning}</p>
-		<button
-			class="mt-4 border border-gray-900 px-6 py-3 hover:bg-gray-900 hover:text-white"
-			onclick={() => (open = true)}
-		>
+		<button class="btn mt-4" onclick={() => (open = true)}>
 			{m.warning_go_on()}
 		</button>
 	</section>

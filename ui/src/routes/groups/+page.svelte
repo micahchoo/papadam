@@ -1,9 +1,8 @@
 <script lang="ts">
 	import DOMPurify from 'dompurify';
 	import { onMount } from 'svelte';
-	import GuideInvitation from '#lib/components/GuideInvitation.svelte';
 	import Mark from '#lib/components/Mark.svelte';
-	import InstallInvitation from '#lib/components/InstallInvitation.svelte';
+	import NewCollection from '#lib/components/NewCollection.svelte';
 	import { goto } from '$app/navigation';
 	import { auth, groups } from '#lib/api.ts';
 	import type { Group } from '#lib/api.ts';
@@ -71,6 +70,12 @@
 		void loadMore();
 	}
 
+	/** The maker is its keeper: load the new right, then go there */
+	async function opened(made: Group): Promise<void> {
+		currentUser.set((await auth.me()).data);
+		await goto(resolve(`groups/${made.id}`));
+	}
+
 	async function join(id: number): Promise<void> {
 		joining = id;
 		joinFailed = null;
@@ -86,20 +91,19 @@
 	}
 </script>
 
-<div class="container relative mx-auto p-6">
-	<GuideInvitation />
+<div class="relative mx-auto max-w-5xl px-4 py-6">
 	<div class="mx-auto mb-6 flex max-w-5xl flex-wrap items-center justify-between gap-4">
-		<h1 class="font-heading text-3xl font-black tracking-tight">
+		<h1 class="font-heading text-3xl font-bold tracking-tight">
 			{view === 'joined' ? m.collections_tab_mine() : m.collections_tab_discover()}
 		</h1>
 		{#if $isAuthenticated}
-			<div class="inline-flex overflow-hidden border border-gray-900" role="tablist">
+			<div class="inline-flex rounded-full bg-gray-200 p-1" role="tablist">
 				<button
 					role="tab"
 					aria-selected={view === 'joined'}
-					class="px-4 py-1.5 font-body text-sm tracking-wide transition-colors {view === 'joined'
-						? 'bg-gray-900 text-white'
-						: 'bg-white text-gray-900 hover:bg-gray-100'}"
+					class="min-h-10 rounded-full px-4 font-body {view === 'joined'
+						? 'bg-surface font-semibold shadow-sm'
+						: 'text-gray-700'}"
 					onclick={() => void switchView('joined')}
 				>
 					{m.collections_tab_mine()}
@@ -107,10 +111,9 @@
 				<button
 					role="tab"
 					aria-selected={view === 'available'}
-					class="border-l border-gray-900 px-4 py-1.5 font-body text-sm tracking-wide transition-colors {view ===
-					'available'
-						? 'bg-gray-900 text-white'
-						: 'bg-white text-gray-900 hover:bg-gray-100'}"
+					class="min-h-10 rounded-full px-4 font-body {view === 'available'
+						? 'bg-surface font-semibold shadow-sm'
+						: 'text-gray-700'}"
 					onclick={() => void switchView('available')}
 				>
 					{m.collections_tab_discover()}
@@ -122,27 +125,25 @@
 		<p class="font-body text-red-700">{error}</p>
 	{:else if loading}
 		<div class="flex min-h-[40vh] items-center justify-center">
-			<div
-				class="loader h-12 w-12 rounded-full border-4 border-t-4 border-gray-200 ease-linear"
-			></div>
+			<div class="loader h-12 w-12 rounded-full border-4 border-t-4 border-line ease-linear"></div>
 		</div>
 	{:else if collections.length === 0}
 		<p class="font-body text-gray-500">
 			{view === 'joined' ? m.collections_empty_mine() : m.collections_empty_discover()}
 		</p>
 	{:else}
-		<div class="mx-auto grid max-w-5xl grid-cols-1 gap-4 md:grid-cols-2">
+		<div class="mx-auto grid max-w-5xl grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3">
 			{#each collections as collection (collection.id)}
-				<article class="flex flex-col bg-white shadow-md transition-shadow hover:shadow-lg">
+				<article class="card flex flex-col overflow-hidden">
 					<a href={resolve(`groups/${collection.id}`)} class="block flex-1">
-						<Mark group={collection} class="h-32 w-full" />
-						<div class="p-5 pb-3">
-							<h2 class="font-heading text-xl font-bold">{collection.name}</h2>
+						<Mark group={collection} class="aspect-[3/2] w-full" />
+						<div class="p-3 sm:p-4">
+							<h2 class="break-words text-lg font-bold">{collection.name}</h2>
 							<!-- eslint-disable-next-line svelte/no-at-html-tags -->
-							<p class="mt-2 font-body text-gray-600">
+							<p class="mt-1 line-clamp-2 font-body text-gray-600">
 								{@html DOMPurify.sanitize(collection.description)}
 							</p>
-							<p class="mt-3 font-body text-sm text-gray-600">
+							<p class="mt-2 font-body text-sm text-gray-600">
 								{m.collections_recordings_count({ count: String(collection.media_count ?? 0) })}
 								&middot;
 								{m.collections_people_count({ count: String(collection.users_count ?? 0) })}
@@ -150,7 +151,7 @@
 						</div>
 					</a>
 					{#if view === 'available'}
-						<div class="px-5 pb-5">
+						<div class="px-3 pb-4 sm:px-4">
 							{#if joinFailed === collection.id}
 								<p role="alert" class="mb-2 font-body text-sm text-red-700">
 									{m.collections_join_error()}
@@ -161,7 +162,7 @@
 									onclick={() => void join(collection.id)}
 									disabled={joining !== null}
 									aria-label="{m.collections_join()}: {collection.name}"
-									class="bg-brand-primary px-6 py-2.5 font-body text-white hover:opacity-90 disabled:opacity-50"
+									class="btn btn-main"
 								>
 									{joining === collection.id ? m.collections_joining() : m.collections_join()}
 								</button>
@@ -187,17 +188,15 @@
 			</div>
 		{:else if hasMore}
 			<div class="mt-6 text-center">
-				<button
-					onclick={() => void loadMore()}
-					disabled={loadingMore}
-					class="border border-gray-900 px-6 py-2 font-body text-sm tracking-wide hover:bg-gray-900 hover:text-white disabled:opacity-50"
-				>
+				<button onclick={() => void loadMore()} disabled={loadingMore} class="btn">
 					{loadingMore ? m.collections_loading_more() : m.collections_load_more()}
 				</button>
 			</div>
 		{/if}
 	{/if}
-	{#if $isAuthenticated}<InstallInvitation />{/if}
+	{#if $isAuthenticated}
+		<NewCollection onmade={(made: Group) => void opened(made)} />
+	{/if}
 </div>
 
 <style>

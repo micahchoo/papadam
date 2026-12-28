@@ -250,7 +250,7 @@
 									: m.upload_share({ percent: String(Math.floor(progress.share * 100)) })}
 						</p>
 						<p class="max-w-sm text-center text-sm text-gray-600">{m.upload_go_on_note()}</p>
-						<button class="border border-gray-900 px-6 py-3" onclick={closeUploadModal}>
+						<button class="btn" onclick={closeUploadModal}>
 							{m.upload_stop()}
 						</button>
 					{:else}
@@ -261,7 +261,7 @@
 				{:else}
 					<p class="text-blue-600">{processingStatus}</p>
 					<div
-						class="loader h-10 w-10 rounded-full border-4 border-t-4 border-gray-200 ease-linear"
+						class="loader h-10 w-10 rounded-full border-4 border-t-4 border-line ease-linear"
 					></div>
 				{/if}
 			</div>
@@ -272,12 +272,7 @@
 						<label class="mb-2 block text-sm font-medium text-gray-600" for="upload-name">
 							{m.upload_name()}
 						</label>
-						<input
-							id="upload-name"
-							type="text"
-							bind:value={mediaName}
-							class="mb-4 w-full rounded border border-gray-300 px-4 py-2 focus:outline-none focus:ring focus:ring-blue-200"
-						/>
+						<input id="upload-name" type="text" bind:value={mediaName} class="field mb-4 w-full" />
 					{/if}
 					{#if selectedGroupId}<SpeakerField bind:value={speaker} groupId={selectedGroupId} />{/if}
 					<WhenField bind:value={happened} />
@@ -285,10 +280,7 @@
 						<label class="mb-2 block text-sm font-medium text-gray-600" for="upload-desc">
 							{m.upload_description()}
 						</label>
-						<textarea
-							id="upload-desc"
-							bind:value={mediaDescription}
-							class="mb-4 h-28 w-full rounded border border-gray-300 px-4 py-2 focus:outline-none focus:ring focus:ring-blue-200"
+						<textarea id="upload-desc" bind:value={mediaDescription} class="field mb-4 h-28 w-full"
 						></textarea>
 					{/if}
 					<label class="mb-2 block text-sm font-medium text-gray-600" for="upload-tags">
@@ -299,7 +291,7 @@
 						type="text"
 						bind:value={tags}
 						placeholder={m.upload_tags_example()}
-						class="mb-4 w-full rounded border border-gray-300 px-4 py-2 focus:outline-none focus:ring focus:ring-blue-200"
+						class="field mb-4 w-full"
 					/>
 					<CustomQuestionsFields {questions} bind:answers {problems} />
 					{#if missing}<p role="alert" class="text-sm text-red-700">{m.upload_missing()}</p>{/if}
@@ -318,11 +310,9 @@
 						type="file"
 						multiple
 						onchange={handleFileChange}
-						class="mb-4 w-full rounded border border-gray-300 px-3 py-2 focus:outline-none"
+						class="field mb-4 w-full"
 					/>
-					<label
-						class="mb-4 w-full cursor-pointer border border-gray-400 px-3 py-3 text-center text-sm focus-within:ring-2 hover:bg-gray-100"
-					>
+					<label class="btn mb-4 w-full cursor-pointer text-center focus-within:ring-2">
 						{m.paper_take()}
 						<input
 							type="file"
@@ -333,9 +323,7 @@
 						/>
 					</label>
 					{#if canChooseFolder}
-						<label
-							class="mb-4 w-full cursor-pointer border border-gray-400 px-3 py-3 text-center text-sm focus-within:ring-2 hover:bg-gray-100"
-						>
+						<label class="btn mb-4 w-full cursor-pointer text-center focus-within:ring-2">
 							{m.many_choose()}
 							<input type="file" webkitdirectory class="sr-only" onchange={handleFileChange} />
 						</label>
@@ -361,7 +349,7 @@
 							{m.many_chosen({ count: String(many.length) })}
 						</p>
 						<p class="self-start text-sm text-gray-700">{m.many_note()}</p>
-						<ul class="mt-2 max-h-48 w-full overflow-y-auto border-y border-gray-300 text-sm">
+						<ul class="mt-2 max-h-48 w-full overflow-y-auto border-y border-line text-sm">
 							{#each many as file}<li class="break-words py-1">{file.name}</li>{/each}
 						</ul>
 					{:else if previewUrl}
@@ -369,12 +357,12 @@
 							<img
 								src={previewUrl}
 								alt={m.note_kind_image()}
-								class="mt-4 max-h-96 max-w-full border border-gray-300"
+								class="mt-4 max-h-96 max-w-full border border-line"
 							/>
 							<div class="mt-2 flex flex-wrap items-center gap-4">
 								<button
 									type="button"
-									class="border border-gray-900 px-4 py-2"
+									class="btn"
 									onclick={() => void changePicture(quarters + 1, clearer)}
 								>
 									↻ {m.paper_turn()}
@@ -425,10 +413,7 @@
 				>
 					{m.members_cancel()}
 				</button>
-				<button
-					class="rounded bg-brand-primary px-4 py-2 text-white hover:opacity-90"
-					onclick={() => void submitMedia()}
-				>
+				<button class="btn btn-main" onclick={() => void submitMedia()}>
 					{m.upload_send()}
 				</button>
 			</div>

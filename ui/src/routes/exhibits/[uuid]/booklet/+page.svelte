@@ -44,7 +44,7 @@
 			&larr; {exhibit?.title ?? m.back_button()}
 		</a>
 
-		<h1 class="mt-2 font-heading text-3xl font-black tracking-tight">{m.booklet_title()}</h1>
+		<h1 class="mt-2 font-heading text-3xl font-bold tracking-tight">{m.booklet_title()}</h1>
 
 		{#if failed}
 			<p role="alert" class="mt-4 text-red-700">{m.exhibit_gone()}</p>
@@ -52,7 +52,7 @@
 			<p class="mt-4 text-gray-600">{m.activity_loading()}</p>
 		{:else}
 			<p class="mt-2 text-gray-700">{m.booklet_how()}</p>
-			<button class="mt-4 bg-brand-primary px-6 py-3 text-white" onclick={() => window.print()}>
+			<button class="btn btn-main mt-4" onclick={() => window.print()}>
 				{m.booklet_print()}
 			</button>
 		{/if}
@@ -61,7 +61,7 @@
 	{#if exhibit}
 		<article class="bg-white p-6 text-black print:p-0">
 			<header class="mb-8 break-after-avoid border-b-2 border-black pb-6">
-				<h1 class="break-words font-heading text-5xl font-black">{exhibit.title}</h1>
+				<h1 class="break-words font-heading text-5xl font-bold">{exhibit.title}</h1>
 				<p class="mt-4 whitespace-pre-line text-lg">{exhibit.description}</p>
 				{#if exhibit.is_public}<div class="mt-4 w-32">
 						<QrCode

@@ -98,7 +98,7 @@
 			{/if}
 			<button
 				type="button"
-				class="flex w-full items-center justify-center gap-3 rounded bg-red-700 px-4 py-5 text-lg text-white"
+				class="flex w-full items-center justify-center gap-3 rounded-card bg-red-700 px-4 py-5 text-lg text-white"
 				onclick={() => recording?.stop()}
 			>
 				<span class="h-5 w-5 bg-white" aria-hidden="true"></span>
@@ -106,7 +106,7 @@
 			</button>
 			<button
 				type="button"
-				class="mt-2 w-full rounded border-2 border-gray-900 px-4 py-3 text-lg"
+				class="mt-2 w-full rounded rounded-card border border-line px-4 py-3 text-lg"
 				onclick={pauseOrGoOn}
 			>
 				{paused ? m.record_go_on() : m.record_pause()}
@@ -126,15 +126,16 @@
 			<div class="flex gap-2">
 				<button
 					type="button"
-					class="flex flex-1 items-center justify-center gap-3 rounded border-2 border-red-700 px-3 py-5 text-lg disabled:opacity-50"
+					class="flex flex-1 items-center justify-center gap-3 rounded-card border border-line bg-surface px-3 py-6 text-lg font-semibold disabled:opacity-50"
 					disabled={starting}
 					onclick={() => void start('audio')}
 				>
-					<span class="h-5 w-5 rounded-full bg-red-700" aria-hidden="true"></span>{m.record_audio()}
+					<span class="h-8 w-8 shrink-0 rounded-full bg-red-700" aria-hidden="true"
+					></span>{m.record_audio()}
 				</button>
 				{#if !soundOnly}<button
 						type="button"
-						class="rounded border-2 border-gray-400 px-3 py-5 disabled:opacity-50"
+						class="rounded-card border border-line bg-surface px-4 py-5 disabled:opacity-50"
 						disabled={starting}
 						onclick={() => void start('video')}
 					>
@@ -147,13 +148,14 @@
 {:else if canAskPhone()}
 	<div class="mb-4 flex w-full gap-2">
 		<label
-			class="flex flex-1 cursor-pointer items-center justify-center gap-3 rounded border-2 border-red-700 px-3 py-5 text-lg focus-within:ring"
+			class="flex flex-1 cursor-pointer items-center justify-center gap-3 rounded-card border border-line bg-surface px-3 py-6 text-lg font-semibold focus-within:ring"
 		>
-			<span class="h-5 w-5 rounded-full bg-red-700" aria-hidden="true"></span>{m.record_audio()}
+			<span class="h-8 w-8 shrink-0 rounded-full bg-red-700" aria-hidden="true"
+			></span>{m.record_audio()}
 			<input type="file" accept="audio/*" capture class="sr-only" onchange={fromPhone} />
 		</label>
 		{#if !soundOnly}<label
-				class="cursor-pointer rounded border-2 border-gray-400 px-3 py-5 focus-within:ring"
+				class="cursor-pointer rounded-card border border-line bg-surface px-4 py-5 focus-within:ring"
 			>
 				{m.record_video()}
 				<input

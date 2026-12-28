@@ -130,6 +130,20 @@ describe('MediaPlayer', () => {
 		return { el, at, component, ready: () => fireEvent(el, new Event('loadedmetadata')) };
 	}
 
+	it('says nothing about a length that the browser does not know yet', async () => {
+		const { container } = render(MediaPlayer, {
+			props: { src: 'https://example.com/a.webm', sound: true }
+		});
+		const sound = container.querySelector('audio') as HTMLAudioElement;
+		Object.defineProperty(sound, 'duration', { configurable: true, value: Infinity });
+		await fireEvent(sound, new Event('loadedmetadata'));
+		expect(container.textContent).not.toMatch(/Infinity|NaN/);
+
+		Object.defineProperty(sound, 'duration', { configurable: true, value: 65 });
+		await fireEvent(sound, new Event('durationchange'));
+		expect(screen.getByText('1:05')).toBeInTheDocument();
+	});
+
 	it('continues where the person stopped, and offers the start', async () => {
 		localStorage.clear();
 		await play('rec').at(125);
@@ -137,7 +151,7 @@ describe('MediaPlayer', () => {
 		const second = play('rec');
 		await second.ready();
 		expect(second.el.currentTime).toBe(125);
-		expect(screen.getByText(/2:05/)).toBeInTheDocument();
+		expect(screen.getByText(/Continues at 2:05/)).toBeInTheDocument();
 		await fireEvent.click(screen.getByText('From the start'));
 		expect(second.el.currentTime).toBe(0);
 	});

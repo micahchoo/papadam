@@ -1,35 +1,49 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import type { MediaStore } from '#lib/api.ts';
-	import Cover from '#lib/components/Cover.svelte';
+	import RecordingArt from '#lib/components/RecordingArt.svelte';
 	import { dateLocale } from '#lib/stores.ts';
 	import { whenText } from '#lib/when.ts';
 
-	/** One recording in a list: a link to it, or a button that chooses it */
+	/** One recording, the same in every list: a link to it, or a button that chooses it */
 	const {
 		recording: r,
 		href,
 		onchoose,
+		place = true,
 		children
-	}: { recording: MediaStore; href?: string; onchoose?: () => void; children?: Snippet } = $props();
-	const look = 'text-left font-heading text-lg font-bold hover:underline';
+	}: {
+		recording: MediaStore;
+		href?: string;
+		onchoose?: () => void;
+		/** Say which collection it is in */
+		place?: boolean;
+		children?: Snippet;
+	} = $props();
+	// The whole row is the target, also for a thumb
+	const look =
+		'block break-words text-left text-lg font-semibold after:absolute after:inset-0 group-hover:underline';
+	const facts = $derived([
+		...(r.speaker ? [r.speaker] : []),
+		...(place ? [r.group.name] : []),
+		r.happened
+			? whenText(r.happened, $dateLocale)
+			: new Date(r.created_at).toLocaleDateString($dateLocale, { dateStyle: 'medium' })
+	]);
 </script>
 
-<li class="flow-root py-4 font-body">
-	<Cover src={r.cover} class="float-right ml-3 h-16 w-24" />
-	{#if onchoose}<button class={look} onclick={onchoose}>{r.name}</button>{:else}<a
-			{href}
-			class={look}
-		>
-			{r.name}
-		</a>{/if}
-	<p class="text-sm text-gray-600">
-		{r.speaker ? `${r.speaker} · ` : ''}{r.group.name} &middot; {r.happened
-			? whenText(r.happened, $dateLocale)
-			: new Date(r.created_at).toLocaleDateString($dateLocale, { dateStyle: 'medium' })}
-	</p>
-	{#if r.tags.length > 0}<p class="mt-1 text-sm text-gray-600">
-			{r.tags.map((t) => t.name).join(', ')}
-		</p>{/if}
+<li class="py-3 font-body">
+	<div class="group relative flex items-center gap-4">
+		<RecordingArt recording={r} class="h-16 w-16 shrink-0 overflow-hidden rounded-xl" />
+		<div class="min-w-0 flex-1">
+			{#if onchoose}<button class={look} onclick={onchoose}>{r.name}</button>{:else}<a
+					{href}
+					class={look}
+				>
+					{r.name}
+				</a>{/if}
+			<p class="text-gray-600">{facts.join(' · ')}</p>
+		</div>
+	</div>
 	{@render children?.()}
 </li>

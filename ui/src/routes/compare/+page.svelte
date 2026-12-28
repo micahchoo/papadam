@@ -53,7 +53,7 @@
 <svelte:head><title>{m.compare_title()}</title></svelte:head>
 
 <div class="mx-auto max-w-4xl px-4 py-6 font-body">
-	<h1 class="mb-5 font-heading text-3xl font-black">{m.compare_title()}</h1>
+	<h1 class="mb-5 font-heading text-3xl font-bold">{m.compare_title()}</h1>
 	{#await both}
 		<p>{m.activity_loading()}</p>
 	{:then [first, second]}
@@ -78,7 +78,7 @@
 						bind:value={word}
 						class="min-w-0 flex-1 border border-gray-500 bg-white px-3 py-2.5"
 					/>
-					<button class="bg-brand-primary px-5 py-2.5 text-white">{m.search_go()}</button>
+					<button class="btn btn-main">{m.search_go()}</button>
 				</div>
 			</form>
 			{#if failed}<p role="alert" class="mt-3 text-red-700">{m.search_failed()}</p>{/if}

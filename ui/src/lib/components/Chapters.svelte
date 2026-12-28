@@ -63,10 +63,10 @@
 	<section class="my-4 font-body">
 		{#if chapters.length}
 			<h2 class="font-heading text-lg font-bold">{m.chapters_title()}</h2>
-			<ol class="mt-2 border-t border-gray-300">
+			<ol class="mt-2 border-t border-line">
 				{#each chapters as c, i (c.start)}
 					<li
-						class="flex items-center border-b border-gray-300 {i === now
+						class="flex items-center border-b border-line {i === now
 							? 'bg-gray-200 font-bold'
 							: ''}"
 					>
@@ -97,10 +97,7 @@
 		{/if}
 		{#if canEdit}
 			{#if start === null}
-				<button
-					class="mt-2 border border-gray-400 px-3 py-2 text-sm hover:bg-gray-100"
-					onclick={begin}
-				>
+				<button class="btn mt-2" onclick={begin}>
 					{m.chapters_new({ time: clock($playbackPosition) })}
 				</button>
 			{:else}
@@ -108,21 +105,12 @@
 					<label class="block">
 						{m.chapters_name()} ({clock(start)})
 						<!-- svelte-ignore a11y_autofocus -->
-						<input
-							bind:value={name}
-							maxlength="100"
-							required
-							autofocus
-							class="mt-1 w-full border border-gray-400 px-3 py-2"
-						/>
+						<input bind:value={name} maxlength="100" required autofocus class="btn mt-1 w-full" />
 					</label>
 					<p class="mt-3 text-sm">{m.chapters_picture()}</p>
 					<PictureGrid chosen={picture} onchoose={(p: string) => (picture = p)} />
 					<div class="mt-3 flex gap-3">
-						<button
-							class="bg-brand-primary px-4 py-2 text-white disabled:opacity-50"
-							disabled={busy || !name.trim()}
-						>
+						<button class="btn btn-main" disabled={busy || !name.trim()}>
 							{m.chapters_save()}
 						</button>
 						<button type="button" class="px-3 py-2 underline" onclick={() => (start = null)}>

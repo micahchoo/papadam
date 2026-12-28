@@ -122,21 +122,15 @@
 	{/if}
 	{#if mayAdd && !pointing}
 		<div class="mt-2 flex flex-wrap gap-2">
-			<button
-				class="border border-gray-900 px-4 py-3 hover:bg-gray-900 hover:text-white"
-				onclick={() => start(false)}
-			>
+			<button class="btn" onclick={() => start(false)}>
 				◯ {m.spot_thing()}
 			</button>
-			<button
-				class="border border-gray-900 px-4 py-3 hover:bg-gray-900 hover:text-white"
-				onclick={() => start(true)}
-			>
+			<button class="btn" onclick={() => start(true)}>
 				☺ {m.spot_person()}
 			</button>
 		</div>
 	{:else if pointing}
-		<div class="mt-2 border-2 border-gray-900 p-3">
+		<div class="mt-2 rounded-card border border-line p-3">
 			{#if !drawn}
 				<p role="status" class="text-lg">{m.spot_how()}</p>
 			{:else}
@@ -154,12 +148,9 @@
 						bind:value={text}
 						maxlength={person ? 100 : 2000}
 						aria-label={person ? m.spot_who() : m.spot_here()}
-						class="min-w-0 grow border border-gray-400 px-3 py-2"
+						class="btn min-w-0 grow"
 					/>
-					<button
-						class="bg-brand-primary px-4 py-2 text-white disabled:opacity-50"
-						disabled={busy || !text.trim()}
-					>
+					<button class="btn btn-main" disabled={busy || !text.trim()}>
 						{m.note_add()}
 					</button>
 				</form>

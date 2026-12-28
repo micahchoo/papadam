@@ -22,14 +22,14 @@
 			inputmode="numeric"
 			maxlength="4"
 			pattern="[0-9]{'{4}'}"
-			class="w-24 rounded border border-gray-300 px-3 py-2"
+			class="w-24 rounded border border-line px-3 py-2"
 		/>
 		{#if when.year.trim()}
 			<select
 				aria-label={m.when_month()}
 				bind:value={when.month}
 				onchange={update}
-				class="rounded border border-gray-300 bg-white px-2 py-2"
+				class="rounded border border-line bg-white px-2 py-2"
 			>
 				<option value="">{m.when_month()}</option>
 				{#each monthNames($dateLocale) as name, i (i)}<option value={String(i + 1)}>
@@ -42,7 +42,7 @@
 				aria-label={m.when_day()}
 				bind:value={when.day}
 				onchange={update}
-				class="rounded border border-gray-300 bg-white px-2 py-2"
+				class="rounded border border-line bg-white px-2 py-2"
 			>
 				<option value="">{m.when_day()}</option>
 				{#each { length: 31 } as _, i (i)}<option value={String(i + 1)}>{i + 1}</option>{/each}
