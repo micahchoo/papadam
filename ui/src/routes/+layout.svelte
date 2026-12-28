@@ -4,16 +4,15 @@
 	import { onMount } from 'svelte';
 	import type { Snippet } from 'svelte';
 	import * as m from '#lib/i18n/messages.js';
-	import { language, siteLanguage } from '#lib/language.ts';
+	import { language } from '#lib/language.ts';
 	import LanguageChoice from '#lib/components/LanguageChoice.svelte';
 	import NavBar from '#lib/components/NavBar.svelte';
 	import OutboxBar from '#lib/components/OutboxBar.svelte';
 	import UndoBar from '#lib/components/UndoBar.svelte';
-	import { loadConfig, loadUIConfig } from '#lib/config.ts';
 	import BottomPlayer from '#lib/components/BottomPlayer.svelte';
 	import { watchInstall } from '#lib/install.ts';
-	import { currentUser, uiConfig } from '#lib/stores.ts';
-	import { auth } from '#lib/api.ts';
+	import { start } from '#lib/start.ts';
+	import { currentUser } from '#lib/stores.ts';
 	import { resolve } from '$app/paths';
 	import { shareLogin } from '#lib/outbox.ts';
 	import { large } from '#lib/this-phone.ts';
@@ -30,38 +29,8 @@
 				.catch(() => undefined);
 	});
 	onMount(async () => {
-		await loadConfig();
-		const token = localStorage.getItem('access_token');
 		void shareLogin();
-		// auth.me() and loadUIConfig() are independent — run concurrently
-		const [, cfg] = await Promise.all([
-			token
-				? auth
-						.me()
-						.then(({ data }) => {
-							currentUser.set(data);
-						})
-						.catch(() => {
-							// No network: keep the login. A refused one is already forgotten in api.ts
-						})
-				: Promise.resolve(),
-			loadUIConfig()
-		]);
-		if (cfg) {
-			uiConfig.set(cfg);
-			siteLanguage(cfg.language);
-			const root = document.documentElement;
-			root.style.setProperty('--brand-primary', cfg.primary_color);
-			root.style.setProperty('--brand-accent', cfg.accent_color);
-			root.style.setProperty('--font-scale', String(cfg.font_scale));
-			root.dataset['profile'] = cfg.profile;
-			root.dataset['colorScheme'] = cfg.color_scheme;
-			if (cfg.voice_enabled) {
-				root.dataset['voice'] = 'true';
-			} else {
-				delete root.dataset['voice'];
-			}
-		}
+		await start();
 		layoutReady = true;
 	});
 
