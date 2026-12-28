@@ -17,6 +17,7 @@ vi.mock('$lib/stores', async () => {
 	};
 });
 
+import * as m from '$lib/i18n/messages';
 import { page } from '$app/stores';
 import Page from './+page.svelte';
 
@@ -101,5 +102,22 @@ describe('search page', () => {
 		list.mockRejectedValueOnce(new Error('500'));
 		at('?q=rain');
 		expect(await screen.findByRole('alert')).toBeInTheDocument();
+	});
+
+	it('shows everything of one speaker without a word to search for', async () => {
+		at('?speaker=Asha&in=2');
+		list.mockResolvedValue(answer(['Rain']));
+		render(Page);
+		expect(await screen.findByRole('link', { name: 'Rain' })).toBeInTheDocument();
+		expect(screen.getByRole('heading', { name: 'Asha' })).toBeInTheDocument();
+		expect(list).toHaveBeenCalledWith(expect.objectContaining({ speaker: 'Asha', searchCollections: '2' }));
+		expect(list.mock.calls[0]?.[0]).not.toHaveProperty('search');
+	});
+
+	it('leaves the speaker again, but stays in the collection', async () => {
+		at('?speaker=Asha&in=2');
+		render(Page);
+		await fireEvent.click(screen.getByRole('button', { name: m.search_show_all() }));
+		expect(goto).toHaveBeenCalledWith('/search?in=2', expect.anything());
 	});
 });

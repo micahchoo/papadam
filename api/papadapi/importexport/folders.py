@@ -38,7 +38,8 @@ log = structlog.get_logger(__name__)
 MISSING = "MISSING"
 
 RECORDING_COLUMNS = [
-    "Collection", "Name", "Description", "Tags", "Answers", "Added by", "Added on",
+    "Collection", "Name", "Speaker", "Description", "Tags", "Answers", "Added by",
+    "Added on",
     "Who can listen", "Speaker said yes on", "File",
 ]  # fmt: skip
 NOTE_COLUMNS = [
@@ -101,6 +102,7 @@ class _Writer:
         return {
             "Collection": group.name,
             "Name": media.name,
+            "Speaker": media.speaker,
             "Description": plain(media.description),
             "Tags": ", ".join(t.name for t in media.tags.all()),
             "Answers": _answers(media.extra_group_response),

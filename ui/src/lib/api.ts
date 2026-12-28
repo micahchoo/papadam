@@ -89,6 +89,17 @@ export interface DailyStat {
 }
 
 /** value: number of recordings and notes with the tag, or with both tags */
+export interface TagPicture {
+	id: number;
+	name: string;
+	picture: string;
+}
+
+export interface Speaker {
+	name: string;
+	count: number;
+}
+
 export interface TagGraph {
 	nodes: { id: number; name: string; value: number }[];
 	links: { source: number; target: number; value: number }[];
@@ -127,6 +138,8 @@ export interface Group {
 	/** When a deleted collection will be erased; null if nobody deleted it. */
 	delete_at: string | null;
 	tags?: Tag[];
+	/** Only tags that a keeper gave a picture */
+	tag_pictures?: TagPicture[];
 	users_count?: number;
 	media_count?: number;
 	created_at: string;
@@ -171,6 +184,8 @@ export interface MediaStore {
 	conversion_failed: boolean;
 	/** When the speaker said yes; null when nobody recorded it */
 	consent_at: string | null;
+	/** Whose voice it is; empty when nobody wrote it */
+	speaker: string;
 	/** A photo to recognise the recording in a list */
 	cover: string | null;
 	/** How loud each part is, 0 to 100; empty until the conversion is finished */
@@ -536,6 +551,12 @@ export const groups = {
 	/** Closes it now. The server erases it at delete_at. */
 	delete: (id: number) => http.delete<Group>(`/api/v1/group/${id}/`),
 
+	speakers: (id: number) => http.get<Speaker[]>(`/api/v1/group/${id}/speakers/`),
+
+	/** An empty picture takes it away */
+	setTagPicture: (id: number, tag: number, picture: string) =>
+		http.put<Group>(`/api/v1/group/${id}/tag-picture/`, { tag, picture }),
+
 	join: (id: number) => http.post<Group>(`/api/v1/group/${id}/join/`),
 
 	/** The link that lets people join; only for keepers */
@@ -591,6 +612,9 @@ export const archive = {
 		searchFrom?: 'all_collections' | 'my_collections' | 'public' | 'selected_collections';
 		searchCollections?: string; // comma-separated group IDs
 		mediaType?: 'audio' | 'video' | 'image';
+		/** The whole name of a speaker, or of a tag */
+		speaker?: string;
+		tag?: string;
 		page?: number;
 		page_size?: number;
 	}) => http.get<PaginatedResponse<MediaStore>>('/api/v1/archive/', { params }),

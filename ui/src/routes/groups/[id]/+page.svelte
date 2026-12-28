@@ -15,6 +15,8 @@
 	import BinPanel from '$lib/components/BinPanel.svelte';
 	import Cover from '$lib/components/Cover.svelte';
 	import TakeOut from '$lib/components/TakeOut.svelte';
+	import SpeakersPanel from '$lib/components/SpeakersPanel.svelte';
+	import TagPictures from '$lib/components/TagPictures.svelte';
 	import TagsPanel from '$lib/components/TagsPanel.svelte';
 	import MembersPanel from '$lib/components/MembersPanel.svelte';
 	import UploadMediaModal from '$lib/components/UploadMediaModal.svelte';
@@ -144,29 +146,36 @@
 					{/if}
 				</div>
 			{/if}
-			{#if $currentUser && (isMember || canManage)}
-				<MembersPanel
-					group={$selectedGroup}
-					meId={$currentUser.id}
-					{canManage}
-					onchange={(g: Group) => void membersChanged(g)}
-					onleave={() => void goto(`${base}/groups`)}
-				/>
-				<ActivityPanel
-					title={m.activity_title()}
-					sources={[
-						{ label: m.activity_recordings(), load: () => stats.groupMedia(groupId) },
-						{ label: m.activity_notes(), load: () => stats.groupNotes(groupId) }
-					]}
-				/>
-			{/if}
-			{#if $currentUser}<KeepPanel {groupId} />{/if}
-			{#if isMember}
-				<TakeOut {groupId} />
-				<p class="my-4 font-body"><a href="{base}/groups/{groupId}/labels" class="underline">{m.labels_title()}</a></p>
-			{/if}
-			<TagsPanel {groupId} />
-			{#if $canAdd($selectedGroup.id)}<BinPanel {groupId} onrestored={loadMedia} />{/if}
+			<TagPictures pictures={$selectedGroup.tag_pictures ?? []} {groupId} />
+			<details class="mt-4 font-body">
+				<summary class="cursor-pointer py-2">{m.collection_more()}</summary>
+				<div class="border-l-2 border-gray-300 pl-4">
+					{#if $currentUser && (isMember || canManage)}
+						<MembersPanel
+							group={$selectedGroup}
+							meId={$currentUser.id}
+							{canManage}
+							onchange={(g: Group) => void membersChanged(g)}
+							onleave={() => void goto(`${base}/groups`)}
+						/>
+						<ActivityPanel
+							title={m.activity_title()}
+							sources={[
+								{ label: m.activity_recordings(), load: () => stats.groupMedia(groupId) },
+								{ label: m.activity_notes(), load: () => stats.groupNotes(groupId) }
+							]}
+						/>
+					{/if}
+					{#if $currentUser}<KeepPanel {groupId} />{/if}
+					{#if isMember}
+						<TakeOut {groupId} />
+						<p class="my-4 font-body"><a href="{base}/groups/{groupId}/labels" class="underline">{m.labels_title()}</a></p>
+					{/if}
+					<SpeakersPanel {groupId} />
+					<TagsPanel {groupId} {canManage} pictures={$selectedGroup.tag_pictures ?? []} onchange={(g: Group) => selectedGroup.set(g)} />
+					{#if $canAdd($selectedGroup.id)}<BinPanel {groupId} onrestored={loadMedia} />{/if}
+				</div>
+			</details>
 		</header>
 
 		<SearchSort bind:sortedRecordings bind:filteredRecordings {groupId} />
@@ -195,7 +204,7 @@
 							</h2>
 						</a>
 						<p class="mt-1 font-body text-xs text-gray-500">
-							{recording.created_by?.username ?? m.person_unknown()}
+							{recording.speaker || (recording.created_by?.username ?? m.person_unknown())}
 							<span class="mx-1">&middot;</span>
 							{new Date(recording.created_at).toLocaleDateString($dateLocale, {
 								day: 'numeric',

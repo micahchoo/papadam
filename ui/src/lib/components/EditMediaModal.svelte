@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { archive } from '$lib/api';
 	import type { ExtraGroupAnswer, MediaStore, Question } from '$lib/api';
+	import SpeakerField from '$lib/components/SpeakerField.svelte';
 	import CustomQuestionsFields from '$lib/components/CustomQuestionsFields.svelte';
 	import { findProblems, startAnswers, toFormField } from '$lib/custom-questions';
 	import type { Answers, Problem } from '$lib/custom-questions';
@@ -10,6 +11,8 @@
 		showEditModal: boolean;
 		mediaName: string;
 		mediaDescription: string;
+		speaker?: string;
+		groupId: number;
 		isPublic?: boolean;
 		collectionIsPublic?: boolean;
 		questions?: Question[];
@@ -21,6 +24,8 @@
 		showEditModal = $bindable(),
 		mediaName = $bindable(),
 		mediaDescription = $bindable(),
+		speaker = '',
+		groupId,
 		isPublic = $bindable(true),
 		collectionIsPublic = true,
 		questions = [],
@@ -31,6 +36,8 @@
 
 	let error = $state('');
 	let saving = $state(false);
+	// svelte-ignore state_referenced_locally
+	let spoken = $state(speaker);
 	// The window opens fresh each time, so the first values are the right ones
 	// svelte-ignore state_referenced_locally
 	let answers = $state<Answers>(startAnswers(questions, givenAnswers));
@@ -47,6 +54,7 @@
 		error = '';
 		const formData = new FormData();
 		formData.append('name', mediaName);
+		formData.append('speaker', spoken);
 		formData.append('description', mediaDescription);
 		formData.append('is_public', String(isPublic));
 		if (questions.length > 0) formData.append('extra_group_response', toFormField(answers));
@@ -75,6 +83,7 @@
 			bind:value={mediaName}
 			class="mb-4 w-full rounded border p-2"
 		/>
+		<SpeakerField bind:value={spoken} {groupId} />
 		<label class="block text-sm font-medium" for="edit-description">{m.upload_description()}</label>
 		<textarea
 			id="edit-description"

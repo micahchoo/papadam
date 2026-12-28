@@ -13,6 +13,9 @@
 
 	// The address holds the search, so Back, reload and a shared link all work
 	const q = $derived($page.url.searchParams.get('q') ?? '');
+	/** Chosen by touch on another page: everything of one speaker, or with one tag */
+	const speaker = $derived($page.url.searchParams.get('speaker') ?? '');
+	const tag = $derived($page.url.searchParams.get('tag') ?? '');
 	const place = $derived($page.url.searchParams.get('in') ?? 'all');
 	const kind = $derived(KINDS.find((k) => k === $page.url.searchParams.get('kind')));
 
@@ -31,7 +34,7 @@
 
 	$effect(() => {
 		text = q;
-		void run(q, place, kind, 1);
+		void run(q, place, kind, 1, { speaker, tag });
 	});
 
 	$effect(() => {
@@ -43,10 +46,10 @@
 		);
 	});
 
-	async function run(word: string, where: string, type: Kind | undefined, number: number): Promise<void> {
+	async function run(word: string, where: string, type: Kind | undefined, number: number, only: { speaker: string; tag: string }): Promise<void> {
 		latest += 1;
 		const mark = latest;
-		if (!word) {
+		if (!word && !only.speaker && !only.tag) {
 			status = 'idle';
 			results = [];
 			return;
@@ -55,7 +58,9 @@
 		if (number === 1) results = [];
 		try {
 			const { data } = await archive.list({
-				search: word,
+				...(word ? { search: word } : {}),
+				...(only.speaker ? { speaker: only.speaker } : {}),
+				...(only.tag ? { tag: only.tag } : {}),
 				page: number,
 				...(type ? { mediaType: type } : {}),
 				...(where === 'mine' ? { searchFrom: 'my_collections' } : {}),
@@ -76,12 +81,14 @@
 		}
 	}
 
-	function search(change: { q?: string; in?: string; kind?: string }): void {
-		const next = { q: text.trim(), in: place, kind: kind ?? '', ...change };
+	function search(change: { q?: string; in?: string; kind?: string; speaker?: string; tag?: string }): void {
+		const next = { q: text.trim(), in: place, kind: kind ?? '', speaker, tag, ...change };
 		const params = new URLSearchParams();
 		if (next.q) params.set('q', next.q);
 		if (next.in !== 'all') params.set('in', next.in);
 		if (next.kind) params.set('kind', next.kind);
+		if (next.speaker) params.set('speaker', next.speaker);
+		if (next.tag) params.set('tag', next.tag);
 		void goto(`${base}/search?${params.toString()}`, { keepFocus: true, noScroll: true });
 	}
 </script>
@@ -89,7 +96,13 @@
 <svelte:head><title>{m.search_title()}</title></svelte:head>
 
 <div class="mx-auto max-w-3xl px-4 py-6 font-body">
-	<h1 class="mb-4 font-heading text-3xl font-black tracking-tight">{m.search_title()}</h1>
+	<h1 class="mb-4 font-heading text-3xl font-black tracking-tight">{speaker || tag || m.search_title()}</h1>
+	{#if speaker || tag}
+		<p class="mb-4">
+			{speaker ? m.search_only_speaker() : m.search_only_tag()}
+			<button class="ml-2 underline" onclick={() => search({ speaker: '', tag: '' })}>{m.search_show_all()}</button>
+		</p>
+	{/if}
 
 	<form
 		role="search"
@@ -150,7 +163,7 @@
 				<Cover src={r.cover} class="float-right ml-3 h-16 w-24" />
 				<a href="{base}/groups/{r.group.id}/media/{r.uuid}" class="font-heading text-lg font-bold hover:underline">{r.name}</a>
 				<p class="text-sm text-gray-600">
-					{r.group.name} &middot; {new Date(r.created_at).toLocaleDateString($dateLocale, { dateStyle: 'medium' })}
+					{r.speaker ? `${r.speaker} · ` : ''}{r.group.name} &middot; {new Date(r.created_at).toLocaleDateString($dateLocale, { dateStyle: 'medium' })}
 				</p>
 				{#if r.tags.length > 0}
 					<p class="mt-1 text-sm text-gray-600">{r.tags.map((t) => t.name).join(', ')}</p>
@@ -159,6 +172,6 @@
 		{/each}
 	</ul>
 	{#if hasMore && results.length > 0}
-		<button class="mt-4 w-full border border-gray-900 px-4 py-2.5 hover:bg-gray-100" disabled={status === 'loading'} onclick={() => void run(q, place, kind, pages + 1)}>{m.search_more()}</button>
+		<button class="mt-4 w-full border border-gray-900 px-4 py-2.5 hover:bg-gray-100" disabled={status === 'loading'} onclick={() => void run(q, place, kind, pages + 1, { speaker, tag })}>{m.search_more()}</button>
 	{/if}
 </div>

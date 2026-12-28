@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import uuid
+from collections import Counter, defaultdict
 from datetime import timedelta
 from typing import TYPE_CHECKING, Any, cast
 
@@ -13,6 +14,7 @@ from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from rest_framework import mixins, status, viewsets
 from rest_framework.decorators import action
+from rest_framework.exceptions import ValidationError
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -59,6 +61,8 @@ from .conversion import conversion_failed, start_conversion
 from .models import MediaStore
 from .serializers import MediaStoreSerializer
 
+SPEAKER_LENGTH = 200
+
 log = structlog.get_logger(__name__)
 
 class MediaStoreRemoveTag(
@@ -92,6 +96,14 @@ class MediaStoreAddTag(
     lookup_field = "uuid"
     lookup_url_kwarg = "uuid"
 
+def _speaker(data: Any, old: str) -> str:
+    """The name in the form; *old* for a form that does not have the field."""
+    name = str(data.get("speaker", old)).strip()
+    if len(name) > SPEAKER_LENGTH:
+        raise ValidationError({"speaker": "This name is too long."})
+    return name
+
+
 class MediaStoreUpdateSet(
     mixins.RetrieveModelMixin, mixins.UpdateModelMixin, viewsets.GenericViewSet
 ):
@@ -114,6 +126,7 @@ class MediaStoreUpdateSet(
 
         m.name = data.get("name", m.name)
         m.description = data.get("description", m.description)
+        m.speaker = _speaker(data, m.speaker)
         if "extra_group_response" in data:
             m.extra_group_response = read_answers(
                 m.group, data["extra_group_response"], old=m.extra_group_response
@@ -288,6 +301,7 @@ class MediaStoreCreateSet(
                     "name": "name",
                     "description": "description",
                     "tags": "tags__name",
+                    "speaker": "speaker",
                 },
                 search_where,
             )
@@ -300,6 +314,13 @@ class MediaStoreCreateSet(
             final_query = query & group_query
         else:
             final_query = query or group_query
+
+        # The whole name, so that Asha does not give Ashas aunt
+        for param, field in (("speaker", "speaker"), ("tag", "tags__name")):
+            wanted = self.request.GET.get(param, "").strip()
+            if wanted:
+                exact = Q(**{f"{field}__iexact": wanted})
+                final_query = final_query & exact if final_query else exact
 
         # mediaType filter: narrows by MIME prefix (audio/video/image).
         # Unknown values silently ignored — no 400, preserves existing client behaviour.
@@ -344,6 +365,7 @@ class MediaStoreCreateSet(
                 )
             name = data["name"]
             description = data.get("description", "")
+            speaker = _speaker(data, "")
             group_instance = Group.objects.get(id=group)
             group_extra_response = read_answers(
                 group_instance, data.get("extra_group_response")
@@ -354,6 +376,7 @@ class MediaStoreCreateSet(
                     uuid=chosen,
                     name=name,
                     description=description,
+                    speaker=speaker,
                     group=group_instance,
                     extra_group_response=group_extra_response,
                     created_by=request.user,  # type: ignore[misc]  # TYPE_DEBT: view requires auth; user is always User
@@ -436,6 +459,27 @@ class InstanceMediaStats(viewsets.GenericViewSet):
 
     def list(self, request: Request) -> Response:
         return Response(daily_counts(MediaStore.objects.filter(is_delete=False)))
+
+
+class SpeakersView(APIView):
+    """Who speaks in a collection, for who may read the recordings."""
+
+    permission_classes = [IsGroupOwnerMemberOrReadOnly]
+
+    def get(self, request: Request, id: int) -> Response:
+        group = get_object_or_404(Group, id=id)
+        spoken = MediaStore.objects.filter(
+            visible_items(request.user), group=group, is_delete=False
+        ).exclude(speaker="")
+        spelled: dict[str, Counter[str]] = defaultdict(Counter)
+        for name in spoken.values_list("speaker", flat=True):
+            spelled[name.strip().lower()][name.strip()] += 1
+        return Response(
+            [
+                {"name": ways.most_common(1)[0][0], "count": ways.total()}
+                for _, ways in sorted(spelled.items())
+            ]
+        )
 
 
 class GroupMediaStats(viewsets.GenericViewSet):

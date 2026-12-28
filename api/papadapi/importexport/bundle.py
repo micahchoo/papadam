@@ -169,6 +169,7 @@ def describe_recording(
         **cover,
         "name": media.name,
         "description": media.description,
+        "speaker": media.speaker,
         "tags": ",".join(t.name for t in media.tags.all()),
         "is_public": media.is_public,
         "answers": media.extra_group_response or [],

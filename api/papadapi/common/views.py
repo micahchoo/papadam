@@ -16,6 +16,7 @@ from rest_framework.permissions import (
 )
 from rest_framework.renderers import TemplateHTMLRenderer
 from rest_framework.response import Response
+from rest_framework.views import APIView
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Mapping
@@ -40,12 +41,11 @@ from papadapi.common.tag_graph import tag_graph
 from papadapi.users.models import User
 from papadapi.users.permissions import IsSuperUser
 
-from .models import Group, Membership, Question, Tags
+from .models import Group, Membership, Question, TagPicture, Tags
 from .serializers import (
     GroupSerializer,
     QuestionsSerializer,
     TagsSerializer,
-    UpdateGroupSerializer,
 )
 
 
@@ -199,7 +199,7 @@ class GroupViewSet(
         public = Group.objects.filter(is_public=True, is_active=True)
         group = get_object_or_404(public, pk=pk)
         group.users.add(cast("User", request.user))
-        return Response(UpdateGroupSerializer(group).data)
+        return Response(GroupSerializer(group).data)
 
 
 class GroupManagementViewSet(
@@ -210,7 +210,7 @@ class GroupManagementViewSet(
     """
 
     queryset = Group.objects.all()
-    serializer_class = UpdateGroupSerializer
+    serializer_class = GroupSerializer
     pagination_class = CustomPageNumberPagination
     permission_classes = [IsGroupOwnerMemberOrReadOnly]
     lookup_field = "id"
@@ -241,7 +241,7 @@ class GroupManagementViewSet(
                         status=status.HTTP_400_BAD_REQUEST,
                     )
                 g.users.add(u)
-        serializer = UpdateGroupSerializer(g)
+        serializer = GroupSerializer(g)
         return Response(serializer.data)
 
     def destroy(self, request: Request, *args: Any, **kwargs: Any) -> Response:
@@ -250,7 +250,7 @@ class GroupManagementViewSet(
         g.is_active = False
         g.delete_at = erase_time(g)
         g.save()
-        return Response(UpdateGroupSerializer(g).data)
+        return Response(GroupSerializer(g).data)
 
     @action(
         detail=False, methods=["put"],
@@ -263,7 +263,7 @@ class GroupManagementViewSet(
 
         u = _user_from(data)
         g.users.add(u)
-        serializer = UpdateGroupSerializer(g)
+        serializer = GroupSerializer(g)
         return Response(serializer.data)
 
     @action(
@@ -279,7 +279,7 @@ class GroupManagementViewSet(
         if g.users.filter(pk=u.pk).exists():
             _keep_one_keeper(g, u)
         g.users.remove(u)
-        return Response(UpdateGroupSerializer(g).data)
+        return Response(GroupSerializer(g).data)
 
     @action(
         detail=False, methods=["put"],
@@ -297,7 +297,7 @@ class GroupManagementViewSet(
             _keep_one_keeper(g, member)
         get_object_or_404(g.memberships, user=member)
         g.memberships.filter(user=member).update(role=role)
-        return Response(UpdateGroupSerializer(g).data)
+        return Response(GroupSerializer(g).data)
 
     @action(
         detail=False, methods=["put"],
@@ -318,7 +318,7 @@ class GroupManagementViewSet(
                 g,
                 lambda old: [a for a in old if int(a["question_id"]) != question.id],
             )
-        serializer = UpdateGroupSerializer(g)
+        serializer = GroupSerializer(g)
         return Response(serializer.data)
 
     @action(
@@ -345,7 +345,7 @@ class GroupManagementViewSet(
             default = answer_to(question, str(data.get("default_value", "")))
             _change_answers(g, lambda old: [*old, default])
 
-        serializer = UpdateGroupSerializer(g)
+        serializer = GroupSerializer(g)
         return Response(serializer.data)
 
     @action(
@@ -370,7 +370,7 @@ class GroupManagementViewSet(
                 for a in old
             ],
         )
-        serializer = UpdateGroupSerializer(g)
+        serializer = GroupSerializer(g)
         return Response(serializer.data)
 
 
@@ -391,6 +391,32 @@ class GroupTagGraphView(viewsets.GenericViewSet):
         return Response(
             tag_graph(MediaStore.objects.filter(seen), Annotation.objects.filter(seen))
         )
+
+
+class TagPictureView(APIView):
+    """A keeper gives a tag a picture; an empty one takes it away."""
+
+    permission_classes = [IsGroupOwnerMemberOrReadOnly]
+
+    def put(self, request: Request, id: int) -> Response:
+        group = get_object_or_404(Group, id=id)
+        tag = get_object_or_404(Tags, id=request.data.get("tag"))
+        picture = request.data.get("picture")
+        if not isinstance(picture, str) or len(picture) > 16 or not _no_words(picture):
+            return Response(
+                {"picture": "One emoji is needed."}, status=status.HTTP_400_BAD_REQUEST
+            )
+        if picture:
+            TagPicture.objects.update_or_create(
+                group=group, tag=tag, defaults={"picture": picture}
+            )
+        else:
+            TagPicture.objects.filter(group=group, tag=tag).delete()
+        return Response(GroupSerializer(group).data)
+
+
+def _no_words(text: str) -> bool:
+    return not any(c.isascii() or c.isalnum() for c in text)
 
 
 class RedirectToUIView(generics.GenericAPIView):

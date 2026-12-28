@@ -129,6 +129,11 @@ class MediaStore(Binnable):
         editable=False,
     )
 
+    # Whose voice it is. A name and not an account: most speakers have none.
+    speaker = models.CharField(
+        _("Who speaks"), max_length=200, blank=True, default="", db_index=True
+    )
+
     # How loud each part is, 0 to 100; see sound_shape in common/ffmpeg.py
     sound_shape = models.JSONField(default=list, blank=True, editable=False)
 

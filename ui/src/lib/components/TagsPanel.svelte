@@ -1,10 +1,17 @@
 <script lang="ts">
 	import { base } from '$app/paths';
 	import { groups } from '$lib/api';
-	import type { TagGraph } from '$lib/api';
+	import TagPictureChoice from '$lib/components/TagPictureChoice.svelte';
+	import type { Group, TagGraph, TagPicture } from '$lib/api';
 	import * as m from '$lib/i18n/messages';
 
-	const { groupId }: { groupId: number } = $props();
+	interface Props {
+		groupId: number;
+		canManage?: boolean;
+		pictures?: TagPicture[];
+		onchange?: (group: Group) => void;
+	}
+	const { groupId, canManage = false, pictures = [], onchange = () => undefined }: Props = $props();
 
 	let graph = $state<TagGraph | null>(null);
 	let failed = $state(false);
@@ -68,6 +75,9 @@
 		{#if tag}
 			<div class="mt-4 border-l-4 border-gray-900 pl-4" aria-live="polite">
 				<a href={searchFor(tag.name)} class="text-lg font-bold underline">{m.tags_show({ tag: tag.name })}</a>
+				{#if canManage}
+					<TagPictureChoice {groupId} {tag} chosen={pictures.find((p) => p.id === tag.id)?.picture ?? ''} {onchange} />
+				{/if}
 				{#if together.length > 0}
 					<p class="mt-3">{m.tags_together()}</p>
 					<div class="mt-2 flex flex-wrap gap-2">

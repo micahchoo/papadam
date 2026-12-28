@@ -3,6 +3,7 @@
 	import { archive } from '$lib/api';
 	import { pollJob } from '$lib/events';
 	import type { JobPoller } from '$lib/events';
+	import SpeakerField from '$lib/components/SpeakerField.svelte';
 	import Recorder from '$lib/components/Recorder.svelte';
 	import CustomQuestionsFields from '$lib/components/CustomQuestionsFields.svelte';
 	import { findProblems, startAnswers, toFormField } from '$lib/custom-questions';
@@ -21,6 +22,7 @@
 
 	let mediaName = $state('');
 	let mediaDescription = $state('');
+	let speaker = $state('');
 	let tags = $state('');
 	let previewUrl = $state('');
 	let mediaFile = $state<File | null>(null);
@@ -56,6 +58,7 @@
 		mediaFile = null;
 		mediaName = '';
 		mediaDescription = '';
+		speaker = '';
 		tags = '';
 		if (previewUrl) URL.revokeObjectURL(previewUrl);
 		previewUrl = '';
@@ -89,6 +92,7 @@
 		const formData = new FormData();
 		formData.append('name', mediaName);
 		formData.append('description', mediaDescription);
+		formData.append('speaker', speaker);
 		formData.append('tags', tags);
 		formData.append('group', String(selectedGroupId));
 		if (questions.length > 0) formData.append('extra_group_response', toFormField(answers));
@@ -181,6 +185,7 @@
 						bind:value={mediaName}
 						class="mb-4 w-full rounded border border-gray-300 px-4 py-2 focus:outline-none focus:ring focus:ring-blue-200"
 					/>
+					{#if selectedGroupId}<SpeakerField bind:value={speaker} groupId={selectedGroupId} />{/if}
 					<label class="mb-2 block text-sm font-medium text-gray-600" for="upload-desc"
 						>{m.upload_description()}</label
 					>

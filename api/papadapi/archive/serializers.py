@@ -36,6 +36,7 @@ class MediaStoreSerializer(serializers.ModelSerializer):
             "id",
             "name",
             "description",
+            "speaker",
             "upload",
             "stream_url",
             "conversion_failed",

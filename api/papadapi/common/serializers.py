@@ -10,7 +10,7 @@ from papadapi.annotate.models import Annotation
 from papadapi.archive.models import MediaStore
 from papadapi.common.functions import get_final_tags_count
 
-from .models import Group, Membership, Question, Tags
+from .models import Group, Membership, Question, TagPicture, Tags
 
 
 class CustomPageNumberPagination(PageNumberPagination):
@@ -49,14 +49,18 @@ def _get_group_tags(group_id: int) -> list[dict[str, Any]]:
     Everybody who can open the group sees these, so private items do not count.
     """
     media_tags_count = (
-        MediaStore.objects.filter(group=group_id, is_public=True)
+        MediaStore.objects.filter(
+            group=group_id, is_public=True, tags__isnull=False
+        )
         .annotate(count=Count("tags"))
         .annotate(tag_id=F("tags__id"))
         .values("tag_id", "tags__name", "count")
         .order_by("-count")
     )
     annotation_tags_count = (
-        Annotation.objects.filter(group=group_id, is_public=True)
+        Annotation.objects.filter(
+            group=group_id, is_public=True, tags__isnull=False
+        )
         .values("tags")
         .annotate(count=Count("tags"))
         .annotate(tag_id=F("tags__id"))
@@ -88,6 +92,7 @@ class GroupSerializer(serializers.ModelSerializer):
     tags = serializers.SerializerMethodField()
     media_count = serializers.SerializerMethodField()
     users_count = serializers.SerializerMethodField()
+    tag_pictures = serializers.SerializerMethodField()
 
     def create(self, validated_data: dict[str, Any]) -> Group:
         group = Group.objects.create(**validated_data)
@@ -107,9 +112,10 @@ class GroupSerializer(serializers.ModelSerializer):
             "delete_wait_for",
             "delete_at",
             "tags",
+            "tag_pictures",
             "created_at",
             "updated_at",
-            "media_count"
+            "media_count",
         )
 
     def get_media_count(self, obj: Group) -> int:
@@ -121,31 +127,16 @@ class GroupSerializer(serializers.ModelSerializer):
     def get_tags(self, obj: Group) -> list[dict[str, Any]]:
         return _get_group_tags(obj.id)
 
-
-class UpdateGroupSerializer(serializers.ModelSerializer):
-    users = MemberSerializer(source="memberships", many=True, read_only=True)
-    extra_group_questions = QuestionsSerializer(many=True)
-    tags = serializers.SerializerMethodField()
-
-    class Meta:
-        model = Group
-        fields = (
-            "id",
-            "name",
-            "description",
-            "is_active",
-            "is_public",
-            "users",
-            "extra_group_questions",
-            "delete_wait_for",
-            "delete_at",
-            "tags",
-            "created_at",
-            "updated_at"
-        )
-
-    def get_tags(self, obj: Group) -> list[dict[str, Any]]:
-        return _get_group_tags(obj.id)
+    def get_tag_pictures(self, obj: Group) -> list[dict[str, Any]]:
+        """Only those that lead to a recording which everybody here can open."""
+        heard = MediaStore.objects.filter(group=obj, is_public=True, is_delete=False)
+        rows = TagPicture.objects.filter(
+            group=obj, tag__in=heard.values("tags")
+        ).order_by("tag__name")
+        return [
+            {"id": row.tag_id, "name": row.tag.name, "picture": row.picture}
+            for row in rows.select_related("tag")
+        ]
 
 
 class DailyStatsSerializer(serializers.Serializer):

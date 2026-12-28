@@ -187,6 +187,23 @@ def _default_exhibit_config() -> dict[str, bool]:
 # ── UIConfig model ────────────────────────────────────────────────────────────
 
 
+class TagPicture(models.Model):
+    """A picture for a tag in one collection, for people who do not read."""
+
+    group = models.ForeignKey(Group, on_delete=models.CASCADE)
+    tag = models.ForeignKey(Tags, on_delete=models.CASCADE)
+    # An emoji: nothing to upload, and it shows without a network
+    picture = models.CharField(max_length=16)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["group", "tag"], name="one_tag_picture")
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.picture} {self.tag}"
+
+
 class UIConfig(models.Model):
     class Profile(models.TextChoices):
         STANDARD = "standard", "Standard"

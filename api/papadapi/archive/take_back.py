@@ -99,8 +99,10 @@ class TakeBackListView(APIView):
 
     def get(self, request: Request) -> Response:
         """Those that wait for an answer, the oldest on top."""
-        asked = TakeBack.objects.filter(group__in=managed_groups(cast("User", request.user)))
-        waiting = asked.filter(decision="").select_related("recording", "group")
+        mine = managed_groups(cast("User", request.user))
+        waiting = TakeBack.objects.filter(
+            decision="", group__in=mine
+        ).select_related("recording", "group")
         return Response(ForKeeperSerializer(waiting, many=True).data)
 
 

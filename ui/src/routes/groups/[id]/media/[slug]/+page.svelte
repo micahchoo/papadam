@@ -3,6 +3,7 @@
 	import { partOf } from '$lib/note-time';
 	import type { SpokenAnswer } from '$lib/note-time';
 	import { onMount } from 'svelte';
+	import { base } from '$app/paths';
 	import { page } from '$app/stores';
 	import { goto } from '$app/navigation';
 	import DOMPurify from 'dompurify';
@@ -316,6 +317,12 @@
 							year: 'numeric'
 						})}
 					</p>
+					{#if recording.speaker}
+						<p class="mt-1 font-body">
+							{m.speaker_is()}
+							<a class="underline" href="{base}/search?{new URLSearchParams({ speaker: recording.speaker, in: String(recording.group.id) }).toString()}">{recording.speaker}</a>
+						</p>
+					{/if}
 					{#if !recording.is_public}
 						<p class="mt-2 inline-block bg-gray-900 px-2 py-1 font-body text-sm text-white">{m.media_private_badge()}</p>
 					{/if}
@@ -421,6 +428,8 @@
 			bind:showEditModal
 			bind:mediaName
 			bind:mediaDescription
+			speaker={recording.speaker}
+			groupId={recording.group.id}
 			bind:isPublic={mediaIsPublic}
 			collectionIsPublic={recording.group.is_public}
 			questions={recording.group.extra_group_questions}

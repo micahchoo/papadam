@@ -21,7 +21,8 @@ describe('EditMediaModal', () => {
 		showEditModal: true,
 		mediaName: 'Test Media',
 		mediaDescription: 'A description',
-		recordingUuid: 'uuid-123'
+		recordingUuid: 'uuid-123',
+		groupId: 1
 	};
 
 	it('renders the heading', () => {

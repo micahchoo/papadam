@@ -32,6 +32,7 @@ from papadapi.archive.views import (
     MediaStoreRemoveTag,
     MediaStoreTranscriptView,
     MediaStoreUpdateSet,
+    SpeakersView,
 )
 from papadapi.common.files import serve_file
 from papadapi.common.invites import GroupInviteView, InviteView
@@ -48,6 +49,7 @@ from papadapi.common.views import (
     HealthCheck,
     InstanceGroupStats,
     RuntimeConfigView,
+    TagPictureView,
     TagsViewSet,
 )
 from papadapi.health import HealthReportView
@@ -141,6 +143,8 @@ router.register(
 urlpatterns = [
     # ── API v1 ────────────────────────────────────────────────────────────────
     path("api/v1/", include(router.urls)),
+    path("api/v1/group/<int:id>/speakers/", SpeakersView.as_view()),
+    path("api/v1/group/<int:id>/tag-picture/", TagPictureView.as_view()),
     path("api/v1/group/<int:group_id>/invite/", GroupInviteView.as_view()),
     path("api/v1/invite/<str:token>/", InviteView.as_view()),
     path("api/v1/health-report/", HealthReportView.as_view()),

@@ -65,6 +65,7 @@ const MOCK_RECORDING: MediaStore = {
 	stream_url: '',
 	conversion_failed: false,
 	consent_at: null,
+	speaker: '',
 	cover: null,
 	sound_shape: [],
 	extra_group_response: []

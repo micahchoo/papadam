@@ -31,7 +31,7 @@
 	"media_ref_label": "Linked media",
 	"media_ref_loading": "Loading linked media…",
 	"media_ref_unavailable": "Linked media unavailable",
-	"upload_title": "Upload Media",
+	"upload_title": "Add a recording",
 	"error_generic": "Something went wrong. Please try again.",
 	"error_not_found": "Not found.",
 	"error_load_failed": "Failed to load.",
@@ -527,5 +527,16 @@
 	"take_back_remove": "Take it away",
 	"take_back_keep": "Keep it",
 	"take_back_say_why": "To keep it, write why. The speaker reads this.",
-	"take_back_bin_note": "What you take away goes to the bin first. A keeper can still take it back from there."
+	"take_back_bin_note": "What you take away goes to the bin first. A keeper can still take it back from there.",
+	"speakers_title": "People who speak here",
+	"speakers_none": "No names yet. Write who speaks when you add or change a recording.",
+	"speakers_failed": "The names did not load.",
+	"speaker_label": "Who speaks? Everyone who can listen sees this name.",
+	"speaker_is": "Speaker:",
+	"tag_picture_choose": "Picture for “{tag}”",
+	"tag_picture_note": "The picture shows above the recordings. A person touches it to hear only these. Touch the chosen one again to take it away.",
+	"search_only_speaker": "Everything that this person says.",
+	"search_only_tag": "Everything with this tag.",
+	"search_show_all": "Search everything instead",
+	"collection_more": "More: people, tags, keep on this phone"
 }

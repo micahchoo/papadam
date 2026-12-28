@@ -109,6 +109,7 @@ class Importer:
         media = MediaStore(
             name=name[:300],
             description=str(row.get("description") or ""),
+            speaker=str(row.get("speaker") or "").strip()[:200],
             is_public=bool(row.get("is_public", True)),
             group=group,
             created_by=self.person,
