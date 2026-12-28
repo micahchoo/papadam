@@ -10,11 +10,14 @@ Covers: TagsViewSet, GroupViewSet, UpdateGroupViewSet,
 import json
 
 import pytest
+from django.db import connection
+from django.test.utils import CaptureQueriesContext
 from rest_framework.test import APIClient
 from rest_framework_simplejwt.tokens import RefreshToken
 
 from papadapi.common.models import Group, Question, Tags
 from papadapi.conftest import (
+    AnnotationFactory,
     GroupFactory,
     MediaStoreFactory,
     TagFactory,
@@ -75,6 +78,97 @@ class TestTagsViewSet:
         # (the UI consumes `Tag[]`, not a paginated envelope).
         assert isinstance(resp.data, list)
         assert any(t["name"] == "counted" and t["count"] == 1 for t in resp.data)
+
+
+def _tag_names(client, query=""):
+    resp = client.get(f"/api/v1/tags/{query}")
+    assert resp.status_code == 200
+    return [t["name"] for t in resp.data]
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("make_item", [MediaStoreFactory, AnnotationFactory])
+class TestWhoSeesATag:
+    @pytest.mark.parametrize(
+        ("group_is_public", "item_is_public"), [(False, True), (True, False)]
+    )
+    def test_tag_of_a_private_thing_shows_only_to_members(
+        self, make_item, group_is_public, item_is_public
+    ):
+        member, outsider = UserFactory(), UserFactory()
+        group = GroupFactory(is_public=group_is_public)
+        group.users.add(member)
+        # A collection of their own must not open the one of somebody else
+        GroupFactory(is_public=False).users.add(outsider)
+        make_item(group=group, is_public=item_is_public).tags.add(
+            TagFactory(name="secret")
+        )
+
+        assert _tag_names(APIClient()) == []
+        assert _tag_names(_auth_client_for(outsider)) == []
+        assert _tag_names(_auth_client_for(member)) == ["secret"]
+
+    def test_tag_of_a_closed_collection_is_hidden(self, make_item):
+        make_item(group=GroupFactory(is_active=False)).tags.add(TagFactory())
+        assert _tag_names(APIClient()) == []
+
+    def test_tag_shows_when_one_of_its_uses_is_public(self, make_item):
+        tag = TagFactory()
+        make_item(group=GroupFactory(is_public=False)).tags.add(tag)
+        MediaStoreFactory().tags.add(tag)
+        assert _tag_names(APIClient()) == [tag.name]
+
+    def test_binned_thing_still_counts_as_a_use(self, make_item):
+        shown, hidden = TagFactory(), TagFactory()
+        make_item(is_delete=True).tags.add(shown)
+        make_item(is_delete=True, group=GroupFactory(is_public=False)).tags.add(hidden)
+        assert _tag_names(APIClient()) == [shown.name]
+
+
+@pytest.mark.django_db
+class TestTagListPages:
+    def test_unused_tag_shows_to_everybody(self):
+        tag = TagFactory()
+        assert _tag_names(APIClient()) == [tag.name]
+        assert _tag_names(_auth_client_for(UserFactory())) == [tag.name]
+
+    def test_no_tags_gives_an_empty_list(self):
+        assert _tag_names(APIClient()) == []
+
+    def test_tag_with_many_uses_shows_once(self):
+        tag = TagFactory()
+        for make_item in (MediaStoreFactory, AnnotationFactory):
+            for _ in range(3):
+                make_item().tags.add(tag)
+        assert _tag_names(APIClient()) == [tag.name]
+
+    def test_most_used_first_then_by_name(self):
+        for name, count in (("b", 1), ("c", 9), ("a", 1)):
+            TagFactory(name=name, count=count)
+        assert _tag_names(APIClient()) == ["c", "a", "b"]
+
+    def test_pages_follow_each_other_without_gaps(self):
+        TagFactory.create_batch(25)
+        client = APIClient()
+        everything = _tag_names(client, "?page_size=100")
+        first = _tag_names(client)
+        assert 0 < len(first) < len(everything) == 25
+        assert first == _tag_names(client, "?page=1")
+        assert first + _tag_names(client, "?page=2") == everything[: 2 * len(first)]
+        assert _tag_names(client, "?page_size=7&page=last") == everything[21:]
+        # More digits than a database number can hold
+        assert _tag_names(client, f"?page_size={10**30}") == everything
+
+    @pytest.mark.parametrize("page", ["99", "0", "-1", "x"])
+    def test_page_that_does_not_exist_gives_404(self, page):
+        TagFactory()
+        assert APIClient().get(f"/api/v1/tags/?page={page}").status_code == 404
+
+    def test_list_takes_one_trip_to_the_database(self):
+        MediaStoreFactory().tags.add(*TagFactory.create_batch(25))
+        with CaptureQueriesContext(connection) as trips:
+            assert _tag_names(APIClient())
+        assert len(trips) == 1
 
 
 # ── GroupViewSet ─────────────────────────────────────────────────────────────
