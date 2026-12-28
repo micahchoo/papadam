@@ -2,8 +2,10 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen, within } from '@testing-library/svelte';
 import axios, { AxiosError } from 'axios';
 import type { InternalAxiosRequestConfig } from 'axios';
+import { get } from 'svelte/store';
 import { page } from '$app/state';
 import * as m from '#lib/i18n/messages.js';
+import { queue } from '#lib/queue.ts';
 
 const RECORDING = '/api/v1/archive/r1/';
 const NOTES = '/api/v1/annotate/search/r1/';
@@ -112,6 +114,19 @@ describe('the page of a recording', () => {
 		answer(RECORDING, 200, recording);
 		expect(await title()).toBeInTheDocument();
 		expect(await screen.findByText(m.notes_failed())).toBeInTheDocument();
+	});
+
+	it('gives the player at the bottom what it has, when the person leaves while it plays', async () => {
+		const file = { upload: '/files/r1.mp3', stream_url: '' };
+		const { unmount, container } = open();
+		await allAsked();
+		answer(RECORDING, 200, { ...recording, ...file });
+		await title();
+		const player = container.querySelector('audio') as HTMLAudioElement;
+		vi.spyOn(player, 'paused', 'get').mockReturnValue(false);
+		player.currentTime = 7;
+		unmount();
+		expect(get(queue)).toMatchObject({ tracks: [{ uuid: 'r1', file }], from: 7 });
 	});
 
 	it('stays quiet when the person leaves before the answers', async () => {

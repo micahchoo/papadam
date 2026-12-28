@@ -258,8 +258,9 @@
 
 	/** The page goes away, the sound stays */
 	function keepPlaying(at: number): void {
-		if (recording)
-			playInRow([{ uuid: recording.uuid, name: recording.name, group: recording.group.id }], at);
+		if (!recording) return;
+		const { uuid, name, group, upload, stream_url } = recording;
+		playInRow([{ uuid, name, group: group.id, file: { upload, stream_url } }], at);
 	}
 
 	function editMedia() {

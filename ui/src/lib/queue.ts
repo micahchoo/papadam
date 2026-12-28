@@ -1,11 +1,14 @@
 /** What the small player at the bottom plays, on every page. */
 
 import { writable } from 'svelte/store';
+import type { MediaStore } from '#lib/api.ts';
 
 export interface Track {
 	uuid: string;
 	name: string;
 	group: number;
+	/** What the page before had already, so that the sound goes on at once. Its links can be old. */
+	file?: Pick<MediaStore, 'upload' | 'stream_url'>;
 }
 
 export interface Queue {
