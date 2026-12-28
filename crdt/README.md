@@ -6,15 +6,14 @@ Y.js WebSocket sync server — real-time collaborative annotation for papadam.
 
 ## What it does
 
-Every media item in the archive maps to one Y.js document (`media:<uuid>`).
+Every media item in the archive maps to one Y.js document, named by its UUID.
 This server:
 
-1. Authenticates connecting browsers via JWT (proxied to Django `/auth/users/me/`)
-2. Checks group membership before granting document access
-3. Loads the saved Y.js binary state from Django on first connection to a document
-4. Receives Y.js updates from all connected clients and fans them out
-5. Persists the merged state back to Django (debounced, 2 s after last write)
-6. Maintains a Redis connection for future multi-instance awareness fan-out
+1. Asks Django, with the JWT of the person, if they may edit this recording (see [Who may enter](#who-may-enter))
+2. Loads the saved Y.js binary state from Django on first connection to a document
+3. Receives Y.js updates from all connected clients and fans them out
+4. Saves the merged state to Django when the last person leaves the document
+5. Maintains a Redis connection for future multi-instance awareness fan-out
 
 ---
 
@@ -27,8 +26,8 @@ This server:
 | `REDIS_URL` | `redis://redis:6379` | no | Redis URL for pub/sub |
 | `CRDT_SERVER_TOKEN` | *(empty)* | **yes in production** | Service-account token used to call the persistence bridge |
 
-If `CRDT_SERVER_TOKEN` is empty the server still runs, but persistence writes are silently
-skipped — Y.js state is not saved between restarts.
+If `CRDT_SERVER_TOKEN` is empty the server still runs, but nothing is loaded or
+saved, and it logs a warning — Y.js state is not saved between restarts.
 Redis connection failure is non-fatal: the server starts with a warning and disables multi-instance awareness.
 
 ---
@@ -36,19 +35,38 @@ Redis connection failure is non-fatal: the server starts with a warning and disa
 ## WebSocket URL format
 
 ```
-ws://host/<mediaUuid>?token=<jwt>&groupId=<groupId>
+ws://host/<mediaUuid>?token=<jwt>
 ```
 
 | Parameter | Description |
 |---|---|
 | `<mediaUuid>` | UUID of the media item in the Django `MediaStore` |
 | `token` | The browser's JWT access token |
-| `groupId` | UUID of the group this media item belongs to (used for membership check) |
 
 The server returns:
-- `400 Bad Request` if any parameter is missing
+- `400 Bad Request` if the path is not a UUID, or the token is missing
 - `401 Unauthorized` if the JWT is invalid or expired
-- `403 Forbidden` if the user is not a member of the group
+- `403 Forbidden` if this person may not edit the recording, or it does not exist
+- `503 Service Unavailable` if Django does not answer the question
+
+---
+
+## Who may enter
+
+The server has no rule of its own. It asks one question, with the token of the person:
+
+```
+GET /api/v1/crdt/<uuid>/may-edit/    → 204 is yes; every other answer is no
+```
+
+Yes is for a contributor or a keeper of the collection that holds the recording. An open
+document can be read and written, so a listener, or a visitor of a public recording, is
+refused. They read the notes through the usual API.
+
+**The question is asked once, at the door.** A person who loses their role, or whose
+token expires, keeps reading and writing until they disconnect. The next connection is
+refused. To put everybody out at once, restart the service while nobody has unsaved
+work: a restart loses what was written since the document was opened.
 
 ---
 
@@ -57,12 +75,16 @@ The server returns:
 The Django API exposes two endpoints called by the crdt server (not browsers):
 
 ```
-GET /api/v1/crdt/media/<uuid>/    → binary Y.js state (arraybuffer)
-PUT /api/v1/crdt/media/<uuid>/    → save binary Y.js state (application/octet-stream)
+GET /api/v1/crdt/<uuid>/    → {"state_vector": "<base64>"}, or 404 for a new document
+PUT /api/v1/crdt/<uuid>/    ← {"state_vector": "<base64>"}
 ```
 
 These require `Authorization: Bearer <CRDT_SERVER_TOKEN>`.
 The token is a shared machine-to-machine secret — set identically in both services.
+
+If a document cannot be loaded, the server closes its connections (code 1011) and saves
+nothing, so an empty document never replaces the stored one. The client keeps its edits
+and connects again. If a save fails, the error is logged and there is no second attempt.
 
 ---
 

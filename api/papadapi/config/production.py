@@ -35,11 +35,6 @@ class Production(Common):
     PUBLIC_API_URL = _public_api_url
     PUBLIC_CRDT_URL = env.str("PUBLIC_CRDT_URL", "")
 
-    # Static shared secret for CRDT server → Django persistence API calls.
-    # Must match CRDT_SERVER_TOKEN in deploy/service_config.env.
-    # Not a JWT — never expires. Generate with: python -c "import secrets; print(secrets.token_hex(32))"
-    CRDT_SERVER_TOKEN = env.str("CRDT_SERVER_TOKEN", "")
-
     SENTRY_KEY = env.str("SENTRY_KEY", None)
     SENTRY_ENV = env.str("SENTRY_ENV", "production")
 

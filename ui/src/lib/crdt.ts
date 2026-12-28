@@ -103,7 +103,7 @@ export function openMediaDoc(
 	let awareness: WebsocketProvider['awareness'] | null = null;
 
 	if (typeof window !== 'undefined') {
-		provider = new WebsocketProvider(opts.wsUrl, `media:${mediaUuid}`, doc, {
+		provider = new WebsocketProvider(opts.wsUrl, mediaUuid, doc, {
 			params: { token: opts.token }
 		});
 

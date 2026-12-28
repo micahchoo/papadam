@@ -57,6 +57,23 @@ jobs:
           TEST_DATABASE_URL: postgres://test:test@localhost:5432/test
           REDIS_URL: redis://localhost:6379/0
 
+  live:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    defaults:
+      run:
+        working-directory: crdt
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: crdt/package-lock.json
+      - run: npm ci --quiet
+      - run: npm run build
+      - run: npm test
+
   app:
     runs-on: ubuntu-latest
     timeout-minutes: 15

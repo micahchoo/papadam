@@ -7,6 +7,7 @@
 
 import { describe, it, expect, afterEach, vi } from 'vitest';
 import { get } from 'svelte/store';
+import { WebsocketProvider } from 'y-websocket';
 import {
 	openMediaDoc,
 	addAnnotation,
@@ -23,6 +24,14 @@ const OPTS = { wsUrl: 'ws://localhost:1234', token: 'tok', userId: 'u1', usernam
 
 // Each test group uses a unique UUID to avoid registry collisions
 describe('openMediaDoc', () => {
+	it('asks the server for the address that it knows: the UUID, with a token', () => {
+		const doc = openMediaDoc('crdt-test-address-1', OPTS);
+		expect(WebsocketProvider).toHaveBeenLastCalledWith(OPTS.wsUrl, 'crdt-test-address-1', doc.doc, {
+			params: { token: OPTS.token }
+		});
+		doc.destroy();
+	});
+
 	it('returns a MediaDoc with doc, annotations, metadata, persistence', () => {
 		const doc = openMediaDoc('crdt-test-open-1', OPTS);
 		expect(doc.doc).toBeDefined();

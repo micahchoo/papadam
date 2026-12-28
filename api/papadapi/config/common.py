@@ -84,6 +84,11 @@ class Common(Configuration):
     SECRET_KEY = env.str("DJANGO_SECRET_KEY")
     WSGI_APPLICATION = "papadapi.wsgi.application"
 
+    # Static shared secret for CRDT server → Django persistence API calls.
+    # Must match CRDT_SERVER_TOKEN in deploy/service_config.env.
+    # Not a JWT — never expires. Generate with: python -c "import secrets; print(secrets.token_hex(32))"
+    CRDT_SERVER_TOKEN = env.str("CRDT_SERVER_TOKEN", "")
+
     # Email
     EMAIL_HOST = env.str("EMAIL_HOST", None)
     if not EMAIL_HOST:
