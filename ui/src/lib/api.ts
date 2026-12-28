@@ -17,13 +17,14 @@ import {
 	forgetTokens,
 	newId,
 	putInOutbox,
+	renewAccess,
 	saveTokens,
 	onMobileData,
 	WaitsInOutbox,
 	waitsForWifi
 } from '#lib/outbox.ts';
 import type { ArchiveNumbers } from '#lib/numbers.ts';
-import type { Waiting } from '#lib/outbox.ts';
+import type { AskNewTokens, Waiting } from '#lib/outbox.ts';
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -210,6 +211,9 @@ export interface Group {
 	created_at: string;
 	updated_at: string;
 }
+
+/** GroupInListSerializer — the list leaves out what only the page of one collection shows */
+export type GroupInList = Omit<Group, 'users' | 'extra_group_questions' | 'tags' | 'tag_pictures'>;
 
 /** One line of what somebody says */
 export interface SpokenLine {
@@ -516,7 +520,20 @@ interface RetryableConfig extends InternalAxiosRequestConfig {
 	_retry?: boolean;
 }
 
-// Attempt JWT refresh on 401; redirect to login on second failure
+/** Null: the server refuses. A bad network or a busy server throws. */
+const askNewTokens: AskNewTokens = async (refresh) => {
+	try {
+		return (await http.post<TokenPair>('/auth/jwt/refresh/', { refresh })).data;
+	} catch (err) {
+		if (axios.isAxiosError(err) && err.response?.status === 401) return null;
+		throw err;
+	}
+};
+
+/** The first token may be one that the service worker got long ago, and that ended too */
+const NEW_TOKENS_TO_TRY = 2;
+
+// Get a new token on 401 and send the request again; go to the login page when there is none
 http.interceptors.response.use(
 	(r) => r,
 	async (rawErr: unknown) => {
@@ -526,28 +543,29 @@ http.interceptors.response.use(
 		const original = rawErr.config as RetryableConfig | undefined;
 		// A wrong password or an old refresh token: a new token cannot help
 		const aboutTokens = original?.url?.startsWith('/auth/jwt/') ?? false;
-		if (rawErr.response?.status === 401 && original && !original._retry && !aboutTokens) {
-			original._retry = true;
-			const refresh = localStorage.getItem('refresh_token');
-			if (refresh) {
-				try {
-					await ensureBaseUrl();
-					const { data } = await http.post<{ access: string }>('/auth/jwt/refresh/', {
-						refresh
-					});
-					localStorage.setItem('access_token', data.access);
-					void saveTokens(data.access);
-					original.headers['Authorization'] = `Bearer ${data.access}`;
-					return await http(original);
-				} catch (err) {
-					// Only a refusal ends the session, not a bad network or a busy server
-					if (!axios.isAxiosError(err) || err.response?.status !== 401)
-						return Promise.reject(rawErr);
-				}
+		if (rawErr.response?.status !== 401 || !original || original._retry || aboutTokens)
+			return Promise.reject(rawErr);
+
+		original._retry = true;
+		let refused = String(original.headers.get('Authorization') ?? '').replace('Bearer ', '');
+		for (let i = 0; i < NEW_TOKENS_TO_TRY && localStorage.getItem('refresh_token'); i++) {
+			let access: string | null;
+			try {
+				access = await renewAccess(refused, askNewTokens);
+			} catch {
+				// Only a refusal ends the session, not a bad network or a busy server
+				return Promise.reject(rawErr);
 			}
-			await clearSession();
-			window.location.href = resolve('auth/login');
+			if (access === null) break;
+			try {
+				return await http(original);
+			} catch (err) {
+				if (!axios.isAxiosError(err) || err.response?.status !== 401) throw err;
+				refused = access;
+			}
 		}
+		await clearSession();
+		window.location.href = resolve('auth/login');
 		return Promise.reject(rawErr);
 	}
 );
@@ -834,7 +852,7 @@ export const groups = {
 	/** membership: 'joined' → collections the user belongs to;
 	 *  'available' (default) → public collections they can still join. */
 	list: (params?: { page?: number; membership?: 'joined' | 'available' }) =>
-		http.get<PaginatedResponse<Group>>('/api/v1/group/', { params }),
+		http.get<PaginatedResponse<GroupInList>>('/api/v1/group/', { params }),
 
 	get: (id: number) => http.get<Group>(`/api/v1/group/${id}/`),
 

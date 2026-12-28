@@ -4,7 +4,8 @@ import json
 from typing import TYPE_CHECKING, Any, cast
 
 from django.core.exceptions import ValidationError as DjangoValidationError
-from django.db.models import Exists, OuterRef, Q
+from django.db.models import Count, Exists, OuterRef, Q, Subquery
+from django.db.models.functions import Coalesce
 from django.shortcuts import get_object_or_404, redirect
 from rest_framework import generics, mixins, status, viewsets
 from rest_framework.decorators import action
@@ -23,6 +24,7 @@ if TYPE_CHECKING:
 
     from django.db.models import QuerySet
     from rest_framework.request import Request
+    from rest_framework.serializers import BaseSerializer
 
 from papadapi.annotate.models import Annotation
 from papadapi.archive.models import MediaStore
@@ -45,6 +47,7 @@ from papadapi.users.permissions import IsSuperUser
 
 from .models import Group, Membership, Question, TagPicture, Tags
 from .serializers import (
+    GroupInListSerializer,
     GroupSerializer,
     QuestionsSerializer,
     TagsSerializer,
@@ -129,6 +132,12 @@ class TagsViewSet(
         ).order_by("-count", "name", "id")  # two tags can have the same name
 
 
+def _how_many(things: QuerySet[Any]) -> Coalesce:
+    """The number of *things* in each collection. Two joins would multiply them."""
+    in_group = things.filter(group=OuterRef("pk")).order_by().values("group")
+    return Coalesce(Subquery(in_group.annotate(n=Count("pk")).values("n")), 0)
+
+
 class GroupViewSet(
     mixins.CreateModelMixin, mixins.ListModelMixin, viewsets.GenericViewSet):
     """
@@ -158,7 +167,13 @@ class GroupViewSet(
         else:
             found = public.exclude(users=user)
         # Without an order, pages can repeat or skip a collection
-        return found.order_by("name", "id").prefetch_related("memberships__user")
+        return found.order_by("name", "id").annotate(
+            media_count=_how_many(MediaStore.objects.filter(is_delete=False)),
+            users_count=_how_many(Membership.objects.all()),
+        )
+
+    def get_serializer_class(self) -> type[BaseSerializer[Any]]:
+        return GroupInListSerializer if self.action == "list" else GroupSerializer
 
     def create(self, request: Request, *args: Any, **kwargs: Any) -> Response:
         data = fields_of(request)

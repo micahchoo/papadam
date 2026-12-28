@@ -1,20 +1,20 @@
-import Hls from 'hls.js';
 import { get } from 'svelte/store';
+import * as m from '#lib/i18n/messages.js';
 import { lowData } from '#lib/this-phone.ts';
 
 /** Seconds of sound that a phone with little data fetches before they are played */
 const LITTLE = 30;
 
 export interface HlsHandle {
-	hls: Hls | null;
 	destroy: () => void;
 }
 
 /**
  * Attach an HLS stream (or direct src) to a media element.
  * Caller provides startLevel. A phone that uses little data stays at the smallest
- * stream; an iPhone chooses by itself (it plays the list without hls.js).
- * Returns a handle with the Hls instance (if created) and a destroy function.
+ * stream; an old iPhone chooses by itself (it plays the list without hls.js).
+ * hls.js is large and most pages play nothing, so it comes with the first stream.
+ * play() can be called at once: the element waits for its source.
  */
 export function attachHls(
 	el: HTMLMediaElement,
@@ -22,12 +22,33 @@ export function attachHls(
 	startLevel?: number,
 	onError?: (message: string) => void
 ): HlsHandle {
-	if (url.includes('.m3u8') && Hls.isSupported()) {
+	if (!url.includes('.m3u8') || !('MediaSource' in window || 'ManagedMediaSource' in window)) {
+		el.src = url;
+		return { destroy: () => {} };
+	}
+
+	// Else play() would start the recording from before while hls.js is on its way
+	if (el.hasAttribute('src')) {
+		el.removeAttribute('src');
+		el.load();
+	}
+
+	let destroyed = false;
+	let stop = (): void => undefined;
+
+	async function start(): Promise<void> {
+		const { default: Hls } = await import('hls.js');
+		if (destroyed) return;
+		if (!Hls.isSupported()) {
+			el.src = url;
+			return;
+		}
 		const hls = new Hls({
 			enableWorker: false,
 			startLevel: startLevel ?? -1,
 			...(get(lowData) ? { startLevel: 0, maxMaxBufferLength: LITTLE } : {})
 		});
+		stop = () => hls.destroy();
 		if (get(lowData)) hls.autoLevelCapping = 0;
 		hls.on(Hls.Events.ERROR, (_event, data) => {
 			if (data.fatal) {
@@ -36,11 +57,15 @@ export function attachHls(
 		});
 		hls.loadSource(url);
 		hls.attachMedia(el);
-		return {
-			hls,
-			destroy: () => hls.destroy()
-		};
 	}
-	el.src = url;
-	return { hls: null, destroy: () => {} };
+	void start().catch(() => {
+		if (!destroyed) onError?.(m.error_load_failed());
+	});
+
+	return {
+		destroy: () => {
+			destroyed = true;
+			stop();
+		}
+	};
 }

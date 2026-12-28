@@ -50,10 +50,10 @@ function db(): Promise<IDBPDatabase<Store>> {
 
 // ── Tokens ────────────────────────────────────────────────────────────────────
 
-export async function saveTokens(access: string, refresh?: string): Promise<void> {
+export async function saveTokens(access: string, refresh: string): Promise<void> {
 	try {
-		await (await db()).put('tokens', access, 'access');
-		if (refresh !== undefined) await (await db()).put('tokens', refresh, 'refresh');
+		const { store, done } = (await db()).transaction('tokens', 'readwrite');
+		await Promise.all([store.put(access, 'access'), store.put(refresh, 'refresh'), done]);
 	} catch {
 		// No storage in this browser: then nothing can wait here
 	}
@@ -79,6 +79,105 @@ function ownerOf(token: string | undefined): string | null {
 	} catch {
 		return null;
 	}
+}
+
+interface Login {
+	access: string;
+	refresh: string;
+}
+
+/** The service worker has none */
+const pageStorage = (): Storage | undefined => (self as { localStorage?: Storage }).localStorage;
+
+function loginOfPage(): Login | null {
+	const access = pageStorage()?.getItem('access_token');
+	const refresh = pageStorage()?.getItem('refresh_token');
+	return access && refresh ? { access, refresh } : null;
+}
+
+async function sharedLogin(): Promise<Login | null> {
+	try {
+		const store = await db();
+		const access = await store.get('tokens', 'access');
+		const refresh = await store.get('tokens', 'refresh');
+		return access && refresh ? { access, refresh } : null;
+	} catch {
+		return null;
+	}
+}
+
+/** The newest first: the service worker can write only the shared one */
+async function logins(): Promise<Login[]> {
+	const page = loginOfPage();
+	const shared = await sharedLogin();
+	const samePerson = !page || ownerOf(page.access) === ownerOf(shared?.access);
+	return [samePerson ? shared : null, page].filter((login) => login !== null);
+}
+
+/** At the start of the app: a login from before the shared store, or one it could not take */
+export async function shareLogin(): Promise<void> {
+	const page = loginOfPage();
+	if (page && (await logins()).length < 2) await saveTokens(page.access, page.refresh);
+}
+
+const hasLocks = (): boolean => typeof navigator !== 'undefined' && 'locks' in navigator;
+/** Without locks another page may be just about to store the answer to the same question */
+const OTHER_PAGE_MS = 1000;
+
+async function renew(refused: string, ask: AskNewTokens): Promise<string | null> {
+	const [newest] = await logins();
+	if (newest && newest.access !== refused) {
+		// Somebody else did it already. If this one ended too, the next call renews it.
+		if (loginOfPage()) pageStorage()?.setItem('access_token', newest.access);
+		return newest.access;
+	}
+	const tried = new Set<string>();
+	const next = async (): Promise<Login | undefined> =>
+		(await logins()).find(({ refresh }) => !tried.has(refresh));
+	for (;;) {
+		let login = await next();
+		if (!login && tried.size > 0 && !hasLocks()) {
+			await new Promise((resolve) => setTimeout(resolve, OTHER_PAGE_MS));
+			login = await next();
+		}
+		if (!login) return null;
+		const { refresh } = login;
+		tried.add(refresh);
+		const fresh = await ask(refresh);
+		// The person may have logged out while the server answered
+		if (!fresh || !(await logins()).some((now) => now.refresh === refresh)) continue;
+		const following = fresh.refresh ?? refresh;
+		if (loginOfPage()) {
+			pageStorage()?.setItem('access_token', fresh.access);
+			pageStorage()?.setItem('refresh_token', following);
+		}
+		await saveTokens(fresh.access, following);
+		return fresh.access;
+	}
+}
+
+/** Sends a refresh token; null when the server refuses it, and throws when it cannot tell */
+export type AskNewTokens = (
+	refresh: string
+) => Promise<{ access: string; refresh?: string } | null>;
+
+const renewing = new Map<string, Promise<string | null>>();
+
+/**
+ * A new access token in place of the refused one; null when the login is over. The
+ * server takes each refresh token only once, so all requests, pages and the service
+ * worker take turns, and use what another one got.
+ */
+export function renewAccess(refused: string, ask: AskNewTokens): Promise<string | null> {
+	let result = renewing.get(refused);
+	if (!result) {
+		const work = (): Promise<string | null> => renew(refused, ask);
+		result = (
+			hasLocks() ? navigator.locks.request('papadam-login', work).then((access) => access) : work()
+		).finally(() => renewing.delete(refused));
+		renewing.set(refused, result);
+	}
+	return result;
 }
 
 // ── Only on Wi-Fi ─────────────────────────────────────────────────────────────
@@ -184,20 +283,18 @@ export async function throwAway(id: string): Promise<void> {
 
 // ── Sending ───────────────────────────────────────────────────────────────────
 
-async function newAccess(url: string): Promise<string | null> {
-	const store = await db();
-	const refresh = await store.get('tokens', 'refresh');
-	if (!refresh) return null;
-	const answer = await fetch(new URL('/auth/jwt/refresh/', url), {
-		method: 'POST',
-		headers: { 'Content-Type': 'application/json' },
-		body: JSON.stringify({ refresh })
-	});
-	if (!answer.ok) return null;
-	const { access } = (await answer.json()) as { access: string };
-	await store.put('tokens', access, 'access');
-	return access;
-}
+const askAt =
+	(url: string): AskNewTokens =>
+	async (refresh) => {
+		const answer = await fetch(new URL('/auth/jwt/refresh/', url), {
+			method: 'POST',
+			headers: { 'Content-Type': 'application/json' },
+			body: JSON.stringify({ refresh })
+		});
+		if (answer.status === 401) return null;
+		if (!answer.ok) throw new Error(`[dev] ${answer.status}: no new token now`);
+		return (await answer.json()) as { access: string; refresh?: string };
+	};
 
 async function send(thing: Waiting): Promise<Response> {
 	const post = (token: string): Promise<Response> => {
@@ -209,9 +306,10 @@ async function send(thing: Waiting): Promise<Response> {
 			body
 		});
 	};
-	const answer = await post((await (await db()).get('tokens', 'access')) ?? '');
+	const token = (await (await db()).get('tokens', 'access')) ?? '';
+	const answer = await post(token);
 	if (answer.status !== 401) return answer;
-	const access = await newAccess(thing.url);
+	const access = await renewAccess(token, askAt(thing.url));
 	return access ? post(access) : answer;
 }
 
@@ -241,7 +339,7 @@ let busy: Promise<void> | null = null;
  */
 export function sendWaiting(again = false): Promise<void> {
 	busy ??= (
-		typeof navigator !== 'undefined' && 'locks' in navigator
+		hasLocks()
 			? navigator.locks.request(CHANGED, () => sendAll(again)).then(() => undefined)
 			: sendAll(again)
 	).finally(() => (busy = null));
