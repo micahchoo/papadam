@@ -20,6 +20,7 @@ from papadapi.archive.conversion import start_conversion
 from papadapi.archive.models import MediaStore
 from papadapi.common.models import Group
 from papadapi.common.permissions import role_in, user_can_access_group, user_can_read
+from papadapi.importexport.beside import describe_things, describe_to_do
 from papadapi.importexport.bundle import (
     BadBundleError,
     BundleReader,
@@ -95,6 +96,8 @@ def _export(request: IERequest) -> None:
                 raise _StopError(NOT_ALLOWED)
             recordings = MediaStore.objects.filter(group=group, is_delete=False)
             data["group"] = describe_group(group, bundle)
+            data["things"] = describe_things(group, bundle)
+            data["to_do"] = describe_to_do(group, bundle)
             data["archive"] = {
                 str(m.world_id): describe_recording(m, bundle, person)
                 for m in recordings.order_by("id")
@@ -171,6 +174,7 @@ def _import(request: IERequest) -> None:
         **scope,
         "new": len(importer.recordings),
         "new_notes": len(importer.notes),
+        "new_beside": len(importer.beside),
         "known": importer.known,
     }
     transaction.on_commit(lambda: convert(importer))

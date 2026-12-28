@@ -85,13 +85,18 @@
 
 	function outcome(r: IERequest): string {
 		if (!r.is_complete) return m.files_waiting();
-		const { new: made, new_notes: notes, known } = r.ie_metadata;
+		const { new: made, new_notes: notes, new_beside: beside, known } = r.ie_metadata;
 		if (r.is_authorized && r.request_type === 'import' && made !== undefined)
-			return m.files_import_count({
-				new: String(made),
-				notes: String(notes),
-				known: String(known)
-			});
+			return [
+				m.files_import_count({
+					new: String(made),
+					notes: String(notes),
+					known: String(known)
+				}),
+				...(typeof beside === 'number' && beside > 0
+					? [m.files_import_beside({ count: String(beside) })]
+					: [])
+			].join(' ');
 		if (r.is_authorized)
 			return r.request_type === 'import' ? m.files_import_done() : m.files_done();
 		if (r.detail === 'bad_file') return m.files_bad_file();

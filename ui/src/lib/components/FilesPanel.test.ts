@@ -92,12 +92,14 @@ describe('FilesPanel', () => {
 		listed(
 			request({
 				request_type: 'import',
-				ie_metadata: { type: 'auto', new: 2, new_notes: 5, known: 7 }
+				ie_metadata: { type: 'auto', new: 2, new_notes: 5, new_beside: 3, known: 7 }
 			})
 		);
 		render(FilesPanel);
 		expect(
-			await screen.findByText(m.files_import_count({ new: '2', notes: '5', known: '7' }))
+			await screen.findByText(
+				`${m.files_import_count({ new: '2', notes: '5', known: '7' })} ${m.files_import_beside({ count: '3' })}`
+			)
 		).toBeInTheDocument();
 	});
 

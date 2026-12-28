@@ -1328,5 +1328,6 @@
 	"nums_needs_help": "Needs help: {parts}",
 	"nums_silent": "This archive did not answer. Is its server on, and is the link still good?",
 	"nums_remove": "Take {name} off this list",
-	"nums_page_note": "Only numbers: no name, no voice, no word. Do you help this archive? Add the address of this page in your own archive, under Archives I help."
+	"nums_page_note": "Only numbers: no name, no voice, no word. Do you help this archive? Add the address of this page in your own archive, under Archives I help.",
+	"files_import_beside": "Words, objects, recipes and to-dos: {count}."
 }

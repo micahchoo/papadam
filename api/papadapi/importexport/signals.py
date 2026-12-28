@@ -9,11 +9,16 @@ from papadapi.annotate.models import Annotation
 from papadapi.archive.models import MediaStore
 from papadapi.common.models import Group
 from papadapi.importexport.models import Erased
+from papadapi.things.models import Thing, ToDo
 
 
 @receiver(post_delete, sender=MediaStore, dispatch_uid="sync.recording_erased")
 @receiver(post_delete, sender=Annotation, dispatch_uid="sync.note_erased")
-def _remember(sender: type, instance: MediaStore | Annotation, **_: object) -> None:
+@receiver(post_delete, sender=Thing, dispatch_uid="sync.thing_erased")
+@receiver(post_delete, sender=ToDo, dispatch_uid="sync.to_do_erased")
+def _remember(
+    sender: type, instance: MediaStore | Annotation | Thing | ToDo, **_: object
+) -> None:
     group = Group.objects.filter(pk=instance.group_id or 0).first()
     if group:
         Erased.objects.get_or_create(collection=group.origin, item=instance.world_id)

@@ -2,7 +2,9 @@
 
     READ ME.txt
     recordings.csv, notes.csv            one row each; File leads to the file
+    things.csv, to do.csv                when there are any
     01 Songs/001 Rain/recording.mp3
+    01 Songs/things/001 Pot.jpg
     01 Songs/001 Rain/note 1.jpg
     01 Songs/001 Rain/the speaker says yes.webm
 """
@@ -24,6 +26,7 @@ from papadapi.common.functions import plain
 from papadapi.common.permissions import user_can_change
 from papadapi.common.stored_files import fetched
 from papadapi.importexport.bundle import NOTE_FILES
+from papadapi.things.models import Thing, ToDo
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterable
@@ -49,6 +52,15 @@ NOTE_COLUMNS = [
     "Is a question", "Is the name of a person", "Said again",
     "From", "To", "Text", "Tags",
     "Added by", "Added on", "File", "Recording file",
+]  # fmt: skip
+
+THING_COLUMNS = [
+    "Collection", "Kind", "Name", "Text", "Steps", "Recordings", "Who can see it",
+    "Added by", "Added on", "Files",
+]  # fmt: skip
+TO_DO_COLUMNS = [
+    "Collection", "Kind", "Text", "Who", "Until", "Place", "Recording", "At second",
+    "Done on", "What was done", "Added by", "Added on", "Files",
 ]  # fmt: skip
 
 READ_ME = """\
@@ -77,6 +89,8 @@ class _Writer:
     def write(self, groups: Iterable[Group]) -> None:
         recordings: list[dict[str, Any]] = []
         notes: list[dict[str, Any]] = []
+        things: list[dict[str, Any]] = []
+        to_do: list[dict[str, Any]] = []
         for number, group in enumerate(groups, 1):
             folder = f"{number:02} {_safe(group.name)}"
             media = MediaStore.objects.filter(group=group, is_delete=False)
@@ -85,6 +99,12 @@ class _Writer:
                 here = f"{folder}/{place:03} {_safe(item.name)}"
                 recordings.append(self._recording(group, item, here))
                 notes += self._notes(group, item, here, recordings[-1]["File"])
+            things += self._things(group, folder)
+            to_do += self._to_do(group, folder)
+        if things:
+            self._table("things.csv", THING_COLUMNS, things)
+        if to_do:
+            self._table("to do.csv", TO_DO_COLUMNS, to_do)
         self._table("recordings.csv", RECORDING_COLUMNS, recordings)
         self._table("notes.csv", NOTE_COLUMNS, notes)
         missing = SOME_MISSING.format(count=self._missing) if self._missing else ""
@@ -165,6 +185,69 @@ class _Writer:
             )
         return rows
 
+    def _things(self, group: Group, folder: str) -> list[dict[str, Any]]:
+        rows = []
+        found = Thing.objects.filter(group=group, is_delete=False)
+        for number, thing in enumerate(found.select_related("created_by"), 1):
+            name = f"{folder}/things/{number:03} {_safe(thing.name)}"
+            files = [
+                self._file(thing.picture.name, name),
+                self._file(thing.voice.name, name),
+            ]
+            steps = list(thing.steps.all())
+            for place, step in enumerate(steps, 1):
+                files += [
+                    self._file(step.picture.name, f"{name} step {place}"),
+                    self._file(step.voice.name, f"{name} step {place}"),
+                ]
+            told = thing.recordings.filter(is_delete=False)
+            rows.append(
+                {
+                    "Collection": group.name,
+                    "Kind": thing.get_kind_display(),
+                    "Name": thing.name,
+                    "Text": thing.text,
+                    "Steps": "\n".join(
+                        f"{i}. {step.text}" for i, step in enumerate(steps, 1)
+                    ),
+                    "Recordings": "; ".join(told.values_list("name", flat=True)),
+                    "Who can see it": (
+                        "Everyone" if thing.is_public and group.is_public else "Members"
+                    ),
+                    **_added(thing),
+                    "Files": "; ".join(filter(None, files)),
+                }
+            )
+        return rows
+
+    def _to_do(self, group: Group, folder: str) -> list[dict[str, Any]]:
+        rows = []
+        found = ToDo.objects.filter(group=group, is_delete=False)
+        for number, item in enumerate(found.select_related("created_by", "recording")):
+            name = f"{folder}/to do/{number + 1:03} {_safe(str(item))}"
+            files = [
+                self._file(item.picture.name, name),
+                self._file(item.voice.name, name),
+                self._file(item.done_picture.name, f"{name} done"),
+            ]
+            rows.append(
+                {
+                    "Collection": group.name,
+                    "Kind": item.get_kind_display(),
+                    "Text": item.text,
+                    "Who": item.who,
+                    "Until": item.due or "",
+                    "Place": item.place,
+                    "Recording": item.recording.name if item.recording else "",
+                    "At second": "" if item.at is None else round(item.at),
+                    "Done on": f"{item.done_at:%Y-%m-%d}" if item.done_at else "",
+                    "What was done": item.done_text,
+                    **_added(item),
+                    "Files": "; ".join(filter(None, files)),
+                }
+            )
+        return rows
+
     def _file(self, stored: str | None, name: str) -> str:
         """Copy a stored file; return its name here. One lost file stops nothing."""
         if not stored:
@@ -189,6 +272,13 @@ class _Writer:
             for row in rows:
                 table.writerow({k: safe_cell(v) for k, v in row.items()})
         self._put(name, path)
+
+
+def _added(item: Thing | ToDo) -> dict[str, str]:
+    return {
+        "Added by": item.created_by.username if item.created_by else "",
+        "Added on": f"{item.created_at:%Y-%m-%d}",
+    }
 
 
 def _safe(name: str) -> str:

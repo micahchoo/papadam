@@ -25,12 +25,14 @@ from papadapi.common.models import Group, Membership, Question
 from papadapi.common.permissions import visible_items
 from papadapi.common.photos import small_photo
 from papadapi.common.serializers import QuestionsSerializer
+from papadapi.importexport.beside import Beside
 from papadapi.importexport.bundle import NOTE_FILES, BadBundleError, BundleReader
 from papadapi.importexport.models import Erased
 
 if TYPE_CHECKING:
     from datetime import date, datetime
 
+    from papadapi.things.models import Thing, ToDo
     from papadapi.users.models import User
 
 Row = dict[str, Any]
@@ -47,6 +49,7 @@ class Importer:
         self.person = person
         self.recordings: list[MediaStore] = []
         self.notes: list[Annotation] = []
+        self.beside: list[Thing | ToDo] = []
         # How many recordings were here before
         self.known = 0
         self._new_uuid: dict[str, str] = {}
@@ -135,7 +138,10 @@ class Importer:
             self._notes(
                 {k: n for k, n in notes.items() if _uuid(k) not in erased}, media
             )
-        if self.recordings:
+        self.beside = Beside(
+            self.bundle, group, self.person, lambda key: self._made(key, group)
+        ).bring(self._beside("things", erased), self._beside("to_do", erased))
+        if self.recordings or self.beside:
             write_down(self.person, group, Did.ADDED, Kind.COLLECTION, group.name)
 
     def notes_onto(self, media: MediaStore) -> None:
@@ -145,6 +151,15 @@ class Importer:
         self._notes(self._object(archive["annotation"]), media)
 
     # ── parts ────────────────────────────────────────────────────────────────
+
+    def _made(self, key: object, group: Group) -> MediaStore | None:
+        return self._here(self._new_uuid.get(str(key), str(key)), group)
+
+    def _beside(self, name: str, erased: set[UUID]) -> dict[UUID, Row]:
+        """An export of one recording, or an old one, has none."""
+        rows = self._object(self.bundle.data.get(name) or {})
+        known = {_uuid(key): self._object(row) for key, row in rows.items()}
+        return {key: row for key, row in known.items() if key and key not in erased}
 
     @staticmethod
     def _here(key: str, group: Group) -> MediaStore | None:

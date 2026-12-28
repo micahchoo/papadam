@@ -4,7 +4,7 @@
 uuid is the one from the archive where the item was made, so that a second import
 knows what is here already.
 An export of one note has the single key ``annotation`` there instead. An
-export of a collection also has ``group``.
+export of a collection also has ``group``, ``things`` and ``to_do``.
 """
 
 from __future__ import annotations
