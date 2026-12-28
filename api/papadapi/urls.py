@@ -77,6 +77,7 @@ from papadapi.common.views import (
     TagPictureView,
     TagsViewSet,
 )
+from papadapi.embed import embed_note, embed_page
 from papadapi.health import HealthReportView
 from papadapi.importexport.table import TableView
 from papadapi.importexport.views import (
@@ -85,6 +86,7 @@ from papadapi.importexport.views import (
     ImportGroupCreateSet,
     UserImportExportViewer,
 )
+from papadapi.podcast import podcast_feed, podcast_file
 from papadapi.sharing import share_page, share_picture
 from papadapi.users.hello import HellosView, HelloView
 from papadapi.users.login_card import CardLoginView, MyCardView
@@ -190,7 +192,11 @@ urlpatterns = [
     path("api/v1/join-requests/<int:pk>/", JoinRequestView.as_view()),
     path("api/v1/me/hello/", HelloView.as_view()),
     path("api/v1/me/card/", MyCardView.as_view()),
-    path("auth/card/", CardLoginView.as_view()),
+    path("api/v1/card-login/", CardLoginView.as_view()),
+    path("api/v1/embed/<uuid:uuid>/", embed_page),
+    path("api/v1/embed/note/<uuid:uuid>/", embed_note),
+    path("api/v1/group/<int:group_id>/podcast.xml", podcast_feed),
+    path("api/v1/podcast/<uuid:uuid>/", podcast_file),
     path("api/v1/health-report/", HealthReportView.as_view()),
     path("api/v1/uploads/", PartialUploadsView.as_view()),
     path("api/v1/uploads/<uuid:upload_id>/", PartialUploadView.as_view()),

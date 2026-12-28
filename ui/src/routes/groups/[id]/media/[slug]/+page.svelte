@@ -1,4 +1,6 @@
 <script lang="ts">
+	import CopyText from '$lib/components/CopyText.svelte';
+	import { embedLine } from '$lib/api';
 	import { kindName } from '$lib/note-kinds';
 	import { partOf } from '$lib/note-time';
 	import type { SpokenAnswer } from '$lib/note-time';
@@ -373,6 +375,11 @@
 					{/if}
 					{#if recording.is_public && recording.group.is_public}
 						<div class="mt-3"><ShareLink kind="media" uuid={recording.uuid} name={recording.name} /></div>
+						<details class="large-hides mt-3 font-body">
+							<summary class="cursor-pointer text-sm underline">{m.embed_title()}</summary>
+							<p class="my-2 text-sm">{m.embed_note()}</p>
+							<CopyText text={embedLine(recording.uuid, recording.name)} label={m.embed_title()} />
+						</details>
 					{/if}
 					<TagEditor
 						tags={recording.tags}

@@ -61,13 +61,13 @@ class _Item(NamedTuple):
     notes: list[str]
 
 
-def _public_recordings() -> QuerySet[MediaStore]:
+def public_recordings() -> QuerySet[MediaStore]:
     return MediaStore.objects.filter(visible_items(AnonymousUser()), is_delete=False)
 
 
 def _find(kind: str, uuid: UUID) -> _Item:
     if kind == "media":
-        media = get_object_or_404(_public_recordings(), uuid=uuid)
+        media = get_object_or_404(public_recordings(), uuid=uuid)
         path = f"/groups/{media.group_id}/media/{uuid}"
         return _Item(media.name, media.description, path, [str(uuid)], [])
     if kind == "exhibit":
@@ -85,7 +85,7 @@ def _find(kind: str, uuid: UUID) -> _Item:
 
 def _pictures(item: _Item) -> Iterator[str]:
     """Stored pictures that every visitor may see: covers first, then those of notes."""
-    recordings = _public_recordings()
+    recordings = public_recordings()
     own = recordings.filter(uuid__in=item.recordings)
     for cover, name in own.values_list("cover", "upload"):
         if cover:

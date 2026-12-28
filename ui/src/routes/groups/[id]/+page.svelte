@@ -1,4 +1,6 @@
 <script lang="ts">
+	import CopyText from '$lib/components/CopyText.svelte';
+	import { podcastAddress } from '$lib/api';
 	import DOMPurify from 'dompurify';
 	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
@@ -212,6 +214,14 @@
 					{#if isMember}
 						<TakeOut {groupId} />
 						<p class="my-4 font-body"><a href="{base}/groups/{groupId}/labels" class="underline">{m.labels_title()}</a></p>
+					{/if}
+					{#if $selectedGroup.is_public}
+						<p class="my-4 font-body"><a href="{base}/groups/{groupId}/screen" class="underline">{m.screen_title()}</a></p>
+						<details class="my-4 font-body">
+							<summary class="cursor-pointer underline">{m.podcast_title()}</summary>
+							<p class="my-2">{m.podcast_note()}</p>
+							<CopyText text={podcastAddress(groupId)} label={m.podcast_title()} />
+						</details>
 					{/if}
 					{#if $canAdd($selectedGroup.id)}<FillTable {groupId} onstored={loadMedia} />{/if}
 					<YearsPanel {groupId} />

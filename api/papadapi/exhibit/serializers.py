@@ -12,7 +12,14 @@ if TYPE_CHECKING:
     from uuid import UUID
 
 
-class ExhibitBlockSerializer(serializers.ModelSerializer[ExhibitBlock]):
+class _WithStory(serializers.Serializer[Any]):
+    story = serializers.SerializerMethodField()
+
+    def get_story(self, item: Exhibit | ExhibitBlock) -> str:
+        return str(item.story.url) if item.story else ""
+
+
+class ExhibitBlockSerializer(_WithStory, serializers.ModelSerializer[ExhibitBlock]):
     class Meta:
         model = ExhibitBlock
         fields = (
@@ -21,6 +28,7 @@ class ExhibitBlockSerializer(serializers.ModelSerializer[ExhibitBlock]):
             "media_uuid",
             "annotation_uuid",
             "caption",
+            "story",
             "order",
             "created_at",
         )
@@ -51,7 +59,7 @@ class ExhibitBlockSerializer(serializers.ModelSerializer[ExhibitBlock]):
         return attrs
 
 
-class ExhibitSerializer(serializers.ModelSerializer[Exhibit]):
+class ExhibitSerializer(_WithStory, serializers.ModelSerializer[Exhibit]):
     blocks = ExhibitBlockSerializer(many=True, read_only=True)
 
     class Meta:
@@ -61,6 +69,7 @@ class ExhibitSerializer(serializers.ModelSerializer[Exhibit]):
             "uuid",
             "title",
             "description",
+            "story",
             "is_public",
             "group",
             "created_by",

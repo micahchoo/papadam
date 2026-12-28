@@ -1,165 +1,81 @@
 <script lang="ts">
-	import ShareLink from '$lib/components/ShareLink.svelte';
-	import * as m from '$lib/i18n/messages';
 	import { onMount } from 'svelte';
-	import { page } from '$app/stores';
 	import { goto } from '$app/navigation';
-	import DOMPurify from 'dompurify';
-	import { exhibits, archive, annotations as annoApi } from '$lib/api';
-	import type { ExhibitBlock, MediaStore, Annotation } from '$lib/api';
+	import { base } from '$app/paths';
+	import { page } from '$app/stores';
+	import { exhibits } from '$lib/api';
+	import type { Exhibit } from '$lib/api';
+	import ExhibitWalk from '$lib/components/ExhibitWalk.svelte';
+	import ItemView from '$lib/components/ItemView.svelte';
+	import ShareLink from '$lib/components/ShareLink.svelte';
+	import { stepsOf } from '$lib/exhibit-steps';
+	import type { Step } from '$lib/exhibit-steps';
+	import * as m from '$lib/i18n/messages';
 	import { canChange, exhibitEnabled } from '$lib/stores';
 
-	function sanitize(html: string): string {
-		return DOMPurify.sanitize(html);
-	}
+	const uuid = $derived($page.params['uuid'] ?? '');
 
-	type BlockResult =
-		| { kind: 'media'; blockId: number; data: MediaStore }
-		| { kind: 'annotation'; blockId: number; data: Annotation }
-		| null;
-
-	const exhibitUuid = $derived($page.params['uuid'] ?? '');
-
-	let title = $state('');
-	let description = $state('');
-	let isPublic = $state(true);
-	let groupId = $state(-1);
-	let authorId = $state<string | null>(null);
-	const mayEdit = $derived($canChange(groupId, authorId));
-	let blocks = $state<ExhibitBlock[]>([]);
-	let mediaData = $state<Record<number, MediaStore>>({});
-	let annoData = $state<Record<number, Annotation>>({});
-	let loading = $state(true);
-	let error = $state('');
+	let exhibit = $state<Exhibit | null>(null);
+	let steps = $state<Step[]>([]);
+	let failed = $state(false);
+	let walking = $state(false);
 
 	onMount(async () => {
 		if (!$exhibitEnabled) {
-			await goto('/');
+			await goto(`${base}/`);
 			return;
 		}
 		try {
-			const { data: ex } = await exhibits.get(exhibitUuid);
-			title = ex.title;
-			description = ex.description;
-			isPublic = ex.is_public;
-			groupId = ex.group;
-			authorId = ex.created_by;
-			blocks = ex.blocks;
-
-			const results = await Promise.all(
-				ex.blocks.map(async (block): Promise<BlockResult> => {
-					try {
-						if (block.block_type === 'media' && block.media_uuid) {
-							const { data } = await archive.get(block.media_uuid);
-							return { kind: 'media', blockId: block.id, data };
-						}
-						if (block.block_type === 'annotation' && block.annotation_uuid) {
-							const { data } = await annoApi.get(block.annotation_uuid);
-							return { kind: 'annotation', blockId: block.id, data };
-						}
-					} catch {
-						// Block's referenced item was deleted or inaccessible — render as missing
-					}
-					return null;
-				})
-			);
-
-			const media: Record<number, MediaStore> = {};
-			const anno: Record<number, Annotation> = {};
-			for (const r of results) {
-				if (r?.kind === 'media') media[r.blockId] = r.data;
-				if (r?.kind === 'annotation') anno[r.blockId] = r.data;
-			}
-			mediaData = media;
-			annoData = anno;
+			const { data } = await exhibits.get(uuid);
+			steps = await stepsOf(data.blocks);
+			exhibit = data;
 		} catch {
-			error = m.exhibit_gone();
-		} finally {
-			loading = false;
+			failed = true;
 		}
 	});
 </script>
 
-{#if loading}
-	<div class="flex min-h-[60vh] items-center justify-center">
-		<p class="text-gray-500">{m.activity_loading()}</p>
-	</div>
-{:else if error}
-	<div class="flex min-h-[60vh] items-center justify-center">
-		<p class="text-red-600">{error}</p>
-	</div>
-{:else}
-	<div class="mx-auto max-w-3xl px-4 py-8">
-		<div class="mb-6 flex items-start justify-between">
-			<div>
-				<h1 class="text-3xl font-bold text-gray-900">{title}</h1>
-				{#if description}
-					<p class="mt-2 text-gray-600">{description}</p>
-				{/if}
-				{#if !isPublic}
-					<span class="mt-2 inline-block rounded bg-gray-200 px-2 py-0.5 text-xs text-gray-600"
-						>{m.exhibit_private()}</span
-					>
-				{:else}
-					<div class="mt-3"><ShareLink kind="exhibit" uuid={exhibitUuid} name={title} /></div>
-				{/if}
-			</div>
-			{#if mayEdit}
-				<a
-					href="/exhibits/{exhibitUuid}/edit"
-					class="ml-4 shrink-0 rounded border border-gray-300 px-3 py-1.5 text-sm text-gray-600 hover:bg-gray-100"
-				>
-					{m.exhibits_edit()}
-				</a>
+<svelte:head>{#if exhibit}<title>{exhibit.title}</title>{/if}</svelte:head>
+
+<div class="mx-auto max-w-3xl px-4 py-8 font-body">
+	{#if failed}
+		<p role="alert" class="text-red-700">{m.exhibit_gone()}</p>
+	{:else if !exhibit}
+		<p class="text-gray-600">{m.activity_loading()}</p>
+	{:else}
+		<h1 class="break-words font-heading text-4xl font-black tracking-tight">{exhibit.title}</h1>
+		{#if exhibit.description}<p class="mt-3 whitespace-pre-line text-gray-700">{exhibit.description}</p>{/if}
+		{#if !exhibit.is_public}<p class="mt-3 inline-block bg-gray-900 px-2 py-1 text-sm text-white">{m.exhibit_private()}</p>{/if}
+
+		{#if steps.length > 0}
+			<button class="mt-6 w-full bg-brand-primary px-6 py-5 text-xl text-white sm:w-auto" onclick={() => (walking = true)}>▶ {m.walk_start()}</button>
+		{/if}
+		<div class="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2">
+			{#if exhibit.is_public}<ShareLink kind="exhibit" uuid={exhibit.uuid} name={exhibit.title} />{/if}
+			<a href="{base}/exhibits/{exhibit.uuid}/booklet" class="py-2 underline">{m.booklet_title()}</a>
+			{#if $canChange(exhibit.group, exhibit.created_by)}
+				<a href="{base}/exhibits/{exhibit.uuid}/edit" class="py-2 underline">{m.exhibits_edit()}</a>
 			{/if}
 		</div>
 
-		{#if blocks.length === 0}
-			<p class="text-gray-500">{m.exhibit_no_blocks()}</p>
+		{#if steps.length === 0}
+			<p class="mt-8 text-gray-600">{m.exhibit_no_blocks()}</p>
 		{:else}
-			<ol class="space-y-6">
-				{#each blocks as block}
-					<li class="rounded-lg bg-white p-6 shadow-sm">
-						{#if block.block_type === 'media'}
-							{@const media = mediaData[block.id]}
-							{#if media}
-								<h2 class="text-lg font-semibold text-gray-800">{media.name}</h2>
-								{#if media.description}
-									<p class="mt-1 text-sm text-gray-500">{media.description}</p>
-								{/if}
-								<a
-									href="/groups/{media.group.id}/media/{media.uuid}"
-									class="mt-3 inline-block text-sm text-blue-600 hover:underline"
-								>
-									Open in player →
-								</a>
-							{:else}
-								<p class="text-sm text-gray-400">Media not available (uuid: {block.media_uuid})</p>
-							{/if}
-						{:else if block.block_type === 'annotation'}
-							{@const anno = annoData[block.id]}
-							{#if anno}
-								<div class="prose prose-sm max-w-none text-gray-700">
-									<!-- eslint-disable-next-line svelte/no-at-html-tags -->
-									{@html sanitize(anno.annotation_text || '(no text)')}
-								</div>
-							{:else}
-								<p class="text-sm text-gray-400">
-									Annotation not available (uuid: {block.annotation_uuid})
-								</p>
-							{/if}
-						{/if}
-
-						{#if block.caption}
-							<p class="mt-3 text-sm italic text-gray-500">{block.caption}</p>
+			<ol class="mt-8 space-y-8">
+				{#each steps as step (step.block.id)}
+					<li class="border-t border-gray-300 pt-5">
+						<ItemView {step} />
+						{#if step.recording}
+							<a href="{base}/groups/{step.recording.group.id}/media/{step.recording.uuid}" class="mt-2 inline-block py-2 text-sm underline">{m.exhibit_open_recording()}</a>
 						{/if}
 					</li>
 				{/each}
 			</ol>
 		{/if}
+		<p class="mt-8"><a href="{base}/exhibits" class="text-sm underline">{m.exhibit_all_link()}</a></p>
+	{/if}
+</div>
 
-		<div class="mt-8">
-			<a href="/exhibits" class="text-sm text-gray-500 hover:underline">← All Exhibits</a>
-		</div>
-	</div>
+{#if walking && exhibit}
+	<ExhibitWalk {exhibit} {steps} onclose={() => (walking = false)} />
 {/if}

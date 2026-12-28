@@ -290,6 +290,8 @@ export interface ExhibitBlock {
 	media_uuid: string | null;
 	annotation_uuid: string | null;
 	caption: string;
+	/** The voice of a guide; empty when there is none */
+	story: string;
 	order: number;
 	created_at: string;
 }
@@ -299,6 +301,8 @@ export interface Exhibit {
 	uuid: string;
 	title: string;
 	description: string;
+	/** The voice of a guide for the whole; empty when there is none */
+	story: string;
 	group: number;
 	is_public: boolean;
 	created_by: string | null;
@@ -559,7 +563,7 @@ export const users = {
 /** Log in and keep the tokens for the next requests and the service worker. */
 export const startSession = async (username: string, password: string): Promise<Me> => begin((await auth.login(username, password)).data);
 
-export const startCardSession = async (secret: string): Promise<Me> => begin((await http.post<TokenPair>('/auth/card/', { secret })).data);
+export const startCardSession = async (secret: string): Promise<Me> => begin((await http.post<TokenPair>('/api/v1/card-login/', { secret })).data);
 
 async function begin(tokens: TokenPair): Promise<Me> {
 	localStorage.setItem('access_token', tokens.access);
@@ -1076,6 +1080,12 @@ export const tags = {
 
 // ── Exhibits ──────────────────────────────────────────────────────────────────
 
+function sendVoice<T>(url: string, voice: File): Promise<AxiosResponse<T>> {
+	const form = new FormData();
+	form.append('story', voice);
+	return http.post<T>(url, form, { headers: { 'Content-Type': 'multipart/form-data' } });
+}
+
 export const exhibits = {
 	list: (params?: { group?: number; page?: number }) =>
 		http.get<PaginatedResponse<Exhibit>>('/api/v1/exhibit/', { params }),
@@ -1089,7 +1099,17 @@ export const exhibits = {
 
 	delete: (uuid: string) => http.delete<void>(`/api/v1/exhibit/${uuid}/`),
 
+	setStory: (uuid: string, voice: File) => sendVoice<Exhibit>(`/api/v1/exhibit/${uuid}/story/`, voice),
+	removeStory: (uuid: string) => http.delete<Exhibit>(`/api/v1/exhibit/${uuid}/story/`),
+
 	blocks: {
+		setStory: (exhibitUuid: string, id: number, voice: File) =>
+			sendVoice<ExhibitBlock>(`/api/v1/exhibit/${exhibitUuid}/blocks/${id}/story/`, voice),
+		removeStory: (exhibitUuid: string, id: number) =>
+			http.delete<ExhibitBlock>(`/api/v1/exhibit/${exhibitUuid}/blocks/${id}/story/`),
+		setCaption: (exhibitUuid: string, id: number, caption: string) =>
+			http.patch<ExhibitBlock>(`/api/v1/exhibit/${exhibitUuid}/blocks/${id}/`, { caption }),
+
 		/** POST /api/v1/exhibit/<uuid>/blocks/ — append a block */
 		create: (
 			exhibitUuid: string,
@@ -1187,6 +1207,21 @@ export const importexport = {
 export type ShareKind = 'media' | 'exhibit';
 
 /** A link to something public that shows a picture and a name in a chat, then opens the item. */
+const outside = (path: string): string => new URL(`${http.defaults.baseURL ?? ''}${path}`, window.location.origin).href;
+/** A small player that other websites may show */
+export const embedAddress = (uuid: string): string => outside(`/api/v1/embed/${uuid}/`);
+/** For the page of the other site: a name with quotes must not end the attribute */
+export function embedLine(uuid: string, name: string): string {
+	const frame = document.createElement('iframe');
+	frame.src = embedAddress(uuid);
+	frame.title = name;
+	frame.width = '100%';
+	frame.height = '420';
+	frame.style.border = '0';
+	return frame.outerHTML;
+}
+export const podcastAddress = (group: number): string => outside(`/api/v1/group/${group}/podcast.xml`);
+
 export const shareAddress = (kind: ShareKind, uuid: string): string =>
 	new URL(`${http.defaults.baseURL ?? ''}/api/v1/share/${kind}/${uuid}/`, window.location.origin).href;
 

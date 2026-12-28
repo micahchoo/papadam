@@ -9,13 +9,25 @@ and/or Annotations curated by a group member.  ExhibitBlocks are the ordered
 import uuid
 
 from django.db import models
+from django.db.models.signals import post_delete
 from django.utils.translation import gettext_lazy as _
 
+from papadapi.common.bin import HoldsFiles
+from papadapi.common.voice import erase_voice
 
-class Exhibit(models.Model):
+
+def story_path(instance: models.Model, filename: str) -> str:
+    return f"story/{uuid.uuid4().hex}.m4a"
+
+
+class Exhibit(HoldsFiles):
     uuid = models.UUIDField(default=uuid.uuid4, editable=False, unique=True)
     title = models.CharField(_("Title"), max_length=255)
     description = models.TextField(_("Description"), blank=True)
+    # Tells the visitor about the whole
+    story = models.FileField(
+        max_length=100, upload_to=story_path, blank=True, default=""
+    )
     is_public = models.BooleanField(_("Public"), default=True)
     group = models.ForeignKey(
         "common.Group",
@@ -43,7 +55,7 @@ class Exhibit(models.Model):
         return self.title
 
 
-class ExhibitBlock(models.Model):
+class ExhibitBlock(HoldsFiles):
     class BlockType(models.TextChoices):
         MEDIA = "media", _("Media item")
         ANNOTATION = "annotation", _("Annotation")
@@ -74,6 +86,10 @@ class ExhibitBlock(models.Model):
         help_text="UUID of the Annotation for annotation-type blocks.",
     )
     caption = models.TextField(_("Caption"), blank=True)
+    # Tells the visitor about this one
+    story = models.FileField(
+        max_length=100, upload_to=story_path, blank=True, default=""
+    )
     order = models.PositiveIntegerField(_("Display order"), default=0, db_index=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
@@ -84,3 +100,15 @@ class ExhibitBlock(models.Model):
 
     def __str__(self) -> str:
         return f"{self.exhibit.title} — block {self.order}"
+
+
+def _on_deleted(
+    sender: type, instance: Exhibit | ExhibitBlock, **kwargs: object
+) -> None:
+    erase_voice(instance.story.name)
+
+
+for _model in (Exhibit, ExhibitBlock):
+    post_delete.connect(
+        _on_deleted, sender=_model, dispatch_uid=f"exhibit.story.{_model.__name__}"
+    )

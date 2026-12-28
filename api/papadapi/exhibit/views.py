@@ -7,6 +7,7 @@ from typing import Any, cast
 import structlog
 from django.db import transaction
 from django.db.models import QuerySet
+from django.shortcuts import get_object_or_404
 from rest_framework import mixins, status, viewsets
 from rest_framework.decorators import action
 from rest_framework.exceptions import PermissionDenied
@@ -17,6 +18,7 @@ from rest_framework.serializers import BaseSerializer
 
 from papadapi.common.models import Group
 from papadapi.common.permissions import user_can_access_group
+from papadapi.common.voice import NoVoiceError, erase_voice, small_voice
 from papadapi.exhibit.models import Exhibit, ExhibitBlock
 from papadapi.exhibit.permissions import IsExhibitGroupMemberOrReadOnly
 from papadapi.exhibit.serializers import (
@@ -26,6 +28,8 @@ from papadapi.exhibit.serializers import (
 )
 
 log = structlog.get_logger(__name__)
+
+LONGEST_STORY = 5 * 60
 
 
 class ExhibitViewSet(
@@ -97,16 +101,56 @@ class ExhibitViewSet(
         serializer = ExhibitBlockSerializer(blocks_qs, many=True)
         return Response(serializer.data)
 
+    @action(detail=True, methods=["post", "delete"])
+    def story(self, request: Request, uuid: str | None = None) -> Response:
+        """The voice of the guide for the whole exhibit."""
+        exhibit = self.get_object()
+        return self._tell(request, exhibit, ExhibitSerializer)
+
     @action(
         detail=True,
-        methods=["delete"],
+        methods=["post", "delete"],
+        url_path=r"blocks/(?P<block_id>\d+)/story",
+    )
+    def block_story(
+        self, request: Request, uuid: str | None = None, block_id: str | None = None
+    ) -> Response:
+        """The voice of the guide for one step."""
+        block = get_object_or_404(ExhibitBlock, id=block_id, exhibit=self.get_object())
+        return self._tell(request, block, ExhibitBlockSerializer)
+
+    @staticmethod
+    def _tell(
+        request: Request,
+        item: Exhibit | ExhibitBlock,
+        shown: type[BaseSerializer[Any]],
+    ) -> Response:
+        old = item.story.name
+        if request.method == "DELETE":
+            item.story = ""
+            item.save(update_fields=["story"])
+        else:
+            try:
+                with small_voice(request.FILES.get("story"), LONGEST_STORY) as voice:
+                    item.story = voice
+                    item.save(update_fields=["story"])
+            except NoVoiceError:
+                return Response(
+                    {"story": "A sound is needed."}, status=status.HTTP_400_BAD_REQUEST
+                )
+        erase_voice(old)
+        return Response(shown(item).data)
+
+    @action(
+        detail=True,
+        methods=["delete", "patch"],
         url_path=r"blocks/(?P<block_id>\d+)",
         permission_classes=[IsAuthenticated, IsExhibitGroupMemberOrReadOnly],
     )
     def delete_block(
         self, request: Request, uuid: str | None = None, block_id: str | None = None
     ) -> Response:
-        """DELETE /api/v1/exhibit/<uuid>/blocks/<block_id>/ — remove a block."""
+        """PATCH the caption of a block, or DELETE it."""
         exhibit = self.get_object()
         try:
             block = ExhibitBlock.objects.get(id=int(block_id or 0), exhibit=exhibit)
@@ -114,6 +158,10 @@ class ExhibitViewSet(
             return Response(
                 {"detail": "Block not found."}, status=status.HTTP_404_NOT_FOUND
             )
+        if request.method == "PATCH":
+            block.caption = str(request.data.get("caption", block.caption))
+            block.save(update_fields=["caption"])
+            return Response(ExhibitBlockSerializer(block).data)
         block.delete()
         log.info(
             "exhibit_block_deleted", exhibit_uuid=str(exhibit.uuid), block_id=block_id

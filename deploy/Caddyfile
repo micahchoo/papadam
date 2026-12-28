@@ -12,12 +12,15 @@
 	}
 	header {
 		X-Content-Type-Options nosniff
-		X-Frame-Options DENY
 		Referrer-Policy strict-origin-when-cross-origin
 		Strict-Transport-Security "max-age=31536000; includeSubDomains; preload"
 		Content-Security-Policy "default-src 'self' http: https: ws: wss: data: blob: 'unsafe-inline'"
 		Permissions-Policy "interest-cohort=()"
 	}
+
+	# Nobody puts the pages into their own site; only the small player is for that
+	@pages not path /api/v1/embed/*
+	header @pages X-Frame-Options DENY
 
 	# Only the API parts of /auth: /auth/login and its siblings are pages
 	@api path /api/* /auth/jwt/* /auth/users/* /nimda/* /static/* /schema/* /config.json /healthcheck/

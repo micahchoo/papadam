@@ -326,7 +326,7 @@ def new_card(person, password="testpass123"):
 
 
 def show(secret):
-    return client_for().post("/auth/card/", {"secret": secret})
+    return client_for().post("/api/v1/card-login/", {"secret": secret})
 
 
 def test_a_card_opens_the_account_of_its_person(join):
