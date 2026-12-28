@@ -1,9 +1,12 @@
 from __future__ import annotations
 
+from contextlib import suppress
 from typing import TYPE_CHECKING, Any, cast
 
+from django.db import transaction
 from django.db.models import Q
 from django.shortcuts import get_object_or_404
+from redis.exceptions import RedisError
 from rest_framework import mixins, status, viewsets
 from rest_framework.decorators import action
 from rest_framework.exceptions import ValidationError
@@ -37,7 +40,7 @@ from papadapi.common.models import Group
 from papadapi.common.permissions import IsGroupOwnerMemberOrReadOnly, visible_items
 from papadapi.common.serializers import CustomPageNumberPagination
 from papadapi.common.stats import daily_counts
-from papadapi.common.uploads import sent_before
+from papadapi.common.uploads import sent_before, sent_meanwhile
 from papadapi.queue import enqueue
 from papadapi.users.permissions import IsSuperUser
 
@@ -64,6 +67,14 @@ def _only_the_file_of(note: Annotation, changes: dict[str, Any]) -> dict[str, No
     ):
         raise ValidationError({"media_ref_uuid": ["Choose a recording."]})
     return {field: None for field in _FILE_OF.values() if field != needed}
+
+
+def _convert_files(request: Request, note: Annotation) -> None:
+    """With the queue away the note keeps its raw file, which most browsers play."""
+    for kind in ("audio", "video"):
+        if request.FILES.get(f"annotation_{kind}"):
+            with suppress(OSError, RedisError):  # enqueue has logged it
+                enqueue(f"transcode_annotation_{kind}", note.pk)
 
 
 def write_down_note(request: Request, did: str, note: Annotation) -> None:
@@ -134,28 +145,16 @@ class AnnotationCreateSet(
 
         # The permission class has already proved that this media exists.
         media_uuid = str(to_uuid(serializer.validated_data["media_reference_id"]))
-        m = serializer.save(
-            uuid=chosen,
-            created_by=cast("User", request.user),
-            group=MediaStore.objects.get(uuid=media_uuid).group,
-        )
+        group = MediaStore.objects.get(uuid=media_uuid).group
+        with transaction.atomic():
+            earlier = sent_meanwhile(Annotation.objects.all(), request, chosen)
+            if earlier:
+                return Response(AnnotationSerializer(earlier).data)
+            m = serializer.save(
+                uuid=chosen, created_by=cast("User", request.user), group=group
+            )
 
-        # File fields — assigned after create so upload_to functions run
-        changed = False
-        for field_name in ("annotation_image", "annotation_audio", "annotation_video"):
-            f = request.FILES.get(field_name)
-            if f:
-                setattr(m, field_name, f)
-                changed = True
-        if changed:
-            m.save()
-
-        # Enqueue HLS transcoding for audio/video reply files
-        if request.FILES.get("annotation_audio"):
-            enqueue("transcode_annotation_audio", m.id)
-        if request.FILES.get("annotation_video"):
-            enqueue("transcode_annotation_video", m.id)
-
+        _convert_files(request, m)
         add_tags(m, tags)
 
         write_down_note(request, Did.ADDED, m)
@@ -208,10 +207,7 @@ class AnnotationRetreiveSet(
             m.tags.set(tags)
             count_tags([*before, *tags])
 
-        if request.FILES.get("annotation_audio"):
-            enqueue("transcode_annotation_audio", m.id)
-        if request.FILES.get("annotation_video"):
-            enqueue("transcode_annotation_video", m.id)
+        _convert_files(request, m)
 
         write_down_note(request, Did.CHANGED, m)
         return Response(AnnotationSerializer(m).data, status=status.HTTP_200_OK)

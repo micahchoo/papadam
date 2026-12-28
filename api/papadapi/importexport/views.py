@@ -25,7 +25,7 @@ from papadapi.common.permissions import (
     user_can_read,
 )
 from papadapi.common.serializers import CustomPageNumberPagination
-from papadapi.common.uploads import find_upload, finish, whole_file
+from papadapi.common.uploads import delete_parts, find_upload, finish, whole_file
 from papadapi.importexport.models import IERequest
 from papadapi.importexport.serializers import (
     ExportGroupDataSerializer,
@@ -161,6 +161,7 @@ class ImportGroupCreateSet(OwnRequestsViewSet, mixins.CreateModelMixin):
         ie.save()
         if partial:
             finish(partial, ie.request_id)
+            delete_parts(partial)
         enqueue_after("import_request_task", ie.id, delay=1)
         serilizer = ExportGroupDataSerializer(ie)
         return Response(serilizer.data)

@@ -82,6 +82,17 @@ def test_a_second_press_queues_nothing(make, owner, queue):
     assert queue.call_count == 1
 
 
+def test_with_the_queue_away_it_can_be_tried_again_at_once(make, owner, queue):
+    url = f"/api/v1/archive/{make(S.PROCESSING_ERROR).uuid}/convert/"
+    client = client_for(owner)
+    queue.side_effect = ConnectionError
+    refused = client.post(url)
+    assert refused.data["job_id"] is None
+    assert refused.data["conversion_failed"] is True
+    queue.side_effect = None
+    assert client.post(url).data["job_id"] == "j1"
+
+
 def test_others_cannot_start_work_on_the_server(make, queue):
     url = f"/api/v1/archive/{make(S.PROCESSING_ERROR).uuid}/convert/"
     for user in (None, UserFactory()):

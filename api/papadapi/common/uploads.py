@@ -15,6 +15,7 @@ import structlog
 from django.core.files.base import ContentFile
 from django.core.files.storage import default_storage
 from django.core.files.uploadedfile import TemporaryUploadedFile
+from django.db import connection
 from django.db.models import Model
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
@@ -63,6 +64,24 @@ def sent_before[Made: Model](
     return chosen, earlier
 
 
+def sent_meanwhile[Made: Model](
+    made: QuerySet[Made], request: Request, chosen: uuid.UUID
+) -> Made | None:
+    """What the same phone made of this id since ``sent_before`` looked.
+
+    Call it in the transaction that stores the new one. The database would take the
+    same id twice, because old archives may have doubles. So the second request
+    waits here until the first one is stored, or has failed.
+    """
+    if connection.vendor == "postgresql":  # SQLite has only one writer anyway
+        with connection.cursor() as cursor:
+            cursor.execute(
+                "SELECT pg_advisory_xact_lock(hashtextextended(%s, 0))",
+                [str(chosen)],
+            )
+    return sent_before(made, request)[1]
+
+
 def _folder(upload: PartialUpload) -> str:
     return f"uploads/{upload.pk}/"
 
@@ -78,7 +97,7 @@ def _received(upload: PartialUpload) -> list[int]:
         return []
 
 
-def _delete_parts(upload: PartialUpload) -> None:
+def delete_parts(upload: PartialUpload) -> None:
     for number in _received(upload):
         default_storage.delete(f"{_folder(upload)}{number}")
 
@@ -96,10 +115,12 @@ def whole_file(upload: PartialUpload) -> TemporaryUploadedFile:
 
 
 def finish(upload: PartialUpload, made: uuid.UUID) -> None:
-    """Keep what it became: when the answer got lost, the browser asks again."""
+    """Keep what it became: when the answer got lost, the browser asks again.
+
+    Then call ``delete_parts``, but only when what was made is surely stored.
+    """
     upload.finished_as = made
     upload.save(update_fields=["finished_as"])
-    _delete_parts(upload)
 
 
 def forget_old_uploads(now: datetime | None = None) -> int:
@@ -107,7 +128,7 @@ def forget_old_uploads(now: datetime | None = None) -> int:
     old = PartialUpload.objects.filter(created_at__lt=(now or timezone.now()) - KEEP)
     count = 0
     for upload in old:
-        _delete_parts(upload)
+        delete_parts(upload)
         upload.delete()
         count += 1
     if count:
