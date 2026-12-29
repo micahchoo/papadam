@@ -40,6 +40,10 @@ log = structlog.get_logger(__name__)
 
 _S = MediaStore.ProcessingStatus
 
+# So many seconds ffmpeg may work. The queue gives the job more; see worker.py
+FILM_TIME = 6 * 3600
+SOUND_TIME = 3600
+
 # ffmpeg takes about 600 MB and every processor for one film
 _one_film = asyncio.Lock()
 
@@ -77,6 +81,7 @@ async def _convert(
     media_id: int,
     output_folder: str,
     make_streams: Callable[[str, str], Awaitable[None]],
+    seconds: float,
 ) -> None:
     """Make the streams in a local folder, then store them.
 
@@ -94,10 +99,12 @@ async def _convert(
                     prefix=f"{m.uuid}-", dir=output_folder, ignore_cleanup_errors=True
                 )
             )
-            await make_streams(internal_url(m.upload), folder)
+            async with asyncio.timeout(seconds):
+                await make_streams(internal_url(m.upload), folder)
         except Exception as exc:
             await _set_status(m, _S.PROCESSING_ERROR)
-            log.error("conversion_failed", media_id=media_id, error=str(exc))
+            why = str(exc) or type(exc).__name__  # TimeoutError has no words
+            log.error("conversion_failed", media_id=media_id, error=why)
             raise
         await _store(m, folder)
     await _draw(m)
@@ -154,12 +161,12 @@ async def convert_to_hls(ctx: dict, media_id: int, output_folder: str) -> None:
     if _one_film.locked():
         raise Retry(defer=30)
     async with _one_film:
-        await _convert(media_id, output_folder, video_streams)
+        await _convert(media_id, output_folder, video_streams, FILM_TIME)
 
 
 async def convert_to_hls_audio(ctx: dict, media_id: int, output_folder: str) -> None:
     """ARQ task: transcode an audio upload to adaptive HLS streams."""
-    await _convert(media_id, output_folder, audio_streams)
+    await _convert(media_id, output_folder, audio_streams, SOUND_TIME)
 
 
 async def draw_sound(ctx: dict, media_id: int) -> None:

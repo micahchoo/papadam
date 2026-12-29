@@ -9,10 +9,12 @@ from unittest.mock import patch
 
 import pytest
 from django.core.files.base import ContentFile
+from django.core.files.storage import InMemoryStorage, default_storage
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.db import connection
 from django.test import Client
 from django.test.utils import CaptureQueriesContext
+from PIL import Image
 from rest_framework.test import APIClient
 
 from papadapi.annotate.models import Annotation
@@ -28,6 +30,7 @@ from papadapi.conftest import (
 from papadapi.importexport import sync as sync_module
 from papadapi.importexport.models import IERequest, SyncDoor, SyncPartner
 from papadapi.importexport.tasks import _export_sync, _import_sync
+from papadapi.things.models import Thing
 
 pytestmark = pytest.mark.django_db(transaction=True)
 
@@ -203,6 +206,111 @@ def test_one_bad_recording_does_not_hold_up_the_others(town, village):
     assert (after.problem, after.skipped) == ("", 1)
 
 
+# ── A note that points at another recording ──────────────────────────────────
+
+
+def points(at, to, text="see this"):
+    return note(at, text, annotation_type="media_ref", media_ref_uuid=to.uuid)
+
+
+def ends(group):
+    """The names of the recordings of this collection that its links open."""
+    links = Annotation.objects.filter(group=group, annotation_type="media_ref")
+    here = MediaStore.objects.filter(group=group)
+    names_of = {m.uuid: m.name for m in here}
+    return [names_of.get(n.media_ref_uuid) for n in links.order_by("annotation_text")]
+
+
+def without_travel(village):
+    """Run it, and say whether nothing moved."""
+    before = SyncPartner.objects.get(group=village)
+    after = run(village)
+    return (after.received, after.sent) == (before.received, before.sent)
+
+
+@pytest.mark.parametrize("maker", ["town", "village"])
+def test_a_link_opens_the_same_recording_in_both(town, village, maker):
+    here = {"town": town, "village": village}[maker]
+    rain, wind = record(here, "rain"), record(here, "wind")
+    points(rain, wind, "1 to one that travels later")
+    points(wind, rain, "2 to one that is there already")
+    assert run(village).problem == ""
+    assert ends(town) == ends(village) == ["wind", "rain"]
+    # A note that travels alone, from the side that has the copies
+    other = {"town": village, "village": town}[maker]
+    copies = {m.name: m for m in MediaStore.objects.filter(group=other)}
+    points(copies["rain"], copies["wind"], "3 written there")
+    run(village)
+    assert ends(town) == ends(village) == ["wind", "rain", "wind"]
+
+
+def test_a_link_waits_for_its_recording_when_the_line_breaks(town, village):
+    rain = record(town, "rain")
+    points(rain, record(town, "wind"))
+    real, calls = sync_module.unpack, []
+
+    def breaks(*args):
+        calls.append(1)
+        if len(calls) == 2:
+            raise ConnectionResetError
+        return real(*args)
+
+    with patch.object(sync_module, "unpack", breaks):
+        run(village)
+    assert (names(village), ends(village)) == (["rain"], [None])
+    run(village)
+    assert ends(village) == ["wind"]
+
+
+@pytest.mark.parametrize("loser", ["town", "village"])
+def test_a_link_that_was_lost_earlier_comes_back(town, village, loser):
+    rain = record(town, "rain")
+    points(rain, record(town, "wind"))
+    run(village)
+    lost = {"town": town, "village": village}[loser]
+    Annotation.objects.filter(group=lost).update(media_ref_uuid=None)
+    run(village)
+    assert ends(town) == ends(village) == ["wind"]
+    assert notes(town) == notes(village) == ["see this"]
+    assert without_travel(village)
+
+
+@pytest.mark.parametrize("hidden", ["another collection", "bin"])
+def test_a_link_does_not_tell_of_a_hidden_recording(town, village, hidden):
+    rain = record(town, "rain")
+    if hidden == "bin":
+        secret = record(town, "secret")
+    else:
+        # The keeper of the door may see it; the other archive may not
+        private = GroupFactory(is_public=False)
+        private.users.add(town.client.person, through_defaults={"role": "keeper"})
+        secret = record(private, "secret")
+    points(rain, secret)
+    if hidden == "bin":
+        secret.put_in_bin()
+    head = {"HTTP_AUTHORIZATION": f"Sync {town.code.split('#')[1]}"}
+    r = Client().post(
+        "/api/v1/sync/", {"recording": str(rain.uuid), "notes": None},
+        content_type="application/json", **head,
+    )  # fmt: skip
+    told = b"".join(r.streaming_content)
+    assert b"see this" in told
+    assert str(secret.uuid).encode() not in told
+    run(village)
+    assert Annotation.objects.get(group=village).media_ref_uuid is None
+    assert without_travel(village)
+
+
+def test_a_link_to_a_recording_that_comes_out_of_the_bin_is_made_good(town, village):
+    rain, wind = record(town, "rain"), record(town, "wind")
+    points(rain, wind)
+    wind.put_in_bin()
+    run(village)
+    wind.take_from_bin()
+    run(village)
+    assert ends(village) == ["wind"]
+
+
 # ── The door ──────────────────────────────────────────────────────────────────
 
 
@@ -296,6 +404,50 @@ def test_a_keeper_cannot_make_the_server_call_inside(town, settings):
     assert (r.status_code, r.data["code"]) == (422, "not_public")
 
 
+def everything_stored(folder=""):
+    folders, files = default_storage.listdir(folder)
+    below = {f for name in folders for f in everything_stored(f"{folder}{name}/")}
+    return below | {f"{folder}{name}" for name in files}
+
+
+@pytest.fixture
+def full_disk():
+    """There is still room for a recording, and none for the consent after it."""
+    real = InMemoryStorage._save
+
+    def save(self, name, content):
+        if name.startswith("consent/"):
+            raise OSError("no space left")
+        return real(self, name, content)
+
+    return lambda: patch.object(InMemoryStorage, "_save", save)
+
+
+@pytest.mark.parametrize("maker", ["town", "village"])
+def test_a_recording_that_fails_leaves_no_file(town, village, full_disk, maker):
+    giver = {"town": town, "village": village}[maker]
+    record(giver, "rain", consent=ContentFile(b"yes", "yes.mp3"))
+    before = everything_stored()
+    with full_disk():
+        run(village)
+        run(village)
+    assert everything_stored() == before
+    assert run(village).problem == ""
+    assert names(town) == names(village) == ["rain"]
+
+
+def test_a_document_of_an_unknown_kind_arrives(town, village):
+    """The browser of the giver did not know the kind; its name says a long one."""
+    minutes = record(town, "minutes")
+    minutes.upload.save("minutes.docx", ContentFile(b"what we decided"))
+    MediaStore.objects.update(file_extension="application/octet-stream")
+    assert run(village).problem == ""
+    here = MediaStore.objects.get(group=village)
+    assert here.upload.open().read() == b"what we decided"
+    # Postgres refuses a longer one; SQLite, which can run this test, does not
+    here.clean_fields(exclude=["created_by", "description"])
+
+
 # ── A stick ───────────────────────────────────────────────────────────────────
 
 
@@ -341,6 +493,39 @@ def test_a_stick_brings_a_collection_and_later_only_what_is_new():
     assert list(Group.objects.filter(users=other)) == [made]
     assert names(made) == ["rain", "wind"]
     assert notes(made) == ["one", "two"]
+
+
+def test_a_stick_that_fails_leaves_only_its_own_file():
+    songs = GroupFactory(name="Songs")
+    giver = keeper_of(songs)
+    record(songs, "rain")
+    picture = io.BytesIO()
+    Image.new("RGB", (9, 9)).save(picture, "PNG")
+    for name in ("pot", "song"):
+        Thing.objects.create(
+            group=songs, kind="object", name=name,
+            picture=ContentFile(picture.getvalue(), "p.png"),
+            voice=ContentFile(b"a voice", "v.mp3"),
+        )  # fmt: skip
+    content = carry(songs, giver.person)
+    real, voices = InMemoryStorage._save, []
+
+    def save(self, name, content):
+        voices.extend([name] if name.endswith(".mp3") else [])
+        if len(voices) == 3:
+            raise OSError("no space left")
+        return real(self, name, content)
+
+    job = IERequest.objects.create(
+        requested_by=giver.person, request_type="import",
+        ie_metadata={"type": "group"}, requested_file=ContentFile(content, "s.tar"),
+    )  # fmt: skip
+    before = everything_stored()
+    with patch.object(InMemoryStorage, "_save", save):
+        assert not _import_sync(job.pk)
+    assert len(voices) == 3
+    assert everything_stored() == before
+    assert Group.objects.count() == 1
 
 
 def test_a_stick_does_not_add_to_a_collection_of_others():

@@ -299,6 +299,49 @@ class TestAttacks:
         )
 
 
+class TestLinks:
+    """A note can point at another recording."""
+
+    @pytest.fixture
+    def wind(self, songs, rain):
+        wind = MediaStoreFactory(
+            group=songs, name="Wind", upload=ContentFile(b"wind", "wind.mp3")
+        )
+        AnnotationFactory(
+            media_reference_id=str(wind.uuid),
+            group=songs,
+            annotation_text="like the rain",
+            annotation_type="media_ref",
+            media_ref_uuid=rain.uuid,
+        )
+        return wind
+
+    @pytest.mark.parametrize("order", [("rain", "wind"), ("wind", "rain")])
+    def test_it_holds_when_each_recording_comes_in_its_own_file(
+        self, client, keeper, rain, wind, order
+    ):
+        other = GroupFactory()
+        other.users.add(keeper, through_defaults={"role": "contributor"})
+        for name in order:
+            target = {"rain": rain, "wind": wind}[name].uuid
+            bundle = run_export(client, "archive", target)
+            run_import(client, bundle, type="archive", import_into_group=other.id)
+        link = Annotation.objects.get(group=other, annotation_type="media_ref")
+        assert link.media_ref_uuid == other.mediastore_set.get(name="Rain").uuid
+
+    def test_a_recording_without_an_identity_takes_no_link(self, client, songs, wind):
+        Annotation.objects.update(media_ref_uuid=None)
+        data = {"archive": {"no uuid": recording()}}
+        done = run_import(
+            client,
+            make_bundle(data, **{"a.mp3": SOUND}),
+            type="archive",
+            import_into_group=songs.id,
+        )
+        assert done.is_authorized, done.detail
+        assert not Annotation.objects.exclude(media_ref_uuid=None).exists()
+
+
 class TestBadBundles:
     @pytest.mark.parametrize(
         "bundle",

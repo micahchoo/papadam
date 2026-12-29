@@ -3,10 +3,12 @@
 from __future__ import annotations
 
 import mimetypes
+from contextlib import contextmanager
 from typing import TYPE_CHECKING, Any, cast
 from uuid import UUID, uuid4
 
 from django.core.files.base import ContentFile
+from django.db import transaction
 from django.db.models import Q
 from django.utils import timezone
 from django.utils.dateparse import parse_date, parse_datetime
@@ -22,14 +24,15 @@ from papadapi.common.activity import Did, Kind, write_down
 from papadapi.common.functions import tag_many
 from papadapi.common.marks import MarkForm
 from papadapi.common.models import Group, Membership, Question
-from papadapi.common.permissions import visible_items
 from papadapi.common.photos import small_photo
 from papadapi.common.serializers import QuestionsSerializer
 from papadapi.importexport.beside import Beside
 from papadapi.importexport.bundle import NOTE_FILES, BadBundleError, BundleReader
 from papadapi.importexport.models import Erased
+from papadapi.importexport.stored import Stored
 
 if TYPE_CHECKING:
+    from collections.abc import Iterator
     from datetime import date, datetime
 
     from papadapi.things.models import Thing, ToDo
@@ -39,7 +42,7 @@ Row = dict[str, Any]
 
 
 class Importer:
-    """One import by one person. Run it in a transaction: it may raise midway.
+    """One import by one person. It may raise midway: see all_or_nothing.
 
     ``recordings`` and ``notes`` are what it made, for the jobs that follow.
     """
@@ -52,8 +55,21 @@ class Importer:
         self.beside: list[Thing | ToDo] = []
         # How many recordings were here before
         self.known = 0
+        self._stored = Stored()
         self._new_uuid: dict[str, str] = {}
         self._tags: list[tuple[MediaStore | Annotation, list[str]]] = []
+
+    @classmethod
+    @contextmanager
+    def all_or_nothing(cls, bundle: BundleReader, person: User) -> Iterator[Importer]:
+        """In a transaction. When it fails, the files that it stored go too."""
+        importer = cls(bundle, person)
+        try:
+            with transaction.atomic():
+                yield importer
+        except BaseException:
+            importer._stored.erase()
+            raise
 
     def where_it_belongs(self) -> Group:
         """Into the collection that it comes from, or into a new one."""
@@ -100,7 +116,7 @@ class Importer:
         if said.get("map_file_name"):
             drawn = small_photo(self.bundle.open(str(said["map_file_name"])), 3000)
             group.map_picture = ContentFile(drawn, "map.jpg") if drawn else ""
-            group.save(update_fields=["map_picture"])
+            self._stored.save(group, update_fields=["map_picture"])
         for row in said.get("questions", []):
             form = QuestionsSerializer(data=row)
             if not form.is_valid():
@@ -141,7 +157,11 @@ class Importer:
                 {k: n for k, n in notes.items() if _uuid(k) not in erased}, media
             )
         self.beside = Beside(
-            self.bundle, group, self.person, lambda key: self._made(key, group)
+            self.bundle,
+            group,
+            self.person,
+            lambda key: self._made(key, group),
+            self._stored,
         ).bring(self._beside("things", erased), self._beside("to_do", erased))
         if self.recordings or self.beside:
             write_down(self.person, group, Did.ADDED, Kind.COLLECTION, group.name)
@@ -214,7 +234,7 @@ class Importer:
             created_by=self.person,
             extra_group_response=_answers(row.get("answers"), questions),
             orig_name=file_name[:300],
-            file_extension=str(kind)[:100],
+            file_extension=str(kind)[:50],
         )
         content = self.bundle.open(file_name)
         media.orig_size = content.size
@@ -226,13 +246,19 @@ class Importer:
         if row.get("consent_file_name"):
             media.consent = self.bundle.open(str(row["consent_file_name"]))
             media.consent_at = _moment(row.get("consent_at")) or timezone.now()
-        media.save()
+        self._stored.save(media)
         words = read_rows(row.get("words"))
         if words:
             set_words(media, words)
         self._tag(media, row)
         self._new_uuid[key] = str(media.uuid)
         self.recordings.append(media)
+        if media.origin:
+            # Notes that came before it and point at it
+            waiting = Annotation.objects.filter(
+                group=group, media_ref_uuid=media.origin
+            )
+            waiting.update(media_ref_uuid=media.uuid)
         return media
 
     def _notes(self, rows: Row, media: MediaStore) -> None:
@@ -241,6 +267,8 @@ class Importer:
             str(n.world_id): n
             for n in Annotation.objects.filter(media_reference_id=str(media.uuid))
         }
+        for key in waiting.keys() & made.keys():
+            self._mend_link(made[key], waiting[key])
         waiting = {key: row for key, row in waiting.items() if key not in made}
         # Parents first. A reply whose parent is not here becomes a plain note:
         # its number could be a note in a collection of somebody else.
@@ -268,34 +296,45 @@ class Importer:
                 "media_target": row.get("media_target") or "",
                 "media_reference_id": str(media.uuid),
                 "reply_to": parent.pk if parent else None,
-                "media_ref_uuid": self._pointed_at(row.get("media_ref_uuid")),
             }
         )
         if not form.is_valid():
             raise BadBundleError(f"note: {form.errors}")
         note: Annotation = form.save(
-            group=media.group, created_by=self.person, origin=_uuid(key)
+            group=media.group,
+            created_by=self.person,
+            origin=_uuid(key),
+            media_ref_uuid=self._pointed_at(row.get("media_ref_uuid"), media.group),
         )
         files = [field for field in NOTE_FILES if row.get(field)]
         for field in files:
             setattr(note, field, self.bundle.open(str(row[field])))
         if files:
-            note.save()
+            self._stored.save(note)
         self._tag(note, row)
         self.notes.append(note)
         return note
 
-    def _pointed_at(self, old: object) -> str | None:
-        """The recording a note points at: the new copy, or one the person sees."""
+    def _pointed_at(self, old: object, group: Group | None) -> UUID | None:
+        """The recording a note points at: the copy here, or else as it was told.
+
+        That one can still come, see _recording. The page asks for it with the
+        rights of the reader, so a link to it shows nothing that is private.
+        """
         if not old:
             return None
-        if str(old) in self._new_uuid:
-            return self._new_uuid[str(old)]
-        try:
-            seen = MediaStore.objects.filter(visible_items(self.person), uuid=str(old))
-            return str(old) if seen.exists() else None
-        except (ValueError, TypeError) as exc:
-            raise BadBundleError("media_ref_uuid") from exc
+        name = _uuid(old)
+        if not name:
+            raise BadBundleError("media_ref_uuid")
+        here = self._made(old, group) if group else None
+        return here.uuid if here else name
+
+    def _mend_link(self, note: Annotation, row: Row) -> None:
+        """An earlier version lost the link of a note that came alone."""
+        kind = Annotation.AnnotationType.MEDIA_REF
+        if note.annotation_type == kind and not note.media_ref_uuid:
+            link = self._pointed_at(row.get("media_ref_uuid"), note.group)
+            Annotation.objects.filter(pk=note.pk).update(media_ref_uuid=link)
 
     def _tag(self, item: MediaStore | Annotation, row: Row) -> None:
         """Only remember them: a tag in use is locked until the import ends.

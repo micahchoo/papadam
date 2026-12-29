@@ -444,7 +444,7 @@ class MediaStoreCreateSet(
                 created_by=cast("User", request.user),
                 orig_name=files.name or "",
                 orig_size=files.size or 0,
-                file_extension=files.content_type or "",
+                file_extension=(files.content_type or "")[:50],
             )
             if m.file_extension.startswith("image/"):
                 small = small_photo(files)

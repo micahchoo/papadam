@@ -124,7 +124,7 @@ class MediaStore(Binnable):
     orig_name = models.CharField(
         _("Original Media name"), max_length=500, default="None"
     )
-    orig_size = models.PositiveIntegerField(_("File Size"), default=0)
+    orig_size = models.PositiveBigIntegerField(_("File Size"), default=0)
     file_extension = models.CharField(_("File extension"), max_length=50, default="")
     media_processing_status = models.CharField(
         _("Media processing status"),
