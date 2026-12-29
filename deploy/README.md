@@ -18,7 +18,7 @@ about what runs, and about the backup.
 | `bg-app` | Work in the background: converts recordings, empties the bin, makes the backup. |
 | `crdt` | Live editing (`../crdt`). |
 | `postgres`, `redis` | The database, and the list of waiting work. |
-| `minio`, `minio-init` | The files, in a private bucket. Leave `minio` out of `COMPOSE_PROFILES` when you use another S3 store. |
+| `minio`, `minio-init` | The files, in a private bucket. The program is [Silo](https://silo.pgsty.com/docs/), a maintained copy of MinIO, whose own images are gone. Leave `minio` out of `COMPOSE_PROFILES` when you use another S3 store. |
 | `docs` | The documentation site, only with `--profile docs`. |
 
 The settings are in `service_config.env`; `.env` points to it, so that `docker compose`
@@ -26,6 +26,12 @@ works in this folder without more options. `service_config.env.sample` explains 
 
 The site for administrators is at `/nimda/`. To add an administrator:
 `docker compose exec api python manage-prod.py createsuperuser`
+
+## A server that still runs MinIO
+
+`scripts/update.sh` makes a backup and then changes to Silo; there is no other step. Silo
+reads the files that MinIO stored. MinIO cannot read what Silo stores, so to go back to an
+older version you need that backup.
 
 ## Backup
 
