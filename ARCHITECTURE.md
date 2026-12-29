@@ -95,7 +95,7 @@ These are enforced by the codebase and CI, not configurable:
 | Dependency graph enforced | `import-linter` contracts in `pyproject.toml` — CI fails on violation |
 | Type checking | `mypy` with django-stubs — all 13 apps strict — zero legacy exemptions |
 | Security scanning | `bandit` on every CI run |
-| Rate limiting | DRF throttle: anon 100/hr, user 1000/hr (production) |
+| Rate limiting | `common/throttling.py`: reads 6000/hr; writes 100/hr per visitor address, 1000/hr per person; renewing a login counts for the person in the token |
 | HTTPS hardening | HSTS 1yr + secure cookies + CSRF httponly (production, behind HTTPS) |
 | No circular imports | `import-linter` independence contract across all apps |
 | No `pages/` app | Deleted; SvelteKit owns all frontend routing |
