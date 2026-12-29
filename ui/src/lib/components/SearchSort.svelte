@@ -35,6 +35,7 @@
 	let annoLoading = $state(false);
 	let annoError = $state<string | null>(null);
 	let searchTimeout: ReturnType<typeof setTimeout> | null = null;
+	let asked = 0;
 
 	const sorted = $derived(
 		[...$selectedGroupMedia].sort((a, b) => {
@@ -87,8 +88,10 @@
 	}
 
 	async function searchAnnotations(): Promise<void> {
+		const turn = ++asked;
 		if (!searchQuery.trim()) {
 			annoResults = [];
+			annoLoading = false;
 			return;
 		}
 		annoLoading = true;
@@ -99,11 +102,12 @@
 			};
 			if (groupId !== undefined) params.group = groupId;
 			const { data } = await annoApi.list(params);
-			annoResults = data.results;
+			// A slow answer to an earlier search must not replace a newer one
+			if (turn === asked) annoResults = data.results;
 		} catch {
-			annoError = m.search_failed();
+			if (turn === asked) annoError = m.search_failed();
 		} finally {
-			annoLoading = false;
+			if (turn === asked) annoLoading = false;
 		}
 	}
 

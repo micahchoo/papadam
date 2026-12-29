@@ -14,6 +14,7 @@
 	let loadingMore = $state(false);
 	let hasMore = $state(false);
 	let currentPage = $state(1);
+	let asked = 0;
 
 	// Filters
 	let groupList = $state<GroupInList[]>([]);
@@ -29,22 +30,26 @@
 		const qPage = page.url.searchParams.get('page');
 		if (qPage) currentPage = parseInt(qPage, 10) || 1;
 
+		const turn = ++asked;
 		try {
 			const [annoResp, groupResp] = await Promise.all([
 				annoApi.list({ page: currentPage }),
 				groups.list()
 			]);
+			groupList = groupResp.data.results;
+			// A slow answer to an earlier search must not replace a newer one
+			if (turn !== asked) return;
 			annotationList = annoResp.data.results;
 			hasMore = annoResp.data.next !== null;
-			groupList = groupResp.data.results;
 		} catch {
-			error = m.notes_failed();
+			if (turn === asked) error = m.notes_failed();
 		} finally {
-			loading = false;
+			if (turn === asked) loading = false;
 		}
 	});
 
 	async function fetchAnnotations(reset = false): Promise<void> {
+		const turn = ++asked;
 		if (reset) {
 			currentPage = 1;
 			annotationList = [];
@@ -58,6 +63,7 @@
 			if (filterSearch.trim()) params['search'] = filterSearch.trim();
 			if (filterType) params['annotation_type'] = filterType;
 			const resp = await annoApi.list(params);
+			if (turn !== asked) return;
 			if (reset) {
 				annotationList = resp.data.results;
 			} else {
@@ -65,10 +71,9 @@
 			}
 			hasMore = resp.data.next !== null;
 		} catch {
-			error = m.notes_failed();
+			if (turn === asked) error = m.notes_failed();
 		} finally {
-			loading = false;
-			loadingMore = false;
+			if (turn === asked) loading = loadingMore = false;
 		}
 	}
 
