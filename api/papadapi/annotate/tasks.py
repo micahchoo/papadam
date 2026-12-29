@@ -4,21 +4,18 @@ annotate/tasks.py — ARQ background tasks for the annotate app.
 
 from __future__ import annotations
 
-import asyncio
 import os
 import tempfile
 import uuid
 from typing import TYPE_CHECKING
 
 import structlog
+from asgiref.sync import sync_to_async
 
 from papadapi.annotate.models import Annotation
+from papadapi.common.bin import erase_at_once
 from papadapi.common.ffmpeg import one_audio_stream, one_video_stream
-from papadapi.common.storage import (
-    delete_minio_object,
-    internal_url,
-    upload_hls_folder,
-)
+from papadapi.common.storage import internal_url, upload_hls_folder
 
 if TYPE_CHECKING:
     from collections.abc import Awaitable, Callable
@@ -72,12 +69,13 @@ async def _to_hls(
             raise
         await upload_hls_folder(folder, prefix)
 
-    # Only if the note still has this file: its author may have replaced it
-    replaced = await Annotation.objects.filter(
-        id=annotation_id, **{field: raw_name}
-    ).aupdate(**{field: prefix + playlist})
+    # Whoever has this file now: its author may have replaced it, and a copy of the
+    # recording may have come, whose notes share the file and have no job of their own
+    replaced = await Annotation.objects.filter(**{field: raw_name}).aupdate(
+        **{field: prefix + playlist}
+    )
     if replaced:
-        await asyncio.to_thread(delete_minio_object, raw_name)
+        await sync_to_async(erase_at_once)(raw_name)
     log.info("transcode_done", annotation_id=annotation_id, used=bool(replaced))
 
 
