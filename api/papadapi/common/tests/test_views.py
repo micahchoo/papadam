@@ -162,6 +162,26 @@ class TestTagListPages:
         TagFactory()
         assert APIClient().get(f"/api/v1/tags/?page={page}").status_code == 404
 
+    @pytest.mark.parametrize("hidden", [0, 45, 55])
+    def test_suggestions_are_the_first_page_of_all_tags(self, hidden):
+        """Also when others use the most used tags, where this person cannot look."""
+        member = UserFactory()
+        private = GroupFactory(is_public=False)
+        private.users.add(member)
+        # Three tags for each count: the name decides between them
+        tags = [TagFactory(name=f"tag {i:02}", count=99 - i // 3) for i in range(60)]
+        MediaStoreFactory(group=private).tags.add(*tags[:hidden])
+        MediaStoreFactory().tags.add(*tags[hidden:])
+
+        for client, seen in (
+            (_auth_client_for(member), tags),
+            (_auth_client_for(UserFactory()), tags[hidden:]),
+            (APIClient(), tags[hidden:]),
+        ):
+            suggested = _tag_names(client)
+            assert suggested == _tag_names(client, "?page=1")
+            assert suggested == [tag.name for tag in seen[: len(suggested)]]
+
     def test_list_takes_one_trip_to_the_database(self):
         MediaStoreFactory().tags.add(*TagFactory.create_batch(25))
         with CaptureQueriesContext(connection) as trips:

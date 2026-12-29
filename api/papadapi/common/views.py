@@ -95,6 +95,10 @@ def _keep_one_keeper(group: Group, leaving: User) -> None:
         )
 
 
+# A name exists once, so no two tags have the same place
+TAG_ORDER = ("-count", "name")
+
+
 class TagsViewSet(
     mixins.CreateModelMixin, mixins.ListModelMixin, viewsets.GenericViewSet):
     """
@@ -113,7 +117,13 @@ class TagsViewSet(
         # exist. The first page always does.
         if {"page", "page_size"} & self.request.query_params.keys():
             return super().paginate_queryset(queryset)
-        return list(queryset[: CustomPageNumberPagination.page_size])
+        size = CustomPageNumberPagination.page_size
+        # To know what this person may see of every tag reads every recording and
+        # note. The first tags of the same order are nearly always enough.
+        most_used = Tags.objects.order_by(*TAG_ORDER).values("pk")[:50]
+        seen = cast("QuerySet[Tags]", queryset)
+        first = list(seen.filter(pk__in=most_used)[:size])
+        return first if len(first) == size else list(seen[:size])
 
     def get_paginated_response(self, data: list[dict[str, Any]]) -> Response:
         return Response(data)
@@ -129,7 +139,7 @@ class TagsViewSet(
             (~Exists(recordings) & ~Exists(notes))
             | Exists(recordings.filter(visible))
             | Exists(notes.filter(visible))
-        ).order_by("-count", "name")
+        ).order_by(*TAG_ORDER)
 
 
 def _how_many(things: QuerySet[Any]) -> Coalesce:
