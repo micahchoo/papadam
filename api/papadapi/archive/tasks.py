@@ -12,6 +12,7 @@ import tempfile
 from typing import TYPE_CHECKING
 
 import structlog
+from arq import Retry
 from asgiref.sync import sync_to_async
 from django.utils import timezone
 
@@ -38,6 +39,9 @@ log = structlog.get_logger(__name__)
 
 _S = MediaStore.ProcessingStatus
 
+# ffmpeg takes about 600 MB and every processor for one film
+_one_film = asyncio.Lock()
+
 
 def open_due(today: date | None = None) -> int:
     """Open the recordings whose day has come. save() takes the notes along."""
@@ -61,9 +65,11 @@ async def open_hourly(ctx: dict) -> int:
 
 
 async def _set_status(media: MediaStore, status: str) -> None:
-    """Async helper: update media_processing_status and persist."""
+    """Async helper: update media_processing_status and persist.
+
+    The time too: a conversion that is stuck is known by it."""
     media.media_processing_status = status
-    await media.asave(update_fields=["media_processing_status"])
+    await media.asave(update_fields=["media_processing_status", "updated_at"])
 
 
 async def _convert(
@@ -139,8 +145,15 @@ async def delete_media_post_schedule(ctx: dict, media_id: int) -> None:
 
 
 async def convert_to_hls(ctx: dict, media_id: int, output_folder: str) -> None:
-    """ARQ task: transcode a video upload to adaptive HLS streams."""
-    await _convert(media_id, output_folder, video_streams)
+    """ARQ task: transcode a video upload to adaptive HLS streams.
+
+    One film at a time. The next one goes back to the queue: to wait here would
+    use up its time, and hold a place that a sound could have.
+    """
+    if _one_film.locked():
+        raise Retry(defer=30)
+    async with _one_film:
+        await _convert(media_id, output_folder, video_streams)
 
 
 async def convert_to_hls_audio(ctx: dict, media_id: int, output_folder: str) -> None:

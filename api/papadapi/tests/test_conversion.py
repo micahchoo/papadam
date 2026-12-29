@@ -2,8 +2,10 @@
 
 import asyncio
 import contextlib
+import os
 import subprocess
 import threading
+from datetime import timedelta
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from itertools import pairwise
 from pathlib import Path
@@ -11,6 +13,8 @@ from unittest.mock import AsyncMock, patch
 
 import pytest
 import structlog
+from arq import Retry
+from django.utils import timezone
 
 from papadapi.archive.conversion import conversion_failed
 from papadapi.archive.tasks import convert_to_hls, convert_to_hls_audio
@@ -286,6 +290,106 @@ async def test_a_conversion_leaves_nothing_on_the_disk(tmp_path, fails):
         await convert_to_hls_audio({}, media.id, str(tmp_path / "out"))
     assert parts
     assert list((tmp_path / "out").iterdir()) == []
+
+
+@pytest.mark.django_db(transaction=True)
+async def test_films_are_converted_one_at_a_time_and_sounds_do_not_wait(tmp_path):
+    from asgiref.sync import sync_to_async
+
+    source = make(tmp_path, "a.mp3", TONE)
+    first, second, sound = [await sync_to_async(MediaStoreFactory)() for _ in "123"]
+    at_work, may_end = asyncio.Event(), asyncio.Event()
+
+    async def slow(url, folder):
+        at_work.set()
+        await may_end.wait()
+
+    async def status(media):
+        await media.arefresh_from_db()
+        return media.media_processing_status
+
+    with (
+        patch("papadapi.archive.tasks.internal_url", return_value=source),
+        patch("papadapi.archive.tasks.upload_hls_folder", AsyncMock()),
+        patch("papadapi.archive.tasks.video_streams", slow),
+    ):
+        running = asyncio.create_task(convert_to_hls({}, first.id, str(tmp_path)))
+        await asyncio.wait_for(at_work.wait(), 5)
+        # It goes back to the queue, so that it holds no place in the worker
+        with pytest.raises(Retry):
+            await asyncio.wait_for(convert_to_hls({}, second.id, str(tmp_path)), 5)
+        assert await status(second) == "Yet to process"
+        await convert_to_hls_audio({}, sound.id, str(tmp_path))
+        assert await status(sound) == "Stream completed"
+        may_end.set()
+        await running
+        assert await status(first) == "Stream completed"
+        await convert_to_hls({}, second.id, str(tmp_path))
+        assert await status(second) == "Stream completed"
+
+
+@pytest.mark.django_db(transaction=True)
+async def test_the_next_film_starts_after_one_that_failed(tmp_path):
+    from asgiref.sync import sync_to_async
+
+    broken = tmp_path / "broken.mp4"
+    broken.write_bytes(b"this is no film")
+    films = [await sync_to_async(MediaStoreFactory)() for _ in "12"]
+    with patch("papadapi.archive.tasks.internal_url", return_value=str(broken)):
+        for film in films:
+            with pytest.raises(ffmpeg.ConversionError):
+                await convert_to_hls({}, film.id, str(tmp_path))
+
+
+@pytest.mark.django_db(transaction=True)
+async def test_a_film_that_waited_long_is_not_called_failed_when_it_starts(tmp_path):
+    from asgiref.sync import sync_to_async
+
+    film = await sync_to_async(MediaStoreFactory)(file_extension="video/mp4")
+    await type(film).objects.filter(pk=film.pk).aupdate(
+        updated_at=timezone.now() - timedelta(hours=20)
+    )
+    seen = []
+
+    async def streams(url, folder):
+        await film.arefresh_from_db()
+        seen.append((film.media_processing_status, conversion_failed(film)))
+
+    with (
+        patch("papadapi.archive.tasks.internal_url", return_value="x"),
+        patch("papadapi.archive.tasks.upload_hls_folder", AsyncMock()),
+        patch("papadapi.archive.tasks.sound_shape", AsyncMock(return_value=[])),
+        patch("papadapi.archive.tasks.video_streams", streams),
+    ):
+        await convert_to_hls({}, film.id, str(tmp_path))
+    assert seen == [("Processing started", False)]
+
+
+async def test_a_job_that_is_stopped_takes_ffmpeg_with_it(tmp_path):
+    source = tmp_path / "never-ends"
+    os.mkfifo(source)
+    known = ffmpeg.Source(
+        has_video=False, has_audio=True, short_side=0, audio_rate=64_000
+    )
+
+    def runs():
+        every = subprocess.run(
+            ["ps", "-eo", "args", "-ww"], check=True, capture_output=True, timeout=5
+        ).stdout
+        return str(source).encode() in every
+
+    with patch("papadapi.common.ffmpeg.probe", AsyncMock(return_value=known)):
+        job = asyncio.create_task(ffmpeg.audio_streams(str(source), str(tmp_path)))
+        for _ in range(100):
+            if runs():
+                break
+            await asyncio.sleep(0.05)
+        else:
+            pytest.fail("ffmpeg did not start")
+        job.cancel()
+        with pytest.raises(asyncio.CancelledError):
+            await job
+    assert not runs()
 
 
 @pytest.mark.parametrize(
