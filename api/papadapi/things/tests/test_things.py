@@ -124,6 +124,21 @@ def test_a_private_collection_keeps_its_things(adder):
     assert person().get(f"/api/v1/group/{closed.pk}/parts/").data["things"] == 0
 
 
+def test_more_steps_take_no_more_trips_to_put_in_order(group, adder):
+    def turn_round(count):
+        made = adder.post(things(group), {"kind": "recipe", "name": "Soup"}).data
+        steps = f"/api/v1/things/{made['uuid']}/steps/"
+        for n in range(count):
+            full = adder.post(steps, {"text": f"Stir {n}"}).data
+        wanted = [step["id"] for step in reversed(full["steps"])]
+        with CaptureQueriesContext(connection) as asked:
+            moved = adder.put(steps, {"order": wanted}, format="json")
+        assert [step["id"] for step in moved.data["steps"]] == wanted
+        return len(asked)
+
+    assert turn_round(12) == turn_round(2)
+
+
 def test_the_steps_of_a_recipe_are_heard_seen_and_moved(group, adder, voice):
     made = adder.post(things(group), {"kind": "recipe", "name": "Ragi mudde"}).data
     steps = f"/api/v1/things/{made['uuid']}/steps/"
