@@ -210,7 +210,9 @@ def test_the_command_does_not_write_among_other_files(tmp_path):
     assert (tmp_path / "mine.txt").read_text() == "keep"
 
 
-def test_a_person_removes_only_their_own_file(keeper, songs):
+def test_a_person_removes_only_their_own_file(
+    keeper, songs, django_capture_on_commit_callbacks
+):
     record(songs, "Rain")
     take_out(keeper, id=songs.id)
     request = IERequest.objects.get()
@@ -221,7 +223,8 @@ def test_a_person_removes_only_their_own_file(keeper, songs):
     assert client.delete(url).status_code == 404
     assert default_storage.exists(name)
     client.force_authenticate(keeper)
-    assert client.delete(url).status_code == 204
+    with django_capture_on_commit_callbacks(execute=True):
+        assert client.delete(url).status_code == 204
     assert not default_storage.exists(name)
     assert not IERequest.objects.exists()
 
