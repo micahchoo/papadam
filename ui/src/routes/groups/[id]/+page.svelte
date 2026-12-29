@@ -71,10 +71,12 @@
 	const care = $derived(wanted === 'care' && (isMember || canManage));
 	const part = $derived(care ? 'care' : partIn(parts, wanted));
 
-	/** Show the new list of people, and give this person the rights of their new role. */
+	/** Show the new list of people. A new role of this person also brings other rights. */
 	async function membersChanged(group: Group): Promise<void> {
 		selectedGroup.set(group);
-		currentUser.set((await auth.me()).data);
+		const now = group.users.find((u) => u.id === $currentUser?.id)?.role;
+		const before = $currentUser?.groups.find((g) => g.id === group.id)?.role;
+		if (now !== before) currentUser.set((await auth.me()).data);
 	}
 
 	async function join(): Promise<void> {
