@@ -567,6 +567,15 @@ class TestOthersCanWork:
         assert during(upload).status_code == 200
         assert count_of(client, "rain") == 3
 
+    def test_joining_tags_does_not_wait(self, client, songs, during):
+        tag = Tags.objects.create(name="songs")
+
+        def join():
+            url = f"/api/v1/group/{songs.pk}/merge-tags/"
+            return client.post(url, {"tags": [tag.pk], "name": "song"})
+
+        assert during(join).status_code == 200
+
     def test_a_second_import_into_the_collection_waits(self, keeper, songs, during):
         def second():
             empty = BundleReader(io.BytesIO(make_bundle({"archive": {}})))
