@@ -20,7 +20,7 @@ JWT-based login, registration, logout, and silent token refresh. Tokens dual-wri
 | Endpoint | View | Notes |
 |---|---|---|
 | `POST /auth/jwt/create/` | `rest_framework_simplejwt.TokenObtainPairView` | Issues access + refresh |
-| `POST /auth/jwt/refresh/` | `RenewalView` | Rotates access (refresh sliding per simplejwt settings) |
+| `POST /auth/jwt/refresh/` | `RenewalView` (`users/renewal.py`) | Gives a new access and a new refresh token. The refresh token it was given ends only when the new one is used for the first time, because the answer can get lost on a bad network. Until then the old one gives the same new one again, so a login never becomes two. A copy of a token therefore works until the second renewal of its owner, not the first |
 | `POST /auth/jwt/verify/` | `TokenVerifyView` | Used by router guards if needed |
 | `POST /auth/users/` | djoser `UserViewSet.create` | Registration |
 | `GET /auth/users/me/` | djoser `UserViewSet.me` | Current user details |
