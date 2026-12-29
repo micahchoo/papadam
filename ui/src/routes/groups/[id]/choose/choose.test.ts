@@ -69,6 +69,47 @@ describe('choosing many recordings', () => {
 		expect(screen.getByText(m.choose_count({ count: '2' }))).toBeTruthy();
 	});
 
+	it('shows the change without reading the collection again', async () => {
+		const tags = [{ id: 1, name: 'rain', count: 9 }];
+		kept.allRecordings.mockResolvedValue([
+			recording('a', 'Rain', 1, { tags }),
+			recording('b', 'River', 1, { speaker: 'Asha' }),
+			recording('d', 'Not chosen', 1, { speaker: 'Mira' })
+		]);
+		render(Choose);
+		await fireEvent.click(await screen.findByRole('checkbox', { name: /Rain/ }));
+		await fireEvent.click(screen.getByRole('checkbox', { name: /River/ }));
+		await fireEvent.input(screen.getByLabelText(m.speaker_label()), { target: { value: 'Ravi' } });
+		// The server stores a tag in small letters, and only once
+		await fireEvent.input(screen.getByLabelText(m.choose_tag()), { target: { value: ' RAIN ' } });
+		await fireEvent.click(button(m.choose_do({ count: '2' })));
+		await screen.findByRole('status');
+		const rows = screen.getAllByRole('checkbox').map((box) => box.closest('label')?.textContent);
+		expect(rows.map((row) => row?.replace(/\s+/g, ' ').trim())).toEqual([
+			'Rain Ravi · rain',
+			'River Ravi · rain',
+			'Not chosen Mira'
+		]);
+		expect(kept.allRecordings).toHaveBeenCalledTimes(1);
+		expect(api.get).toHaveBeenCalledTimes(1);
+	});
+
+	it('shows what was sent, not what was typed while the server was busy', async () => {
+		let answer: (value: object) => void = () => undefined;
+		api.changeMany.mockReturnValue(new Promise((done) => (answer = done)));
+		render(Choose);
+		await fireEvent.click(await screen.findByRole('checkbox', { name: /Rain/ }));
+		const speaker = screen.getByLabelText(m.speaker_label());
+		await fireEvent.input(speaker, { target: { value: 'Ravi' } });
+		await fireEvent.click(button(m.choose_do({ count: '1' })));
+		await fireEvent.input(speaker, { target: { value: 'Mira' } });
+		await fireEvent.click(screen.getByRole('checkbox', { name: /River/ }));
+		answer({ data: { changed: 1 } });
+		await screen.findByRole('status');
+		expect(screen.getByRole('checkbox', { name: /Rain\s+Ravi/ })).toBeTruthy();
+		expect(screen.getByRole('checkbox', { name: /River\s+Asha/ })).toBeTruthy();
+	});
+
 	it('says that nothing changed when the server refuses, and keeps the choice', async () => {
 		api.changeMany.mockRejectedValue(new Error('403'));
 		render(Choose);
