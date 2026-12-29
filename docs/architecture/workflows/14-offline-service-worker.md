@@ -9,7 +9,7 @@ What a person can do when the network is slow or away, and which file does it.
 | keeps a collection | The page saves each answer and each file. Files are stored by the uuid, because links expire. A stop halfway goes on later. | `ui/src/lib/keep.ts`, `KeepPanel.svelte` |
 | listens to a kept recording | The player looks for the copy first. | `MediaPlayer.svelte`, `AnnotationMedia.svelte` |
 | adds a note or a small recording | It waits in the outbox, and goes when the network is back. A bar at the top shows it. | `ui/src/lib/outbox.ts`, `OutboxBar.svelte` |
-| uploads a file over 2 MB | It goes in parts and waits for the network while the page is open. | `ui/src/lib/upload-parts.ts` |
+| uploads a file over 2 MB | It goes in parts and waits for the network while the page is open. A person can send 6000 parts (12 GB) an hour; parts do not count as other writes. | `ui/src/lib/upload-parts.ts` |
 | logs out | Every saved answer and kept file goes. What waits in the outbox stays, for this person only. | `clearSession` in `ui/src/lib/api.ts` |
 
 ## Rules

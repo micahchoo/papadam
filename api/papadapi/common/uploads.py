@@ -27,6 +27,7 @@ from rest_framework.views import APIView
 
 from papadapi.common.body import fields_of
 from papadapi.common.models import PartialUpload
+from papadapi.common.throttling import ReadThrottle, WriteThrottle
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
@@ -189,9 +190,21 @@ class PartialUploadView(APIView):
         )
 
 
+class PartThrottle(WriteThrottle):
+    """One film has hundreds of parts, and they must not use up a person's notes.
+
+    6000 parts are 12 GB an hour: the largest file twice. There is a limit because
+    nothing else stops parts that never become a recording; they stay for a week.
+    """
+
+    scope = "part"
+    user_rate = "6000/hour"
+
+
 class UploadPartView(APIView):
     permission_classes = [IsAuthenticated]
     parser_classes = [_RawParser]
+    throttle_classes = [ReadThrottle, PartThrottle]
 
     def put(self, request: Request, upload_id: uuid.UUID, number: int) -> Response:
         upload = get_object_or_404(

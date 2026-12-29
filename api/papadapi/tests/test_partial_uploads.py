@@ -4,14 +4,17 @@ from datetime import timedelta
 from unittest.mock import patch
 
 import pytest
+from django.core.cache import cache
 from django.core.files.base import ContentFile
 from django.core.files.storage import default_storage
 from django.utils import timezone
 from rest_framework.test import APIClient
+from rest_framework.views import APIView
 
 from papadapi.archive.models import MediaStore
 from papadapi.common import uploads
 from papadapi.common.models import PartialUpload
+from papadapi.common.throttling import ReadThrottle, WriteThrottle
 from papadapi.conftest import GroupFactory, UserFactory
 from papadapi.tests.storage import InMemoryLinkedStorage
 
@@ -173,3 +176,31 @@ def test_what_nobody_came_back_for_is_deleted_after_a_week(client, upload):
     uploads.forget_old_uploads(timezone.now() + timedelta(days=8))
     assert not default_storage.exists(f"uploads/{upload}/0")
     assert not PartialUpload.objects.exists()
+
+
+@pytest.fixture
+def _few_writes(monkeypatch, settings):
+    # The usual test cache forgets everything, so nothing would be counted
+    settings.CACHES = {
+        "default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"}
+    }
+    cache.clear()
+    monkeypatch.setattr(APIView, "throttle_classes", [ReadThrottle, WriteThrottle])
+    monkeypatch.setattr(WriteThrottle, "user_rate", "3/hour")
+    yield
+    cache.clear()
+
+
+@pytest.mark.usefixtures("_few_writes")
+def test_a_long_film_does_not_use_up_the_other_writes(client, group, upload):
+    for number in (0, 1, 0, 1, 0, 1, 2):
+        assert send(client, upload, number) == 204
+    assert create(client, group, upload).status_code == 200
+
+
+@pytest.mark.usefixtures("_few_writes")
+def test_nobody_can_send_parts_without_end(client, group, upload, monkeypatch):
+    monkeypatch.setattr(uploads.PartThrottle, "user_rate", "4/hour")
+    assert [send(client, upload, n) for n in (0, 1, 2, 0, 1)] == [*[204] * 4, 429]
+    # What is there can still become a recording
+    assert create(client, group, upload).status_code == 200
