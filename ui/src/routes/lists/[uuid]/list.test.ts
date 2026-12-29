@@ -5,6 +5,7 @@ import { get } from 'svelte/store';
 const api = vi.hoisted(() => ({
 	get: vi.fn(),
 	change: vi.fn(),
+	order: vi.fn(),
 	remove: vi.fn(),
 	create: vi.fn(),
 	makeProgramme: vi.fn()
@@ -47,11 +48,17 @@ const list = (more = {}) => ({
 	...more
 });
 
+/** What the server answers to a new order */
+const stored = { uuid: 'l1', name: 'Rain', is_shared: false, count: 3 };
+const shown = () =>
+	screen.getAllByRole('listitem').map((row) => /Song (\w)/.exec(row.textContent)?.[1]);
+
 beforeEach(() => {
 	vi.resetAllMocks();
 	Object.assign(page, { params: { uuid: 'l1' } });
 	api.get.mockResolvedValue({ data: list() });
 	api.change.mockResolvedValue({ data: list() });
+	api.order.mockResolvedValue({ data: stored });
 });
 
 describe('a list of recordings', () => {
@@ -64,7 +71,27 @@ describe('a list of recordings', () => {
 	it('moves one recording by one place', async () => {
 		render(Page);
 		await fireEvent.click(await screen.findByLabelText(m.exedit_down({ name: 'Song a' })));
-		expect(api.change).toHaveBeenCalledWith('l1', { recordings: ['b', 'a', 'c'] });
+		expect(api.order).toHaveBeenCalledWith('l1', ['b', 'a', 'c']);
+	});
+
+	it('shows the order that the server stored, press after press', async () => {
+		render(Page);
+		const down = await screen.findByLabelText(m.exedit_down({ name: 'Song a' }));
+		await fireEvent.click(down);
+		await vi.waitFor(() => expect(shown()).toEqual(['b', 'a', 'c']));
+		await fireEvent.click(down);
+		expect(api.order).toHaveBeenLastCalledWith('l1', ['b', 'c', 'a']);
+		await vi.waitFor(() => expect(shown()).toEqual(['b', 'c', 'a']));
+		await fireEvent.click(screen.getByLabelText(m.lists_out({ name: 'Song c' })));
+		await vi.waitFor(() => expect(shown()).toEqual(['b', 'a']));
+	});
+
+	it('keeps the old order, and says so, when a move was not stored', async () => {
+		api.order.mockRejectedValue(new Error());
+		render(Page);
+		await fireEvent.click(await screen.findByLabelText(m.exedit_down({ name: 'Song a' })));
+		expect((await screen.findByRole('alert')).textContent).toBe(m.join_failed());
+		expect(shown()).toEqual(['a', 'b', 'c']);
 	});
 
 	it('gives a visitor nothing to change', async () => {

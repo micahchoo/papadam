@@ -4,7 +4,7 @@
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import { isAxiosError, playLists } from '#lib/api.ts';
-	import type { PlayList } from '#lib/api.ts';
+	import type { MediaStore, PlayList } from '#lib/api.ts';
 	import LinkToShare from '#lib/components/LinkToShare.svelte';
 	import RadioProgramme from '#lib/components/RadioProgramme.svelte';
 	import RecordingRow from '#lib/components/RecordingRow.svelte';
@@ -33,23 +33,31 @@
 		}
 	});
 
-	async function change(changes: Parameters<typeof playLists.change>[1]): Promise<void> {
+	async function run(work: () => Promise<void>): Promise<void> {
 		busy = true;
 		failed = false;
 		try {
-			show((await playLists.change(uuid, changes)).data);
+			await work();
 		} catch {
 			failed = true;
 		} finally {
 			busy = false;
 		}
 	}
+	const change = (changes: Parameters<typeof playLists.change>[1]) =>
+		run(async () => show((await playLists.change(uuid, changes)).data));
 
-	const order = $derived(list?.recordings.map((r) => r.uuid) ?? []);
+	const recordings = $derived(list?.recordings ?? []);
+	const put = (next: MediaStore[]) =>
+		run(async () => {
+			const order = next.map((r) => r.uuid);
+			const { data } = await playLists.order(uuid, order);
+			if (list) show({ ...list, ...data, recordings: next });
+		});
 	const move = (at: number, by: 1 | -1) => {
-		const next = [...order];
+		const next = [...recordings];
 		next.splice(at + by, 0, ...next.splice(at, 1));
-		return change({ recordings: next });
+		return put(next);
 	};
 
 	const playable = $derived(
@@ -118,7 +126,7 @@
 								</button>
 								<button
 									class="btn"
-									disabled={busy || at === order.length - 1}
+									disabled={busy || at === recordings.length - 1}
 									aria-label={m.exedit_down({ name: r.name })}
 									onclick={() => void move(at, 1)}
 								>
@@ -128,7 +136,7 @@
 									class="btn"
 									disabled={busy}
 									aria-label={m.lists_out({ name: r.name })}
-									onclick={() => void change({ recordings: order.filter((u) => u !== r.uuid) })}
+									onclick={() => void put(recordings.filter((other) => other !== r))}
 								>
 									✕
 								</button>
