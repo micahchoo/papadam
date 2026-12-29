@@ -5,6 +5,7 @@ import contextlib
 import subprocess
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from itertools import pairwise
 from pathlib import Path
 from unittest.mock import AsyncMock, patch
 
@@ -115,6 +116,45 @@ async def test_the_smallest_video_suits_an_old_phone(tmp_path):
     said = about(out / smallest)
     assert "Baseline" in said
     assert '"height": 240' in said
+
+
+def grain(strength, seconds):
+    """A still picture, seen by a camera with this much noise."""
+    return (
+        f"smptebars=size=320x240:rate=25:duration={seconds},"
+        f"noise=alls={strength}:allf=t,format=yuv420p"
+    )
+
+
+async def streams_of(folder, scene):
+    """What is declared for the smallest stream, and the size and the seconds
+    of each of its parts."""
+    folder.mkdir()
+    source = make(folder, "v.mp4", f"-f lavfi -i {scene} -c:v libx264 -crf 12")
+    await ffmpeg.video_streams(source, str(folder))
+    main = (folder / ffmpeg.MAIN_PLAYLIST).read_text().splitlines()
+    declared = int(main[2].split("BANDWIDTH=")[1])
+    lines = (folder / main[3]).read_text().splitlines()
+    parts = [
+        ((folder / name).stat().st_size, float(about.split(":")[1].strip(",")))
+        for about, name in pairwise(lines)
+        if about.startswith("#EXTINF")
+    ]
+    return declared, parts
+
+
+async def test_a_quiet_picture_costs_much_less_than_a_busy_one(tmp_path):
+    _, quiet = await streams_of(tmp_path / "quiet", grain(3, 10))
+    _, busy = await streams_of(tmp_path / "busy", grain(60, 10))
+    assert sum(size for size, _ in quiet) < sum(size for size, _ in busy) / 3
+
+
+async def test_a_busy_part_after_a_quiet_one_fits_the_network(tmp_path):
+    """A player chose the stream by what is declared. A part that needs far more
+    than that stops the film."""
+    quiet_then_busy = f"{grain(0, 60)}[a];{grain(60, 10)}[b];[a][b]concat"
+    declared, parts = await streams_of(tmp_path / "v", quiet_then_busy)
+    assert max(size * 8 / seconds for size, seconds in parts) < declared * 1.25
 
 
 async def test_an_upright_video_answer_keeps_its_shape(tmp_path):
