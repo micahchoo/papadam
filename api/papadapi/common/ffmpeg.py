@@ -178,6 +178,7 @@ def _audio_output(rate: int) -> list[str]:
 
 
 def _video_output(short_side: int, rate: str) -> list[str]:
+    """*rate* is the most that a busy picture may use. A quiet one needs less."""
     small = short_side <= _OLD_PHONE
     # "baseline" is the simplest way to store a picture: a weak chip can draw it
     simple = ["-profile:v", "baseline", "-level", "3.0", "-fpsmax", "25"]
@@ -185,7 +186,8 @@ def _video_output(short_side: int, rate: str) -> list[str]:
         "-vf", _scale(short_side - short_side % 2),
         *(simple if small else []),
         # Old phones cannot show the 10-bit colours of new ones
-        "-c:v", "libx264", "-pix_fmt", "yuv420p", "-b:v", rate,
+        "-c:v", "libx264", "-pix_fmt", "yuv420p",
+        "-crf", "23", "-maxrate", rate, "-bufsize", f"{2 * int(rate.rstrip('k'))}k",
         # The same cuts in every size, so that the player can change between them
         "-sc_threshold", "0", "-force_key_frames", "expr:gte(t,n_forced*2)",
         "-c:a", "aac", "-b:a", "64k" if small else "128k",
