@@ -1,7 +1,8 @@
 name: Checks
 
-# For pull requests only: a push to main brings what a pull request has proved.
+# main.yml calls this too, when main holds something that no pull request tested
 on:
+  workflow_call:
   pull_request:
     paths-ignore:
       - "**.md"
