@@ -4,7 +4,7 @@
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import { exhibits } from '#lib/api.ts';
-	import type { Exhibit } from '#lib/api.ts';
+	import type { Annotation, Exhibit, MediaStore } from '#lib/api.ts';
 	import AddParts from '#lib/components/AddParts.svelte';
 	import VoiceField from '#lib/components/VoiceField.svelte';
 	import { nameOfStep, stepsOf } from '#lib/exhibit-steps.ts';
@@ -63,16 +63,16 @@
 		});
 	};
 
-	const add = (what: { media: string } | { note: string }) =>
+	const add = (what: { recording: MediaStore } | { note: Annotation }) =>
 		void change(async () => {
 			const { data } = await exhibits.blocks.create(uuid, {
-				block_type: 'media' in what ? 'media' : 'annotation',
-				media_uuid: 'media' in what ? what.media : null,
-				annotation_uuid: 'note' in what ? what.note : null,
+				block_type: 'recording' in what ? 'media' : 'annotation',
+				media_uuid: 'recording' in what ? what.recording.uuid : null,
+				annotation_uuid: 'note' in what ? what.note.uuid : null,
 				caption: '',
 				order: Math.max(-1, ...steps.map((s) => s.block.order)) + 1
 			});
-			steps = [...steps, ...(await stepsOf([data]))];
+			steps = [...steps, { block: data, ...what }];
 		});
 
 	const move = (at: number, by: 1 | -1) =>
