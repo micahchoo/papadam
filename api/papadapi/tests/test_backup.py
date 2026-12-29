@@ -1,6 +1,7 @@
 """The nightly backup. Postgres itself is replaced: see the note at _database."""
 
 import json
+import uuid
 from contextlib import contextmanager
 from datetime import timedelta
 from unittest.mock import patch
@@ -13,6 +14,7 @@ from django.utils import timezone
 from papadapi.annotate.models import Annotation
 from papadapi.archive.models import MediaStore
 from papadapi.common import backup
+from papadapi.common.stored_files import file_names
 from papadapi.conftest import AnnotationFactory, MediaStoreFactory
 
 pytestmark = pytest.mark.django_db
@@ -47,8 +49,12 @@ def media():
     )
     note = AnnotationFactory(media_reference_id=str(media.uuid), group=media.group)
     folder = f"annotate/audio/{note.pk}"
-    playlist = default_storage.save(f"{folder}/a.m3u8", ContentFile(b"list"))
-    default_storage.save(f"{folder}/a0.ts", ContentFile(b"sound"))
+    if default_storage.exists(folder):  # a note of another test had the same number
+        for name in default_storage.listdir(folder)[1]:
+            default_storage.delete(f"{folder}/{name}")
+    voice = f"{folder}/{uuid.uuid4().hex[:8]}_"  # as the transcoder names it
+    playlist = default_storage.save(f"{voice}.m3u8", ContentFile(b"list"))
+    default_storage.save(f"{voice}0.ts", ContentFile(b"sound"))
     Annotation.objects.filter(pk=note.pk).update(annotation_audio=playlist)
     media.refresh_from_db()
     return media
@@ -71,14 +77,63 @@ def test_every_file_is_saved_also_all_pieces_of_a_note(tmp_path, media):
     assert last(tmp_path)["ok"] is True
 
 
-def test_a_recording_without_its_file_makes_the_backup_fail_loudly(tmp_path, media):
-    backup.back_up(tmp_path, NOW - timedelta(days=1))
-    default_storage.delete(media.upload.name)
-    (tmp_path / "files" / media.upload.name).unlink()
-    with pytest.raises(backup.BackupError, match="not in the storage"):
-        backup.back_up(tmp_path, NOW)
+def in_newest(folder):
+    return json.loads((backup.nights(folder)[-1] / "files.json").read_text()).keys()
+
+
+def test_a_lost_file_is_named_and_everything_else_is_kept(tmp_path, media):
+    lost = media.upload.name
+    default_storage.delete(lost)
+    with pytest.raises(backup.BackupError, match=lost):
+        backup.back_up(tmp_path)
     assert last(tmp_path)["ok"] is False
-    assert len(backup.nights(tmp_path)) == 1  # the good one stays
+    assert last(tmp_path)["missing"] == [lost]
+    # The database, and each file that is there
+    assert (backup.nights(tmp_path)[-1] / "database.dump").exists()
+    assert in_newest(tmp_path) == saved(tmp_path) == file_names() - {lost}
+
+
+def test_a_file_that_comes_back_makes_the_next_backup_whole(tmp_path, media):
+    lost = media.upload.name
+    default_storage.delete(lost)
+    with pytest.raises(backup.BackupError):
+        backup.back_up(tmp_path, NOW)
+    default_storage.save(lost, ContentFile(b"song"))
+    backup.back_up(tmp_path, NOW + timedelta(days=1))
+    assert last(tmp_path)["ok"] is True
+    assert lost in in_newest(tmp_path)
+
+
+def test_what_a_backup_has_stays_when_the_storage_loses_it(tmp_path, media):
+    backup.back_up(tmp_path, NOW)
+    whole = in_newest(tmp_path)
+    for name in whole:  # also every piece of the voice note
+        default_storage.delete(name)
+    for day in range(1, backup.KEEP_DAYS + 3):
+        backup.back_up(tmp_path, NOW + timedelta(days=day))
+    assert in_newest(tmp_path) == saved(tmp_path) == whole
+
+
+def test_a_lost_voice_note_is_named(tmp_path, media):
+    voice = Annotation.objects.get().annotation_audio.name
+    folder = voice.rpartition("/")[0]
+    for name in default_storage.listdir(folder)[1]:
+        default_storage.delete(f"{folder}/{name}")
+    with pytest.raises(backup.BackupError, match=voice):
+        backup.back_up(tmp_path)
+
+
+def test_the_old_voice_of_a_note_leaves_the_backup(tmp_path, media):
+    note = Annotation.objects.get()
+    folder = note.annotation_audio.name.rpartition("/")[0]
+    backup.back_up(tmp_path, NOW)
+    old = {name for name in saved(tmp_path) if name.startswith(folder)}
+    for name in old:
+        default_storage.delete(name)
+    new = default_storage.save(f"{folder}/b.m3u8", ContentFile(b"list"))
+    Annotation.objects.filter(pk=note.pk).update(annotation_audio=new)
+    backup.back_up(tmp_path, NOW + timedelta(days=31))
+    assert {n for n in saved(tmp_path) if n.startswith(folder)} == {new}
 
 
 def test_rows_that_do_not_come_back_make_it_fail(tmp_path, media):

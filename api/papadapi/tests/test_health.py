@@ -61,6 +61,24 @@ def test_an_old_or_failed_backup_is_bad(report, tmp_path, settings, hours, ok, s
     assert report()["backup"]["state"] == state
 
 
+def test_a_backup_that_is_not_complete_names_the_recordings(
+    report, tmp_path, settings
+):
+    settings.BACKUP_DIR = str(tmp_path)
+    lost = MediaStoreFactory(name="Harvest song", is_public=True)
+    MediaStore.objects.filter(pk=lost.pk).update(upload="archive/lost.mp3")
+    MediaStoreFactory(name="Safe song", is_public=True)
+    missing = ["archive/lost.mp3", "cover/lost.jpg"]
+    end = {"at": timezone.now().isoformat(), "ok": False, "missing": missing}
+    (tmp_path / "last.json").write_text(json.dumps(end))
+    row = report()["backup"]
+    assert (row["state"], row["number"]) == ("bad", len(missing))
+    assert len(row["items"]) == 1
+    # A failure of an older kind has no such list
+    (tmp_path / "last.json").write_text(json.dumps({**end, "missing": []}))
+    assert "number" not in report()["backup"]
+
+
 def test_no_backup_folder_is_off_and_not_good(report):
     assert report()["backup"]["state"] == "off"
 

@@ -58,6 +58,10 @@ restores the database in a second place and checks that each recording has its f
 administrator sees the result in **Settings → Is everything working?**. Backups stay for 30
 days, so something that was erased also leaves the backup after 30 days.
 
+When the storage has lost a file, the backup keeps everything else and says that it is not
+complete. All the names are in `last.json`, in the folder of the backup. A file that an earlier
+backup has stays in the new ones.
+
 The backup is on the same computer. A fire or a thief takes both, so copy it away each week:
 
 ```bash

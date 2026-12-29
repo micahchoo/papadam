@@ -6,13 +6,14 @@ import os
 import shutil
 import subprocess
 import uuid
-from contextlib import contextmanager
+from contextlib import contextmanager, suppress
 from tempfile import TemporaryDirectory
 from typing import TYPE_CHECKING
 
 from django.core.files.storage import default_storage
 
 from papadapi.common.bin import file_holders
+from papadapi.common.files import hls_folder
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
@@ -60,8 +61,9 @@ def file_names(using: str = "default") -> set[str]:
     names: set[str] = set()
     for model in file_holders():
         for item in model._default_manager.using(using).iterator():
-            names |= {n for n in item.stored() if not n.startswith("stream/")}
-    single = {n for n in names if not n.endswith("/")}
-    for folder in names - single:
-        single |= {folder + part for part in default_storage.listdir(folder)[1]}
-    return single
+            names |= {n for n in item.named() if not n.startswith("stream/")}
+    # The playlist stays in the answer when its folder is lost: else nobody misses it
+    for folder in {found for name in names if (found := hls_folder(name))}:
+        with suppress(FileNotFoundError):
+            names |= {f"{folder}{part}" for part in default_storage.listdir(folder)[1]}
+    return names
