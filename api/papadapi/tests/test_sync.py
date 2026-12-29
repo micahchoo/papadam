@@ -206,50 +206,6 @@ def test_one_bad_recording_does_not_hold_up_the_others(town, village):
     assert (after.problem, after.skipped) == ("", 1)
 
 
-def everything_stored(folder=""):
-    folders, files = default_storage.listdir(folder)
-    below = {f for name in folders for f in everything_stored(f"{folder}{name}/")}
-    return below | {f"{folder}{name}" for name in files}
-
-
-@pytest.fixture
-def full_disk():
-    """There is still room for a recording, and none for the consent after it."""
-    real = InMemoryStorage._save
-
-    def save(self, name, content):
-        if name.startswith("consent/"):
-            raise OSError("no space left")
-        return real(self, name, content)
-
-    return lambda: patch.object(InMemoryStorage, "_save", save)
-
-
-@pytest.mark.parametrize("maker", ["town", "village"])
-def test_a_recording_that_fails_leaves_no_file(town, village, full_disk, maker):
-    giver = {"town": town, "village": village}[maker]
-    record(giver, "rain", consent=ContentFile(b"yes", "yes.mp3"))
-    before = everything_stored()
-    with full_disk():
-        run(village)
-        run(village)
-    assert everything_stored() == before
-    assert run(village).problem == ""
-    assert names(town) == names(village) == ["rain"]
-
-
-def test_a_document_of_an_unknown_kind_arrives(town, village):
-    """The browser of the giver did not know the kind; its name says a long one."""
-    minutes = record(town, "minutes")
-    minutes.upload.save("minutes.docx", ContentFile(b"what we decided"))
-    MediaStore.objects.update(file_extension="application/octet-stream")
-    assert run(village).problem == ""
-    here = MediaStore.objects.get(group=village)
-    assert here.upload.open().read() == b"what we decided"
-    # Postgres refuses a longer one; SQLite, which can run this test, does not
-    here.clean_fields(exclude=["created_by", "description"])
-
-
 # ── The door ──────────────────────────────────────────────────────────────────
 
 
@@ -341,6 +297,50 @@ def test_a_keeper_cannot_make_the_server_call_inside(town, settings):
         f"/api/v1/group/{group.pk}/sync/partner/", {"code": town.code}, format="json"
     )
     assert (r.status_code, r.data["code"]) == (422, "not_public")
+
+
+def everything_stored(folder=""):
+    folders, files = default_storage.listdir(folder)
+    below = {f for name in folders for f in everything_stored(f"{folder}{name}/")}
+    return below | {f"{folder}{name}" for name in files}
+
+
+@pytest.fixture
+def full_disk():
+    """There is still room for a recording, and none for the consent after it."""
+    real = InMemoryStorage._save
+
+    def save(self, name, content):
+        if name.startswith("consent/"):
+            raise OSError("no space left")
+        return real(self, name, content)
+
+    return lambda: patch.object(InMemoryStorage, "_save", save)
+
+
+@pytest.mark.parametrize("maker", ["town", "village"])
+def test_a_recording_that_fails_leaves_no_file(town, village, full_disk, maker):
+    giver = {"town": town, "village": village}[maker]
+    record(giver, "rain", consent=ContentFile(b"yes", "yes.mp3"))
+    before = everything_stored()
+    with full_disk():
+        run(village)
+        run(village)
+    assert everything_stored() == before
+    assert run(village).problem == ""
+    assert names(town) == names(village) == ["rain"]
+
+
+def test_a_document_of_an_unknown_kind_arrives(town, village):
+    """The browser of the giver did not know the kind; its name says a long one."""
+    minutes = record(town, "minutes")
+    minutes.upload.save("minutes.docx", ContentFile(b"what we decided"))
+    MediaStore.objects.update(file_extension="application/octet-stream")
+    assert run(village).problem == ""
+    here = MediaStore.objects.get(group=village)
+    assert here.upload.open().read() == b"what we decided"
+    # Postgres refuses a longer one; SQLite, which can run this test, does not
+    here.clean_fields(exclude=["created_by", "description"])
 
 
 # ── A stick ───────────────────────────────────────────────────────────────────
