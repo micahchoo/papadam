@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { render, screen } from '@testing-library/svelte';
+import { render, screen, within } from '@testing-library/svelte';
 import axios, { AxiosError } from 'axios';
 import type { InternalAxiosRequestConfig } from 'axios';
 import { page } from '$app/state';
@@ -123,5 +123,45 @@ describe('the page of a recording', () => {
 		answer(RECORDING, 200, recording);
 		await new Promise((r) => setTimeout(r));
 		expect(screen.queryByText(recording.name)).not.toBeInTheDocument();
+	});
+
+	it('shows each reply under its note, in both lists, without asking for more', async () => {
+		const voice = { annotation_type: 'audio', annotation_audio: '/files/v.mp3' };
+		const notes = [
+			{ ...note, id: 1, annotation_text: 'A story' },
+			{ ...note, id: 2, annotation_text: 'The same slowly', ...voice, said_again: 'slow' },
+			{ ...note, id: 3, annotation_text: 'In Tamil', ...voice, said_again: 'translation' },
+			{ ...note, id: 4, annotation_text: 'Under the story', reply_to: 1 },
+			{ ...note, id: 5, annotation_text: 'Under the slow voice', reply_to: 2 },
+			{ ...note, id: 6, annotation_text: 'Under Tamil', reply_to: 3 },
+			{ ...note, id: 7, annotation_text: 'Under that reply', reply_to: 6 },
+			{ ...note, id: 8, annotation_text: 'Said again', reply_to: 1, ...voice, said_again: 'slow' }
+		].map((n) => ({ ...n, uuid: `n${n.id}` }));
+		open();
+		await allAsked();
+		answer(NOTES, 200, notes);
+		answer(LINKS, 200, []);
+		answer(RECORDING, 200, recording);
+		await title();
+		/** What stands in the thread of this note, except the note itself */
+		const under = (text: string): string[] => {
+			const thread = within(screen.getByText(text).closest('li') as HTMLElement);
+			return notes
+				.map((n) => n.annotation_text)
+				.filter((other) => other !== text && thread.queryByText(other));
+		};
+		expect(under('A story')).toEqual(['Under the story', 'Said again']);
+		expect(under('The same slowly')).toEqual(['Under the slow voice']);
+		expect(under('In Tamil')).toEqual(['Under Tamil', 'Under that reply']);
+		await allAsked();
+	});
+
+	it('has nothing to press under a note without replies when the person may not add', async () => {
+		open();
+		await allAsked();
+		answer(NOTES, 200, [note]);
+		answer(RECORDING, 200, recording);
+		const thread = (await screen.findByText(note.annotation_text)).closest('li') as HTMLElement;
+		expect(within(thread).queryByRole('button', { name: /repl/i })).toBeNull();
 	});
 });

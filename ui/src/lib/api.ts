@@ -1690,10 +1690,6 @@ export const mediaRelation = {
 	/** What this person may take back */
 	bin: (groupId: number) => http.get<Bin>(`/api/v1/media-relation/bin/${groupId}/`),
 
-	/** GET /api/v1/media-relation/replies/<annotation_uuid>/ — direct replies to an annotation */
-	replies: (annotationUuid: string) =>
-		http.get<Annotation[]>(`/api/v1/media-relation/replies/${annotationUuid}/`),
-
 	/** POST /api/v1/media-relation/replies/<annotation_uuid>/ — post a reply */
 	createReply: (annotationUuid: string, payload: CreateReplyPayload) =>
 		http.post<Annotation>(`/api/v1/media-relation/replies/${annotationUuid}/`, payload),

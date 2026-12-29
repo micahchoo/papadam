@@ -59,8 +59,7 @@ vi.mock('#lib/api.ts', () => ({
 		removeTag: vi.fn().mockResolvedValue({ data: { tags: [] } })
 	},
 	mediaRelation: {
-		createReply: vi.fn().mockResolvedValue({ data: {} }),
-		replies: vi.fn().mockResolvedValue({ data: [] })
+		createReply: vi.fn().mockResolvedValue({ data: {} })
 	},
 	tags: {
 		list: vi.fn().mockResolvedValue({ data: [] })
