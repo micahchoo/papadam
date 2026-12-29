@@ -3,7 +3,7 @@
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import { groups } from '#lib/api.ts';
-	import type { Group, Licence, MediaStore, SameForMany } from '#lib/api.ts';
+	import type { Group, Licence, MediaStore, SameForMany, Tag } from '#lib/api.ts';
 	import AddToList from '#lib/components/AddToList.svelte';
 	import LanguageField from '#lib/components/LanguageField.svelte';
 	import SpeakerField from '#lib/components/SpeakerField.svelte';
@@ -16,8 +16,14 @@
 	/** Pick several recordings, then act once */
 	const groupId = $derived(Number(page.params['id'] ?? 0));
 
+	/** What this page shows, or finds a recording by */
+	type Row = Pick<
+		MediaStore,
+		'uuid' | 'name' | 'speaker' | 'language' | 'happened' | 'created_by'
+	> & { tags: Pick<Tag, 'name'>[] };
+
 	let group = $state.raw<Group | null>(null);
-	let recordings = $state.raw<MediaStore[]>([]);
+	let recordings = $state.raw<Row[]>([]);
 	let status = $state<'loading' | 'ready' | 'failed'>('loading');
 	let wanted = $state('');
 	let chosen = $state<string[]>([]);
@@ -71,18 +77,33 @@
 		) as SameForMany
 	);
 
+	/**
+	 * The server changes all of them or none, and only what was sent. So the rows can
+	 * change here: to read a large collection again takes many requests.
+	 */
+	function showChange(uuids: Set<string>, { tag: typed, ...same }: SameForMany): void {
+		const added = typed?.toLowerCase(); // as the server writes a tag
+		recordings = recordings.map((r) => {
+			if (!uuids.has(r.uuid)) return r;
+			const isNew = added && !r.tags.some((t) => t.name === added);
+			return { ...r, ...same, tags: isNew ? [...r.tags, { name: added }] : r.tags };
+		});
+	}
+
 	async function change(e: SubmitEvent): Promise<void> {
 		e.preventDefault();
 		busy = true;
 		failed = false;
 		said = '';
+		// What was sent: the person can go on typing before the answer
+		const [uuids, sent] = [chosen, changes];
 		try {
-			const { data } = await groups.changeMany(groupId, chosen, changes);
+			const { data } = await groups.changeMany(groupId, uuids, sent);
+			showChange(new Set(uuids), sent);
 			said = m.choose_done({ count: String(data.changed) });
 			speaker = language = happened = where = tag = licence = '';
 			chosen = [];
 			round += 1; // the field for the date keeps its own parts
-			await load();
 		} catch {
 			failed = true;
 		} finally {
