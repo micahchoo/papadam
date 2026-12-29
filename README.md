@@ -76,7 +76,7 @@ cd papadam
 | `ui/` | SvelteKit 3, Svelte 5, TypeScript 6. A web app that also works offline |
 | [`crdt/`](./crdt/README.md) | Node 24, Yjs. Several people write one text at the same time |
 | [`transcribe/`](./transcribe/README.md) | Whisper. Optional |
-| `deploy/` | Docker Compose, nginx, MinIO for the files, Caddy for HTTPS |
+| `deploy/` | Docker Compose, nginx, Silo (a copy of MinIO) for the files, Caddy for HTTPS |
 | `docs/` | MkDocs |
 
 ### Backend (api/)

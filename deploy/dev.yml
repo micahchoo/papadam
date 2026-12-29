@@ -37,7 +37,9 @@ services:
       - "127.0.0.1:${REDIS_HOST_PORT:-6379}:6379"
 
   minio:
-    image: quay.io/minio/minio:RELEASE.2024-11-07T00-52-20Z
+    # Silo, a maintained copy of MinIO, whose own images are gone. There is no way back:
+    # MinIO cannot read what Silo wrote.
+    image: docker.io/pgsty/silo:RELEASE.2026-12-26T00-00-00Z
     restart: unless-stopped
     command: server /data --console-address :9001
     environment:
@@ -50,7 +52,7 @@ services:
       - dev-minio-data:/data
 
   minio-init:
-    image: quay.io/minio/mc:RELEASE.2024-11-17T19-35-25Z
+    image: docker.io/pgsty/mc:RELEASE.2026-12-26T00-00-00Z
     depends_on:
       - minio
     entrypoint: >
