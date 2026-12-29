@@ -13,7 +13,6 @@ to it.
 
 from __future__ import annotations
 
-import asyncio
 import hashlib
 import json
 import secrets
@@ -39,6 +38,7 @@ from papadapi.annotate.models import Annotation
 from papadapi.archive.from_link import LinkError, connected
 from papadapi.archive.models import MediaStore
 from papadapi.common.body import FieldsParser, fields_of
+from papadapi.common.long_work import in_thread
 from papadapi.common.models import Group
 from papadapi.common.permissions import user_can_manage
 from papadapi.importexport.bundle import (
@@ -391,11 +391,11 @@ def _sync_all() -> int:
 
 # In a thread, because a slow line would block the other jobs
 async def sync_task(ctx: dict, partner_id: int) -> None:
-    await asyncio.to_thread(_sync_one, partner_id)
+    await in_thread(_sync_one, partner_id)
 
 
 async def sync_hourly(ctx: dict) -> int:
-    return await asyncio.to_thread(_sync_all)
+    return await in_thread(_sync_all)
 
 
 # ── For the keeper ────────────────────────────────────────────────────────────

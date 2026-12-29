@@ -36,6 +36,7 @@ from papadapi.common.ffmpeg import (
     sound_shape,
     video_streams,
 )
+from papadapi.common.long_work import MEDIA
 from papadapi.common.storage import internal_url, upload_hls_folder
 
 log = structlog.get_logger(__name__)
@@ -195,26 +196,26 @@ async def upload_to_storage(ctx: dict, media_id: int, folder_path: str) -> None:
 
 async def clean_sound_task(ctx: dict, media_id: int) -> None:
     """ARQ task: a second version of the sound with less wind and hum."""
-    await sync_to_async(make_clean)(media_id)
+    await MEDIA.run(make_clean, media_id)
 
 
 async def programme_task(ctx: dict, list_id: int) -> None:
     """ARQ task: a list of recordings as one file for a radio station."""
-    await sync_to_async(make_programme)(list_id)
+    await MEDIA.run(make_programme, list_id)
 
 
 async def fetch_link_task(
     ctx: dict, new: str, person_id: UUID, group_id: int, name: str, url: str
 ) -> None:
     """ARQ task: a recording from an address on the internet."""
-    await sync_to_async(fetch_link)(new, person_id, group_id, name, url)
+    await MEDIA.run(fetch_link, new, person_id, group_id, name, url)
 
 
 async def hide_voice_task(
     ctx: dict, media_id: int, new: str, by: UUID, name: str, public: bool
 ) -> None:
     """ARQ task: a new recording in which nobody can know the voice."""
-    await sync_to_async(make_hidden)(media_id, new, by, name, public)
+    await MEDIA.run(make_hidden, media_id, new, by, name, public)
 
 
 async def hide_faces_task(
@@ -227,7 +228,7 @@ async def hide_faces_task(
     areas: list[list[float | None]],
 ) -> None:
     """ARQ task: a new photo or video in which some faces cannot be seen."""
-    await sync_to_async(make_faceless)(media_id, new, by, name, public, areas)
+    await MEDIA.run(make_faceless, media_id, new, by, name, public, areas)
 
 
 async def telegram_often(ctx: dict) -> None:

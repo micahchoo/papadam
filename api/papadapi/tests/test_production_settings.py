@@ -157,3 +157,39 @@ def test_the_worker_goes_on_after_a_restart_of_the_database():
     first, second, after = json.loads(said.splitlines()[-1])
     assert first == second
     assert after != second
+
+
+# The same for the jobs that have a thread of their own
+THREADS_AND_A_RESTART = """
+import asyncio, json
+from papadapi import worker
+from papadapi.importexport import sync, tasks
+from django.db import connection
+used = []
+def ask(question, *values):
+    with connection.cursor() as cursor:
+        cursor.execute(question, values)
+        return cursor.fetchone()[0]
+def work(*args):
+    used.append(ask("SELECT pg_backend_pid()"))
+tasks._export_sync = tasks._import_sync = sync._sync_one = sync._sync_all = work
+async def main():
+    jobs = [(worker.export_request_task, 1), (worker.import_request_task, 1),
+            (worker.sync_task, 1), (worker.sync_hourly,)]
+    for job, *args in jobs:
+        for _ in "12":
+            await job({}, *args)
+            await asyncio.sleep(0.1)  # so that the next one gets the same thread
+            end = "SELECT count(pg_terminate_backend(%s, 5000))"
+            await worker.sync_to_async(ask)(end, used[-1])
+asyncio.run(main())
+print(len(used))
+"""
+
+
+@pytest.mark.skipif(
+    not os.environ.get("TEST_DATABASE_URL"), reason="only Postgres ends connections"
+)
+def test_export_import_and_sync_go_on_after_a_restart_of_the_database():
+    said = ask(THREADS_AND_A_RESTART, DB_URL=os.environ["TEST_DATABASE_URL"])
+    assert said.split()[-1] == "8"

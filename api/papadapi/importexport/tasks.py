@@ -6,7 +6,6 @@ and ``detail`` holds one of the words below for the screen to explain.
 
 from __future__ import annotations
 
-import asyncio
 from tempfile import TemporaryFile
 from typing import TYPE_CHECKING, Any
 from zipfile import ZipFile
@@ -19,6 +18,7 @@ from papadapi.annotate.models import Annotation
 from papadapi.archive.conversion import start_conversion
 from papadapi.archive.models import MediaStore
 from papadapi.common.bin import erase_at_once
+from papadapi.common.long_work import in_thread
 from papadapi.common.models import Group
 from papadapi.common.permissions import role_in, user_can_access_group, user_can_read
 from papadapi.importexport.beside import describe_things, describe_to_do
@@ -209,8 +209,8 @@ def convert(importer: Importer) -> None:
 
 async def export_request_task(ctx: dict, request_id: int) -> bool:
     """In a thread, because copying files would block the other jobs."""
-    return await asyncio.to_thread(_export_sync, request_id)
+    return await in_thread(_export_sync, request_id)
 
 
 async def import_request_task(ctx: dict, request_id: int) -> bool:
-    return await asyncio.to_thread(_import_sync, request_id)
+    return await in_thread(_import_sync, request_id)
