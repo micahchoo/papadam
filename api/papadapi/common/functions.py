@@ -14,7 +14,7 @@ from rest_framework.exceptions import ValidationError
 
 from papadapi.annotate.models import Annotation
 from papadapi.archive.models import MediaStore
-from papadapi.common.models import Tags
+from papadapi.common.models import Tags, tag_name
 from papadapi.common.permissions import visible_groups, visible_items
 
 if TYPE_CHECKING:
@@ -94,16 +94,12 @@ def is_truthy(val: Any) -> bool:
     return str(val).lower() in ("true", "1", "yes")
 
 
-def _as_stored(name: str) -> str:
-    return name.strip().lower()
-
-
 def find_tags(names: Iterable[str]) -> list[Tags]:
     """The tag of each name; a new name gets a new tag.
 
     Call this before you store the item: a name that is too long is refused here.
     """
-    cleaned = (_as_stored(name) for name in names)
+    cleaned = map(tag_name, names)
     wanted = list(dict.fromkeys(name for name in cleaned if name))
     longest = Tags._meta.get_field("name").max_length or 0
     if any(len(name) > longest for name in wanted):
@@ -112,14 +108,16 @@ def find_tags(names: Iterable[str]) -> list[Tags]:
         )
     if not wanted:
         return []
-    # Two people can make the same new tag at the same moment, so a name can have
-    # two rows. The oldest comes last and stays in the dict.
-    rows = Tags.objects.filter(name__in=wanted).order_by("-pk")
+    rows = Tags.objects.filter(name__in=wanted)
     known = {tag.name: tag for tag in rows}
-    new = Tags.objects.bulk_create(
-        [Tags(name=name) for name in wanted if name not in known]
-    )
-    known |= {tag.name: tag for tag in new}
+    new = [name for name in wanted if name not in known]
+    if new:
+        # Somebody else can make the same tag at this moment: then theirs is used.
+        # In one order for all, or two people could wait for each other.
+        Tags.objects.bulk_create(
+            [Tags(name=name) for name in sorted(new)], ignore_conflicts=True
+        )
+        known |= {tag.name: tag for tag in rows.filter(name__in=new)}
     return [known[name] for name in wanted]
 
 
@@ -168,7 +166,7 @@ def tag_many(wanted: Iterable[tuple[MediaStore | Annotation, list[str]]]) -> Non
                 links.model(**{column: item.pk, "tags_id": known[name]})
                 for item, names in wanted
                 if isinstance(item, model)
-                for name in map(_as_stored, names)
+                for name in map(tag_name, names)
                 if name
             ],
             ignore_conflicts=True,  # one name can come twice

@@ -129,7 +129,7 @@ class TagsViewSet(
             (~Exists(recordings) & ~Exists(notes))
             | Exists(recordings.filter(visible))
             | Exists(notes.filter(visible))
-        ).order_by("-count", "name", "id")  # two tags can have the same name
+        ).order_by("-count", "name")
 
 
 def _how_many(things: QuerySet[Any]) -> Coalesce:

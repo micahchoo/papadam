@@ -13,6 +13,11 @@ from djrichtextfield.models import RichTextField
 from papadapi.common.bin import HoldsFiles, erase_at_once
 
 
+def tag_name(typed: str) -> str:
+    """The one way to write a tag: "Rain " and "rain" are the same tag."""
+    return typed.strip().lower()
+
+
 class Tags(models.Model):
     name = models.CharField(_("tag name"), max_length=100)
     count = models.PositiveIntegerField(_("Count of this tag"), default=1)
@@ -23,9 +28,14 @@ class Tags(models.Model):
     class Meta:
         verbose_name = _("Tags")
         verbose_name_plural = _("Tags")
+        constraints = [models.UniqueConstraint(fields=["name"], name="one_tag_name")]
 
     def __str__(self) -> str:
         return self.name
+
+    def clean(self) -> None:
+        """For the admin pages; everything else goes through find_tags."""
+        self.name = tag_name(self.name)
 
     def get_absolute_url(self) -> str:
         return reverse("Tags_detail", kwargs={"pk": self.pk})
