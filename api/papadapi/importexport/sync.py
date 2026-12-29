@@ -150,8 +150,7 @@ def pack(group: Group, person: User, ask: dict[str, Any], file: IO[bytes]) -> No
 
 def unpack(group: Group, person: User, file: IO[bytes]) -> int:
     """How many recordings and notes are new."""
-    with transaction.atomic():
-        importer = Importer(BundleReader(file), person)
+    with Importer.all_or_nothing(BundleReader(file), person) as importer:
         importer.recordings_into(group, forget=False)
         transaction.on_commit(lambda: convert(importer))
     return len(importer.recordings) + len(importer.notes)

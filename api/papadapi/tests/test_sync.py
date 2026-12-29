@@ -9,10 +9,12 @@ from unittest.mock import patch
 
 import pytest
 from django.core.files.base import ContentFile
+from django.core.files.storage import InMemoryStorage, default_storage
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.db import connection
 from django.test import Client
 from django.test.utils import CaptureQueriesContext
+from PIL import Image
 from rest_framework.test import APIClient
 
 from papadapi.annotate.models import Annotation
@@ -28,6 +30,7 @@ from papadapi.conftest import (
 from papadapi.importexport import sync as sync_module
 from papadapi.importexport.models import IERequest, SyncDoor, SyncPartner
 from papadapi.importexport.tasks import _export_sync, _import_sync
+from papadapi.things.models import Thing
 
 pytestmark = pytest.mark.django_db(transaction=True)
 
@@ -203,6 +206,50 @@ def test_one_bad_recording_does_not_hold_up_the_others(town, village):
     assert (after.problem, after.skipped) == ("", 1)
 
 
+def everything_stored(folder=""):
+    folders, files = default_storage.listdir(folder)
+    below = {f for name in folders for f in everything_stored(f"{folder}{name}/")}
+    return below | {f"{folder}{name}" for name in files}
+
+
+@pytest.fixture
+def full_disk():
+    """There is still room for a recording, and none for the consent after it."""
+    real = InMemoryStorage._save
+
+    def save(self, name, content):
+        if name.startswith("consent/"):
+            raise OSError("no space left")
+        return real(self, name, content)
+
+    return lambda: patch.object(InMemoryStorage, "_save", save)
+
+
+@pytest.mark.parametrize("maker", ["town", "village"])
+def test_a_recording_that_fails_leaves_no_file(town, village, full_disk, maker):
+    giver = {"town": town, "village": village}[maker]
+    record(giver, "rain", consent=ContentFile(b"yes", "yes.mp3"))
+    before = everything_stored()
+    with full_disk():
+        run(village)
+        run(village)
+    assert everything_stored() == before
+    assert run(village).problem == ""
+    assert names(town) == names(village) == ["rain"]
+
+
+def test_a_document_of_an_unknown_kind_arrives(town, village):
+    """The browser of the giver did not know the kind; its name says a long one."""
+    minutes = record(town, "minutes")
+    minutes.upload.save("minutes.docx", ContentFile(b"what we decided"))
+    MediaStore.objects.update(file_extension="application/octet-stream")
+    assert run(village).problem == ""
+    here = MediaStore.objects.get(group=village)
+    assert here.upload.open().read() == b"what we decided"
+    # Postgres refuses a longer one; SQLite, which can run this test, does not
+    here.clean_fields(exclude=["created_by", "description"])
+
+
 # ── The door ──────────────────────────────────────────────────────────────────
 
 
@@ -341,6 +388,39 @@ def test_a_stick_brings_a_collection_and_later_only_what_is_new():
     assert list(Group.objects.filter(users=other)) == [made]
     assert names(made) == ["rain", "wind"]
     assert notes(made) == ["one", "two"]
+
+
+def test_a_stick_that_fails_leaves_only_its_own_file():
+    songs = GroupFactory(name="Songs")
+    giver = keeper_of(songs)
+    record(songs, "rain")
+    picture = io.BytesIO()
+    Image.new("RGB", (9, 9)).save(picture, "PNG")
+    for name in ("pot", "song"):
+        Thing.objects.create(
+            group=songs, kind="object", name=name,
+            picture=ContentFile(picture.getvalue(), "p.png"),
+            voice=ContentFile(b"a voice", "v.mp3"),
+        )  # fmt: skip
+    content = carry(songs, giver.person)
+    real, voices = InMemoryStorage._save, []
+
+    def save(self, name, content):
+        voices.extend([name] if name.endswith(".mp3") else [])
+        if len(voices) == 3:
+            raise OSError("no space left")
+        return real(self, name, content)
+
+    job = IERequest.objects.create(
+        requested_by=giver.person, request_type="import",
+        ie_metadata={"type": "group"}, requested_file=ContentFile(content, "s.tar"),
+    )  # fmt: skip
+    before = everything_stored()
+    with patch.object(InMemoryStorage, "_save", save):
+        assert not _import_sync(job.pk)
+    assert len(voices) == 3
+    assert everything_stored() == before
+    assert Group.objects.count() == 1
 
 
 def test_a_stick_does_not_add_to_a_collection_of_others():
