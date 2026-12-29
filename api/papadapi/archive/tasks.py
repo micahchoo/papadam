@@ -21,11 +21,14 @@ if TYPE_CHECKING:
     from datetime import date
     from uuid import UUID
 
+    from django.db.models import QuerySet
+
 from papadapi.archive import telegram, whatsapp
 from papadapi.archive.from_link import fetch_link
 from papadapi.archive.models import MediaStore
 from papadapi.archive.play_lists import make_programme
 from papadapi.archive.versions import make_clean, make_faceless, make_hidden
+from papadapi.common.bin import erase_at_once
 from papadapi.common.ffmpeg import (
     MAIN_PLAYLIST,
     ConversionError,
@@ -68,12 +71,21 @@ async def open_hourly(ctx: dict) -> int:
 # ── helpers ───────────────────────────────────────────────────────────────────
 
 
-async def _set_status(media: MediaStore, status: str) -> None:
-    """Async helper: update media_processing_status and persist.
+def _with_this_file(media: MediaStore) -> QuerySet[MediaStore]:
+    """The recording and its copies: they share the file, and a copy has no job of its
+    own."""
+    if not media.upload:  # an empty name would find everything without a file
+        return MediaStore.objects.filter(pk=media.pk)
+    return MediaStore.objects.filter(upload=media.upload.name)
+
+
+async def _set_status(media: MediaStore, status: str, **more: str) -> int:
+    """Return how many recordings waited for this.
 
     The time too: a conversion that is stuck is known by it."""
-    media.media_processing_status = status
-    await media.asave(update_fields=["media_processing_status", "updated_at"])
+    return await _with_this_file(media).filter(stream_name="").aupdate(
+        media_processing_status=status, updated_at=timezone.now(), **more
+    )
 
 
 async def _convert(
@@ -88,6 +100,8 @@ async def _convert(
     "started" for ever and nobody learns that something went wrong.
     """
     m = await MediaStore.objects.aget(id=media_id)
+    if m.stream_name:  # it came with the conversion of a copy
+        return
     await _set_status(m, _S.PROCESSING_STARTED)
     # The end of this block removes the folder, also after a failure
     with contextlib.ExitStack() as at_end:
@@ -112,11 +126,11 @@ async def _convert(
 async def _draw(m: MediaStore) -> None:
     """Without its shape a recording still plays, so a failure stops nothing."""
     try:
-        m.sound_shape = await sound_shape(internal_url(m.upload))
+        shape = await sound_shape(internal_url(m.upload))
     except (OSError, subprocess.CalledProcessError, ConversionError) as exc:
         log.warning("sound_not_drawn", media_id=m.pk, error=str(exc))
         return
-    await m.asave(update_fields=["sound_shape"])
+    await _with_this_file(m).aupdate(sound_shape=shape)
 
 
 async def _store(m: MediaStore, folder: str) -> None:
@@ -129,9 +143,10 @@ async def _store(m: MediaStore, folder: str) -> None:
         await _set_status(m, _S.STREAM_UPLOAD_ERROR)
         log.error("stream_upload_failed", media_id=m.pk, error=str(exc))
         raise
-    m.stream_name = f"{prefix}{MAIN_PLAYLIST}"
-    await m.asave(update_fields=["stream_name"])
-    await _set_status(m, _S.STREAM_COMPLETED)
+    name = f"{prefix}{MAIN_PLAYLIST}"
+    if not await _set_status(m, _S.STREAM_COMPLETED, stream_name=name):
+        # All of them are gone. Nobody else would ever erase this stream
+        await sync_to_async(erase_at_once)(prefix)
 
 
 # ── tasks ─────────────────────────────────────────────────────────────────────
