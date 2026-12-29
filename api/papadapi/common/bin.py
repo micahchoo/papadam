@@ -130,13 +130,20 @@ IN_BIN = {"is_delete": True, "delete_at__isnull": False}
 
 
 def _in_use(name: str) -> bool:
-    """A copy of a recording or a note shares the files of the original."""
+    """A copy of a recording or a note shares the files of the original.
+
+    One question for all models: a person waits for the answer. It also sees
+    them all at the same moment.
+    """
     how = "startswith" if name.endswith("/") else "exact"
-    return any(
-        model._default_manager.filter(**{f"{field}__{how}": name}).exists()
+    first, *others = (
+        model._default_manager.filter(
+            Q(*((f"{field}__{how}", name) for field in fields), _connector=Q.OR)
+        )
         for model in file_holders()
-        for field in model.file_fields()
+        if (fields := model.file_fields())  # an empty Q would match every row
     )
+    return first.union(*others, all=True).exists()
 
 
 def erase_files(names: set[str], now: datetime) -> None:
