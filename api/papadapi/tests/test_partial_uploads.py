@@ -7,6 +7,7 @@ import pytest
 from django.core.cache import cache
 from django.core.files.base import ContentFile
 from django.core.files.storage import default_storage
+from django.db.backends.base.operations import BaseDatabaseOperations
 from django.utils import timezone
 from rest_framework.test import APIClient
 from rest_framework.views import APIView
@@ -176,6 +177,13 @@ def test_a_failure_at_the_end_makes_no_second_recording(client, group, upload, f
     media = MediaStore.objects.get()
     with media.upload.open() as stored:
         assert stored.read() == SOUND
+
+
+def test_the_largest_file_that_may_come_can_also_be_stored():
+    # Asked of the field: SQLite takes any number, and Postgres refuses it only after
+    # the whole film has arrived
+    kind = MediaStore._meta.get_field("orig_size").get_internal_type()
+    assert BaseDatabaseOperations.integer_field_ranges[kind][1] >= uploads.MAX_SIZE
 
 
 def test_nobody_else_can_see_fill_or_use_it(client, group, upload):
