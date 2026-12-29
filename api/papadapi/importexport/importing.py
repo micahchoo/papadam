@@ -226,18 +226,18 @@ class Importer:
             media.consent = self.bundle.open(str(row["consent_file_name"]))
             media.consent_at = _moment(row.get("consent_at")) or timezone.now()
         media.save()
-        if media.origin:
-            # Notes that came before it and point at it
-            waiting = Annotation.objects.filter(
-                group=group, media_ref_uuid=media.origin
-            )
-            waiting.update(media_ref_uuid=media.uuid)
         words = read_rows(row.get("words"))
         if words:
             set_words(media, words)
         self._tag(media, row)
         self._new_uuid[key] = str(media.uuid)
         self.recordings.append(media)
+        if media.origin:
+            # Notes that came before it and point at it
+            waiting = Annotation.objects.filter(
+                group=group, media_ref_uuid=media.origin
+            )
+            waiting.update(media_ref_uuid=media.uuid)
         return media
 
     def _notes(self, rows: Row, media: MediaStore) -> None:
