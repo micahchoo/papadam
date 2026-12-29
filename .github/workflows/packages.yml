@@ -1,0 +1,32 @@
+name: Packages
+
+# Each week: does a package that we use have a known security hole? When this fails,
+# GitHub writes to the person who changed this file last.
+on:
+  schedule:
+    - cron: "17 5 * * 1"
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - ".github/workflows/packages.yml"
+      - "api/requirements/*.lock"
+      - "*/package-lock.json"
+
+permissions:
+  contents: read
+
+jobs:
+  known-holes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      # CVE-2026-137940 is in ImageMath of Pillow, which papadam does not use. There was
+      # no repaired version on 2026-12-28: take the exception away when there is one.
+      - run: >-
+          pipx run pip-audit==2.10.1 -r api/requirements/prod.lock --require-hashes --disable-pip
+          --ignore-vuln CVE-2026-137940
+      - run: npm audit --prefix ui --omit=dev
+        if: ${{ !cancelled() }}
+      - run: npm audit --prefix crdt --omit=dev
+        if: ${{ !cancelled() }}
