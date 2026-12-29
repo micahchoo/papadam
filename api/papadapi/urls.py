@@ -4,10 +4,7 @@ from django.urls import include, path, re_path
 from django.views.static import serve as serve_static
 from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
 from rest_framework.routers import DefaultRouter
-from rest_framework_simplejwt.views import (
-    TokenRefreshView,
-    TokenVerifyView,
-)
+from rest_framework_simplejwt.views import TokenVerifyView
 
 from papadapi.annotate.changes import ChangesView, ChangeView, ProposeChangeView
 from papadapi.annotate.merge_tags import MergeTagsView
@@ -75,7 +72,6 @@ from papadapi.common.files import serve_file
 from papadapi.common.invites import GroupInviteView, InviteView
 from papadapi.common.marks import MarkView
 from papadapi.common.own_words import LanguagesOfWordsView, OwnWordsView
-from papadapi.common.throttling import ReadThrottle, RenewalThrottle
 from papadapi.common.uiconfig_views import UIConfigView
 from papadapi.common.uploads import (
     PartialUploadsView,
@@ -120,6 +116,7 @@ from papadapi.update import UpdateView
 from papadapi.users.hello import HellosView, HelloView
 from papadapi.users.login_card import CardLoginView, MyCardView
 from papadapi.users.password_reset import PasswordResetRequestView
+from papadapi.users.renewal import RenewalView
 from papadapi.users.second_step import LoginView, MySecondStepView
 from papadapi.users.views import InstanceUserStats, SearchUserView
 
@@ -303,11 +300,7 @@ urlpatterns = [
     ),
     re_path(r"^auth/", include("djoser.urls")),
     path("auth/jwt/create/", LoginView.as_view(), name="jwt-create"),
-    path(
-        "auth/jwt/refresh/",
-        TokenRefreshView.as_view(throttle_classes=[ReadThrottle, RenewalThrottle]),
-        name="jwt-refresh",
-    ),
+    path("auth/jwt/refresh/", RenewalView.as_view(), name="jwt-refresh"),
     path("auth/jwt/verify/", TokenVerifyView.as_view(), name="jwt-verify"),
 
     # ── OpenAPI schema & docs ─────────────────────────────────────────────────
