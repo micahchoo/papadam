@@ -1,7 +1,9 @@
 {
 	servers {
-		# Behind another proxy on this computer, believe what it says about the visitor
-		trusted_proxies static private_ranges
+		# Whose word about the visitor counts; empty means nobody. On a local network
+		# each visitor has a private address too, and could invent a new one for each
+		# password. scripts/deploy-setup.sh knows if another web server stands before us
+		trusted_proxies static {$TRUSTED_PROXIES}
 		# Read the list from its end: a visitor can write anything at its start
 		trusted_proxies_strict
 	}

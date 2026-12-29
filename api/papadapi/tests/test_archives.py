@@ -63,6 +63,10 @@ class Host:
         text = (self.deploy / "archives" / name / "service_config.env").read_text()
         return dict(line.split("=", 1) for line in text.splitlines() if "=" in line)
 
+    def believed(self, settings):
+        lines = settings.read_text().splitlines()
+        return [x[16:] for x in lines if x.startswith("TRUSTED_PROXIES=")]
+
     def door(self, name):
         path = self.deploy / "doors" / f"{name}.caddy"
         return path.read_text() if path.exists() else None
@@ -146,3 +150,53 @@ def test_a_stopped_archive_keeps_its_things_and_an_update_leaves_it_alone(host):
 def test_an_archive_at_home_cannot_have_a_second_address(host):
     host.first(":80", "http://10.42.0.1")
     assert host.add("river")[0] == 1
+
+
+HOME, PROXY = "http://10.42.0.1", "https://songs.example.org"
+
+
+@pytest.mark.parametrize(
+    ("kind", "believed"), [("internet", ""), ("home", ""), ("proxy", "private_ranges")]
+)
+def test_only_an_archive_behind_another_web_server_believes_one(host, kind, believed):
+    settings = host.deploy / "service_config.env"
+    settings.unlink()
+    code, said = host.run(
+        script="deploy-setup.sh", WHERE=kind, DOMAIN="songs.example.org",
+        SITE_NAME="Songs", HTTP_PORT="59871",
+    )  # fmt: skip
+    if kind == "internet" and "Port 80 is in use" in said:
+        pytest.skip("port 80 is in use here")
+    assert code == 0, said
+    assert host.believed(settings) == [believed]
+
+
+@pytest.mark.parametrize(
+    ("domain", "public", "believed"),
+    [
+        ("songs.example.org", PROXY, ""),
+        (":80", HOME, ""),
+        (":80", PROXY, "private_ranges"),
+    ],
+)
+def test_an_update_finds_out_what_an_older_archive_is(host, domain, public, believed):
+    host.first(domain, public)
+    settings = host.deploy / "service_config.env"
+    for _ in range(2):
+        code, said = host.run(script="deploy-setup.sh")
+        assert code == 0, said
+        assert host.believed(settings) == [believed]
+
+
+def test_an_update_keeps_the_web_server_that_the_owner_named(host):
+    host.first(":80", PROXY)
+    settings = host.deploy / "service_config.env"
+    with settings.open("a") as f:
+        f.write("TRUSTED_PROXIES=192.0.2.7\n")
+    host.run(script="deploy-setup.sh")
+    assert host.believed(settings) == ["192.0.2.7"]
+
+
+def test_one_more_archive_believes_the_door_of_the_first(host):
+    host.add("river")
+    assert host.settings("river")["TRUSTED_PROXIES"] == "private_ranges"

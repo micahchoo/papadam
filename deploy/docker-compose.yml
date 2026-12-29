@@ -179,6 +179,9 @@ services:
     restart: unless-stopped
     environment:
       DOMAIN: ${DOMAIN}
+      # deploy-setup.sh writes it. Settings from before that work as they did, because
+      # behind another web server an empty one would make all visitors one.
+      TRUSTED_PROXIES: ${TRUSTED_PROXIES-private_ranges}
     ports:
       - "${HTTP_PORT:-80}:80"
       - "${HTTPS_PORT:-443}:443"
