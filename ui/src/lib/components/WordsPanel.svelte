@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { archive } from '#lib/api.ts';
+	import { archive, isAxiosError } from '#lib/api.ts';
 	import type { SpokenLine } from '#lib/api.ts';
 	import { clock } from '#lib/clock.ts';
 	import * as m from '#lib/i18n/messages.js';
@@ -24,6 +24,8 @@
 	let text = $state('');
 	let busy = $state(false);
 	let error = $state('');
+	/** Somebody else changed the line that this person wanted to change */
+	let overtaken = $state(false);
 
 	onMount(async () => {
 		// Without them the recording is still there to hear
@@ -41,29 +43,37 @@
 		wanted ? lines.filter((l) => l.text.toLocaleLowerCase().includes(wanted)) : lines
 	);
 
-	async function store(what: SpokenLine[] | File): Promise<void> {
+	async function store(work: () => Promise<{ data: SpokenLine[] }>, failed: string) {
 		busy = true;
 		error = '';
+		overtaken = false;
 		try {
-			lines = (await archive.setWords(uuid, what)).data;
-			start = null;
-			text = '';
-		} catch {
-			error = what instanceof File ? m.words_file_bad() : m.chapters_failed();
+			lines = (await work()).data;
+			return true;
+		} catch (err) {
+			overtaken = isAxiosError(err) && err.response?.status === 409;
+			if (!overtaken) error = failed;
+			return false;
 		} finally {
 			busy = false;
 		}
 	}
 
-	function add(e: SubmitEvent): void {
+	const change = (was: SpokenLine | null, line: SpokenLine | null) =>
+		store(() => archive.changeLine(uuid, was, line), m.chapters_failed());
+
+	/** What stands at the time of the form: these words go when the form is kept */
+	const held = $derived(lines.find((l) => l.start === start) ?? null);
+
+	async function add(e: SubmitEvent): Promise<void> {
 		e.preventDefault();
 		if (start === null || !text.trim()) return;
 		const at = start;
 		const next = lines.find((l) => l.start > at);
-		void store([
-			...lines.filter((l) => l.start !== at),
-			{ start: at, end: Math.min(at + SPAN, next?.start ?? Infinity), text }
-		]);
+		const end = Math.min(at + SPAN, next?.start ?? Infinity);
+		if (!(await change(held, { start: at, end, text }))) return;
+		start = null;
+		text = '';
 	}
 
 	function begin(): void {
@@ -106,7 +116,7 @@
 								class="h-11 w-11 shrink-0 text-gray-600 hover:text-red-700"
 								disabled={busy}
 								aria-label={m.words_remove({ text: line.text })}
-								onclick={() => void store(lines.filter((l) => l !== line))}
+								onclick={() => void change(line, null)}
 							>
 								×
 							</button>
@@ -122,7 +132,8 @@
 				</button>
 				<p class="mt-1 text-sm text-gray-600">{m.words_note()}</p>
 			{:else}
-				<form class="mt-3 border border-gray-400 p-3" onsubmit={add}>
+				<form class="mt-3 border border-gray-400 p-3" onsubmit={(e: SubmitEvent) => void add(e)}>
+					{#if held}<p class="mb-2 break-words text-gray-700">“{held.text}”</p>{/if}
 					<label class="block">
 						{m.words_write({ time: clock(start) })}
 						<!-- svelte-ignore a11y_autofocus -->
@@ -154,11 +165,23 @@
 					onchange={(e: Event) => {
 						const input = e.currentTarget as HTMLInputElement;
 						const file = input.files?.[0];
-						if (file) void store(file);
+						if (file) void store(() => archive.setWords(uuid, file), m.words_file_bad());
 						input.value = '';
 					}}
 				/>
 			</label>
+			{#if overtaken}
+				<div role="alert" class="mb-2">
+					<p class="text-red-700">{m.words_overtaken()}</p>
+					<button
+						class="btn mt-1"
+						disabled={busy}
+						onclick={() => void store(() => archive.words(uuid), m.join_failed())}
+					>
+						{m.words_newer()}
+					</button>
+				</div>
+			{/if}
 			{#if error}<p role="alert" class="mb-2 text-red-700">{error}</p>{/if}
 		{/if}
 	</details>

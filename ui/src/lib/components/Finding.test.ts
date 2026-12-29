@@ -4,11 +4,16 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/svelte';
 const api = vi.hoisted(() => ({
 	words: vi.fn(),
 	setWords: vi.fn(),
+	changeLine: vi.fn(),
 	similar: vi.fn(),
 	fromLink: vi.fn(),
 	get: vi.fn()
 }));
-vi.mock('#lib/api.ts', () => ({ archive: api, linkProblem: (e: { code?: string }) => e.code }));
+vi.mock('#lib/api.ts', () => ({
+	archive: api,
+	linkProblem: (e: { code?: string }) => e.code,
+	isAxiosError: (e: { response?: unknown }) => Boolean(e.response)
+}));
 const job = vi.hoisted(() => ({ pollJob: vi.fn() }));
 vi.mock('#lib/events.ts', () => job);
 
@@ -27,6 +32,7 @@ beforeEach(() => {
 	playbackPosition.set(0);
 	api.words.mockResolvedValue({ data: words });
 	api.setWords.mockResolvedValue({ data: words });
+	api.changeLine.mockResolvedValue({ data: words });
 });
 
 describe('WordsPanel', () => {
@@ -79,7 +85,37 @@ describe('WordsPanel', () => {
 		await fireEvent.click(await screen.findByText(m.words_write({ time: '0:06' })));
 		await fireEvent.input(screen.getByRole('textbox'), { target: { value: 'night' } });
 		await fireEvent.click(screen.getByText(m.chapters_save()));
-		expect(api.setWords).toHaveBeenCalledWith('u', [...words, { start: 6, end: 9, text: 'night' }]);
+		expect(api.changeLine).toHaveBeenCalledWith('u', null, { start: 6, end: 9, text: 'night' });
+	});
+
+	it('keeps what a person typed when somebody else changed the line, and shows the newer one', async () => {
+		const newer = [line(0, 'Asha came'), ...words.slice(1)];
+		api.changeLine.mockRejectedValueOnce({ response: { status: 409 } });
+		show(true);
+		await screen.findByText('We came');
+		await fireEvent.click(await screen.findByText(m.words_write({ time: '0:00' })));
+		await fireEvent.input(screen.getByRole('textbox'), { target: { value: 'Ravi came' } });
+		await fireEvent.click(screen.getByText(m.chapters_save()));
+		expect((await screen.findByRole('alert')).textContent).toContain(m.words_overtaken());
+		api.words.mockResolvedValue({ data: newer });
+		await fireEvent.click(screen.getByText(m.words_newer()));
+		// Beside the form as well: on a phone the list is out of sight
+		expect(await screen.findByText('“Asha came”')).toBeTruthy();
+		expect(screen.queryByRole('alert')).toBeNull();
+		expect(screen.getByRole<HTMLTextAreaElement>('textbox').value).toBe('Ravi came');
+		await fireEvent.click(screen.getByText(m.chapters_save()));
+		expect(api.changeLine).toHaveBeenLastCalledWith('u', newer[0], {
+			start: 0,
+			end: 2,
+			text: 'Ravi came'
+		});
+		await waitFor(() => expect(screen.queryByRole('textbox')).toBeNull());
+	});
+
+	it('takes away one line, and leaves the others to the server', async () => {
+		show(true);
+		await fireEvent.click(await screen.findByLabelText(m.words_remove({ text: 'we ran' })));
+		expect(api.changeLine).toHaveBeenCalledWith('u', words[2], null);
 	});
 
 	it('says what is wrong with a file', async () => {

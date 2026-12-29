@@ -16,7 +16,7 @@ from django.core.files.storage import default_storage
 from django.db import transaction
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
-from rest_framework import serializers
+from rest_framework import serializers, status
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -38,6 +38,7 @@ LONGEST_LINE = 2_000
 LARGEST_FILE = 5 * 1024 * 1024
 # Lines of one recording that a search shows
 SHOWN = 3
+_BAD_LINE = "Each needs a start, a later end, and words."
 
 _CLOCK = r"(?:(\d{1,3}):)?(\d{1,2}):(\d{2})(?:[.,](\d{1,3}))?"
 # The same in WebVTT and in SRT, but for the comma
@@ -172,8 +173,16 @@ def said_where(found: list[dict[str, Any]], word: str) -> None:
         recording["said"] = by_uuid[str(recording["uuid"])]
 
 
+def _one(request: Request, name: str) -> Line | None:
+    sent = fields_of(request).get(name)
+    lines = read_rows([] if sent is None else [sent])
+    if lines is None:
+        raise serializers.ValidationError({name: _BAD_LINE})
+    return lines[0] if lines else None
+
+
 class WordsView(APIView):
-    """GET for who may hear the recording; PUT for its author and the keepers."""
+    """GET for who may hear the recording; the rest for its author and the keepers."""
 
     permission_classes = [AllowAny]
 
@@ -186,10 +195,27 @@ class WordsView(APIView):
     def get(self, request: Request, uuid: uuid.UUID) -> Response:
         return Response(lines_of(self._media(request, uuid)))
 
-    def put(self, request: Request, uuid: uuid.UUID) -> Response:
+    def _mine(self, request: Request, uuid: uuid.UUID) -> MediaStore:
+        """To change its words. The next person waits, so that no change is lost."""
         media = self._media(request, uuid)
         if not user_can_change(request.user, media.group, media.created_by_id):
             self.permission_denied(request)
+        return MediaStore.objects.select_for_update(no_key=True).get(pk=media.pk)
+
+    def _store(
+        self, request: Request, media: MediaStore, lines: list[Line]
+    ) -> Response:
+        set_words(media, lines)
+        write_down(
+            request.user, media.group, Did.CHANGED, Kind.RECORDING, media.name,
+            media.uuid,
+        )  # fmt: skip
+        return Response(lines_of(media))
+
+    @transaction.atomic
+    def put(self, request: Request, uuid: uuid.UUID) -> Response:
+        """All words. The page sends a file; a page from before PATCH, its lines."""
+        media = self._mine(request, uuid)
         sent = request.FILES.get("file")
         lines: list[Line] | None
         if sent:
@@ -201,12 +227,21 @@ class WordsView(APIView):
         else:
             lines = read_rows(fields_of(request).get("lines"))
             if lines is None:
-                raise serializers.ValidationError(
-                    {"lines": "Each needs a start, a later end, and words."}
-                )
-        set_words(media, lines)
-        write_down(
-            request.user, media.group, Did.CHANGED, Kind.RECORDING, media.name,
-            media.uuid,
-        )  # fmt: skip
-        return Response(lines_of(media))
+                raise serializers.ValidationError({"lines": _BAD_LINE})
+        return self._store(request, media, lines)
+
+    @transaction.atomic
+    def patch(self, request: Request, uuid: uuid.UUID) -> Response:
+        """One line: ``was`` goes and ``line`` comes. The lines of others stay."""
+        media = self._mine(request, uuid)
+        was, line = _one(request, "was"), _one(request, "line")
+        # Rounded, as what is sent
+        held = [
+            Line(round(n.start, 3), round(n.end, 3), n.text) for n in media.spoken.all()
+        ]
+        if was in held:
+            held.remove(was)
+        elif was or (line and any(n.start == line.start for n in held)):
+            # Somebody else changed this line after the page showed it
+            return Response(status=status.HTTP_409_CONFLICT)
+        return self._store(request, media, sorted([*held, line] if line else held))

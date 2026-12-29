@@ -859,6 +859,8 @@
 	"words_file": "Add a file with words and times (VTT or SRT)",
 	"words_file_replaces": "It replaces the words that are here.",
 	"words_file_bad": "This file has no words with times. Choose a VTT or SRT file.",
+	"words_overtaken": "Somebody else changed this line. Look at the newer words, then try again. What you wrote stays here.",
+	"words_newer": "Show the newer words",
 	"words_remove": "Remove: {text}",
 	"words_said_at": "Said at {time}",
 	"similar_title": "Similar recordings",
