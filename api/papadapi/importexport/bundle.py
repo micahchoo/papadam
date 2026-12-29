@@ -17,12 +17,14 @@ from tempfile import TemporaryDirectory
 from typing import IO, TYPE_CHECKING, Any
 
 import structlog
+from django.contrib.auth.models import AnonymousUser
 from django.core.files import File
+from django.db.models import Q
 
 from papadapi.annotate.models import Annotation
 from papadapi.archive.models import MediaStore
 from papadapi.archive.words import lines_of
-from papadapi.common.permissions import user_can_change
+from papadapi.common.permissions import user_can_change, visible_items
 from papadapi.common.stored_files import fetched
 
 if TYPE_CHECKING:
@@ -174,11 +176,16 @@ def describe_recording(
     }
 
 
-def _world_id(recording: uuid.UUID | None) -> str | None:
-    if not recording:
+def _points_at(note: Annotation) -> str | None:
+    """Only a recording that the reader of the bundle may know of: one of the
+    same collection, or one that is open to all."""
+    if not note.media_ref_uuid:
         return None
-    media = MediaStore.objects.filter(uuid=recording).first()
-    return str(media.world_id if media else recording)
+    known = Q(group=note.group_id) | visible_items(AnonymousUser())
+    media = MediaStore.objects.filter(
+        known, uuid=note.media_ref_uuid, is_delete=False
+    ).first()
+    return str(media.world_id) if media else None
 
 
 def describe_note(note: Annotation, bundle: BundleWriter) -> dict[str, Any]:
@@ -192,7 +199,7 @@ def describe_note(note: Annotation, bundle: BundleWriter) -> dict[str, Any]:
         "media_target": note.media_target,
         "tags": ",".join(t.name for t in note.tags.all()),
         "reply_to": str(note.reply_to.world_id) if note.reply_to else None,
-        "media_ref_uuid": _world_id(note.media_ref_uuid),
+        "media_ref_uuid": _points_at(note),
     }
     for field in NOTE_FILES:
         stored: FieldFile = getattr(note, field)

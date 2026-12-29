@@ -203,6 +203,111 @@ def test_one_bad_recording_does_not_hold_up_the_others(town, village):
     assert (after.problem, after.skipped) == ("", 1)
 
 
+# ── A note that points at another recording ──────────────────────────────────
+
+
+def points(at, to, text="see this"):
+    return note(at, text, annotation_type="media_ref", media_ref_uuid=to.uuid)
+
+
+def ends(group):
+    """The names of the recordings of this collection that its links open."""
+    links = Annotation.objects.filter(group=group, annotation_type="media_ref")
+    here = MediaStore.objects.filter(group=group)
+    names_of = {m.uuid: m.name for m in here}
+    return [names_of.get(n.media_ref_uuid) for n in links.order_by("annotation_text")]
+
+
+def without_travel(village):
+    """Run it, and say whether nothing moved."""
+    before = SyncPartner.objects.get(group=village)
+    after = run(village)
+    return (after.received, after.sent) == (before.received, before.sent)
+
+
+@pytest.mark.parametrize("maker", ["town", "village"])
+def test_a_link_opens_the_same_recording_in_both(town, village, maker):
+    here = {"town": town, "village": village}[maker]
+    rain, wind = record(here, "rain"), record(here, "wind")
+    points(rain, wind, "1 to one that travels later")
+    points(wind, rain, "2 to one that is there already")
+    assert run(village).problem == ""
+    assert ends(town) == ends(village) == ["wind", "rain"]
+    # A note that travels alone, from the side that has the copies
+    other = {"town": village, "village": town}[maker]
+    copies = {m.name: m for m in MediaStore.objects.filter(group=other)}
+    points(copies["rain"], copies["wind"], "3 written there")
+    run(village)
+    assert ends(town) == ends(village) == ["wind", "rain", "wind"]
+
+
+def test_a_link_waits_for_its_recording_when_the_line_breaks(town, village):
+    rain = record(town, "rain")
+    points(rain, record(town, "wind"))
+    real, calls = sync_module.unpack, []
+
+    def breaks(*args):
+        calls.append(1)
+        if len(calls) == 2:
+            raise ConnectionResetError
+        return real(*args)
+
+    with patch.object(sync_module, "unpack", breaks):
+        run(village)
+    assert (names(village), ends(village)) == (["rain"], [None])
+    run(village)
+    assert ends(village) == ["wind"]
+
+
+@pytest.mark.parametrize("loser", ["town", "village"])
+def test_a_link_that_was_lost_earlier_comes_back(town, village, loser):
+    rain = record(town, "rain")
+    points(rain, record(town, "wind"))
+    run(village)
+    lost = {"town": town, "village": village}[loser]
+    Annotation.objects.filter(group=lost).update(media_ref_uuid=None)
+    run(village)
+    assert ends(town) == ends(village) == ["wind"]
+    assert notes(town) == notes(village) == ["see this"]
+    assert without_travel(village)
+
+
+@pytest.mark.parametrize("hidden", ["another collection", "bin"])
+def test_a_link_does_not_tell_of_a_hidden_recording(town, village, hidden):
+    rain = record(town, "rain")
+    if hidden == "bin":
+        secret = record(town, "secret")
+    else:
+        # The keeper of the door may see it; the other archive may not
+        private = GroupFactory(is_public=False)
+        private.users.add(town.client.person, through_defaults={"role": "keeper"})
+        secret = record(private, "secret")
+    points(rain, secret)
+    if hidden == "bin":
+        secret.put_in_bin()
+    head = {"HTTP_AUTHORIZATION": f"Sync {town.code.split('#')[1]}"}
+    r = Client().post(
+        "/api/v1/sync/", {"recording": str(rain.uuid), "notes": None},
+        content_type="application/json", **head,
+    )  # fmt: skip
+    told = b"".join(r.streaming_content)
+    assert b"see this" in told
+    assert str(secret.uuid).encode() not in told
+    run(village)
+    assert Annotation.objects.get(group=village).media_ref_uuid is None
+    assert without_travel(village)
+
+
+def test_a_link_to_a_recording_that_comes_out_of_the_bin_is_made_good(town, village):
+    rain, wind = record(town, "rain"), record(town, "wind")
+    points(rain, wind)
+    wind.put_in_bin()
+    run(village)
+    wind.take_from_bin()
+    run(village)
+    assert ends(village) == ["wind"]
+
+
 # ── The door ──────────────────────────────────────────────────────────────────
 
 

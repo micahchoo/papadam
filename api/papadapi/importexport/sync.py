@@ -79,7 +79,11 @@ Items = dict[str, list[str]]
 
 
 def what_is_here(group: Group) -> dict[str, Any]:
-    """``items`` can travel. ``known`` is also what is in the bin or was erased."""
+    """``items`` can travel. ``known`` is also what is in the bin or was erased.
+
+    ``linked`` are notes that point at another recording, and ``unlinked`` those
+    that should: an earlier version lost the link on the way.
+    """
     recordings = MediaStore.objects.filter(group=group)
     notes = Annotation.objects.filter(group=group)
     # Each hour, and for all of them: only the columns that are read here
@@ -89,19 +93,33 @@ def what_is_here(group: Group) -> dict[str, Any]:
         for m in can_travel.order_by("pk")
         if m.upload
     }
-    shown = notes.filter(is_delete=False).only("uuid", "origin", "media_reference_id")
+    shown = notes.filter(is_delete=False).only(
+        "uuid", "origin", "media_reference_id", "annotation_type", "media_ref_uuid"
+    )
+    linked, unlinked = [], []
     for note in shown.order_by("pk"):
         if note.media_reference_id in given:
             given[note.media_reference_id][1].append(str(note.world_id))
+        if note.annotation_type == Annotation.AnnotationType.MEDIA_REF:
+            if not note.media_ref_uuid:
+                unlinked.append(str(note.world_id))
+            elif str(note.media_ref_uuid) in given:
+                linked.append(str(note.world_id))
     known = {str(item) for item in erased_in(group)}
     for found in (recordings, notes):
         known |= {str(o or u) for o, u in found.values_list("origin", "uuid")}
-    return {"items": dict(given.values()), "known": sorted(known)}
+    return {
+        "items": dict(given.values()),
+        "known": sorted(known),
+        "linked": linked,
+        "unlinked": unlinked,
+    }
 
 
 def missing(giver: dict[str, Any], taker: dict[str, Any]) -> Iterator[dict[str, Any]]:
     """What *taker* lacks, one recording at a time."""
-    known, here = set(taker["known"]), taker["items"]
+    lost_links = set(taker["unlinked"]) & set(giver["linked"])
+    known, here = set(taker["known"]) - lost_links, taker["items"]
     for recording, notes in giver["items"].items():
         if recording not in known:
             yield {"recording": recording, "notes": None}
@@ -288,7 +306,12 @@ def _theirs(caller: _Caller) -> dict[str, Any]:
         try:
             said = json.loads(answer.read(_LARGEST_LIST))
             items = {str(k): [str(n) for n in v] for k, v in said["items"].items()}
-            return {"items": items, "known": [str(k) for k in said["known"]]}
+            # An archive with an earlier version does not say the last two
+            lists = {
+                name: [str(k) for k in said.get(name, [])]
+                for name in ("linked", "unlinked")
+            }
+            return {"items": items, "known": [str(k) for k in said["known"]], **lists}
         except (ValueError, KeyError, TypeError, AttributeError) as exc:
             raise LinkError("no_archive") from exc
 
