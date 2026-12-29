@@ -1,5 +1,6 @@
 """A restore with the real programs of Postgres; the stubs are in test_backup.py."""
 
+import secrets
 import shutil
 
 import pytest
@@ -20,8 +21,8 @@ pytestmark = [
 
 @pytest.fixture
 def night(tmp_path):
-    """A backup of a site with one collection."""
-    GroupFactory(name="Before")
+    """A backup of a site with one collection. Most of the dump is its long text."""
+    GroupFactory(name="Before", description=secrets.token_hex(1_000_000))
     night = tmp_path / "2026-01-31"
     night.mkdir()
     backup.dump(night / "database.dump")
@@ -64,7 +65,7 @@ def test_a_backup_of_an_older_version_comes_back(night, later_table):
     assert rules() == expected
 
 
-@pytest.mark.parametrize("part", [0, 0.3, 0.7, 0.99])
+@pytest.mark.parametrize("part", [0, 0.01, 0.5])
 def test_a_cut_backup_changes_nothing(night, later_table, part):
     GroupFactory(name="Now")
     expected = rules()
