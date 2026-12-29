@@ -223,6 +223,15 @@ def test_the_count_is_right_after_a_change_of_many(client, song):
     assert count_of(client, "rain") == len(songs)
 
 
+def test_a_collection_of_hundreds_can_be_changed_at_once(client, song):
+    many = [MediaStore(name="Tape", group=song.group) for _ in range(501)]
+    MediaStore.objects.bulk_create(many)
+    chosen = {"recordings": [tape.uuid for tape in many], "tag": "tape"}
+    sent = client.post(f"{A}/group/{song.group.pk}/change-many/", chosen, format="json")
+    assert sent.json() == {"changed": len(many)}
+    assert count_of(client, "tape") == len(many)
+
+
 def test_a_copy_counts_too(client, song, note):
     added_to_recording(client, song, note, "rain")
     sent = {"from_group": song.group.pk, "to_group": song.group.pk, "copy_tags": True}
