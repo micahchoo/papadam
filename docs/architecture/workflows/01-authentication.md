@@ -20,7 +20,7 @@ JWT-based login, registration, logout, and silent token refresh. Tokens dual-wri
 | Endpoint | View | Notes |
 |---|---|---|
 | `POST /auth/jwt/create/` | `rest_framework_simplejwt.TokenObtainPairView` | Issues access + refresh |
-| `POST /auth/jwt/refresh/` | `TokenRefreshView` | Rotates access (refresh sliding per simplejwt settings) |
+| `POST /auth/jwt/refresh/` | `RenewalView` | Rotates access (refresh sliding per simplejwt settings) |
 | `POST /auth/jwt/verify/` | `TokenVerifyView` | Used by router guards if needed |
 | `POST /auth/users/` | djoser `UserViewSet.create` | Registration |
 | `GET /auth/users/me/` | djoser `UserViewSet.me` | Current user details |

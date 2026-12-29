@@ -175,6 +175,12 @@ class TestMyAccount:
         )
         assert following.status_code == 200
 
+    def test_the_login_of_a_deleted_person_ends(self, user):
+        refresh = login(user).refresh
+        user.delete()
+        r = APIClient().post("/auth/jwt/refresh/", {"refresh": refresh})
+        assert r.status_code == 401
+
     def test_a_person_changes_their_name(self, user):
         r = login(user).patch("/auth/users/me/", {"first_name": "Asha"})
         assert r.data["first_name"] == "Asha"
