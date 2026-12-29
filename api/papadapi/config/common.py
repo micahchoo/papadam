@@ -116,7 +116,13 @@ class Common(Configuration):
             "Set DB_URL to a PostgreSQL connection string: "
             "postgres://user:password@host:5432/dbname"
         )
-    DATABASES = {"default": dj_database_url.config(default=_db_url, conn_max_age=600)}
+    # The check finds a connection that a restart of the database has cut. Without it,
+    # the first question after the restart fails: a recording would stay unconverted.
+    DATABASES = {
+        "default": dj_database_url.config(
+            default=_db_url, conn_max_age=600, conn_health_checks=True
+        )
+    }
 
     # ── Redis ─────────────────────────────────────────────────────────────────
 

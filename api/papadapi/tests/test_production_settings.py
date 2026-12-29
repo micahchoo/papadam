@@ -125,3 +125,35 @@ def test_an_error_goes_to_sentry_without_a_secret_or_a_person():
         sent = json.dumps(event).lower()
         personal = ("asha", "riverbank", "203.0.113.77", "8000-000000000007", "98765")
         assert [word for word in (secret.lower(), *personal) if word in sent] == []
+
+
+# Each job says which connection it got. The second is as the first; then the
+# database ends that one, as a restart does.
+JOBS_AND_A_RESTART = """
+import asyncio, json
+from papadapi.worker import WorkerSettings
+from asgiref.sync import sync_to_async
+from django.db import connection
+def ask(question, *values):
+    with connection.cursor() as cursor:
+        cursor.execute(question, values)
+        return cursor.fetchone()[0]
+async def job():
+    await WorkerSettings.on_job_start({})
+    return await sync_to_async(ask)("SELECT pg_backend_pid()")
+async def main():
+    first, second = await job(), await job()
+    await asyncio.to_thread(ask, "SELECT pg_terminate_backend(%s, 5000)", second)
+    print(json.dumps([first, second, await job()]))
+asyncio.run(main())
+"""
+
+
+@pytest.mark.skipif(
+    not os.environ.get("TEST_DATABASE_URL"), reason="only Postgres ends connections"
+)
+def test_the_worker_goes_on_after_a_restart_of_the_database():
+    said = ask(JOBS_AND_A_RESTART, DB_URL=os.environ["TEST_DATABASE_URL"])
+    first, second, after = json.loads(said.splitlines()[-1])
+    assert first == second
+    assert after != second
