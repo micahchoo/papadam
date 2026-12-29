@@ -174,6 +174,7 @@
 	"upload_sending": "Sending…",
 	"upload_waiting": "Waiting…",
 	"upload_converting": "Preparing it for playback…",
+	"upload_arrived": "The recording has arrived. You can close this window: it is prepared by itself.",
 	"upload_done": "Done",
 	"upload_failed": "It was not sent. Please try again.",
 	"upload_convert_failed": "It was saved, but could not be prepared for playback.",

@@ -267,6 +267,11 @@
 					<div
 						class="loader h-10 w-10 rounded-full border-4 border-t-4 border-line ease-linear"
 					></div>
+					<!-- A film can wait for hours behind others -->
+					<p class="max-w-sm text-center">{m.upload_arrived()}</p>
+				{/if}
+				{#if uploadState !== 'uploading'}
+					<button class="btn" onclick={closeUploadModal}>{m.many_close()}</button>
 				{/if}
 			</div>
 		{:else}

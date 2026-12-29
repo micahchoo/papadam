@@ -29,6 +29,7 @@ vi.mock('#lib/keep.ts', () => ({ allRecordings: vi.fn().mockResolvedValue([]) })
 import * as m from '#lib/i18n/messages.js';
 import UploadMediaModal from './UploadMediaModal.svelte';
 import { archive } from '#lib/api.ts';
+import { pollJob } from '#lib/events.ts';
 import { selectedGroupDetails } from '#lib/stores.ts';
 
 const set = (store: unknown, value: unknown) => (store as any).set(value);
@@ -145,6 +146,20 @@ describe('UploadMediaModal', () => {
 		const text = new File(['z'], 'a.txt', { type: 'text/plain' });
 		await fireEvent.change(screen.getByLabelText('Recording'), { target: { files: [text, text] } });
 		expect(screen.getByRole('alert')).toHaveTextContent(m.many_none());
+	});
+
+	it('can be closed while the recording waits to be prepared', async () => {
+		vi.mocked(archive.create).mockResolvedValueOnce({
+			data: { uuid: 'new-uuid', job_id: 'a-job' }
+		} as never);
+		const stop = vi.fn();
+		vi.mocked(pollJob).mockReturnValueOnce({ stop } as never);
+		render(UploadMediaModal, { props: { showUploadModal: true } });
+		await fill('A film');
+		await fireEvent.click(screen.getByRole('button', { name: m.upload_send() }));
+		expect(await screen.findByText(m.upload_arrived())).toBeVisible();
+		await fireEvent.click(screen.getByRole('button', { name: m.many_close() }));
+		expect(stop).toHaveBeenCalled();
 	});
 
 	it('says so when sending fails and keeps the name', async () => {
