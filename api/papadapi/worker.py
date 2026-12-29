@@ -33,6 +33,8 @@ from papadapi.annotate.tasks import (  # noqa: E402
     transcode_annotation_video,
 )
 from papadapi.archive.tasks import (  # noqa: E402
+    FILM_TIME,
+    SOUND_TIME,
     clean_sound_task,
     convert_to_hls,
     convert_to_hls_audio,
@@ -58,6 +60,10 @@ from papadapi.importexport.tasks import (  # noqa: E402
     import_request_task,
 )
 
+# To store what ffmpeg made. When the queue itself ends a job, the job cannot say that
+# it failed: a stop of the worker looks the same, and then the job runs again.
+_STORE_TIME = 3600
+
 
 async def startup(ctx: dict) -> None:
     log.info("arq_worker_started")
@@ -78,8 +84,8 @@ class WorkerSettings:
         delete_media_post_schedule,
         # A film of hours takes hours. Each look at whether it is its turn, twice a
         # minute, counts as a try.
-        func(convert_to_hls, timeout=6 * 3600, max_tries=10_000),
-        convert_to_hls_audio,
+        func(convert_to_hls, timeout=FILM_TIME + _STORE_TIME, max_tries=10_000),
+        func(convert_to_hls_audio, timeout=SOUND_TIME + _STORE_TIME),
         upload_to_storage,
         draw_sound,
         func(clean_sound_task, timeout=3 * 3600, max_tries=1),
