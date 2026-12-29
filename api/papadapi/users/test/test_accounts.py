@@ -161,19 +161,19 @@ class TestMyAccount:
             assert stolen.get("/auth/users/me/").status_code == 401
         assert login(user, NEW).status == 200
 
-    def test_a_refresh_token_works_once_and_brings_the_next_one(self, user):
+    def test_a_used_refresh_token_ends_when_the_next_one_is_used(self, user):
         """The app must store the new one; see renewAccess in ui/src/lib/outbox.ts"""
         first = login(user).refresh
         r = APIClient().post("/auth/jwt/refresh/", {"refresh": first})
         assert r.status_code == 200
         assert r.data["refresh"] != first
-        again = APIClient().post("/auth/jwt/refresh/", {"refresh": first})
-        assert again.status_code == 401
-        assert "blacklisted" in str(again.data["detail"])
         following = APIClient().post(
             "/auth/jwt/refresh/", {"refresh": r.data["refresh"]}
         )
         assert following.status_code == 200
+        again = APIClient().post("/auth/jwt/refresh/", {"refresh": first})
+        assert again.status_code == 401
+        assert "blacklisted" in str(again.data["detail"])
 
     def test_the_login_of_a_deleted_person_ends(self, user):
         refresh = login(user).refresh

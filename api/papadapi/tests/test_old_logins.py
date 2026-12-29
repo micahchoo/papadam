@@ -47,7 +47,8 @@ def make_old():
 
 
 def test_only_logins_that_are_over_leave():
-    renew(log_in())  # one that was used, and the one that came for it
+    # One that was used, the one that came for it and ended it, and the next
+    renew(renew(log_in()).data["refresh"])
     make_old()
     live = log_in()
     night()
@@ -59,6 +60,7 @@ def test_only_logins_that_are_over_leave():
 def test_a_used_login_is_still_refused_after_the_night():
     used = log_in()
     fresh = renew(used).data["refresh"]
+    fresh = renew(fresh).data["refresh"]  # this ends the used one
     night()
     assert renew(used).status_code == 401
     assert renew(fresh).status_code == 200
