@@ -76,8 +76,9 @@ docker compose cp ./papadam-backup/. bg-app:/backups
 docker compose exec bg-app python manage-prod.py restore_backup
 ```
 
-`restore_backup` refuses a site that has recordings. `./try-backup.sh` proves all of this on
-a development computer.
+`restore_backup` refuses a site that has recordings. The backup may come from an older
+version. When the restore fails, the database stays as it was. `./try-backup.sh` proves a
+full round on a development computer.
 
 ## Take everything out
 

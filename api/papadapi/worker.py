@@ -11,6 +11,7 @@ import structlog
 from arq.connections import RedisSettings
 from arq.cron import cron
 from arq.worker import func
+from asgiref.sync import sync_to_async
 
 os.environ.setdefault("DJANGO_SETTINGS_MODULE", "papadapi.config.production")
 os.environ.setdefault("DJANGO_CONFIGURATION", "Production")
@@ -26,6 +27,7 @@ log = structlog.get_logger()
 # ── Task functions (imported after Django setup) ──────────────────────────────
 
 from django.conf import settings  # noqa: E402
+from django.db import close_old_connections  # noqa: E402
 
 from papadapi.annotate.tasks import (  # noqa: E402
     delete_annotate_post_schedule,
@@ -33,6 +35,8 @@ from papadapi.annotate.tasks import (  # noqa: E402
     transcode_annotation_video,
 )
 from papadapi.archive.tasks import (  # noqa: E402
+    FILM_TIME,
+    SOUND_TIME,
     clean_sound_task,
     convert_to_hls,
     convert_to_hls_audio,
@@ -58,6 +62,10 @@ from papadapi.importexport.tasks import (  # noqa: E402
     import_request_task,
 )
 
+# To store what ffmpeg made. When the queue itself ends a job, the job cannot say that
+# it failed: a stop of the worker looks the same, and then the job runs again.
+_STORE_TIME = 3600
+
 
 async def startup(ctx: dict) -> None:
     log.info("arq_worker_started")
@@ -65,6 +73,12 @@ async def startup(ctx: dict) -> None:
 
 async def shutdown(ctx: dict) -> None:
     log.info("arq_worker_stopped")
+
+
+async def before_job(ctx: dict) -> None:
+    """What Django does before each request. Without it, one restart of the database
+    would make every later job fail."""
+    await sync_to_async(close_old_connections)()
 
 
 class WorkerSettings:
@@ -78,8 +92,8 @@ class WorkerSettings:
         delete_media_post_schedule,
         # A film of hours takes hours. Each look at whether it is its turn, twice a
         # minute, counts as a try.
-        func(convert_to_hls, timeout=6 * 3600, max_tries=10_000),
-        convert_to_hls_audio,
+        func(convert_to_hls, timeout=FILM_TIME + _STORE_TIME, max_tries=10_000),
+        func(convert_to_hls_audio, timeout=SOUND_TIME + _STORE_TIME),
         upload_to_storage,
         draw_sound,
         func(clean_sound_task, timeout=3 * 3600, max_tries=1),
@@ -108,6 +122,7 @@ class WorkerSettings:
         )
     on_startup = startup
     on_shutdown = shutdown
+    on_job_start = before_job
     max_jobs = 4
     health_check_interval = 60  # health.py looks for this sign of life
     job_timeout = 3600      # 1 hour max per job (HLS transcoding can be slow)

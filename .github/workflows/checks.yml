@@ -54,6 +54,15 @@ jobs:
       - run: ruff check papadapi --output-format github
       - run: mypy papadapi
       - run: lint-imports
+      # The restore needs the programs of the server's own version, as in api/Dockerfile
+      - run: |
+          for tool in pg_dump pg_restore psql; do
+            printf '#!/bin/sh\nexec docker exec -i -e PGUSER -e PGPASSWORD %s %s "$@"\n' \
+              "$POSTGRES" "$tool" | sudo tee "/usr/local/bin/$tool" > /dev/null
+            sudo chmod +x "/usr/local/bin/$tool"
+          done
+        env:
+          POSTGRES: ${{ job.services.postgres.id }}
       - run: pytest --no-cov -q -n auto
         env:
           TEST_DATABASE_URL: postgres://test:test@localhost:5432/test

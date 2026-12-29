@@ -19,6 +19,7 @@ import shutil
 import subprocess
 from contextlib import contextmanager
 from datetime import date, datetime, timedelta
+from tempfile import TemporaryFile
 from typing import TYPE_CHECKING, Any
 
 import structlog
@@ -31,7 +32,7 @@ from papadapi.common.models import Group
 from papadapi.common.stored_files import file_names
 
 if TYPE_CHECKING:
-    from collections.abc import Iterator
+    from collections.abc import Iterable, Iterator
     from pathlib import Path
 
     from django.db.models import Model
@@ -41,6 +42,9 @@ log = structlog.get_logger(__name__)
 KEEP_DAYS = 30
 _CHECK = "backup_check"
 _CHUNK = 1024 * 1024
+
+# People work while a first backup runs for hours. A new try fetches only what is new
+_TRIES = 3
 
 Files = dict[str, list[Any]]
 
@@ -73,10 +77,22 @@ def dump(target: Path) -> None:
         _postgres("pg_dump", "--format=custom", f"--dbname={name}", stdout=out)
 
 
-def load(source: Path, database: str, *options: str) -> None:
-    with source.open("rb") as dumped:
-        command = ("pg_restore", "--exit-on-error", "--no-owner", *options)
-        _postgres(*command, f"--dbname={database}", stdin=dumped)
+def load(source: Path, database: str, instead_of: Iterable[str] = ()) -> None:
+    """Load the dump in place of these tables: all of it, or nothing changes.
+
+    The tables of today and not those of the dump: an older dump does not know the
+    later ones. pg_restore cannot delete them in its own transaction, so it only writes
+    the SQL. It writes all of it before psql starts, because psql would take the first
+    half of a cut dump for the whole.
+    """
+    tables = ", ".join(map(connection.ops.quote_name, instead_of))
+    drop = [f"--command=DROP TABLE {tables} CASCADE"] if tables else []
+    with source.open("rb") as dumped, TemporaryFile() as sql:
+        _postgres("pg_restore", "--no-owner", "--file=-", stdin=dumped, stdout=sql)
+        sql.seek(0)
+        whole = ("--no-psqlrc", "--set=ON_ERROR_STOP=1", "--single-transaction")
+        command = ("psql", *whole, f"--dbname={database}", *drop, "--file=-")
+        _postgres(*command, stdin=sql, stdout=subprocess.DEVNULL)
 
 
 @contextmanager
@@ -150,6 +166,7 @@ def _copy_files(
     """Fetch what is new. Read a thirtieth of the old ones again: disks decay.
 
     Return the files that the backup has, and the names of those that it cannot get.
+    What it fetches also goes into *known*, so that a new try does not fetch it again.
     """
     files: Files = {}
     missing = []
@@ -163,7 +180,7 @@ def _copy_files(
             files[name] = known[name]
             continue
         try:
-            files[name] = _fetch(name, path)
+            files[name] = known[name] = _fetch(name, path)
         except Exception as exc:  # noqa: BLE001 — each storage has its own errors; collect them all
             log.error("backup_file_missing", name=name, error=str(exc))
             missing.append(name)
@@ -196,17 +213,13 @@ def _forget_old(folder: Path, today: date) -> None:
             path.unlink()
 
 
-def _back_up(folder: Path, today: date) -> dict[str, Any]:
-    work = folder / "unfinished"
-    shutil.rmtree(work, ignore_errors=True)
-    work.mkdir(parents=True)
+def _copy_all(
+    folder: Path, work: Path, known: Files, today: date
+) -> tuple[dict[str, int], Files, list[str]]:
+    """The database first: a file that comes later is only not named by it."""
     before = _counts("default")
     dump(work / "database.dump")
     after = _counts("default")
-    earlier = nights(folder)
-    known: Files = (
-        json.loads((earlier[-1] / "files.json").read_text()) if earlier else {}
-    )
     with restored(work / "database.dump") as copy:
         counts = _counts(copy)
         for kind, count in counts.items():
@@ -215,7 +228,23 @@ def _back_up(folder: Path, today: date) -> dict[str, Any]:
             if not low <= count <= high:
                 raise BackupError(f"{kind}: {count} came back, not {before[kind]}")
         names = _with_known_pieces(file_names(copy), known)
-        files, missing = _copy_files(folder, names, known, today)
+        return counts, *_copy_files(folder, names, known, today)
+
+
+def _back_up(folder: Path, today: date) -> dict[str, Any]:
+    work = folder / "unfinished"
+    shutil.rmtree(work, ignore_errors=True)
+    work.mkdir(parents=True)
+    earlier = nights(folder)
+    known: Files = (
+        json.loads((earlier[-1] / "files.json").read_text()) if earlier else {}
+    )
+    for tries_left in reversed(range(_TRIES)):
+        counts, files, missing = _copy_all(folder, work, known, today)
+        # A person replaced or erased the others after the dump. Without a new dump, the
+        # backup would name a file that it does not have
+        if not (tries_left and missing) or file_names().issuperset(missing):
+            break
     (work / "files.json").write_text(json.dumps(files))
     night = folder / today.isoformat()
     shutil.rmtree(night, ignore_errors=True)
@@ -268,11 +297,14 @@ def bring_back(folder: Path, night: Path) -> int:
         path = _path(folder, name)
         if not path.exists() or _sum(path) != known:
             raise BackupError(f"missing or damaged in the backup: {name}")
-    name = str(connection.settings_dict["NAME"])
-    connection.close()
-    load(night / "database.dump", name, "--clean", "--if-exists")
+    # The database last: when a file does not arrive, the site is still empty and the
+    # restore can run again
     for stored in files:
         if not default_storage.exists(stored):
             with _path(folder, stored).open("rb") as f:
                 default_storage.save(stored, f)
+    name = str(connection.settings_dict["NAME"])
+    tables = connection.introspection.table_names()
+    connection.close()
+    load(night / "database.dump", name, tables)
     return len(files)

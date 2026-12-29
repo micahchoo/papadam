@@ -293,6 +293,36 @@ async def test_a_conversion_leaves_nothing_on_the_disk(tmp_path, fails):
 
 
 @pytest.mark.django_db(transaction=True)
+@pytest.mark.parametrize(
+    ("job", "streams", "most"),
+    [
+        (convert_to_hls, "video_streams", "FILM_TIME"),
+        (convert_to_hls_audio, "audio_streams", "SOUND_TIME"),
+    ],
+)
+async def test_a_conversion_without_an_end_can_soon_be_tried_again(
+    tmp_path, job, streams, most
+):
+    from asgiref.sync import sync_to_async
+
+    media = await sync_to_async(MediaStoreFactory)(file_extension="audio/mpeg")
+
+    async def endless(url, folder):
+        await asyncio.Event().wait()
+
+    with (
+        patch("papadapi.archive.tasks.internal_url", return_value="x"),
+        patch(f"papadapi.archive.tasks.{streams}", endless),
+        patch(f"papadapi.archive.tasks.{most}", 0.1, create=True),
+        contextlib.suppress(TimeoutError),
+    ):
+        # The queue ends the job too, some time later
+        await asyncio.wait_for(job({}, media.pk, str(tmp_path)), 3)
+    await media.arefresh_from_db()
+    assert conversion_failed(media)
+
+
+@pytest.mark.django_db(transaction=True)
 async def test_films_are_converted_one_at_a_time_and_sounds_do_not_wait(tmp_path):
     from asgiref.sync import sync_to_async
 

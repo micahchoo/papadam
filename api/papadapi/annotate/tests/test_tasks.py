@@ -4,6 +4,10 @@ import subprocess
 from unittest.mock import patch
 
 import pytest
+from asgiref.sync import sync_to_async
+from django.core.files.base import ContentFile
+from django.core.files.storage import default_storage
+from rest_framework.test import APIClient
 
 from papadapi.annotate.models import Annotation
 from papadapi.annotate.tasks import (
@@ -12,6 +16,7 @@ from papadapi.annotate.tasks import (
     transcode_annotation_video,
 )
 from papadapi.common.ffmpeg import ConversionError
+from papadapi.conftest import UserFactory
 
 
 @pytest.mark.django_db(transaction=True)
@@ -87,6 +92,8 @@ async def convert(annotation, task, source):
 
 
 async def give_file(annotation, kind, name):
+    if name and not default_storage.exists(name):
+        default_storage.save(name, ContentFile(b"what the phone sent"))
     setattr(annotation, f"annotation_{kind}", name)
     await annotation.asave()
 
@@ -104,7 +111,29 @@ async def test_the_stream_replaces_the_raw_file(annotation, kind, task, raw, sto
     uploaded = {call.args[1] for call in storage.fput_object.call_args_list}
     assert name in uploaded
     assert len(uploaded) > 1  # the playlist and its parts
-    assert storage.remove_object.call_args.args[1] == f"annotate/{kind}/raw.mp4"
+    assert not default_storage.exists(f"annotate/{kind}/raw.mp4")
+
+
+@pytest.mark.django_db(transaction=True)
+async def test_a_copy_made_before_the_conversion_plays_too(
+    media, annotation, kind, task, raw, storage
+):
+    await give_file(annotation, kind, f"annotate/{kind}/raw.mp4")
+    keeper = await sync_to_async(UserFactory)()
+    await media.group.users.aadd(keeper, through_defaults={"role": "keeper"})
+    client = APIClient()
+    client.force_authenticate(keeper)
+    data = {"from_group": media.group_id, "to_group": media.group_id}
+    data["copy_annotations"] = True
+    url = f"/api/v1/archive/copy/{media.uuid}/"
+    copied = await sync_to_async(client.put)(url, data)
+    copy = await Annotation.objects.aget(media_reference_id=copied.data["uuid"])
+    assert stored(copy, kind) == f"annotate/{kind}/raw.mp4"
+
+    await convert(annotation, task, raw)
+    await copy.arefresh_from_db()
+    assert stored(copy, kind) == stored(annotation, kind)
+    assert stored(copy, kind).endswith(".m3u8")
 
 
 @pytest.mark.django_db(transaction=True)
@@ -131,7 +160,6 @@ async def test_a_file_that_came_during_the_conversion_stays(
     with patch.dict("os.environ", {"DJANGO_ALLOW_ASYNC_UNSAFE": "true"}):
         await convert(annotation, task, raw)
     assert stored(annotation, kind) == "new.mp4"
-    storage.remove_object.assert_not_called()
 
 
 @pytest.mark.django_db(transaction=True)
@@ -143,7 +171,7 @@ async def test_a_broken_file_stays_as_it_is(annotation, kind, task, tmp_path, st
         await convert(annotation, task, broken)
     await annotation.arefresh_from_db()
     assert stored(annotation, kind) == f"annotate/{kind}/raw.mp4"
-    storage.remove_object.assert_not_called()
+    assert default_storage.exists(f"annotate/{kind}/raw.mp4")
 
 
 @pytest.mark.django_db(transaction=True)
