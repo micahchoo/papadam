@@ -118,6 +118,36 @@ def test_a_part_that_comes_twice_does_no_harm(client, group, upload):
     assert create(client, group, upload).status_code == 200
 
 
+@pytest.fixture
+def doubled(client, upload):
+    """Part 0 came two times at one moment: neither saw the other in the storage."""
+    send(client, upload, 0)
+    seen = default_storage.exists
+    not_yet = iter([False])
+    with patch.object(
+        default_storage, "exists", side_effect=lambda name: next(not_yet, seen(name))
+    ):
+        assert send(client, upload, 0) == 204
+    assert len(default_storage.listdir(f"uploads/{upload}/")[1]) == 2
+    return upload
+
+
+def test_a_part_that_comes_two_times_at_once_does_no_harm(client, group, doubled):
+    assert client.get(f"{URL}{doubled}/").data["received"] == [0]
+    send(client, doubled, 1)
+    send(client, doubled, 2)
+    made = create(client, group, doubled)
+    assert made.status_code == 200
+    with MediaStore.objects.get(uuid=made.data["uuid"]).upload.open() as stored:
+        assert stored.read() == SOUND
+    assert not default_storage.listdir(f"uploads/{doubled}/")[1]
+
+
+def test_a_double_part_does_not_stop_the_cleaning(doubled):
+    assert uploads.forget_old_uploads(timezone.now() + timedelta(days=8)) == 1
+    assert not default_storage.listdir(f"uploads/{doubled}/")[1]
+
+
 def test_when_the_answer_was_lost_a_second_try_makes_no_second_recording(
     client, group, upload
 ):

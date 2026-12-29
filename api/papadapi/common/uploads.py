@@ -91,16 +91,21 @@ def _parts(upload: PartialUpload) -> int:
     return -(-upload.size // PART_SIZE)
 
 
-def _received(upload: PartialUpload) -> list[int]:
+def _stored(upload: PartialUpload) -> list[str]:
     try:
-        return sorted(int(name) for name in default_storage.listdir(_folder(upload))[1])
+        return default_storage.listdir(_folder(upload))[1]
     except FileNotFoundError:  # a storage with real folders, before the first part
         return []
 
 
+def _received(upload: PartialUpload) -> list[int]:
+    # The same part two times at one moment: the second got another name, "0_x7Fq"
+    return sorted(int(name) for name in _stored(upload) if name.isdecimal())
+
+
 def delete_parts(upload: PartialUpload) -> None:
-    for number in _received(upload):
-        default_storage.delete(f"{_folder(upload)}{number}")
+    for name in _stored(upload):
+        default_storage.delete(f"{_folder(upload)}{name}")
 
 
 def whole_file(upload: PartialUpload) -> TemporaryUploadedFile:
