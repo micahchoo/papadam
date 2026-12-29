@@ -46,9 +46,10 @@ jobs:
       # The package server sometimes stops answering: give up on it soon, and ask again
       - run: |
           get() { sudo apt-get -qq -o Acquire::http::Timeout=10 -o Acquire::Retries=5 "$@"; }
-          get update && get install -y ffmpeg
+          (get update && get install -y ffmpeg) & ffmpeg=$!
+          pip install -q --require-hashes -r requirements/dev.lock
+          wait $ffmpeg
         timeout-minutes: 5
-      - run: pip install -q --require-hashes -r requirements/dev.lock
       - run: ruff check papadapi --output-format github
       - run: mypy papadapi
       - run: lint-imports

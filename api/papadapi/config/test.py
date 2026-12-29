@@ -41,6 +41,12 @@ DATABASES: dict[str, Any] = {
 if os.environ.get("TEST_DATABASE_URL"):
     DATABASES = {"default": dj_database_url.parse(os.environ["TEST_DATABASE_URL"])}
 
+# ── Passwords ─────────────────────────────────────────────────────────────────
+
+# The real way to store a password is slow on purpose. The tests make thousands of
+# people, and it took more than half of their time.
+PASSWORD_HASHERS = ["django.contrib.auth.hashers.MD5PasswordHasher"]
+
 # ── Caches ────────────────────────────────────────────────────────────────────
 
 CACHES = {"default": {"BACKEND": "django.core.cache.backends.dummy.DummyCache"}}
