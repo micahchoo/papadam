@@ -487,7 +487,9 @@ certificate. Behind another proxy `DOMAIN` is `:80`, and that proxy sends everyt
 
 A file goes past Django. Django checks the signed link and answers without bytes: the path
 in the storage, and a signature that opens only that file, for 15 minutes. The door fetches
-the file from MinIO with that, and keeps both from the visitor. This happens only when
+the file from MinIO with that, and keeps both from the visitor. Django asks MinIO for the size
+only when the browser wants a part; for a whole file, MinIO tells the door that it is missing,
+and the visitor gets the same short 404. This happens only when
 `FILES_THROUGH_PROXY` is on (`docker-compose.yml` does that) and the door names the storage
 that Django uses. In every other case Django sends the bytes itself, and one slow download
 then holds one of its 32 threads. See `api/papadapi/common/files.py`.

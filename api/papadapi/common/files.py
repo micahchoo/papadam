@@ -130,18 +130,25 @@ def serve_file(request: HttpRequest, token: str, name: str) -> HttpResponseBase:
             status=403,
             content_type="text/plain",
         )
-    try:
-        size = default_storage.size(name)
-    except FileNotFoundError:
-        return HttpResponse("Not found.", status=404, content_type="text/plain")
-    try:
-        part = parse_range(request.headers.get("Range", ""), size)
-    except ValueError:
-        return HttpResponse(status=416, headers={"Content-Range": f"bytes */{size}"})
+    past = _past_django(request, name)
+    asked = request.headers.get("Range", "")
+    size, part = 0, None
+    # With the door, a whole file needs no size: the storage says whether it is there
+    if asked or not past:
+        try:
+            size = default_storage.size(name)
+        except FileNotFoundError:
+            return HttpResponse("Not found.", status=404, content_type="text/plain")
+        try:
+            part = parse_range(asked, size)
+        except ValueError:
+            return HttpResponse(
+                status=416, headers={"Content-Range": f"bytes */{size}"}
+            )
 
     start, end = part or (0, size - 1)
     response: HttpResponseBase
-    if past := _past_django(request, name):
+    if past:
         response = HttpResponse(headers=past)
         response["X-File-Range"] = f"bytes={start}-{end}" if part else ""
     else:
