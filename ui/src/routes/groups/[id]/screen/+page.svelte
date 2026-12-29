@@ -14,15 +14,49 @@
 	let on = $state(false);
 
 	/** A hall is public, and nobody there can choose not to hear a hard story */
-	const shown = $derived(
-		recordings.filter(
-			(r) => r.is_public && r.group.is_public && !r.warning && (r.upload || r.stream_url)
-		)
-	);
+	const fits = (r: MediaStore): boolean =>
+		r.is_public && r.group.is_public && !r.warning && !!(r.upload || r.stream_url);
+	const shown = $derived(recordings.filter(fits));
+
+	/** The links to the files work for two hours at least */
+	const OLD_MS = 60 * 60 * 1000;
+	let readAt = 0;
+	let reading = false;
+	/** When the server gave the answers of the last reading */
+	let given: unknown[] = [];
+
+	async function read(): Promise<MediaStore[]> {
+		const dates: unknown[] = [];
+		const began = Date.now();
+		const found = await allRecordings(groupId, async ({ headers }) => {
+			const date: unknown = headers['date'];
+			// Without a network the service worker gives the answer from before, with its old links
+			if (date && given.includes(date)) throw new Error('[dev] this answer is not new');
+			dates.push(date);
+		});
+		// The screen stays as it is when nothing is left to show
+		if (on && !found.some(fits)) throw new Error('[dev] nothing to show');
+		given = dates;
+		readAt = began;
+		return found;
+	}
+
+	/** The next one does not wait for this. When it fails, the next turn tries again. */
+	async function readAgain(): Promise<void> {
+		if (reading || Date.now() - readAt <= OLD_MS) return;
+		reading = true;
+		try {
+			recordings = await read();
+		} catch {
+			// The old list goes on
+		} finally {
+			reading = false;
+		}
+	}
 
 	onMount(async () => {
 		try {
-			recordings = await allRecordings(groupId);
+			recordings = await read();
 			status = 'ready';
 		} catch {
 			status = 'failed';
@@ -67,4 +101,4 @@
 	{/if}
 </div>
 
-{#if on}<EventScreen recordings={shown} onclose={stop} />{/if}
+{#if on}<EventScreen recordings={shown} onclose={stop} onturn={() => void readAgain()} />{/if}
