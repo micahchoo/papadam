@@ -53,8 +53,8 @@ class BackupError(Exception):
     """The backup would not bring everything back."""
 
 
-class _PeopleWorkError(BackupError):
-    """A person replaced or erased a file after the dump."""
+class FilesLostError(BackupError):
+    """Everything is saved, apart from files that the storage does not have any more."""
 
 
 # ── Database ──────────────────────────────────────────────────────────────────
@@ -152,9 +152,24 @@ def _fetch(name: str, path: Path) -> list[Any]:
     return _sum(path)
 
 
-def _copy_files(folder: Path, names: set[str], known: Files, today: date) -> Files:
+def _with_known_pieces(names: set[str], known: Files) -> set[str]:
+    """Also the pieces of a voice note that only an earlier backup still has.
+
+    The storage tells which pieces there are, so it cannot tell which it lost.
+    """
+    lists = {n.removesuffix(".m3u8") for n in names if n.endswith(".m3u8")}
+    pieces = (n for n in known if n.endswith(".ts"))
+    return names | {
+        n for n in pieces if n.removesuffix(".ts").rstrip("0123456789") in lists
+    }
+
+
+def _copy_files(
+    folder: Path, names: set[str], known: Files, today: date
+) -> tuple[Files, list[str]]:
     """Fetch what is new. Read a thirtieth of the old ones again: disks decay.
 
+    Return the files that the backup has, and the names of those that it cannot get.
     What it fetches also goes into *known*, so that a new try does not fetch it again.
     """
     files: Files = {}
@@ -170,17 +185,24 @@ def _copy_files(folder: Path, names: set[str], known: Files, today: date) -> Fil
             continue
         try:
             files[name] = known[name] = _fetch(name, path)
-        except BackupError:
-            raise
         except Exception as exc:  # noqa: BLE001 — each storage has its own errors; collect them all
             log.error("backup_file_missing", name=name, error=str(exc))
             missing.append(name)
-    if missing:
-        lost = file_names().issuperset(missing)
-        raise (BackupError if lost else _PeopleWorkError)(
-            f"{len(missing)} files are not in the storage: {missing[:5]}"
-        )
-    return files
+    return files, missing
+
+
+def _are_lost(missing: list[str], saved: Files) -> bool:
+    """The storage itself says that they are not there, and it is not empty.
+
+    A storage that is away for a moment, or whose disk is not mounted, has lost
+    nothing. A disk that is full leaves the file in the storage.
+    """
+    there = default_storage.exists
+    try:
+        return any(map(there, saved)) and not any(map(there, missing))
+    except Exception as exc:  # noqa: BLE001 — whatever is wrong with it, it does not know
+        log.warning("storage_away", error=str(exc))
+        return False
 
 
 # ── One night ─────────────────────────────────────────────────────────────────
@@ -211,7 +233,7 @@ def _forget_old(folder: Path, today: date) -> None:
 
 def _copy_all(
     folder: Path, work: Path, known: Files, today: date
-) -> tuple[dict[str, int], Files]:
+) -> tuple[dict[str, int], Files, list[str]]:
     """The database first: a file that comes later is only not named by it."""
     before = _counts("default")
     dump(work / "database.dump")
@@ -223,7 +245,8 @@ def _copy_all(
             low, high = sorted((before[kind], after[kind]))
             if not low <= count <= high:
                 raise BackupError(f"{kind}: {count} came back, not {before[kind]}")
-        return counts, _copy_files(folder, file_names(copy), known, today)
+        names = _with_known_pieces(file_names(copy), known)
+        return counts, *_copy_files(folder, names, known, today)
 
 
 def _back_up(folder: Path, today: date) -> dict[str, Any]:
@@ -235,29 +258,41 @@ def _back_up(folder: Path, today: date) -> dict[str, Any]:
         json.loads((earlier[-1] / "files.json").read_text()) if earlier else {}
     )
     for tries_left in reversed(range(_TRIES)):
-        try:
-            counts, files = _copy_all(folder, work, known, today)
+        counts, files, missing = _copy_all(folder, work, known, today)
+        # A person replaced or erased the others after the dump. Without a new dump, the
+        # backup would name a file that it does not have
+        if not (tries_left and missing) or file_names().issuperset(missing):
             break
-        except _PeopleWorkError:
-            # Without a new dump, the backup would name a file that it does not have
-            if not tries_left:
-                raise
     (work / "files.json").write_text(json.dumps(files))
     night = folder / today.isoformat()
     shutil.rmtree(night, ignore_errors=True)
     work.rename(night)
     _forget_old(folder, today)
     size = sum(known[0] for known in files.values())
-    return {"counts": counts, "files": len(files), "bytes": size}
+    return {
+        "counts": counts,
+        "files": len(files),
+        "bytes": size,
+        "missing": missing,
+        "lost": bool(missing) and _are_lost(missing, files),
+    }
 
 
 def back_up(folder: Path, now: datetime | None = None) -> dict[str, Any]:
-    """Make and prove the backup of today. ``last.json`` tells how it ended."""
+    """Make and prove the backup of today. ``last.json`` tells how it ended.
+
+    When files are lost, the backup keeps all the others, and then it raises.
+    """
     now = now or timezone.now()
     folder.mkdir(parents=True, exist_ok=True)
     last: dict[str, Any] = {"at": now.isoformat(), "ok": False}
     try:
-        last |= _back_up(folder, now.date()) | {"ok": True}
+        last |= _back_up(folder, now.date())
+        if missing := last["missing"]:
+            raise (FilesLostError if last["lost"] else BackupError)(
+                f"Not complete. {len(missing)} files could not be saved: {missing[:5]}"
+            )
+        last["ok"] = True
         log.info("backup_done", **last)
     except Exception as exc:
         last["error"] = str(exc)

@@ -8,6 +8,7 @@ from pathlib import Path
 import pytest
 from rest_framework.test import APIClient
 
+from papadapi.common.management.commands.backup import LOST_FILES
 from papadapi.conftest import UserFactory
 
 SCRIPT = Path(__file__).parents[3] / "scripts" / "update.sh"
@@ -99,7 +100,9 @@ case "$*" in
   *GETDEL*) cat "$FAKE/wish" 2> /dev/null; rm -f "$FAKE/wish" ;;
   *"HGET $KEY state"*) cat "$FAKE/state" 2> /dev/null ;;
   *"HSET $KEY state"*) echo "$9" | tee "$FAKE/state" >> "$FAKE/states" ;;
-  *"python manage-prod.py backup"*) [ ! -e "$FAKE/no-backup" ] ;;
+  *"python manage-prod.py backup"*)
+    archive=$(basename "$(dirname "${COMPOSE_ENV_FILES:-first/x}")")
+    exit "$(cat "$FAKE/backup-of-$archive" 2> /dev/null || echo 0)" ;;
 esac
 """
 # The new program starts only when it is not broken
@@ -180,9 +183,31 @@ def test_a_backup_comes_before_the_new_version(site):
     assert site.lines("started") == ["two"]
 
 
-def test_without_a_backup_nothing_changes(site):
+@pytest.fixture
+def river(site):
+    """A second archive on the same computer."""
+    folder = site.here / "deploy" / "archives" / "river"
+    folder.mkdir(parents=True)
+    (folder / "service_config.env").touch()
+
+
+@pytest.mark.parametrize("archive", ["first", "river"])
+def test_lost_files_do_not_keep_the_new_version_away(site, river, archive):
     site.publish("feat: a map", program="two")
-    (site.fake / "no-backup").touch()
+    (site.fake / f"backup-of-{archive}").write_text(str(LOST_FILES))
+    done = site.update()
+    assert done.returncode == 0
+    assert site.program == "two"
+    assert site.lines("states") == ["backup", "updating", "done"]
+    assert "lost" in done.stdout
+
+
+# 1: any other failure. 137: no memory. 126: the container does not run it
+@pytest.mark.parametrize("ending", [1, 2, 126, 137])
+@pytest.mark.parametrize("archive", ["first", "river"])
+def test_without_a_backup_nothing_changes(site, river, archive, ending):
+    site.publish("feat: a map", program="two")
+    (site.fake / f"backup-of-{archive}").write_text(str(ending))
     assert site.update().returncode == 1
     assert site.program == "one"
     assert site.lines("states")[-1] == "backup_failed"

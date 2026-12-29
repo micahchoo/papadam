@@ -38,8 +38,18 @@ look() {
     version "$(repo log -1 --format='%h %cs')" news "$news" > /dev/null || true
 }
 
+# How the backup of an archive ended. 3: it has everything, apart from files that the
+# storage lost; see LOST_FILES in api/papadapi/common/management/commands/backup.py
+saved() {
+  case $1 in
+    0) ;;
+    3) echo "The storage has lost the files above. Everything else is saved, so the update goes on." ;;
+    *) tell backup_failed; return 1 ;;
+  esac
+}
+
 update() {
-  local old new
+  local old new code=0
   repo rev-parse '@{upstream}' > /dev/null 2>&1 || { tell no_source; return 1; }
   look || { tell no_network; return 1; }
   old=$(repo rev-parse HEAD); new=$(repo rev-parse '@{upstream}')
@@ -50,13 +60,16 @@ update() {
   fi
 
   tell backup
-  compose exec -T bg-app python manage-prod.py backup || { tell backup_failed; return 1; }
+  compose exec -T bg-app python manage-prod.py backup || code=$?
+  saved $code || return 1
 
   local settings
   for settings in "$SITE"/deploy/archives/*/service_config.env; do
     if [ ! -f "$settings" ] || [ -e "$(dirname "$settings")/stopped" ]; then continue; fi
+    code=0
     (unset COMPOSE_PROJECT_NAME; export COMPOSE_ENV_FILES="$settings"
-      compose exec -T bg-app python manage-prod.py backup) || { tell backup_failed; return 1; }
+      compose exec -T bg-app python manage-prod.py backup) || code=$?
+    saved $code || return 1
   done
 
   tell updating

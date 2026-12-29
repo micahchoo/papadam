@@ -63,7 +63,12 @@
 		backup: {
 			name: m.health_backup,
 			good: (r) => m.health_backup_good({ date: when(r) }),
-			bad: (r) => (r.at ? m.health_backup_bad({ date: when(r) }) : m.health_backup_never()),
+			bad: (r) => {
+				if (!r.at) return m.health_backup_never();
+				return r.number
+					? m.health_backup_part({ date: when(r), count: String(r.number) })
+					: m.health_backup_bad({ date: when(r) });
+			},
 			off: m.health_backup_off
 		},
 		email: {

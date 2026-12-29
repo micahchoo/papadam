@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 from datetime import datetime, timedelta
 from pathlib import Path
-from typing import TYPE_CHECKING, Literal, TypedDict, cast
+from typing import TYPE_CHECKING, Any, Literal, TypedDict, cast
 
 import redis.asyncio as aioredis
 import structlog
@@ -115,10 +115,21 @@ def _damaged(admin: User) -> list[Item]:
     return _items(MediaStore.objects.filter(upload__in=bad).order_by("pk"), admin)
 
 
+def _last_backup() -> dict[str, Any] | None:
+    path = Path(settings.BACKUP_DIR) / "last.json"
+    return json.loads(path.read_text()) if path.exists() else None
+
+
+def _not_saved(admin: User) -> list[Item]:
+    missing = (_last_backup() or {}).get("missing", [])
+    return _items(MediaStore.objects.filter(upload__in=missing).order_by("pk"), admin)
+
+
 # What to look at when it is bad
 _ITEMS: dict[str, Callable[[User], list[Item]]] = {
     "disk": _largest,
     "files": _damaged,
+    "backup": _not_saved,
 }
 
 
@@ -129,11 +140,12 @@ def _email() -> Answer:
 def _backup() -> Answer:
     if not settings.BACKUP_DIR:
         return {"state": "off"}
-    path = Path(settings.BACKUP_DIR) / "last.json"
-    if not path.exists():
+    last = _last_backup()
+    if last is None:
         return {"state": "bad"}
-    last = json.loads(path.read_text())
     fresh = timezone.now() - datetime.fromisoformat(last["at"]) < BACKUP_AGE
+    if fresh and last.get("missing"):
+        return {"state": "bad", "at": last["at"], "number": len(last["missing"])}
     return {"state": "good" if last["ok"] and fresh else "bad", "at": last["at"]}
 
 

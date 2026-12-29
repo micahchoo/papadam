@@ -385,6 +385,7 @@
 	"health_backup": "Backup",
 	"health_backup_good": "Made and checked on {date}.",
 	"health_backup_bad": "The last try, on {date}, failed or is too old.",
+	"health_backup_part": "Made on {date}, but not complete. Files that could not be saved: {count}. Everything else is in it.",
 	"health_backup_never": "There is no backup yet. It runs each night.",
 	"health_backup_off": "Nobody has set it up. If this computer breaks, everything is lost.",
 	"health_email": "Email",

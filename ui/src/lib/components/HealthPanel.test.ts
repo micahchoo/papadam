@@ -50,6 +50,17 @@ describe('HealthPanel', () => {
 		expect(document.body.textContent).toMatch(/Private/);
 	});
 
+	it('tells a backup that lacks some files from a backup that failed', async () => {
+		const backup = { name: 'backup', state: 'bad', at: '2026-01-31T01:00:00Z' };
+		stats.health.mockResolvedValueOnce({ data: [{ ...backup, number: 2 }] });
+		const { unmount } = render(HealthPanel);
+		expect(await screen.findByText(/not complete.*: 2\./)).toBeInTheDocument();
+		unmount();
+		stats.health.mockResolvedValueOnce({ data: [backup] });
+		render(HealthPanel);
+		expect(await screen.findByText(/failed or is too old/)).toBeInTheDocument();
+	});
+
 	it('does not look healthy when the server does not answer', async () => {
 		stats.health
 			.mockRejectedValueOnce(new Error('offline'))

@@ -65,10 +65,14 @@ class HoldsFiles(models.Model):
         files = [f.name for f in cls._meta.fields if isinstance(f, models.FileField)]
         return [*files, *cls.more_file_fields]
 
+    def named(self) -> set[str]:
+        """The names in its fields; of an HLS stream, only the playlist."""
+        names = {str(getattr(self, field) or "") for field in self.file_fields()}
+        return names - {""}
+
     def stored(self) -> set[str]:
         """Its files; a name that ends in / is a folder with an HLS stream."""
-        names = {str(getattr(self, field) or "") for field in self.file_fields()}
-        return {hls_folder(name) or name for name in names if name}
+        return {hls_folder(name) or name for name in self.named()}
 
 
 def file_holders() -> list[type[HoldsFiles]]:
