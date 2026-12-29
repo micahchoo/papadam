@@ -4,6 +4,7 @@ from datetime import timedelta
 from unittest.mock import patch
 
 import pytest
+from django.core.files.base import ContentFile
 from django.core.files.storage import default_storage
 from django.utils import timezone
 from rest_framework.test import APIClient
@@ -79,6 +80,17 @@ def test_the_parts_become_the_same_file(client, group, upload):
     assert (media.orig_size, media.file_extension) == (len(SOUND), "audio/mpeg")
     assert answer.data["job_id"] == "j1"
     assert not default_storage.exists(f"uploads/{upload}/0")
+
+
+@pytest.mark.parametrize("damaged", [SOUND[10:15], SOUND[10:] + b"x", b""])
+def test_a_damaged_part_never_becomes_a_recording(client, group, upload, damaged):
+    for number in range(3):
+        send(client, upload, number)
+    default_storage.delete(f"uploads/{upload}/1")
+    default_storage.save(f"uploads/{upload}/1", ContentFile(damaged))
+    client.raise_request_exception = False
+    assert create(client, group, upload).status_code == 500
+    assert not MediaStore.objects.exists()
 
 
 def test_after_a_break_the_server_knows_what_is_missing(client, group, upload):

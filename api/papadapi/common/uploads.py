@@ -108,8 +108,12 @@ def whole_file(upload: PartialUpload) -> TemporaryUploadedFile:
         raise serializers.ValidationError({"upload_id": "Some parts are missing."})
     whole = TemporaryUploadedFile(upload.name, upload.content_type, upload.size, None)
     for number in range(_parts(upload)):
-        with default_storage.open(f"{_folder(upload)}{number}") as part:
-            whole.write(part.read())
+        name = f"{_folder(upload)}{number}"
+        part = default_storage.read_whole(name)  # type: ignore[attr-defined]  # TYPE_DEBT: LinkedStorage method, unknown to Django's stubs
+        if len(part) != min(upload.size - number * PART_SIZE, PART_SIZE):
+            # Better no recording than one with a hole in it
+            raise OSError(f"Part {number} of upload {upload.pk} has a wrong length")
+        whole.write(part)
     whole.seek(0)
     return whole
 
