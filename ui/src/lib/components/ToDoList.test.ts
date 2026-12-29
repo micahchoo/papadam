@@ -10,10 +10,12 @@ const api = vi.hoisted(() => ({
 	done: vi.fn(),
 	notDone: vi.fn()
 }));
-vi.mock('#lib/api.ts', () => ({ toDos: api }));
+const things = vi.hoisted(() => ({ ofRecording: vi.fn() }));
+vi.mock('#lib/api.ts', () => ({ toDos: api, things }));
 
 import * as m from '#lib/i18n/messages.js';
 import { undoOffer } from '#lib/undo.ts';
+import PageOfRecording from '../../../tests/mocks/PageOfRecording.svelte';
 import ToDoList from './ToDoList.svelte';
 
 const item = (uuid: string, more = {}) => ({
@@ -102,6 +104,25 @@ describe('what is to be done', () => {
 		await fireEvent.click(screen.getByRole('button', { name: m.edit_save() }));
 		expect(await screen.findByRole('alert')).toBeInTheDocument();
 		expect(words).toHaveValue('The well is dry');
+	});
+
+	it('keeps the words, and asks nothing again, when the recording changes meanwhile', async () => {
+		things.ofRecording.mockResolvedValue({ data: [] });
+		const recording = (uuid: string) => ({ recording: { uuid, group: { id: 1 } } });
+		const { rerender } = render(PageOfRecording, recording('r'));
+		await fireEvent.click(await screen.findByRole('button', { name: /It is done/ }));
+		await fireEvent.input(screen.getByLabelText(m.todo_done_how()), {
+			target: { value: 'New pump' }
+		});
+		await rerender(recording('r'));
+		await new Promise((done) => setTimeout(done));
+		expect(screen.getByLabelText(m.todo_done_how())).toHaveValue('New pump');
+		expect(api.list).toHaveBeenCalledOnce();
+		expect(things.ofRecording).toHaveBeenCalledOnce();
+
+		await rerender(recording('other'));
+		await waitFor(() => expect(api.list).toHaveBeenLastCalledWith(1, 'other'));
+		expect(things.ofRecording).toHaveBeenLastCalledWith('other');
 	});
 
 	it('gives a deleted one back', async () => {
