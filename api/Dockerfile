@@ -2,8 +2,8 @@
 FROM python:3.12-alpine3.23 AS base
 ENV PYTHONUNBUFFERED 1
 
-# ffmpeg converts the recordings; pg_dump and pg_restore make the backup, and must not
-# be older than the server in docker-compose.yml
+# ffmpeg converts the recordings; pg_dump, pg_restore and psql make the backup and bring
+# it back, and must have the version of the server in docker-compose.yml
 RUN apk add --update --no-cache gcc musl-dev libffi-dev libc-dev bash curl \
     ffmpeg postgresql16-client
 

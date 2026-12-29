@@ -7,7 +7,7 @@ cd "$(dirname "$0")/../api"
 POSTGRES=${POSTGRES_CONTAINER:-deploy-postgres-1}
 WORK=$(mktemp -d)
 mkdir "$WORK/bin"
-for tool in pg_dump pg_restore; do
+for tool in pg_dump pg_restore psql; do
   # The programs of the server's own version, from its container
   printf '#!/bin/sh\nexec docker exec -i -e PGUSER -e PGPASSWORD %s %s "$@"\n' "$POSTGRES" "$tool" > "$WORK/bin/$tool"
   chmod +x "$WORK/bin/$tool"

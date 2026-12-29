@@ -19,6 +19,7 @@ import shutil
 import subprocess
 from contextlib import contextmanager
 from datetime import date, datetime, timedelta
+from tempfile import TemporaryFile
 from typing import TYPE_CHECKING, Any
 
 import structlog
@@ -31,7 +32,7 @@ from papadapi.common.models import Group
 from papadapi.common.stored_files import file_names
 
 if TYPE_CHECKING:
-    from collections.abc import Iterator
+    from collections.abc import Iterable, Iterator
     from pathlib import Path
 
     from django.db.models import Model
@@ -73,10 +74,22 @@ def dump(target: Path) -> None:
         _postgres("pg_dump", "--format=custom", f"--dbname={name}", stdout=out)
 
 
-def load(source: Path, database: str, *options: str) -> None:
-    with source.open("rb") as dumped:
-        command = ("pg_restore", "--exit-on-error", "--no-owner", *options)
-        _postgres(*command, f"--dbname={database}", stdin=dumped)
+def load(source: Path, database: str, instead_of: Iterable[str] = ()) -> None:
+    """Load the dump in place of these tables: all of it, or nothing changes.
+
+    The tables of today and not those of the dump: an older dump does not know the
+    later ones. pg_restore cannot delete them in its own transaction, so it only writes
+    the SQL. It writes all of it before psql starts, because psql would take the first
+    half of a cut dump for the whole.
+    """
+    tables = ", ".join(map(connection.ops.quote_name, instead_of))
+    drop = [f"--command=DROP TABLE {tables} CASCADE"] if tables else []
+    with source.open("rb") as dumped, TemporaryFile() as sql:
+        _postgres("pg_restore", "--no-owner", "--file=-", stdin=dumped, stdout=sql)
+        sql.seek(0)
+        whole = ("--no-psqlrc", "--set=ON_ERROR_STOP=1", "--single-transaction")
+        command = ("psql", *whole, f"--dbname={database}", *drop, "--file=-")
+        _postgres(*command, stdin=sql, stdout=subprocess.DEVNULL)
 
 
 @contextmanager
@@ -241,11 +254,14 @@ def bring_back(folder: Path, night: Path) -> int:
         path = _path(folder, name)
         if not path.exists() or _sum(path) != known:
             raise BackupError(f"missing or damaged in the backup: {name}")
-    name = str(connection.settings_dict["NAME"])
-    connection.close()
-    load(night / "database.dump", name, "--clean", "--if-exists")
+    # The database last: when a file does not arrive, the site is still empty and the
+    # restore can run again
     for stored in files:
         if not default_storage.exists(stored):
             with _path(folder, stored).open("rb") as f:
                 default_storage.save(stored, f)
+    name = str(connection.settings_dict["NAME"])
+    tables = connection.introspection.table_names()
+    connection.close()
+    load(night / "database.dump", name, tables)
     return len(files)

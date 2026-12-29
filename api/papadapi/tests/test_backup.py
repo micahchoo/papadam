@@ -136,6 +136,23 @@ def test_a_site_with_recordings_is_never_overwritten(tmp_path, media):
     backup.load.assert_not_called()
 
 
+def test_a_restore_can_run_again_when_a_file_did_not_arrive(tmp_path, media):
+    backup.back_up(tmp_path)
+    name = media.upload.name
+    MediaStore.objects.all().delete()
+    Annotation.objects.all().delete()
+    default_storage.delete(name)
+    night = backup.nights(tmp_path)[-1]
+    with (
+        patch.object(default_storage, "save", side_effect=OSError("away")),
+        pytest.raises(OSError, match="away"),
+    ):
+        backup.bring_back(tmp_path, night)
+    backup.load.assert_not_called()  # else the site is not empty any more
+    backup.bring_back(tmp_path, night)
+    assert default_storage.open(name).read() == b"song"
+
+
 def test_a_damaged_backup_is_refused_before_anything_changes(tmp_path, media):
     backup.back_up(tmp_path)
     MediaStore.objects.all().delete()
