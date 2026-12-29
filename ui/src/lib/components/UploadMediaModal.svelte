@@ -14,7 +14,7 @@
 	import type { Answers, Problem } from '#lib/custom-questions.ts';
 	import * as m from '#lib/i18n/messages.js';
 	import { canRecord } from '#lib/recorder.ts';
-	import { dateLocale, selectedGroupDetails, groupMediaList } from '#lib/stores.ts';
+	import { addToGroupMedia, dateLocale, selectedGroupDetails } from '#lib/stores.ts';
 	import AddFromLink from '#lib/components/AddFromLink.svelte';
 	import type { MediaStore } from '#lib/api.ts';
 	import { changePaper } from '#lib/paper.ts';
@@ -191,7 +191,7 @@
 				stopper.signal,
 				(p) => (progress = p)
 			);
-			groupMediaList.update((list) => [...list, newMedia]);
+			addToGroupMedia(newMedia);
 
 			if (newMedia.job_id) {
 				uploadState = 'processing';
@@ -345,7 +345,7 @@
 							groupId={selectedGroupId}
 							name={mediaName}
 							onadded={(made: MediaStore) => {
-								groupMediaList.update((list) => [...list, made]);
+								addToGroupMedia(made);
 								closeUploadModal();
 							}}
 						/>
