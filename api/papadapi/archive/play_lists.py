@@ -160,6 +160,9 @@ class PlayListView(_OwnListView):
         mine.save(update_fields=["name", "is_shared"])
         if wanted is not None:
             _put(mine, wanted)
+        # A page from before this answer existed needs its recordings back
+        if request.GET.get("answer") == "short":
+            return Response(_short(mine, mine.items.count()))
         return Response(_shown(mine, request.user))
 
     def delete(self, request: Request, uuid: uuid.UUID) -> Response:

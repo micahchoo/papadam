@@ -1479,8 +1479,15 @@ export const playLists = {
 	get: (uuid: string) => http.get<PlayList>(`/api/v1/lists/${uuid}/`),
 	create: (name: string, recordings: string[] = []) =>
 		http.post<PlayList>('/api/v1/lists/', { name, recordings }),
-	change: (uuid: string, changes: { name?: string; is_shared?: boolean; recordings?: string[] }) =>
+	change: (uuid: string, changes: { name?: string; is_shared?: boolean }) =>
 		http.patch<PlayList>(`/api/v1/lists/${uuid}/`, changes),
+	/** These and no others. The page has the recordings already, so they do not come again */
+	order: (uuid: string, recordings: string[]) =>
+		http.patch<ShortList>(
+			`/api/v1/lists/${uuid}/`,
+			{ recordings },
+			{ params: { answer: 'short' } }
+		),
 	add: (uuid: string, recordings: string[]) =>
 		http.post<ShortList>(`/api/v1/lists/${uuid}/add/`, { recordings }),
 	remove: (uuid: string) => http.delete<void>(`/api/v1/lists/${uuid}/`),

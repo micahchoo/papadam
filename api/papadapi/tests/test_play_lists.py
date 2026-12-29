@@ -82,6 +82,19 @@ def test_more_lists_do_not_take_more_trips(asha, songs):
     assert many == few
 
 
+def test_a_change_answers_in_short_only_to_who_asks_for_it(asha, songs):
+    a, b, c = songs
+    address = f"/api/v1/lists/{make(asha, songs).data['uuid']}/"
+    turned = {"recordings": [str(m.uuid) for m in (c, b, a)]}
+    long = asha.patch(address, {"recordings": [str(b.uuid), str(a.uuid)]}, "json")
+    assert names(long) == [b.name, a.name]
+    short = asha.patch(f"{address}?answer=short", turned, "json").data
+    assert short == {
+        "uuid": long.data["uuid"], "name": "Rain", "is_shared": False, "count": 3,
+    }  # fmt: skip
+    assert names(asha.get(address)) == [c.name, b.name, a.name]
+
+
 def test_the_link_of_a_list_never_opens_a_closed_recording(asha, songs):
     group = GroupFactory(is_public=False)
     group.users.add(asha.person)
