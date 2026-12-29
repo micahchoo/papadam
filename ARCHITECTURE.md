@@ -224,12 +224,14 @@ YDoc  key="media:{uuid}"
 
 ### Persistence bridge
 
-Django stores two representations per media item:
+Django can store two things for each media item:
 
 1. **Normalized** — existing `Annotation` model rows. Used for search, filter, export, API compatibility.
-2. **Binary Y.js state** — `YDocState.binary_state` (bytes). Used for CRDT sync and offline recovery.
+2. **Binary Y.js state** — `YDocState.state_vector` (bytes). Used for CRDT sync and offline recovery.
 
-Written together in a single transaction. If the normalized write fails, the binary state is not written.
+They are written apart, and neither is made from the other. The API writes the rows. The CRDT server
+stores the document with `PUT /api/v1/crdt/<media_uuid>/` when the last person leaves it. No page
+opens the document yet (`openMediaDoc` in `ui/src/lib/crdt.ts` has no caller), so the rows are the truth.
 
 ### Offline flow
 
@@ -241,7 +243,7 @@ User comes online
   → y-websocket reconnects, sends pending update vector
   → Server merges, responds with remote updates
   → Conflicts resolved by CRDT semantics — no data loss
-  → Normalized records written to PostgreSQL
+  → No rows are written to PostgreSQL
 ```
 
 ### What is NOT CRDT (server-authoritative)
@@ -469,8 +471,8 @@ Run all checks: `npm run lint && npm run check && npm run test:all`
 |---|---|---|---|
 | `postgres` | postgres:16-alpine | always | healthcheck: pg_isready |
 | `redis` | redis:7-alpine | always | AOF persistence enabled |
-| `minio` | quay.io/minio/minio | `minio` | healthcheck: /minio/health/live |
-| `minio-init` | quay.io/minio/mc | `minio` | creates the private bucket, exits |
+| `minio` | pgsty/silo | `minio` | Silo, a maintained copy of MinIO; healthcheck: /minio/health/live. MinIO cannot read what Silo wrote |
+| `minio-init` | pgsty/mc | `minio` | creates the private bucket, exits |
 | `api` | build: ../api | always | Django; healthcheck: /healthcheck/; container: papadam-api |
 | `bg-app` | build: ../api | always | ARQ worker; also the nightly backup (`common/backup.py`) |
 | `crdt` | build: ../crdt | always | y-websocket; healthcheck: /health; container: papadam-crdt |

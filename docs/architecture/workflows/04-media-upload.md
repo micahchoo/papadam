@@ -1,111 +1,95 @@
 # 04 — Media upload (file → HLS)
 
-User uploads an audio/video/image/document file to a group; backend stores the original, dispatches an ARQ job to transcode to single-variant HLS, and the UI can poll job status until the media becomes playable.
+A person adds a recording, a picture or a document to a collection. The server stores the original, and a background job makes HLS streams of sound and video. The original plays at once; the streams follow.
 
 ## Frontend
 
 | Surface | File | Role |
 |---|---|---|
-| Modal | `ui/src/lib/components/UploadMediaModal.svelte` | File picker + tag input + extra-question form → `archive.create(formData)` |
-| Entry | `ui/src/routes/groups/[id]/+page.svelte` | Hosts the modal; on success pushes new media into `groupMediaList` |
-| API client | `ui/src/lib/api.ts` `archive.create`, `events.jobStatus` | Multipart POST; status polling |
-| Service worker | `ui/src/service-worker.ts` `BackgroundSyncPlugin('upload-queue')` | Queues failed `POST /api/v1/archive/` uploads for retry when back online |
-
-Frontend sends `multipart/form-data` with the file, plus tag IDs and `extra_group_response` JSON.
+| Modal | `ui/src/lib/components/UploadMediaModal.svelte` | File or new recording, name, speaker, tags, questions of the collection. Many files: `ManyUploads.svelte` |
+| Route | `ui/src/routes/record/+page.svelte` | Record and send |
+| Send | `ui/src/lib/send-recording.ts` `sendRecording` | Chooses the way: one piece, parts, or the outbox |
+| Parts | `ui/src/lib/upload-parts.ts` | `sendInParts`, `untilItWorks` |
+| Outbox | `ui/src/lib/outbox.ts`, `OutboxBar.svelte` | What waits for the network, and the bar that shows it |
+| Service worker | `ui/src/service-worker/index.ts` | Sends the outbox when the browser says that the network is back |
+| Job | `ui/src/lib/events.ts` `pollJob` | Asks every 2 seconds |
 
 ## Backend
 
-| Endpoint | View / Task | Notes |
+| Endpoint | View | Notes |
 |---|---|---|
-| `POST /api/v1/archive/` | `MediaStoreCreateSet.create` | Saves MediaStore row, file under `archive/<md5>.<ext>`, enqueues `convert_to_hls` |
-| ARQ task | `papadapi.archive.tasks.convert_to_hls` | ffprobe → identify codec → ffmpeg → HLS playlist + segments → `upload_to_storage` |
-| ARQ task | `papadapi.archive.tasks.convert_to_hls_audio` | Audio-only path (single rendition, AAC) |
-| ARQ task | `papadapi.archive.tasks._set_status` | Updates `MediaStore.processing_status` so the UI can show progress |
-| `GET /api/v1/events/jobs/<job_id>/` | `papadapi.events.views.JobStatusView` | Returns ARQ job state for polling |
-| Model | `papadapi.archive.models.MediaStore` | `upload`, `uuid`, `processing_status`, `orig_name`, `orig_size`, `file_extension`, `group`, `created_by`, `tags`, `extra_group_response` |
+| `POST /api/v1/uploads/` | `PartialUploadsView` | Name, type and size; gives an id and the size of a part |
+| `GET /api/v1/uploads/<id>/` | `PartialUploadView` | Which parts are here. 404 when the upload is finished |
+| `PUT /api/v1/uploads/<id>/<number>/` | `UploadPartView` | One part. A part with a wrong length is refused |
+| `POST /api/v1/archive/` | `MediaStoreCreateSet.create` | With the file (`upload`) or with `upload_id`. Gives the recording and a `job_id` |
+| `POST /api/v1/archive/<uuid>/convert/` | `MediaStoreUpdateSet.convert` | Tries a failed conversion again |
+| `GET /api/v1/events/jobs/<job_id>/` | `JobStatusView` | `queued`, `in_progress`, `complete`, `failed`, `not_found` |
+| Model | `papadapi.archive.models.MediaStore` | `upload` is the original, `stream_name` the main playlist |
 
-`ProcessingStatus` choices: `YET_TO_PROCESS`, `VIDEO_IDENTIFIED`, `AUDIO_IDENTIFIED`, `PROCESSING_STARTED`, etc.
+Listeners cannot add. Contributors and keepers can.
 
-## Flow
+**Sizes** (`common/uploads.py`, `upload-parts.ts`, `send-recording.ts`)
 
-What the user sees vs. what's on the wire. The modal blocks the form behind a phase string + spinner — no progress bar, no percent, no ETA, no cancel — then auto-closes 1.2s after `status === 'complete'`. The media page does not poll; the user has to refresh.
+| What | Value |
+|---|---|
+| A file that goes in one request | up to 2 MB |
+| One part of a larger file | 2 MB |
+| The largest file in parts | 5 GB |
+| Parts that nobody finishes are deleted | after 7 days |
+| Parts of one person | 6000 an hour; they do not count as writes |
+| A file that can wait in the outbox for Wi-Fi | up to 90 MB |
 
-```
-USER-VISIBLE                                   WIRE / SERVER
-──────────────────────────────────             ─────────────────────────────────────
-form fields + "Submit" / "Cancel"
-   │
-   ▼ click Submit
-modal swaps to: "Uploading…"        ◄──────►   POST /api/v1/archive/ (multipart)
-(no %, no bytes-sent, Cancel gone)             ├─► saves file + MediaStore row
-   │                                           └─► enqueues ARQ job
-   │                                           returns { uuid, job_id }
-   ▼ response received
-modal text: "Queued…"  + spinner    ◄──────►   pollJob(job_id) → GET /api/v1/events/jobs/<job_id>/
-   │                                           (client polls; page route does NOT)
-   ▼ poller reports status='in_progress'
-modal text: "Converting…" + spinner            ARQ worker runs convert_to_hls:
-   │                                             _set_status(PROCESSING_STARTED)
-   │                                             _run_ffprobe → _parse_probe_output
-   │                                             ffmpeg → HLS playlist + segments
-   │                                             upload_to_storage → MEDIA_ROOT/archive/<uuid>/
-   ▼ poller reports status='complete'            _set_status(DONE)
-modal text: "Complete!" (green)
-   │  (1200ms later)
-   ▼ modal auto-closes
-back on group page — list already has new row from optimistic append.
+**Conversion** (`archive/conversion.py`, `archive/tasks.py`, `common/ffmpeg.py`)
 
-If user navigates to /groups/<id>/media/<slug> while still processing:
-   media page shows the static line
-     "Media is being processed. Refresh the page to check progress."
-   page does NOT poll; user must hit reload to discover transcode finished.
-```
+| | Sound: `convert_to_hls_audio` | Video: `convert_to_hls` |
+|---|---|---|
+| Streams | 64, 128 and 256 kbit/s, not above the original | short side 240, 360, 480 and 720, not above the original |
+| Time for ffmpeg | 1 hour | 6 hours |
+| At the same time | beside other jobs | one film; the next one looks again every 30 seconds |
 
-Error branches (same modal slot):
-- poller returns `'failed'` or `'not_found'` → text becomes `"Processing failed"` (red is implicit via `uploadState='error'`, but the spinner is gone because the form view re-renders only on error during idle; in the processing branch the user sees the text only).
-- network/exception during `archive.create` → text becomes `"Upload failed"`, form re-appears with the error line.
+The same job stores the streams under `stream/<uuid>/` and writes `stream_name`, also for the copies of the recording. Then it draws the shape of the sound. A picture or a document has no conversion and no `job_id`.
 
-## Flow — offline retry
+`media_processing_status` goes `YET_TO_PROCESS` → `PROCESSING_STARTED` → `STREAM_UPLOADING` → `STREAM_COMPLETED`. A failure is `PROCESSING_ERROR` or `STREAM_UPLOAD_ERROR`. A file without a conversion is `MEDIA_UNKNOWN`.
+
+## Flow — upload
 
 | User sees / does | Wire / server |
 |---|---|
-| (no UI hint that upload went offline; modal text may still read `"Uploading…"` until the SW intercepts) | `POST /api/v1/archive/` from page fails offline; service worker's `NetworkOnly` route catches it and `BackgroundSyncPlugin('upload-queue')` enqueues the request in IndexedDB (``outbox.ts`` DB). |
-| (no banner, no badge — user can close the tab or modal and lose all awareness that an upload is pending) | Request sits in `upload-queue` for up to `maxRetentionTime: 7 days`. |
-| (no notification fires when the browser regains connectivity) | Browser dispatches `sync` event → `onSync({ queue })` runs: `refreshAccessToken()` first, then `queue.shiftRequest()` loop replays each request with fresh `Authorization` header. |
-| (if user re-opens `UploadMediaModal`, queued items appear under "Pending uploads (N)" with a "Retry all" button — this is the only UI surface for the queue) | Successful replays land server-side and enqueue ARQ jobs as normal; **no message is `postMessage`'d back to clients on success**, so any open page does not refresh `groupMediaList`. |
-| (if auth refresh fails) | `notifyClientsAuthExpired()` `postMessage({ type: 'AUTH_EXPIRED' })` to all clients; SW throws so workbox retries on next `sync` event. |
+| Opens "Add a recording", chooses a file, gives a name, clicks "Add" | Without a file or a name: "Give a name and choose a file." |
+| Small file: "Sending…" | `POST /api/v1/archive/` with the file |
+| Large file: a bar and "{percent}% sent", with a "Stop" button | `POST /api/v1/uploads/`, a `PUT` for each part, then `POST /api/v1/archive/` with `upload_id` |
+| The network breaks: "No network. It goes on by itself when the network is back." | It sends the same part again, after 1 second and then up to 30 |
+| Stops, and chooses the same file within 7 days: it goes on from there | `localStorage` holds the id; the `GET` says which parts are here |
+| "Waiting…", then "Preparing it for playback…", with "The recording has arrived. You can close this window: it is prepared by itself." | The recording is stored and in the list; `pollJob` asks for the job |
+| "Done"; the window closes after 1.2 seconds | `complete` |
+| "It was saved, but could not be prepared for playback." | `failed` or `not_found` |
+| "It was not sent. Please try again." | The server refused it |
 
-## Offline upload visibility gap
+The page of the recording plays the original until the stream is there. It does not ask again by itself. If the conversion failed or got stuck, a person who may change the recording sees "This recording is not ready for every phone." and "Try again" (`ConvertAgain.svelte`).
 
-**Status:** partial — plumbing live, surface missing.
+## Flow — no network
 
-- **Queue exists, persisted.** Failed `POST /api/v1/archive/` requests are stored in IndexedDB by `BackgroundSyncPlugin('upload-queue')` in `ui/src/service-worker.ts` (workbox-managed object store). They survive tab/browser close for up to 7 days.
-- **The only UI surface is inside `UploadMediaModal.svelte`.** The modal calls `getQueuedUploads()` on mount and renders a "Pending uploads (N)" list with a "Retry all" button and per-row "Discard" links. If the modal is never re-opened, the user has no way to see what is queued.
-- **No banner / badge / counter on the group page.** `ui/src/routes/groups/[id]/+page.svelte` does not import `getQueuedUploads`, does not subscribe to a queue store, and renders nothing referencing offline state. There is no "N uploads pending" pill next to the Upload Media button, no toast, no top-of-page banner.
-- **No `navigator.onLine` listener anywhere in the flow.** Neither the modal nor the group page reacts to offline/online transitions; the offline state is invisible until the user happens to open the modal.
-- **`sync` replay is silent.** When workbox dispatches `sync` and the queued uploads succeed, the service worker does NOT `postMessage` clients (only the `AUTH_EXPIRED` failure path does). Replayed uploads land in the database; any open page still shows stale `groupMediaList`. The optimistic append that happened at modal-submit time is lost if the user reloaded in between — there is no reconciliation pass.
-- **Implication for the user.** If a user submits an upload while offline, closes the modal (or the tab), comes back online, and never re-opens the modal, the upload completes server-side with zero acknowledgement in the UI. They will only discover it next time they reload the group page and notice an extra row.
+This is for a file that goes in one request, and for notes.
+
+| User sees / does | Wire / server |
+|---|---|
+| Clicks "Add"; the window closes, and a bar at the top of every page says "Waiting to be sent: 1" | No answer, a busy server (408, 429, 5xx) or a login that cannot be renewed now: `createOrWait` puts it into the outbox (IndexedDB) |
+| Opens the bar: the list, "Send now", and "Throw away" for each | `OutboxBar.svelte` |
+| Nothing to do | `sendWaiting` runs when a page opens, when the network is back, and each minute. In Chromium the service worker also sends when papadam is closed |
+| The entry goes away | The server has it. The list of the collection shows it after the page loads again |
+| "The server refused it. Perhaps you may no longer add to this collection." | It stays until the person sends it again or throws it away |
+
+A person can choose that recordings go only on Wi-Fi. Then they wait in the same way on mobile data: "Recordings wait for Wi-Fi." "Send now" sends them anyway.
 
 ## Gotchas
 
-- **Two registered viewsets on `archive/`**: `MediaStoreCreateSet` and `MediaStoreUpdateSet`. Create = `POST/list`; Update = `retrieve/update/destroy`. Both share `r"archive"` in the router.
-- **`convert_to_hls` is fire-and-forget** — anti-pattern cluster flags 85 uses of bare task dispatch project-wide. Failures land in the ARQ deadletter but don't surface to the user unless the UI polls `events.jobStatus`.
-- **File deduplication via MD5** in `upload_to` — two uploads of the same bytes share storage but get distinct `MediaStore` rows. Delete one and the file may still be referenced by the other.
-- **`extra_group_response` is `default=list`, never `[]` literal** — mutable default would be shared across rows.
-- **No virus scanning** — uploaded files are trusted. Worth flagging if the deployment is public.
-- **Upload progress UX is text-only — no bar, no ETA, no cancel**. `UploadMediaModal.svelte` replaces the form with a single line of phase copy: `"Uploading…"` while the multipart POST is in flight, then `"Queued…"` on response, `"Converting…"` when `pollJob` reports `status === 'in_progress'`, and `"Complete!"` on `'complete'`. There is no percentage (the `fetch` upload has no progress hook), no bytes-sent counter, no time estimate, and no cancel button — the "Cancel" button only exists in the idle form view; once `uploadState` flips to `'uploading'` it is unmounted. The only visual besides the text is a CSS spinner.
-- **No auto-refresh after transcode**. When the modal auto-closes 1.2s after `'complete'`, the user is back on the group page (which got an optimistic `groupMediaList` append at upload time). If the user instead navigates to `/groups/<id>/media/<slug>` while `recording.upload` is still null, the page renders the static fallback line `"Media is being processed. Refresh the page to check progress."` — verbatim from `ui/src/routes/groups/[id]/media/[slug]/+page.svelte`. The route's `onMount` calls `archive.get(uuid)` exactly once and does not import `events.jobStatus`; there is no interval, no SSE, no reactive re-fetch. The user must manually reload to discover the HLS URL is ready.
-- **i18n debt — every user-visible string in this workflow is hardcoded English.** Project rule: strings in `ui/` must route through paraglide `m.*()`. Neither `UploadMediaModal.svelte` nor the media page imports paraglide, and `grep -E "\bm\.[a-zA-Z_]+\("` returns zero hits in any file touched by this flow. Verbatim inventory:
-
-  | String | File:line | Status |
-  |---|---|---|
-  | `"Uploading…"` | `ui/src/lib/components/UploadMediaModal.svelte:123` | hardcoded — needs `m.*()` |
-  | `"Queued…"` | `ui/src/lib/components/UploadMediaModal.svelte:90` and `:99` | hardcoded — needs `m.*()` |
-  | `"Converting…"` | `ui/src/lib/components/UploadMediaModal.svelte:99` | hardcoded — needs `m.*()` |
-  | `"Complete!"` | `ui/src/lib/components/UploadMediaModal.svelte:93` | hardcoded — needs `m.*()` |
-  | `"Processing failed"` | `ui/src/lib/components/UploadMediaModal.svelte:96` | hardcoded — needs `m.*()` |
-  | `"Upload failed"` | `ui/src/lib/components/UploadMediaModal.svelte:109` | hardcoded — needs `m.*()` |
-  | `"Media is being processed. Refresh the page to check progress."` | `ui/src/routes/groups/[id]/media/[slug]/+page.svelte:209` | hardcoded — needs `m.*()` |
+- **Nothing is made twice.** The phone chooses the `uuid`, and the server gives back what an earlier try made (`sent_before`, `sent_meanwhile`). A finished `upload_id` gives its recording again.
+- **Two viewsets share the address `archive/`**: `MediaStoreCreateSet` lists and creates, `MediaStoreUpdateSet` does the rest.
+- **A copy shares the files of the original.** Two uploads of the same bytes do not. `erase_files` (`common/bin.py`) deletes a file only when nothing uses it.
+- **A conversion that fails does not start again by itself.** `python manage.py convert_missing` queues every recording without a stream.
+- **When the queue is away, the upload still succeeds.** `job_id` is empty, and the page of the recording offers to try again.
+- **Nobody looks for viruses** in what people upload.
+- **i18n:** every text comes from `m.*()`.
 
 ---
-_Doc-vs-code audit: 2026-05-15 — offline queue visibility gap documented; Flow — offline retry migrated; i18n row added._
+_Doc-vs-code audit: 2026-12-28_
