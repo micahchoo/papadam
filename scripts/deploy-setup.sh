@@ -159,6 +159,15 @@ export -n WHERE DOMAIN HTTP_PORT HTTPS_PORT SITE_NAME
 
 setting() { sed -n "s/^$1=//p" "$CONFIG" | tail -1 | tr -d "'"; }
 
+if ! grep -q '^TRUSTED_PROXIES=' "$CONFIG"; then
+  # Only when we speak http for an https address does another web server stand before us
+  BELIEVED=
+  if [ "$(setting DOMAIN)" = ":80" ] && [[ $(setting PUBLIC_API_URL) == https://* ]]; then
+    BELIEVED=private_ranges
+  fi
+  printf '\n# Whose word about the address of a visitor counts; empty: nobody. See README.md\nTRUSTED_PROXIES=%s\n' "$BELIEVED" >> "$CONFIG"
+fi
+
 step "Building and starting. The first time this takes some minutes."
 docker network inspect nginx_network > /dev/null 2>&1 || docker network create nginx_network > /dev/null
 docker compose build --quiet

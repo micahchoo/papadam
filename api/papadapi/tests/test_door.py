@@ -33,6 +33,9 @@ BEHIND = """
 }
 :8000 {
 	%s
+	handle /api/v1/who/ {
+		respond "{header.X-Forwarded-For} {header.X-Forwarded-Proto}"
+	}
 	handle /api/v1/group/ {
 		respond "The door says: {header.X-Files-From}"
 	}
@@ -265,3 +268,50 @@ def test_a_file_that_the_storage_does_not_give_is_a_short_answer(files):
 def test_only_the_door_can_ask_for_a_key(door):
     with door.open("/api/v1/group/", **{"X-Files-From": STORAGE}) as r:
         assert r.read() == b"The door says: "
+
+
+@pytest.fixture
+def door_that_believes(door):
+    """One more door before the same services, with another setting."""
+    made = []
+
+    def start(believed):
+        name = f"{door.name}-{len(made)}"
+        made.append(name)
+        docker(
+            "run", "-d", "--name", name, "--network", door.name, "-e", "DOMAIN=:80",
+            "-e", f"TRUSTED_PROXIES={believed}", "-p", "127.0.0.1::80",
+            "-v", f"{DEPLOY}/Caddyfile:/etc/caddy/Caddyfile:ro", DOOR_IMAGE,
+        )  # fmt: skip
+        other = Door(name)
+        wait_for(lambda: other.open("/api/").close())
+        return other
+
+    yield start
+    if made:
+        subprocess.run(
+            ["docker", "rm", "-f", "-v", *made], capture_output=True, check=False
+        )
+
+
+def counted(door, says):
+    """The address that the limits count, for a visitor who says this."""
+    sent = {"X-Forwarded-For": says, "X-Forwarded-Proto": "https"}
+    with door.open("/api/v1/who/", **sent) as r:
+        return r.read().decode().split()
+
+
+def test_a_visitor_of_a_village_box_cannot_invent_an_address(door_that_believes):
+    # This test, too, comes from a private address, as a phone in the Wi-Fi of the box
+    box = door_that_believes("")
+    seen = {tuple(counted(box, f"6.6.6.{i}")) for i in range(5)}
+    assert len(seen) == 1
+    assert not str(seen).count("6.6.6.")
+
+
+def test_behind_another_web_server_each_visitor_counts_alone(door_that_believes):
+    behind = door_that_believes("private_ranges")
+    assert counted(behind, "8.8.8.8") == ["8.8.8.8", "https"]
+    assert counted(behind, "9.9.9.9") == ["9.9.9.9", "https"]
+    # What the visitor wrote stands before what the web server added
+    assert counted(behind, "6.6.6.6, 8.8.8.8") == ["8.8.8.8", "https"]

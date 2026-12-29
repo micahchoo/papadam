@@ -27,6 +27,24 @@ works in this folder without more options. `service_config.env.sample` explains 
 The site for administrators is at `/nimda/`. To add an administrator:
 `docker compose exec api python manage-prod.py createsuperuser`
 
+## Who says where a visitor comes from
+
+A visitor without a login has 100 writes an hour, password attempts included. The limit
+counts the address of the visitor. `TRUSTED_PROXIES` in the settings says whose word about
+that address counts. `scripts/deploy-setup.sh` writes it, also at an update:
+
+| Kind | `TRUSTED_PROXIES` | Why |
+|---|---|---|
+| `internet`, `home`, village box | empty: nobody | `web` sees each visitor itself. On a local network everybody has a private address, so a visitor could invent a new one for each password. |
+| `proxy`, and each archive of `archives.sh` | `private_ranges` | `web` sees only the other web server. Without its word, all visitors would share one limit. |
+
+- With `proxy`, a person in the same local network who opens `HTTP_PORT` directly can still
+  invent an address. To stop that, write the address of your web server, as `web` sees it.
+- When you put another web server before an `internet` or `home` archive later, write
+  `private_ranges` yourself and run the script again.
+- Docker hides the address of a visitor who comes by IPv6, or from this computer. Those
+  visitors share one limit.
+
 ## A server that still runs MinIO
 
 `scripts/update.sh` makes a backup and then changes to Silo; there is no other step. Silo
