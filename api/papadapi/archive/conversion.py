@@ -13,13 +13,18 @@ from papadapi.archive.models import MediaStore
 from papadapi.queue import enqueue_after
 
 if TYPE_CHECKING:
+    from datetime import datetime
+
     from django.db.models import QuerySet
 
 _S = MediaStore.ProcessingStatus
 _JOBS = {"video": "convert_to_hls", "audio": "convert_to_hls_audio"}
 _FAILED = {_S.PROCESSING_ERROR, _S.STREAM_UPLOAD_ERROR}
-# A job may run for one hour. After two it is dead: the worker was stopped.
-_STUCK_AFTER = timedelta(hours=2)
+# A film may run for six hours. After seven it is dead: the worker was stopped.
+_STUCK_AFTER = timedelta(hours=7)
+# It can wait long behind other films, but the queue drops a job after a day.
+# Before that, to try again would convert it twice.
+_DROPPED_AFTER = timedelta(hours=25)
 
 
 def start_conversion(media: MediaStore) -> str | None:
@@ -44,15 +49,22 @@ def start_conversion(media: MediaStore) -> str | None:
         return None
 
 
+def _latest() -> tuple[datetime, datetime]:
+    """Who waits, and who is at work, since before these is stuck."""
+    now = timezone.now()
+    return now - _DROPPED_AFTER, now - _STUCK_AFTER
+
+
 def conversion_failed(media: MediaStore) -> bool:
     if media.stream_name or media.file_extension.split("/")[0] not in _JOBS:
         return False
     if media.media_processing_status in _FAILED:
         return True
-    return (
-        media.media_processing_status != _S.STREAM_COMPLETED
-        and media.updated_at < timezone.now() - _STUCK_AFTER
-    )
+    if media.media_processing_status == _S.STREAM_COMPLETED:
+        return False
+    waits, works = _latest()
+    waiting = media.media_processing_status == _S.YET_TO_PROCESS
+    return media.updated_at < (waits if waiting else works)
 
 
 def failed_conversions() -> QuerySet[MediaStore]:
@@ -60,8 +72,11 @@ def failed_conversions() -> QuerySet[MediaStore]:
     made = Q(file_extension__startswith="audio/") | Q(
         file_extension__startswith="video/"
     )
-    stuck = Q(updated_at__lt=timezone.now() - _STUCK_AFTER) & ~Q(
-        media_processing_status=_S.STREAM_COMPLETED
+    waits, works = _latest()
+    stuck = Q(
+        media_processing_status=_S.YET_TO_PROCESS, updated_at__lt=waits
+    ) | Q(updated_at__lt=works) & ~Q(
+        media_processing_status__in=(_S.YET_TO_PROCESS, _S.STREAM_COMPLETED)
     )
     return MediaStore.objects.filter(
         made,

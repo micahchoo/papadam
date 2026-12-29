@@ -114,7 +114,13 @@ async def _run(url: str, outputs: Sequence[str]) -> None:
         "ffmpeg", "-nostdin", "-v", "error", "-y", "-i", url, *outputs,
         stderr=asyncio.subprocess.PIPE,
     )
-    _, stderr = await process.communicate()
+    try:
+        _, stderr = await process.communicate()
+    finally:
+        # Its job was stopped or had no more time: nobody waits for the result
+        if process.returncode is None:
+            process.kill()
+            await process.wait()
     if process.returncode != 0:
         raise subprocess.CalledProcessError(
             process.returncode or 1, "ffmpeg", stderr=_reason(stderr)

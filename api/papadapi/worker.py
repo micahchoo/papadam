@@ -76,7 +76,9 @@ class WorkerSettings:
         transcode_annotation_audio,
         transcode_annotation_video,
         delete_media_post_schedule,
-        convert_to_hls,
+        # A film of hours takes hours. Each look at whether it is its turn, twice a
+        # minute, counts as a try.
+        func(convert_to_hls, timeout=6 * 3600, max_tries=10_000),
         convert_to_hls_audio,
         upload_to_storage,
         draw_sound,

@@ -57,7 +57,10 @@ def client_for(user):
         (S.PROCESSING_ERROR, 0, {}, True),
         (S.STREAM_UPLOAD_ERROR, 0, {}, True),
         (S.PROCESSING_STARTED, 0, {}, False),
-        (S.PROCESSING_STARTED, 3, {}, True),  # the worker was stopped
+        (S.PROCESSING_STARTED, 5, {}, False),  # a long film
+        (S.PROCESSING_STARTED, 8, {}, True),  # the worker was stopped
+        (S.YET_TO_PROCESS, 20, {}, False),  # behind other films
+        (S.YET_TO_PROCESS, 26, {}, True),  # the queue has dropped it
         (S.STREAM_COMPLETED, 99, {}, False),
         (S.PROCESSING_ERROR, 0, {"file_extension": "image/png"}, False),
     ],
@@ -75,7 +78,7 @@ def test_when_it_may_be_tried_again(
 
 
 def test_a_second_press_queues_nothing(make, owner, queue):
-    url = f"/api/v1/archive/{make(S.PROCESSING_STARTED, 3).uuid}/convert/"
+    url = f"/api/v1/archive/{make(S.PROCESSING_STARTED, 8).uuid}/convert/"
     client = client_for(owner)
     assert client.post(url).data["job_id"] == "j1"
     assert client.post(url).status_code == 409
