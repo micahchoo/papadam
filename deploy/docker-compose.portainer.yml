@@ -173,6 +173,9 @@ services:
     <<: *api-base
     restart: unless-stopped
     command: python -m arq papadapi.worker.WorkerSettings
+    # Pages come first; a conversion takes all that is free. Not lower: an older Docker
+    # makes so little of 128 that conversions nearly stop.
+    cpu_shares: 256
     healthcheck:
       test: ["CMD", "python", "-c", "import arq; print('ok')"]
       interval: 60s
