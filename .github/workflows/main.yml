@@ -16,6 +16,11 @@ permissions:
   pull-requests: read
   checks: read
 
+# For the whole run, or an older merge that starts its checks late stops the newer one
+concurrency:
+  group: main
+  cancel-in-progress: true
+
 jobs:
   tested:
     runs-on: ubuntu-latest
