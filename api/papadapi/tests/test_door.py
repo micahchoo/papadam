@@ -74,13 +74,14 @@ def needs(image):
 
 
 def answer_of_django(name, password=PASSWORD, **headers):
-    """What the door gets from Django for a file that is there."""
-    # Its bucket is asked only for the size
+    """What the door gets from Django for a file, which may be gone."""
     storage = PrivateS3Storage(
         endpoint_url=STORAGE, bucket_name="papadam",
         access_key=USER, secret_key=password,
     )  # fmt: skip
-    storage.size = lambda _: len(SONG)
+    # The bucket is not up yet: only for a part does Django need it, for the size
+    if "Range" in headers:
+        storage.size = lambda _: len(SONG)
     with (
         pytest.MonkeyPatch.context() as change,
         override_settings(FILES_THROUGH_PROXY=True, AWS_S3_ENDPOINT_URL=STORAGE),
