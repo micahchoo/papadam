@@ -75,6 +75,7 @@ from papadapi.common.files import serve_file
 from papadapi.common.invites import GroupInviteView, InviteView
 from papadapi.common.marks import MarkView
 from papadapi.common.own_words import LanguagesOfWordsView, OwnWordsView
+from papadapi.common.throttling import ReadThrottle, RenewalThrottle
 from papadapi.common.uiconfig_views import UIConfigView
 from papadapi.common.uploads import (
     PartialUploadsView,
@@ -302,7 +303,11 @@ urlpatterns = [
     ),
     re_path(r"^auth/", include("djoser.urls")),
     path("auth/jwt/create/", LoginView.as_view(), name="jwt-create"),
-    path("auth/jwt/refresh/", TokenRefreshView.as_view(), name="jwt-refresh"),
+    path(
+        "auth/jwt/refresh/",
+        TokenRefreshView.as_view(throttle_classes=[ReadThrottle, RenewalThrottle]),
+        name="jwt-refresh",
+    ),
     path("auth/jwt/verify/", TokenVerifyView.as_view(), name="jwt-verify"),
 
     # ── OpenAPI schema & docs ─────────────────────────────────────────────────

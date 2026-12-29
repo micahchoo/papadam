@@ -27,7 +27,7 @@ JWT-based login, registration, logout, and silent token refresh. Tokens dual-wri
 | `POST /auth/users/set_password/`, `…reset_password/`, etc. | djoser | Password change/reset workflows (not yet wired in UI) |
 | Model | `papadapi.users.models.User` | Custom user with UUID PK |
 
-`SIMPLE_JWT` configuration in `api/papadapi/config/base.py`. Rate limiting: anon 100/hr, user 1000/hr.
+`SIMPLE_JWT` configuration in `api/papadapi/config/base.py`. Limits (`common/throttling.py`): 100 writes an hour for each visitor address, password attempts included. `POST /auth/jwt/refresh/` counts for the person in the token instead (1000 an hour), because a whole school can share one address. Without a token of this server it counts as a visitor's write.
 
 ## Flow — login
 
