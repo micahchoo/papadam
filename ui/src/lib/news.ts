@@ -9,6 +9,7 @@ export const waiting = readonly(number);
 const PAUSE = 60_000;
 let asked = -PAUSE;
 let latest = 0;
+let listed = 0;
 
 /** The news page read the whole list: its number is newer than an answer on its way */
 export function counted(count: number, now = performance.now()): void {
@@ -23,7 +24,7 @@ export async function countNews(now = performance.now()): Promise<void> {
 	asked = now;
 	const mine = ++latest;
 	try {
-		const { data } = await api.get();
+		const { data } = await api.count();
 		if (mine !== latest) return;
 		number.set(
 			data.new +
@@ -33,6 +34,9 @@ export async function countNews(now = performance.now()): Promise<void> {
 				data.changes +
 				(data.disk_free === null ? 0 : 1)
 		);
+		// The service worker saves the list: the new notes then open without a network
+		if (data.new && data.new !== listed) void api.get().catch(() => undefined);
+		listed = data.new;
 	} catch {
 		// A number in the menu is not worth an error message
 	}
