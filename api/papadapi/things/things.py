@@ -193,7 +193,8 @@ class StepsView(_ThingsView):
         ):
             raise serializers.ValidationError({"order": "Name each step once."})
         for number, pk in enumerate(order, 1):
-            thing.steps.filter(pk=pk).update(order=number)
+            steps[int(pk)].order = number
+        ThingStep.objects.bulk_update(steps.values(), ["order"])
         return Response(self.show(request, thing))
 
 
