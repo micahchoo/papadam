@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 from django.db import transaction
 from django.shortcuts import get_object_or_404
@@ -18,6 +18,7 @@ from papadapi.common.permissions import IsGroupOwnerMemberOrReadOnly
 from .models import Annotation
 
 if TYPE_CHECKING:
+    from django.db.models import QuerySet
     from rest_framework.request import Request
 
 
@@ -41,12 +42,22 @@ class MergeTagsView(APIView):
         # The form has refused an empty name
         [kept] = find_tags([form.validated_data["name"]])
         old = [tag for tag in form.validated_data["tags"] if tag != kept]
+        # One at a time: "song" to "songs" and "songs" to "song" at the same moment
+        # would take both from a recording that has both. The tags wait and not the
+        # collection, because an import can hold that for hours.
+        same = Tags.objects.filter(pk__in=[kept.pk, *(tag.pk for tag in old)])
+        list(same.select_for_update(no_key=True).order_by("pk"))
         # Also what is in the bin: it can come back
-        for model in (MediaStore, Annotation):
-            things = model.objects.filter(group=group, tags__in=old).distinct()
-            for thing in things:
-                thing.tags.add(kept)
-                thing.tags.remove(*old)
+        for model, column in ((MediaStore, "mediastore"), (Annotation, "annotation")):
+            links: QuerySet[Any] = model.tags.through._default_manager.all()
+            doubled = links.filter(**{f"{column}__group": group}, tags__in=old)
+            things = doubled.values_list(f"{column}_id", flat=True).distinct()
+            links.bulk_create(
+                [links.model(**{f"{column}_id": pk, "tags": kept}) for pk in things],
+                ignore_conflicts=True,  # it can have the kept tag already
+            )
+            # Only where the kept tag is: what somebody tags at this moment stays
+            doubled.filter(**{f"{column}__tags": kept}).delete()
         pictures = TagPicture.objects.filter(group=group)
         first = pictures.filter(tag__in=old).first()
         if first and not pictures.filter(tag=kept).exists():

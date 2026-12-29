@@ -1,8 +1,11 @@
 """Find recordings by year, by a search that was kept, and with tidy tags."""
 
+from concurrent.futures import ThreadPoolExecutor, wait
 from datetime import UTC, datetime, timedelta
 
 import pytest
+from django.db import connection
+from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
 from rest_framework.test import APIClient
 
@@ -157,6 +160,66 @@ def test_double_tags_become_one_in_this_collection_only(group, keeper):
     assert TagPicture.objects.get(group=group).tag == song
     song.refresh_from_db()
     assert song.count == 3
+
+
+def test_joining_the_tags_of_many_takes_no_more_trips(group, keeper):
+    def trips(count, old):
+        tag = Tags.objects.create(name=old)
+        for n in range(count):
+            media = recording(group, f"{old} {n}")
+            media.tags.add(tag)
+            note = AnnotationFactory(media_reference_id=str(media.uuid), group=group)
+            note.tags.add(tag)
+        url = f"/api/v1/group/{group.pk}/merge-tags/"
+        with CaptureQueriesContext(connection) as asked:
+            r = client_for(keeper).post(url, {"tags": [tag.pk], "name": "song"})
+        assert r.status_code == 200
+        return len(asked)
+
+    trips(1, "warm")  # makes the tag that is kept
+    assert trips(2, "few") == trips(10, "many")
+    assert Tags.objects.get(name="song").count == 2 * (1 + 2 + 10)
+
+
+@pytest.mark.skipif(
+    connection.vendor != "postgresql", reason="SQLite does not lock single rows"
+)
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.parametrize("does", ["tags one more", "joins the other way"])
+def test_what_another_person_does_while_tags_are_joined_loses_no_tag(
+    group, keeper, does
+):
+    song, songs = (Tags.objects.create(name=n) for n in ("song", "songs"))
+    both, late = recording(group, "both"), recording(group, "late")
+    both.tags.add(song, songs)
+    url = f"/api/v1/group/{group.pk}/merge-tags/"
+
+    def other():
+        try:
+            if does == "tags one more":
+                late.tags.add(songs)
+            else:
+                sent = {"tags": [song.pk], "name": "songs"}
+                assert client_for(keeper).post(url, sent).status_code == 200
+        finally:
+            connection.close()
+
+    waits = []
+
+    def before_the_first_delete(execute, sql, params, many, context):
+        if not waits and sql.startswith("DELETE"):
+            waits.append(pool.submit(other))
+            # Time to finish, unless it must wait until the tags are joined
+            wait(waits, timeout=0.5)
+        return execute(sql, params, many, context)
+
+    with ThreadPoolExecutor(1) as pool:
+        with connection.execute_wrapper(before_the_first_delete):
+            sent = {"tags": [songs.pk], "name": "song"}
+            assert client_for(keeper).post(url, sent).status_code == 200
+        waits[0].result()
+    assert len(tags_of(both)) == 1
+    assert tags_of(late) == ({"songs"} if does == "tags one more" else set())
 
 
 def test_only_a_keeper_joins_tags(group, keeper):
