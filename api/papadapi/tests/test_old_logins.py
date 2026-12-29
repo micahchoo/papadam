@@ -16,7 +16,8 @@ from papadapi.archive.models import MediaStore
 from papadapi.common.tasks import erase_daily
 from papadapi.conftest import MediaStoreFactory, UserFactory
 
-pytestmark = pytest.mark.django_db
+# The night has its own thread, which sees only what is stored
+pytestmark = pytest.mark.django_db(transaction=True)
 
 FLUSH = (
     "rest_framework_simplejwt.token_blacklist.management.commands"

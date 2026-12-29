@@ -6,7 +6,6 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 import structlog
-from asgiref.sync import sync_to_async
 from django.conf import settings
 from django.core.management import call_command
 from django.db import transaction
@@ -16,6 +15,7 @@ from django.utils import timezone
 from papadapi.common.activity import forget_old_activity
 from papadapi.common.backup import back_up
 from papadapi.common.bin import bin_models, erase, erase_due
+from papadapi.common.long_work import NIGHT
 from papadapi.common.models import Group
 from papadapi.common.proof import prove_files
 from papadapi.common.uploads import forget_old_uploads
@@ -49,20 +49,20 @@ def erase_closed_collections(now: datetime | None = None) -> int:
 async def back_up_nightly(ctx: dict) -> None:
     """Before the erasing, so that a mistake of yesterday is still in it."""
     if settings.BACKUP_DIR:
-        await sync_to_async(back_up)(Path(settings.BACKUP_DIR))
+        await NIGHT.run(back_up, Path(settings.BACKUP_DIR))
 
 
 async def prove_nightly(ctx: dict) -> int:
     """After the erasing, so that what was erased is not looked for."""
-    return await sync_to_async(prove_files)()
+    return await NIGHT.run(prove_files)
 
 
 async def erase_daily(ctx: dict) -> int:
     """A daily look instead of one job for each: it survives a lost Redis."""
-    erased = await sync_to_async(erase_closed_collections)()
-    erased += await sync_to_async(forget_old_uploads)()
-    erased += await sync_to_async(forget_old_activity)()
-    erased += await sync_to_async(erase_due)()
+    erased = await NIGHT.run(erase_closed_collections)
+    erased += await NIGHT.run(forget_old_uploads)
+    erased += await NIGHT.run(forget_old_activity)
+    erased += await NIGHT.run(erase_due)
     # Last, so that a failure here keeps nothing else from being erased
-    await sync_to_async(lambda: call_command("flushexpiredtokens"))()
+    await NIGHT.run(call_command, "flushexpiredtokens")
     return erased

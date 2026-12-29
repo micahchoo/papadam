@@ -79,6 +79,9 @@ def prove_files(now: datetime | None = None) -> int:
         proof.checked_at = now
         proof.save()
     bad = FileProof.objects.exclude(state=state.GOOD)
+    if missed := set(bad.values_list("name", flat=True)):
+        # This can take hours, and meanwhile a voice was converted or a thing erased
+        FileProof.objects.filter(name__in=missed - file_names()).delete()
     for proof in bad:
         log.error("file_not_as_it_was", name=proof.name, state=proof.state)
     return bad.count()
