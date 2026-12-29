@@ -707,13 +707,14 @@
 						</button>
 					</div>
 				{:else}
-					{@render noteList(annotations.filter((a) => !a.said_again))}
+					<!-- Both lists get every reply: each stands only under its own note -->
+					{@render noteList(annotations.filter((a) => a.reply_to !== null || !a.said_again))}
 					{#if otherVoices.length}
 						<details class="mt-4">
 							<summary class="cursor-pointer py-3 text-lg">
 								{m.again_voices({ count: String(otherVoices.length) })}
 							</summary>
-							{@render noteList(annotations.filter((a) => a.said_again))}
+							{@render noteList(annotations.filter((a) => a.reply_to !== null || a.said_again))}
 						</details>
 					{/if}
 				{/if}

@@ -563,11 +563,6 @@ describe('mediaRelation', () => {
 
 	// ── Route contract ──────────────────────────────────────────────────────
 
-	it('replies hits /api/v1/media-relation/replies/<uuid>/', () => {
-		mediaRelation.replies('anno-uuid-42');
-		expect(mockHttp.get).toHaveBeenCalledWith('/api/v1/media-relation/replies/anno-uuid-42/');
-	});
-
 	it('createReply posts to /api/v1/media-relation/replies/<uuid>/', () => {
 		mediaRelation.createReply('anno-uuid-42', { annotation_text: 'hi' });
 		expect(mockHttp.post).toHaveBeenCalledWith('/api/v1/media-relation/replies/anno-uuid-42/', {
@@ -578,17 +573,6 @@ describe('mediaRelation', () => {
 	it('mediaRefs hits /api/v1/media-relation/media-refs/<uuid>/', () => {
 		mediaRelation.mediaRefs('media-uuid-77');
 		expect(mockHttp.get).toHaveBeenCalledWith('/api/v1/media-relation/media-refs/media-uuid-77/');
-	});
-
-	// ── Response handling ────────────────────────────────────────────────────
-
-	it('replies returns array (not paginated)', async () => {
-		mockHttp.get.mockResolvedValueOnce({
-			data: [{ uuid: 'reply-1' }, { uuid: 'reply-2' }]
-		});
-		const resp = await mediaRelation.replies('anno-uuid');
-		expect(Array.isArray(resp.data)).toBe(true);
-		expect(resp.data).not.toHaveProperty('results');
 	});
 
 	// ── Adversarial ─────────────────────────────────────────────────────────

@@ -74,63 +74,8 @@
 	// Locally posted replies (appended after successful POST — not yet in the prop)
 	let localReplies = $state<Record<number, Annotation[]>>({});
 
-	// Lazy-loaded replies from API
-	let fetchedReplies = $state<Record<number, Annotation[]>>({});
-	let fetchingReplies = $state<Record<number, boolean>>({});
-	let fetchReplyError = $state<Record<number, string>>({});
-	let expandedThreads = $state<Set<number>>(new Set());
-
 	function allRepliesFor(parentId: number): Annotation[] {
-		return [
-			...(repliesByParent[parentId] ?? []),
-			...(fetchedReplies[parentId] ?? []),
-			...(localReplies[parentId] ?? [])
-		];
-	}
-
-	async function loadReplies(annotationId: number, uuid: string) {
-		if (expandedThreads.has(annotationId)) {
-			// Toggle off
-			expandedThreads = new Set([...expandedThreads].filter((id) => id !== annotationId));
-			return;
-		}
-		expandedThreads = new Set([...expandedThreads, annotationId]);
-
-		// If already have prop-supplied or fetched replies, don't re-fetch
-		if (
-			(repliesByParent[annotationId]?.length ?? 0) > 0 ||
-			(fetchedReplies[annotationId]?.length ?? 0) > 0
-		)
-			return;
-
-		fetchingReplies = { ...fetchingReplies, [annotationId]: true };
-		fetchReplyError = { ...fetchReplyError, [annotationId]: '' };
-		try {
-			const { data } = await mediaRelation.replies(uuid);
-			fetchedReplies = { ...fetchedReplies, [annotationId]: data };
-			// Recursively fetch one more level (reply-to-replies)
-			for (const reply of data) {
-				try {
-					const { data: grandchildren } = await mediaRelation.replies(reply.uuid);
-					if (grandchildren.length > 0) {
-						fetchedReplies = { ...fetchedReplies, [reply.id]: grandchildren };
-						expandedThreads = new Set([...expandedThreads, reply.id]);
-					}
-				} catch {
-					// Non-critical — grandchildren load failure is acceptable
-				}
-			}
-		} catch {
-			fetchReplyError = { ...fetchReplyError, [annotationId]: m.reply_load_failed() };
-		} finally {
-			fetchingReplies = { ...fetchingReplies, [annotationId]: false };
-		}
-	}
-
-	async function retryReplies(annotationId: number, uuid: string) {
-		expandedThreads = new Set([...expandedThreads].filter((id) => id !== annotationId));
-		fetchReplyError = { ...fetchReplyError, [annotationId]: '' };
-		await loadReplies(annotationId, uuid);
+		return [...(repliesByParent[parentId] ?? []), ...(localReplies[parentId] ?? [])];
 	}
 
 	// Reply form state — one open form at a time
@@ -335,20 +280,10 @@
 		{/each}
 
 		<div class="mt-2 flex flex-wrap gap-x-4 gap-y-2">
-			{#if depth < MAX_REPLY_DEPTH}
-				{#if mayTag}
-					<button class="py-2 underline" onclick={() => toggleReplyForm(annotation.id)}>
-						{expandedReplyFor === annotation.id ? m.members_cancel() : m.reply_button()}
-					</button>
-				{/if}
-				{#if allRepliesFor(annotation.id).length === 0 && !expandedThreads.has(annotation.id)}
-					<button
-						class="py-2 underline"
-						onclick={() => void loadReplies(annotation.id, annotation.uuid)}
-					>
-						{m.reply_show()}
-					</button>
-				{/if}
+			{#if depth < MAX_REPLY_DEPTH && mayTag}
+				<button class="py-2 underline" onclick={() => toggleReplyForm(annotation.id)}>
+					{expandedReplyFor === annotation.id ? m.members_cancel() : m.reply_button()}
+				</button>
 			{/if}
 			{#if depth === 0 && allRepliesFor(annotation.id).length > 0}
 				<a
@@ -413,22 +348,6 @@
 			{:else}
 				<NoteToRecording note={annotation} onclose={() => (form = null)} />
 			{/if}
-		{/if}
-
-		<!-- Loading / error for lazy replies -->
-		{#if fetchingReplies[annotation.id]}
-			<p class="mt-2 text-base text-gray-600">{m.activity_loading()}</p>
-		{/if}
-		{#if fetchReplyError[annotation.id]}
-			<p class="mt-2 text-base text-red-700">
-				{fetchReplyError[annotation.id]}
-				<button
-					class="ml-2 underline"
-					onclick={() => void retryReplies(annotation.id, annotation.uuid)}
-				>
-					{m.activity_again()}
-				</button>
-			</p>
 		{/if}
 
 		<!-- Inline reply form -->
