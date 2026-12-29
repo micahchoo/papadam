@@ -26,7 +26,7 @@ if TYPE_CHECKING:
 
     from papadapi.users.models import User
 
-_MOST = 500
+_MOST = 5000  # it takes half a second, and 200 kB to name them
 
 
 class ManyForm(CareSerializer):
