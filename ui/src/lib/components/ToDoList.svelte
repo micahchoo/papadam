@@ -26,10 +26,15 @@
 	let at = $state<number | undefined>();
 	let failed = $state(false);
 
+	// Without $derived the list loads again, and typed words are lost, each time the
+	// page gets a new object of the same recording
+	const group = $derived(groupId);
+	const about = $derived(recording);
+
 	async function load(): Promise<void> {
 		status = 'loading';
 		try {
-			items = (await toDos.list(groupId, recording)).data;
+			items = (await toDos.list(group, about)).data;
 			status = 'ready';
 		} catch {
 			status = 'failed';

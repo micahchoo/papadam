@@ -6,9 +6,11 @@
 
 	const { uuid }: { uuid: string } = $props();
 	let found = $state<ShortThing[]>([]);
+	// Without $derived it asks again for each new object of the same recording
+	const id = $derived(uuid);
 	$effect(() => {
 		// Extra information: without it the page is complete
-		things.ofRecording(uuid).then(
+		things.ofRecording(id).then(
 			({ data }) => (found = data),
 			() => undefined
 		);
