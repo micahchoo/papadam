@@ -1,8 +1,6 @@
 from __future__ import annotations
 
-import copy
 import hashlib
-import json
 import logging
 import os
 import uuid
@@ -189,47 +187,6 @@ class Annotation(Binnable):
         media = MediaStore.objects.filter(uuid=media_uuid).only("is_public").first()
         if media is not None:
             self.is_public = media.is_public
-
-    def annotation_structure(self, media_id: str) -> dict[str, Any]:
-        "Returns every object in annotation structure"
-        data = Annotation.objects.filter(media_reference_id=media_id)
-
-        resp_data: list[dict[str, Any]] = []
-        resp: dict[str, Any] = {}  # This is the final response
-
-        # Load the reference annotation structure template once
-        with open("./papadapi/annotate/annotation_structure.json") as f:
-            ref_json: dict[str, Any] = json.loads(f.read())
-
-        for d in data:
-            a_struct = copy.deepcopy(ref_json)
-            a_struct["id"] = d.uuid
-            a_struct["created"] = d.created_at
-            a_struct["modified"] = d.updated_at
-            a_struct["target"]["id"] = d.media_reference_id
-            a_struct["target"]["selector"]["value"] = d.media_target
-            a_struct["body"][0]["id"] = d.id  # id, value, created
-            tags = ""
-            for tag in d.tags.all():
-                tags = tags + "," + tag.name
-            a_struct["body"][0]["value"] = tags
-            a_struct["body"][0]["created"] = d.created_at
-
-            a_struct["body"][1]["items"][0]["id"] = d.id
-            a_struct["body"][1]["items"][0]["value"] = d.annotation_text
-            a_struct["body"][1]["items"][0]["created"] = d.created_at
-            if d.annotation_image:
-                a_struct["body"][1]["items"].append({})
-                a_struct["body"][1]["items"][1]["id"] = d.id
-                a_struct["body"][1]["items"][1]["type"] = "Image"
-                a_struct["body"][1]["items"][1]["value"] = d.annotation_image.url
-                a_struct["body"][1]["items"][1]["created"] = d.created_at
-            resp_data.append(a_struct)
-        resp["count"] = data.count()
-        resp["prev"] = "null"
-        resp["next"] = "null"
-        resp["results"] = resp_data
-        return resp
 
 
 class Reaction(models.Model):
