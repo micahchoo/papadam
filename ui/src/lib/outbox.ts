@@ -59,12 +59,14 @@ export async function saveTokens(access: string, refresh: string): Promise<void>
 	}
 }
 
-export async function forgetTokens(): Promise<void> {
+/** False: the service worker may still know the person */
+export async function forgetTokens(): Promise<boolean> {
 	try {
 		for (const key of ['access', 'refresh'] as const) await (await db()).delete('tokens', key);
 		indexedDB.deleteDatabase('papadam-auth'); // where they were before December 2026
+		return true;
 	} catch {
-		// Nothing was saved
+		return false;
 	}
 }
 
@@ -104,6 +106,16 @@ async function sharedLogin(): Promise<Login | null> {
 	} catch {
 		return null;
 	}
+}
+
+/**
+ * The person of the stored login, also when it has expired: without a network nobody
+ * can renew it. Null when nobody is logged in, or when page and service worker disagree.
+ */
+export async function personHere(): Promise<string | null> {
+	const person = ownerOf((await sharedLogin())?.access);
+	const page = pageStorage();
+	return !page || ownerOf(page.getItem('access_token') ?? '') === person ? person : null;
 }
 
 /** The newest first: the service worker can write only the shared one */
@@ -182,8 +194,8 @@ export function renewAccess(refused: string, ask: AskNewTokens): Promise<string 
 
 // ── Only on Wi-Fi ─────────────────────────────────────────────────────────────
 
-type Connection = EventTarget & { type?: string };
-/** Only Chromium on a phone tells what kind of network it is */
+type Connection = EventTarget & { type?: string; saveData?: boolean };
+/** Only Chromium has it, and only on a phone it tells what kind of network this is */
 export const connection = (): Connection | undefined =>
 	(navigator as Navigator & { connection?: Connection }).connection;
 export const knowsWifi = (): boolean => connection()?.type !== undefined;

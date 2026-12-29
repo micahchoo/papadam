@@ -2,13 +2,12 @@
  * papadam crdt — y-websocket sync server
  *
  * Responsibilities:
- *  1. Authenticate connecting clients — JWT verified via Django /auth/users/me/
- *  2. Check group membership before allowing doc access
- *  3. Load Y.js binary state from Django on first doc access
- *  4. Persist Y.js binary state to Django on update (debounced, 2 s)
- *  5. Redis connection kept for future multi-instance awareness fan-out
+ *  1. Ask Django, with the token of the person, if they may edit this recording
+ *  2. Load Y.js binary state from Django on first doc access
+ *  3. Save Y.js binary state to Django when the last person leaves
+ *  4. Redis connection kept for future multi-instance awareness fan-out
  *
- * URL format: ws://host/<mediaUuid>?token=<jwt>&groupId=<groupId>
+ * URL format: ws://host/<mediaUuid>?token=<jwt>
  */
 
 import { createServer } from 'node:http'
@@ -17,6 +16,7 @@ import { WebSocketServer } from 'ws'
 import type { WebSocket } from 'ws'
 import * as Y from 'yjs'
 import { setPersistence, setupWSConnection } from '@y/websocket-server/utils'
+import type { WSSharedDoc } from '@y/websocket-server/utils'
 import axios from 'axios'
 import { Redis } from 'ioredis'
 
@@ -27,8 +27,6 @@ const API_URL = (process.env['CRDT_API_URL'] ?? 'http://api:8000').replace(/\/$/
 const REDIS_URL = process.env['REDIS_URL'] ?? 'redis://redis:6379'
 // Service-account token used for server→Django persistence calls (required for state persist)
 const SERVER_TOKEN = process.env['CRDT_SERVER_TOKEN'] ?? ''
-// Debounce window for persistence writes (ms)
-const PERSIST_DEBOUNCE_MS = 2000
 
 // ── Logging ───────────────────────────────────────────────────────────────────
 
@@ -48,152 +46,130 @@ const redis = new Redis(REDIS_URL, { lazyConnect: true })
 redis.on('error', (err: Error) => log('error', 'redis error', { error: err.message }))
 void redis.connect().catch(() => log('warn', 'redis unavailable — multi-instance awareness disabled'))
 
-// ── Django API helpers ────────────────────────────────────────────────────────
+// ── Who may enter ─────────────────────────────────────────────────────────────
 
-interface DjangoUser {
-  id: number
-  username: string
-}
-
-async function verifyToken(token: string): Promise<{ id: string; username: string } | null> {
+/** The reason to refuse this person, or null if they may edit the recording. */
+async function refusal(token: string, mediaUuid: string): Promise<string | null> {
+  let status = 0
   try {
-    const { data } = await axios.get<DjangoUser>(`${API_URL}/auth/users/me/`, {
+    const answer = await axios.get(`${API_URL}/api/v1/crdt/${mediaUuid}/may-edit/`, {
       headers: { Authorization: `Bearer ${token}` },
       timeout: 5000,
+      validateStatus: () => true,
     })
-    return { id: String(data.id), username: data.username }
-  } catch {
-    return null
+    status = answer.status
+  } catch (err: unknown) {
+    log('error', 'permission check failed', { mediaUuid, error: String(err) })
   }
-}
-
-async function checkGroupMembership(token: string, groupId: string): Promise<boolean> {
-  try {
-    await axios.get(`${API_URL}/api/v1/group/${groupId}/`, {
-      headers: { Authorization: `Bearer ${token}` },
-      timeout: 5000,
-    })
-    return true
-  } catch {
-    return false
+  switch (status) {
+    // Only the answer of that address is a yes: another page can answer 200
+    case 204:
+      return null
+    case 401:
+      return '401 Unauthorized'
+    case 403:
+    case 404:
+      return '403 Forbidden'
+    default:
+      return '503 Service Unavailable'
   }
 }
 
 // ── Persistence adapter ───────────────────────────────────────────────────────
 
-const persistTimers = new Map<string, ReturnType<typeof setTimeout>>()
+const stateUrl = (mediaUuid: string): string => `${API_URL}/api/v1/crdt/${mediaUuid}/`
+const asServer = {
+  headers: { Authorization: `Bearer ${SERVER_TOKEN}` },
+  timeout: 10_000,
+}
 
-setPersistence({
-  async bindState(docName: string, ydoc: Y.Doc): Promise<void> {
-    if (!SERVER_TOKEN) return
-    const uuid = docName.split(':')[1]
-    if (!uuid) return
-    try {
-      const { data } = await axios.get<ArrayBuffer>(
-        `${API_URL}/api/v1/crdt/media/${uuid}/`,
-        {
-          headers: { Authorization: `Bearer ${SERVER_TOKEN}` },
-          responseType: 'arraybuffer',
-          timeout: 10_000,
-        },
-      )
-      if (data.byteLength > 0) {
-        Y.applyUpdate(ydoc, new Uint8Array(data))
-        log('info', 'doc state loaded', { docName, bytes: data.byteLength })
-      }
-    } catch {
-      // New doc — no prior state; that is expected
-    }
-  },
+/** The body of the address in Django: JSON, with the bytes in base64. */
+interface StoredState {
+  state_vector: string
+}
 
-  async writeState(docName: string, ydoc: Y.Doc): Promise<void> {
-    if (!SERVER_TOKEN) return
-    const uuid = docName.split(':')[1]
-    if (!uuid) return
+/** Documents that hold what Django had. No other may replace it. */
+const loaded = new WeakSet<Y.Doc>()
 
-    // Debounce: cancel any pending write for this doc
-    const existing = persistTimers.get(docName)
-    if (existing) clearTimeout(existing)
+/** The last load or save of each document; the next one waits for it. */
+const turns = new Map<string, Promise<void>>()
 
-    await new Promise<void>((resolve) => {
-      persistTimers.set(
-        docName,
-        setTimeout(async () => {
-          persistTimers.delete(docName)
-          const update = Y.encodeStateAsUpdate(ydoc)
-          try {
-            await axios.put(`${API_URL}/api/v1/crdt/media/${uuid}/`, update, {
-              headers: {
-                Authorization: `Bearer ${SERVER_TOKEN}`,
-                'Content-Type': 'application/octet-stream',
-              },
-              timeout: 10_000,
-            })
-            log('info', 'doc state persisted', { docName, bytes: update.byteLength })
-          } catch (err: unknown) {
-            log('error', 'persist failed', {
-              docName,
-              error: err instanceof Error ? err.message : String(err),
-            })
-          }
-          resolve()
-        }, PERSIST_DEBOUNCE_MS),
-      )
+// A person who opens a document while it is saved must not get the older one
+function inTurn(mediaUuid: string, job: () => Promise<void>): Promise<void> {
+  const turn = (turns.get(mediaUuid) ?? Promise.resolve()).then(job).finally(() => {
+    if (turns.get(mediaUuid) === turn) turns.delete(mediaUuid)
+  })
+  turns.set(mediaUuid, turn)
+  return turn
+}
+
+async function load(mediaUuid: string, ydoc: WSSharedDoc): Promise<void> {
+  try {
+    const { data, status } = await axios.get<StoredState>(stateUrl(mediaUuid), {
+      ...asServer,
+      // 404: nobody has saved this document before
+      validateStatus: (code) => code === 200 || code === 404,
     })
-  },
+    const state = status === 200 ? Buffer.from(data.state_vector, 'base64') : null
+    if (state?.byteLength) Y.applyUpdate(ydoc, state)
+    loaded.add(ydoc)
+    log('info', 'doc state loaded', { mediaUuid, bytes: state?.byteLength ?? 0 })
+  } catch (err: unknown) {
+    log('error', 'load failed', { mediaUuid, error: String(err) })
+    // What they write could not be saved. A client that is closed tries again
+    for (const conn of ydoc.conns.keys()) (conn as WebSocket).close(1011)
+  }
+}
 
-  provider: null,
-})
+async function save(mediaUuid: string, ydoc: Y.Doc): Promise<void> {
+  if (!loaded.has(ydoc)) return
+  const state = Buffer.from(Y.encodeStateAsUpdate(ydoc))
+  const body: StoredState = { state_vector: state.toString('base64') }
+  try {
+    await axios.put(stateUrl(mediaUuid), body, asServer)
+    log('info', 'doc state saved', { mediaUuid, bytes: state.byteLength })
+  } catch (err: unknown) {
+    log('error', 'save failed', { mediaUuid, error: String(err) })
+  }
+}
+
+// The name of a document is the UUID of its recording
+if (SERVER_TOKEN) {
+  setPersistence({
+    bindState: (mediaUuid, ydoc) => void inTurn(mediaUuid, () => load(mediaUuid, ydoc)),
+    writeState: (mediaUuid, ydoc) => inTurn(mediaUuid, () => save(mediaUuid, ydoc)),
+    provider: null,
+  })
+} else {
+  log('warn', 'CRDT_SERVER_TOKEN is empty — documents are not saved')
+}
 
 // ── Request parsing ───────────────────────────────────────────────────────────
 
 interface UpgradeParams {
   token: string
   mediaUuid: string
-  groupId: string
 }
+
+const UUID_PATH = /^\/([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})$/i
 
 function parseUpgradeRequest(req: IncomingMessage): UpgradeParams | null {
-  const url = new URL(req.url ?? '/', `http://${req.headers['host'] ?? 'localhost'}`)
-  const token = url.searchParams.get('token') ?? ''
-  const groupId = url.searchParams.get('groupId') ?? ''
-  // Path: /<mediaUuid>
-  const mediaUuid = url.pathname.replace(/^\//, '')
-  if (!token || !groupId || !mediaUuid) return null
-  return { token, mediaUuid, groupId }
-}
-
-// ── Augmented IncomingMessage ─────────────────────────────────────────────────
-
-interface AuthedRequest extends IncomingMessage {
-  parsedMediaUuid: string
-  parsedUserId: string
-  parsedUsername: string
+  const [path = '', query] = (req.url ?? '').split('?')
+  // One recording is one document, in whatever case its UUID is written
+  const mediaUuid = UUID_PATH.exec(path)?.[1]?.toLowerCase()
+  const token = new URLSearchParams(query).get('token')
+  return token && mediaUuid ? { token, mediaUuid } : null
 }
 
 // ── WebSocket server ──────────────────────────────────────────────────────────
 
 const wss = new WebSocketServer({ noServer: true })
 
-wss.on('connection', (ws: WebSocket, req: IncomingMessage) => {
-  const { parsedMediaUuid, parsedUserId, parsedUsername } = req as AuthedRequest
-  const docName = `media:${parsedMediaUuid}`
-
-  log('info', 'client connected', {
-    mediaUuid: parsedMediaUuid,
-    userId: parsedUserId,
-    username: parsedUsername,
-  })
-
-  setupWSConnection(ws, req, { docName, gc: true })
-
-  ws.on('close', () => {
-    log('info', 'client disconnected', {
-      mediaUuid: parsedMediaUuid,
-      userId: parsedUserId,
-    })
-  })
-})
+function join(ws: WebSocket, req: IncomingMessage, mediaUuid: string): void {
+  log('info', 'client connected', { mediaUuid })
+  setupWSConnection(ws, req, { docName: mediaUuid, gc: true })
+  ws.on('close', () => log('info', 'client disconnected', { mediaUuid }))
+}
 
 // ── HTTP server (handles WS upgrade with auth) ────────────────────────────────
 
@@ -217,28 +193,13 @@ httpServer.on('upgrade', (req: IncomingMessage, socket, head) => {
 
   // Auth is async — handle in a void IIFE
   void (async () => {
-    const user = await verifyToken(params.token)
-    if (!user) {
-      socket.write('HTTP/1.1 401 Unauthorized\r\n\r\n')
+    const refused = await refusal(params.token, params.mediaUuid)
+    if (refused) {
+      socket.write(`HTTP/1.1 ${refused}\r\n\r\n`)
       socket.destroy()
       return
     }
-
-    const allowed = await checkGroupMembership(params.token, params.groupId)
-    if (!allowed) {
-      socket.write('HTTP/1.1 403 Forbidden\r\n\r\n')
-      socket.destroy()
-      return
-    }
-
-    // Attach user info for the 'connection' handler
-    ;(req as AuthedRequest).parsedMediaUuid = params.mediaUuid
-    ;(req as AuthedRequest).parsedUserId = user.id
-    ;(req as AuthedRequest).parsedUsername = user.username
-
-    wss.handleUpgrade(req, socket, head, (ws) => {
-      wss.emit('connection', ws, req)
-    })
+    wss.handleUpgrade(req, socket, head, (ws) => join(ws, req, params.mediaUuid))
   })()
 })
 

@@ -249,6 +249,15 @@ def send(link, voice, **more):
         return client_for().post(f"/api/v1/guest/{link}/", form)
 
 
+def test_a_guest_is_thanked_also_when_the_queue_is_away(link, voice):
+    """Otherwise the guest says it all again, or finds that the link is used up."""
+    form = {"who": "Grandma Devi", "upload": sound_file(voice)}
+    with patch("papadapi.queue.create_pool", side_effect=ConnectionError):
+        sent = client_for().post(f"/api/v1/guest/{link}/", form)
+    assert sent.status_code == 201
+    assert MediaStore.objects.count() == 1
+
+
 def test_a_guest_records_once_and_only_members_hear_it(group, keeper, link, voice):
     group.is_public = True
     group.save()

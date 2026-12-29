@@ -6,6 +6,7 @@ from functools import partial
 
 import pytest
 from django.core.files.uploadedfile import SimpleUploadedFile
+from django.utils import timezone
 from rest_framework.test import APIClient
 
 from papadapi.archive import from_link
@@ -188,6 +189,22 @@ def test_the_same_speaker_comes_before_the_same_tag_and_year(group):
     make("nothing", TagFactory(name="cow"), speaker="Ravi", happened="1975")
     make("closed", rain, song, speaker="Asha", is_public=False)
     assert similar(one) == ["speaker", "two tags", "one tag", "a year"]
+
+
+def test_a_recording_without_tags_still_finds_its_speaker_and_year(group):
+    one = MediaStoreFactory(group=group, speaker="Asha", happened="1974-05")
+    MediaStoreFactory(group=group, name="a year", happened="1974")
+    MediaStoreFactory(group=group, name="speaker", speaker="asha")
+    MediaStoreFactory(group=group, name="nothing", speaker="Ravi", happened="1975")
+    assert similar(one) == ["speaker", "a year"]
+
+
+def test_recordings_of_the_same_moment_keep_one_order(group):
+    one = MediaStoreFactory(group=group, speaker="Asha")
+    for name in ("first", "second", "third"):
+        MediaStoreFactory(group=group, name=name, speaker="Asha")
+    MediaStore.objects.update(created_at=timezone.now())
+    assert similar(one) == ["third", "second", "first"]
 
 
 def test_a_bare_recording_is_similar_to_nothing(group):

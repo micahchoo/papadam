@@ -9,8 +9,8 @@ vi.mock('#lib/api.ts', async (original) => ({
 }));
 
 import { embedLine } from '#lib/api.ts';
-import type { Exhibit, ExhibitBlock, MediaStore } from '#lib/api.ts';
-import { stepsOf } from '#lib/exhibit-steps.ts';
+import type { Annotation, Exhibit, ExhibitBlock, MediaStore } from '#lib/api.ts';
+import { nameOfStep, stepsOf } from '#lib/exhibit-steps.ts';
 import * as m from '#lib/i18n/messages.js';
 import AddParts from './AddParts.svelte';
 import EventScreen from './EventScreen.svelte';
@@ -61,6 +61,29 @@ describe('the parts of an exhibit', () => {
 		);
 		const steps = await stepsOf([block(1), block(2)]);
 		expect(steps.map((s) => s.recording?.uuid)).toEqual([undefined, 'r2']);
+	});
+
+	it('are not asked for again when the exhibit brought them', async () => {
+		const note = { uuid: 'n2', annotation_text: 'Rain' } as Annotation;
+		const steps = await stepsOf([
+			block(1, { recording: recording('r1'), note: null }),
+			block(2, { media_uuid: null, annotation_uuid: 'n2', recording: null, note }),
+			block(3, { recording: null, note: null })
+		]);
+		expect(steps.map(nameOfStep)).toEqual(['Song r1', 'Rain', '']);
+		expect(api.media).not.toHaveBeenCalled();
+		expect(api.note).not.toHaveBeenCalled();
+	});
+
+	it('are asked for when the answer is an old one, or the part is new', async () => {
+		api.note.mockResolvedValue({ data: { uuid: 'n2', annotation_text: 'Rain' } });
+		const steps = await stepsOf([
+			block(1),
+			block(2, { media_uuid: null, annotation_uuid: 'n2' }),
+			block(3, { recording: recording('r3'), note: null })
+		]);
+		expect(steps.map(nameOfStep)).toEqual(['Song r1', 'Rain', 'Song r3']);
+		expect(api.media).toHaveBeenCalledTimes(1);
 	});
 });
 

@@ -118,11 +118,9 @@ class TestWhoSeesATag:
         MediaStoreFactory().tags.add(tag)
         assert _tag_names(APIClient()) == [tag.name]
 
-    def test_binned_thing_still_counts_as_a_use(self, make_item):
-        shown, hidden = TagFactory(), TagFactory()
-        make_item(is_delete=True).tags.add(shown)
-        make_item(is_delete=True, group=GroupFactory(is_public=False)).tags.add(hidden)
-        assert _tag_names(APIClient()) == [shown.name]
+    def test_tag_that_is_only_in_the_bin_is_hidden(self, make_item):
+        make_item(is_delete=True).tags.add(TagFactory())
+        assert _tag_names(APIClient()) == []
 
 
 @pytest.mark.django_db

@@ -65,7 +65,14 @@ from papadapi.common.serializers import (
     CustomPageNumberPagination,
 )
 from papadapi.common.stats import daily_counts
-from papadapi.common.uploads import find_upload, finish, sent_before, whole_file
+from papadapi.common.uploads import (
+    delete_parts,
+    find_upload,
+    finish,
+    sent_before,
+    sent_meanwhile,
+    whole_file,
+)
 from papadapi.users.permissions import IsSuperUser
 
 from .conversion import conversion_failed, start_conversion
@@ -425,44 +432,42 @@ class MediaStoreCreateSet(
             # Before the recording is stored: a wrong tag must not cost the upload
             tags = find_tags(data.get("tags", "").split(","))
 
-            try:
-                m = MediaStore.objects.create(
-                    uuid=chosen,
-                    name=name,
-                    description=description,
-                    speaker=care.validated_data.get("speaker", ""),
-                    language=care.validated_data.get("language", ""),
-                    happened=care.validated_data.get("happened", ""),
-                    group=group_instance,
-                    extra_group_response=group_extra_response,
-                    created_by=request.user,  # type: ignore[misc]  # TYPE_DEBT: view requires auth; user is always User
-                )
-                m.upload = files
-                m.orig_name = files.name or ""
-                m.orig_size = files.size or 0
-                m.file_extension = files.content_type or ""
-                if m.file_extension.startswith("image/"):
-                    small = small_photo(files)
-                    if small:  # so that lists do not load the large one
-                        m.cover = ContentFile(small, "cover.jpg")
-                    files.seek(0)
-                m.save()
-
-                job_id = start_conversion(m)
+            m = MediaStore(
+                uuid=chosen,
+                name=name,
+                description=description,
+                speaker=care.validated_data.get("speaker", ""),
+                language=care.validated_data.get("language", ""),
+                happened=care.validated_data.get("happened", ""),
+                group=group_instance,
+                extra_group_response=group_extra_response,
+                created_by=cast("User", request.user),
+                orig_name=files.name or "",
+                orig_size=files.size or 0,
+                file_extension=files.content_type or "",
+            )
+            if m.file_extension.startswith("image/"):
+                small = small_photo(files)
+                if small:  # so that lists do not load the large one
+                    m.cover = ContentFile(small, "cover.jpg")
+                files.seek(0)
+            m.upload = files
+            with transaction.atomic():
+                earlier = sent_meanwhile(MediaStore.objects.all(), request, chosen)
+                if earlier:
+                    return Response(
+                        {**MediaStoreSerializer(earlier).data, "job_id": None}
+                    )
+                m.save()  # stores the file first: no file, no recording
                 if partial:
                     finish(partial, m.uuid)
-                _write_down(request, Did.ADDED, m)
 
-            except Exception as e:  # noqa: BLE001 — cleanup handler for any file-upload failure; narrowing is impractical
-                # Clean up: delete metadata if the file upload failed
-                if m.pk:  # Check if the instance was saved to the database
-                    m.delete()
-                return Response(
-                    {"detail": f"An error occurred: {e!s}"},
-                    status=status.HTTP_500_INTERNAL_SERVER_ERROR,
-                )
-            # After the clean-up above: a problem with a tag never costs a recording
+            # It is stored. Whatever fails from here on, the next try finds it.
+            job_id = start_conversion(m)
             add_tags(m, tags)
+            _write_down(request, Did.ADDED, m)
+            if partial:
+                delete_parts(partial)
             return Response({**MediaStoreSerializer(m).data, "job_id": job_id})
         else:
             return Response(

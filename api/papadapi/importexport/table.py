@@ -23,14 +23,18 @@ from rest_framework.views import APIView
 
 from papadapi.archive.models import MediaStore
 from papadapi.archive.when import is_when
-from papadapi.common.activity import Did, Kind, write_down
+from papadapi.common.activity import write_down_changed
 from papadapi.common.functions import (
     count_tags,
     find_tags,
     plain,
 )
 from papadapi.common.models import Group
-from papadapi.common.permissions import user_can_access_group, user_can_change
+from papadapi.common.permissions import (
+    role_can_change,
+    role_in,
+    user_can_access_group,
+)
 from papadapi.importexport.folders import safe_cell
 
 if TYPE_CHECKING:
@@ -60,7 +64,17 @@ _COLUMNS_THAT_CHANGE = (
 )  # fmt: skip
 _LONGEST = {"Name": 300, "Speaker": 200, "Language": 80, "Where it was": 120}
 
+_FIELDS = {
+    "Name": "name",
+    "Speaker": "speaker",
+    "Language": "language",
+    "When it was": "happened",
+    "Where it was": "place",
+    "Description": "description",
+}
+
 Row = dict[str, str]
+Changes = dict[str, tuple[str, str]]  # Column -> old, new
 
 
 class ProblemError(Exception):
@@ -143,8 +157,9 @@ class _Finder:
             key: defaultdict(list) for key in ("Recording", "File", "Name")
         }
         for media in found.prefetch_related("tags"):
+            values = _values(media)
             for key, index in self._by.items():
-                index[_values(media)[key].strip()].append(media)
+                index[values[key].strip()].append(media)
 
     def find(self, row: Row) -> MediaStore:
         for key, index in self._by.items():
@@ -162,9 +177,9 @@ class _Finder:
         raise ProblemError("not_found")
 
 
-def _changes(media: MediaStore, row: Row) -> dict[str, tuple[str, str]]:
+def _changes(media: MediaStore, row: Row) -> Changes:
     now = _values(media)
-    changes = {}
+    changes: Changes = {}
     for key in _COLUMNS_THAT_CHANGE:
         new = row.get(key)
         if not new:
@@ -187,24 +202,35 @@ def _tags(cell: str) -> list[str]:
     return tags
 
 
-def _store(media: MediaStore, changes: dict[str, tuple[str, str]]) -> None:
-    fields = {
-        "Name": "name",
-        "Speaker": "speaker",
-        "Language": "language",
-        "When it was": "happened",
-        "Where it was": "place",
-        "Description": "description",
-    }
-    for key, field in fields.items():
-        if key in changes:
-            setattr(media, field, changes[key][1])
-    media.save()
-    if "Tags" in changes:
-        before = list(media.tags.all())
-        after = find_tags(_tags(changes["Tags"][1]))
-        media.tags.set(after)
-        count_tags([*before, *after])
+def _store(rows: list[tuple[MediaStore, Changes]]) -> None:
+    for media, changes in rows:
+        new = {_FIELDS[key]: to for key, (_, to) in changes.items() if key in _FIELDS}
+        for field, value in new.items():
+            setattr(media, field, value)
+        # Not the whole row: the server can have stored something in it since we
+        # read it. The date also when only tags change: other archives read it.
+        media.save(update_fields=[*new, "updated_at"])
+    _store_tags(
+        {m: _tags(changes["Tags"][1]) for m, changes in rows if "Tags" in changes}
+    )
+
+
+def _store_tags(wanted: dict[MediaStore, list[str]]) -> None:
+    """All rows at once, and last: other people wait while a tag is counted."""
+    before = [tag for media in wanted for tag in media.tags.all()]
+    after = find_tags(name for names in wanted.values() for name in names)
+    of_name = {tag.name: tag for tag in after}
+    links = MediaStore.tags.through
+    links._default_manager.filter(mediastore__in=wanted).delete()
+    links._default_manager.bulk_create(
+        [
+            links(mediastore=media, tags=of_name[name])
+            for media, names in wanted.items()
+            for name in {*names} - {""}
+        ],
+        ignore_conflicts=True,  # somebody can give the same tag at the same moment
+    )
+    count_tags([*before, *after])
 
 
 class TableForm(serializers.Serializer):
@@ -241,9 +267,11 @@ class TableView(APIView):
         if form.validated_data["file"].size > MOST_BYTES:
             raise serializers.ValidationError({"file": "too_long"})
         me = cast("User", request.user)
+        role = role_in(me, group)
         finder = _Finder(group)
         seen: set[int] = set()
         changed: list[dict[str, Any]] = []
+        to_store: list[tuple[MediaStore, Changes]] = []
         problems: list[dict[str, Any]] = []
         for number, row in enumerate(
             read_table(form.validated_data["file"].read()), start=2
@@ -256,7 +284,7 @@ class TableView(APIView):
                     raise ProblemError("twice")
                 seen.add(media.pk)
                 changes = _changes(media, row)
-                if changes and not user_can_change(me, group, media.created_by_id):
+                if changes and not role_can_change(role, me, media.created_by_id):
                     raise ProblemError("not_yours")
             except ProblemError as problem:
                 named = row.get("Name") or row.get("File") or row.get("Recording", "")
@@ -276,11 +304,10 @@ class TableView(APIView):
                     ],
                 }
             )
-            if form.validated_data["store"]:
-                _store(media, changes)
-                write_down(
-                    me, group, Did.CHANGED, Kind.RECORDING, media.name, media.uuid
-                )
+            to_store.append((media, changes))
+        if form.validated_data["store"]:
+            _store(to_store)
+            write_down_changed(me, group, {m.uuid: m.name for m, _ in to_store})
         return Response(
             {
                 "changed": changed,

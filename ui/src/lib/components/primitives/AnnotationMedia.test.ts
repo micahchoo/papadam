@@ -70,4 +70,27 @@ describe('AnnotationMedia', () => {
 		expect(keptFile).toHaveBeenCalledWith('n1', src);
 		expect(play).toHaveBeenCalled();
 	});
+
+	it('says it when nothing plays, and plays at the next try', async () => {
+		keptFile.mockResolvedValue(null);
+		render(AnnotationMedia, { src, mediaType: 'audio', noteId: 'n1' });
+		await fireEvent.click(screen.getByRole('button'));
+		vi.mocked(attachHls).mock.lastCall?.[3]?.('no network');
+		expect(await screen.findByRole('alert')).toHaveTextContent(m.note_failed());
+		const again = screen.getByRole('button');
+		expect(document.activeElement).toBe(again);
+		await fireEvent.click(again);
+		expect(screen.queryByRole('alert')).toBeNull();
+		expect(vi.mocked(attachHls).mock.lastCall?.[1]).toBe(src);
+	});
+
+	it('says it too when the kept copy does not play', async () => {
+		keptFile.mockResolvedValue('/kept/file/n1/a_.m3u8');
+		render(AnnotationMedia, { src, mediaType: 'audio', noteId: 'n1' });
+		await fireEvent.click(screen.getByRole('button'));
+		vi.mocked(attachHls).mock.lastCall?.[3]?.('no network');
+		await waitFor(() => expect(attachHls).toHaveBeenCalledTimes(2));
+		vi.mocked(attachHls).mock.lastCall?.[3]?.('broken');
+		expect(await screen.findByRole('alert')).toBeVisible();
+	});
 });

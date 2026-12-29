@@ -119,8 +119,8 @@ class TagsViewSet(
         return Response(data)
 
     def get_queryset(self) -> QuerySet[Tags]:
-        """Hide tags that are used only in collections the user cannot see."""
-        visible = visible_items(self.request.user)
+        """Hide tags that are used only on what the user cannot see."""
+        visible = Q(visible_items(self.request.user), is_delete=False)
         # Exists, not a join: a join makes a row for each recording times each note
         recordings = MediaStore.objects.filter(tags=OuterRef("pk"))
         notes = Annotation.objects.filter(tags=OuterRef("pk"))

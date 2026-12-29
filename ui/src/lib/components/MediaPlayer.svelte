@@ -1,7 +1,8 @@
 <script lang="ts">
 	import { onDestroy, untrack } from 'svelte';
 	import type { Snippet } from 'svelte';
-	import { canKeep, keptFile } from '#lib/keep.ts';
+	import { keptFile } from '#lib/keep.ts';
+	import { canKeep } from '#lib/kept-lock.ts';
 	import { clock } from '#lib/clock.ts';
 	import * as m from '#lib/i18n/messages.js';
 	import { placeIn, rememberPlace } from '#lib/resume.ts';

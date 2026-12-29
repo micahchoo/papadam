@@ -26,6 +26,9 @@ x-api-base: &api-base
     # A backup every night, proven by a restore. For another disk, set BACKUP_PATH
     # in .env to a folder that user 100 may write.
     BACKUP_DIR: /backups
+    # The door fetches the files from MinIO, so that slow downloads do not stop the
+    # pages. Django still checks each link. To switch it off: False in the settings.
+    FILES_THROUGH_PROXY: ${FILES_THROUGH_PROXY:-True}
   volumes:
     - ${BACKUP_PATH:-backups}:/backups
   depends_on:
@@ -164,7 +167,9 @@ services:
   # The only door: everything comes in here, also behind another proxy
   web:
     logging: *logs
-    image: caddy:2-alpine
+    # Not older than 2.11.7: with 2.11.4, a connection to the storage could answer a
+    # request for Django. The version is written out, because "2" keeps an old copy.
+    image: caddy:2.11.9-alpine
     container_name: ${CONTAINER_PREFIX:-papadam}-web
     restart: unless-stopped
     environment:

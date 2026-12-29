@@ -35,12 +35,69 @@
 	@pages not path /api/v1/embed/*
 	header @pages X-Frame-Options DENY
 
+	# Django checks the link and says which file it is. Then the door fetches the file:
+	# in Django, thirty slow downloads would stop every page. See common/files.py
+	# This must stand before @api, which takes every other address of the API.
+	handle /api/v1/files/* {
+		reverse_proxy api:8000 {
+			header_up X-Forwarded-For {client_ip}
+			header_up X-Files-From http://minio:9000
+			# The connections to the two services must never be mixed up
+			transport http {
+				keepalive off
+			}
+			@allowed header X-File-Path *
+			handle_response @allowed {
+				vars keep_for {rp.header.Cache-Control}
+				copy_response_headers {
+					exclude Content-Length Cache-Control X-File-Path X-File-Range X-File-Authorization X-File-Date X-File-Sha256
+				}
+				# The ? takes away what the visitor wrote after it
+				rewrite * {rp.header.X-File-Path}?
+				# The storage hears nothing from the visitor: one more X-Amz header breaks
+				# the signature, and to an Origin it answers that every site may read
+				request_header -*
+				reverse_proxy minio:9000 {
+					# The host is part of the signature
+					header_up Host minio:9000
+					header_up Authorization {rp.header.X-File-Authorization}
+					header_up X-Amz-Date {rp.header.X-File-Date}
+					header_up X-Amz-Content-Sha256 {rp.header.X-File-Sha256}
+					header_up Range {rp.header.X-File-Range}
+					# Django has said what the file is; only its size comes from here
+					header_down -Accept-Ranges
+					header_down -Content-Type
+					header_down -ETag
+					header_down -Last-Modified
+					header_down -Server
+					header_down -Strict-Transport-Security
+					header_down -Vary
+					header_down -X-*
+					# Only now: a browser must not keep a fault for an hour
+					header_down Cache-Control {vars.keep_for}
+					# The page of the storage for an error names the file and the bucket
+					@gone status 404
+					handle_response @gone {
+						header Content-Type text/plain
+						header -Content-Disposition
+						respond "Not found." 404
+					}
+					@failed status 3xx 4xx 5xx
+					handle_response @failed {
+						error "The storage refused a file" 502
+					}
+				}
+			}
+		}
+	}
+
 	# Only the API parts of /auth: /auth/login and its siblings are pages
 	@api path /api/* /auth/jwt/* /auth/users/* /nimda/* /static/* /schema/* /config.json /healthcheck/
 	handle @api {
 		reverse_proxy api:8000 {
 			# One address and no list: the limits of the API count per address
 			header_up X-Forwarded-For {client_ip}
+			header_up -X-Files-From
 		}
 	}
 	# The server expects /<recording>, without /ws

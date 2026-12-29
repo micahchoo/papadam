@@ -31,13 +31,18 @@
 	// A page with thirty notes would fetch many megabytes that nobody hears
 	// svelte-ignore state_referenced_locally
 	let wanted = $state(autoplay);
+	let failed = $state(false);
+	let button = $state<HTMLButtonElement | null>(null);
 	const about = $derived(name && `: ${name}`);
 	const press = $derived(mediaType === 'audio' ? m.guide_play() : m.play_start());
 	let mediaEl = $state<HTMLMediaElement | null>(null);
 	let hlsHandle: HlsHandle | null = null;
 
 	function listen(): void {
-		flushSync(() => (wanted = true));
+		flushSync(() => {
+			failed = false;
+			wanted = true;
+		});
 		// Else the focus is lost with the button
 		mediaEl?.focus();
 		// An iPhone lets it sound only when play() is part of the touch
@@ -47,12 +52,29 @@
 	// The copy on this device is only for a time without a network: notes are small
 	let kept = $state('');
 	let playOn = false;
+	let looking = false;
 	async function useKept(): Promise<void> {
-		if (kept) return;
-		const found = (await keptFile(noteId, src)) ?? '';
+		// The player and the stream can both tell of one failure
+		if (looking) return;
+		looking = true;
+		const found = kept ? null : await keptFile(noteId, src).catch(() => null);
+		looking = false;
+		if (!found) return giveUp();
 		// Another source stops the player, but the person has pressed play already
 		playOn = mediaEl?.paused === false;
 		kept = found;
+	}
+
+	/** The button comes back, so that the person can try again */
+	function giveUp(): void {
+		const focused = document.activeElement === mediaEl;
+		if (kept) URL.revokeObjectURL(kept);
+		kept = '';
+		flushSync(() => {
+			failed = true;
+			wanted = false;
+		});
+		if (focused) button?.focus();
 	}
 	onDestroy(() => {
 		if (kept) URL.revokeObjectURL(kept);
@@ -76,9 +98,16 @@
 </script>
 
 {#if !wanted}
-	<button type="button" class="btn mt-2" aria-label="{press}{about}" onclick={listen}>
+	<button
+		bind:this={button}
+		type="button"
+		class="btn mt-2"
+		aria-label="{press}{about}"
+		onclick={listen}
+	>
 		▶ {press}
 	</button>
+	{#if failed}<p role="alert" class="mt-1 text-red-700">{m.note_failed()}</p>{/if}
 {:else if mediaType === 'audio'}
 	<!-- svelte-ignore a11y_autoplay (only after the person asks to hear it) -->
 	<audio

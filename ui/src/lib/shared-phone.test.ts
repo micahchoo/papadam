@@ -31,6 +31,25 @@ describe('forgetPerson', () => {
 	});
 });
 
+describe('a phone that becomes one for several people', () => {
+	const erased = vi.fn(() => Promise.resolve(true));
+	beforeEach(() => {
+		erased.mockClear();
+		vi.stubGlobal('caches', { delete: erased });
+	});
+	afterEach(() => vi.unstubAllGlobals());
+
+	it('erases what waits for a lost login', () => {
+		setShared(true);
+		expect(erased).toHaveBeenCalled();
+	});
+	it('leaves what the person who is logged in keeps', () => {
+		localStorage.setItem('access_token', 'a');
+		setShared(true);
+		expect(erased).not.toHaveBeenCalled();
+	});
+});
+
 describe('a turn that nobody ends', () => {
 	const watch = (somebody = () => true) => {
 		const end = vi.fn();

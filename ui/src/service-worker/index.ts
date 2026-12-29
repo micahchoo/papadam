@@ -6,8 +6,9 @@ import { ExpirationPlugin } from 'workbox-expiration';
 import { matchPrecache, precacheAndRoute } from 'workbox-precaching';
 import { NavigationRoute, registerRoute } from 'workbox-routing';
 import { NetworkFirst } from 'workbox-strategies';
+import { KEPT_CACHE, openKept } from '#lib/kept-lock.ts';
 import { bringPlayer, dropOldPlayers, isLate, isPlayer } from '#lib/late-scripts.ts';
-import { sendWaiting, SYNC_TAG } from '#lib/outbox.ts';
+import { ownerOf, personHere, sendWaiting, SYNC_TAG } from '#lib/outbox.ts';
 
 // Every page is the same document. The newest one when the network answers in
 // time, else the one that belongs to the saved scripts. Before the precache,
@@ -63,8 +64,8 @@ registerRoute(
 	({ url }) =>
 		url.pathname.startsWith(`${PAGE}kept/file/`) ||
 		url.pathname.startsWith(`${PAGE}_app/immutable/`),
-	async ({ request }) =>
-		(await caches.match(request, { cacheName: 'kept', ignoreVary: true })) ?? fetch(request)
+	// The script is no secret, but the way to it is the same
+	async ({ request }) => (await openKept(request)) ?? fetch(request)
 );
 
 declare const self: ServiceWorkerGlobalScope;
@@ -75,11 +76,13 @@ if (player) {
 	const address = PAGE + player.path;
 	// Without it the older version, which can play the note, stays in use
 	self.addEventListener('install', (event) => {
-		event.waitUntil(bringPlayer('kept', address));
+		event.waitUntil(bringPlayer(KEPT_CACHE, address));
 	});
 	// Again, for what the older version kept while this one waited
 	self.addEventListener('activate', (event) => {
-		event.waitUntil(bringPlayer('kept', address).then(() => dropOldPlayers('kept', address)));
+		event.waitUntil(
+			bringPlayer(KEPT_CACHE, address).then(() => dropOldPlayers(KEPT_CACHE, address))
+		);
 	});
 }
 
@@ -89,6 +92,13 @@ self.addEventListener('sync', (event) => {
 	const sync = event as ExtendableEvent & { tag: string };
 	if (sync.tag === SYNC_TAG) sync.waitUntil(sendWaiting());
 });
+
+/** A slow answer can arrive when its person has gone, and the next one must not get it */
+async function ofPersonHere(request: Request, answer: Response): Promise<Response | null> {
+	const person = ownerOf(request.headers.get('Authorization') ?? '');
+	const here = person === null || person === (await personHere());
+	return here && answer.status === 200 ? answer : null;
+}
 
 // What the person saw before, for when the network is away. Not the recordings:
 // their links change, so a saved one would never be found again.
@@ -104,8 +114,9 @@ registerRoute(
 		matchOptions: { ignoreVary: true },
 		plugins: [
 			new ExpirationPlugin({ maxEntries: 300, maxAgeSeconds: 30 * 24 * 60 * 60 }),
+			{ cacheWillUpdate: ({ request, response }) => ofPersonHere(request, response) },
 			// A collection that the person keeps on this device; see keep.ts
-			{ handlerDidError: ({ request }) => caches.match(request, { cacheName: 'kept' }) }
+			{ handlerDidError: ({ request }) => openKept(request) }
 		]
 	})
 );

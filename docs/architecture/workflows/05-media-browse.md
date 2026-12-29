@@ -31,10 +31,10 @@ Browsing media within a group, filtering by tags / text / collection scope, pagi
 
 | User sees / does | Wire / server |
 |---|---|
-| Navigates to `/groups/[id]` | `groups.get(groupId)` + `archive.list({ searchFrom: 'selected_collections', searchCollections: <id> })` → `GET /api/v1/archive/?searchFrom=selected_collections&searchCollections=<id>&page=1` |
+| Navigates to `/groups/[id]` | `groups.get(groupId)` + `archive.list({ searchFrom: 'selected_collections', searchCollections: <id>, order: 'newest' })`; without a network a kept collection comes from the addresses that `keep.ts` saved |
 | Sees collection header + media grid; "Loading..." until resolved | `selectedGroup.set(...)`, `groupMediaList.set(results)`, `hasMore = next !== null` |
 | Types in SearchSort `placeholder="Search..."` (or `"Search annotations..."`) | Client-side filter over `groupMediaList` (tag intersect / fuzzy name); when `searchTarget==='annotations'`, debounced `annotations.list({ search, group })` |
-| Chooses sort dropdown ("Newest to Oldest" / "Oldest to Newest" / "Name Ascending" / "Name Descending") | Re-derives `sorted` in component memory — no server call |
+| Chooses sort dropdown ("Newest to Oldest" / "Oldest to Newest" / "Name Ascending" / "Name Descending") | Newest / oldest: when not all recordings are here, asks page 1 again in that order (`order=newest`, or without `order`). By name: sorts only the recordings that are here — no server call |
 | Clicks "Load More" | `archive.list({ ..., page: currentPage+1 })` → appends to `groupMediaList` |
 | Load-more fails: sees `"Failed to load more — tap to retry"` | `loadMoreError` set; retry handler re-issues the same request |
 

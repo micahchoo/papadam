@@ -15,6 +15,7 @@ import type { AxiosResponse, InternalAxiosRequestConfig } from 'axios';
 import {
 	comesBack,
 	forgetTokens,
+	ownerOf,
 	newId,
 	putInOutbox,
 	renewAccess,
@@ -23,8 +24,10 @@ import {
 	WaitsInOutbox,
 	waitsForWifi
 } from '#lib/outbox.ts';
+import { canKeep, eraseKept, eraseKeptOfOthers, OWNERLESS_CACHE } from '#lib/kept-lock.ts';
 import type { ArchiveNumbers } from '#lib/numbers.ts';
 import type { AskNewTokens, Waiting } from '#lib/outbox.ts';
+import { isShared } from '#lib/this-phone.ts';
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -361,6 +364,13 @@ export interface ExhibitBlock {
 	story: string;
 	order: number;
 	created_at: string;
+	/**
+	 * What it shows, only in the answer for one exhibit. null: it is gone, or this
+	 * person may not open it. Absent: a part that was just added, or an old answer
+	 * that the phone kept.
+	 */
+	recording?: MediaStore | null;
+	note?: Annotation | null;
 }
 
 export interface Exhibit {
@@ -536,19 +546,38 @@ async function ensureBaseUrl(): Promise<void> {
 
 /** The last answers of the server; the service worker writes them */
 export const ANSWERS_CACHE = 'api-cache';
-/** Collections that the person keeps on this device; see keep.ts */
-export const KEPT_CACHE = 'kept';
 
 /**
  * Forget everything about the signed-in person on this device: tokens, and the
  * recordings and lists that the service worker saved. Phones are shared.
  */
 export async function clearSession(): Promise<void> {
+	await forgetLogin();
+	await eraseKept();
+}
+
+/**
+ * The login is over, but the person did not end it: a phone that was away for a week.
+ * What they keep stays, locked, until they log in again; see kept-lock.ts.
+ */
+export async function loseSession(): Promise<void> {
+	const forgotten = await forgetLogin();
+	if (!forgotten || isShared()) await eraseKept();
+	else if (canKeep()) await caches.delete(OWNERLESS_CACHE);
+}
+
+/** False: the service worker may still know the person */
+async function forgetLogin(): Promise<boolean> {
 	localStorage.removeItem('access_token');
 	localStorage.removeItem('refresh_token');
-	await forgetTokens();
-	if (typeof caches === 'undefined') return;
-	await Promise.all([ANSWERS_CACHE, KEPT_CACHE, 'media-cache'].map((name) => caches.delete(name)));
+	const forgotten = await forgetTokens();
+	await forgetAnswers();
+	return forgotten;
+}
+
+async function forgetAnswers(): Promise<void> {
+	if (!canKeep()) return;
+	await Promise.all([ANSWERS_CACHE, 'media-cache'].map((name) => caches.delete(name)));
 }
 
 // Attach access token and resolve base URL on every request
@@ -593,6 +622,12 @@ http.interceptors.response.use(
 
 		original._retry = true;
 		let refused = String(original.headers.get('Authorization') ?? '').replace('Bearer ', '');
+		// Somebody else can log in while a request is on its way: a refusal ends only
+		// the login that the request belongs to
+		const sender = ownerOf(refused);
+		const ofAnother = (token: string | null): boolean =>
+			sender !== null && token !== null && ownerOf(token) !== sender;
+		if (ofAnother(localStorage.getItem('access_token'))) return Promise.reject(rawErr);
 		for (let i = 0; i < NEW_TOKENS_TO_TRY && localStorage.getItem('refresh_token'); i++) {
 			let access: string | null;
 			try {
@@ -602,6 +637,7 @@ http.interceptors.response.use(
 				return Promise.reject(rawErr);
 			}
 			if (access === null) break;
+			if (ofAnother(access)) return Promise.reject(rawErr);
 			try {
 				return await http(original);
 			} catch (err) {
@@ -609,7 +645,11 @@ http.interceptors.response.use(
 				refused = access;
 			}
 		}
-		await clearSession();
+		const now = localStorage.getItem('access_token');
+		// On a page for logging in, no login means that the next one is about to begin
+		const between = now === null && window.location.href.includes(resolve('auth/'));
+		if (between || ofAnother(now)) return Promise.reject(rawErr);
+		await loseSession();
 		window.location.href = resolve('auth/login');
 		return Promise.reject(rawErr);
 	}
@@ -715,7 +755,12 @@ export const startCardSession = async (secret: string): Promise<Me> =>
 async function begin(tokens: TokenPair): Promise<Me> {
 	localStorage.setItem('access_token', tokens.access);
 	localStorage.setItem('refresh_token', tokens.refresh);
-	void saveTokens(tokens.access, tokens.refresh);
+	await saveTokens(tokens.access, tokens.refresh);
+	// Somebody else may have been here, and did not log out. After the new
+	// login is stored: the service worker saves no late answer for them from then on.
+	await forgetAnswers();
+	await eraseKeptOfOthers(ownerOf(tokens.access));
+	if (canKeep()) await caches.delete(OWNERLESS_CACHE);
 	return (await auth.me()).data;
 }
 
@@ -1010,6 +1055,9 @@ export interface HiddenArea extends Record<'x' | 'y' | 'w' | 'h', number> {
 	start?: number;
 	end?: number;
 }
+
+/** How a person can put a list of recordings in order */
+export type ListOrder = 'newest' | 'oldest' | 'ascending' | 'descending';
 
 export const archive = {
 	/**

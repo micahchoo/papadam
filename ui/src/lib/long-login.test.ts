@@ -1,20 +1,23 @@
 /** A login that lasts longer than one access token, against a server that takes each refresh token once. */
 import 'fake-indexeddb/auto';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { fakeCaches } from '../../tests/mocks/caches';
 import type { AxiosResponse, InternalAxiosRequestConfig } from 'axios';
 
 const goneTo = vi.fn();
+let address = 'http://test/';
 vi.stubGlobal('location', {
 	set href(to: string) {
 		goneTo(to);
 	},
 	get href() {
-		return 'http://test/';
+		return address;
 	},
 	origin: 'http://test'
 });
-const erased = vi.fn(() => Promise.resolve(true));
-vi.stubGlobal('caches', { delete: erased });
+const phone = fakeCaches();
+vi.stubGlobal('caches', phone);
+const KEPT = '/api/v1/annotate/search/r1/';
 
 // ── The server ────────────────────────────────────────────────────────────────
 
@@ -39,11 +42,15 @@ async function serve(url: string, bearer: string, sent: unknown): Promise<[numbe
 	asked.push(path);
 	await new Promise((resolve) => setTimeout(resolve, 5));
 	if (!network) throw new Error('no network');
-	if (path === '/auth/jwt/create/') return [200, pair()];
+	if (path === '/auth/jwt/create/')
+		return [200, pair((JSON.parse(String(sent)) as { username: string }).username)];
+	if (path === '/api/v1/card-login/')
+		return [200, pair((JSON.parse(String(sent)) as { secret: string }).secret)];
 	if (path === '/auth/jwt/refresh/') {
 		const { refresh } = JSON.parse(String(sent)) as { refresh: string };
 		const taken = unused.delete(refresh);
-		const answer = taken ? pair() : { detail: 'Token is blacklisted' };
+		const { user_id } = JSON.parse(atob(refresh.split('.')[1] ?? '')) as { user_id: string };
+		const answer = taken ? pair(user_id) : { detail: 'Token is blacklisted' };
 		await meanwhile?.();
 		return [taken ? 200 : 401, answer];
 	}
@@ -72,7 +79,11 @@ async function openPage() {
 		if (status >= 400) throw new AxiosError('no', undefined, config, null, response);
 		return response;
 	};
-	return { ...(await import('#lib/api.ts')), ...(await import('#lib/outbox.ts')) };
+	return {
+		...(await import('#lib/api.ts')),
+		...(await import('#lib/outbox.ts')),
+		...(await import('#lib/kept-lock.ts'))
+	};
 }
 type Page = Awaited<ReturnType<typeof openPage>>;
 
@@ -117,19 +128,21 @@ beforeEach(async () => {
 	unused = new Set();
 	network = true;
 	meanwhile = null;
+	address = 'http://test/';
 	asked = [];
 	localStorage.clear();
 	page = await openPage();
 	await page.clearSession();
 	await page.startSession('ann', 'secret');
 	asked = [];
-	erased.mockClear();
+	await (await page.keptOfPerson()).put(KEPT, new Response('a private note'));
+	phone.of('api-cache').set('/auth/users/me/', new Response('ann'));
 	goneTo.mockClear();
 });
 
 const stillLoggedIn = (): void => {
 	expect(goneTo).not.toHaveBeenCalled();
-	expect(erased).not.toHaveBeenCalled();
+	expect(phone.of('api-cache').size).toBeGreaterThan(0);
 };
 
 describe('a long login', () => {
@@ -192,12 +205,12 @@ describe('a long login', () => {
 });
 
 describe('the end of a login', () => {
-	it('comes when the server refuses, and then nothing stays', async () => {
+	it('comes when the server refuses, and then nobody is logged in', async () => {
 		anHourLater();
 		unused.clear();
 		await expect(page.auth.me()).rejects.toThrow();
 		expect(goneTo).toHaveBeenCalled();
-		expect(erased).toHaveBeenCalledWith(page.KEPT_CACHE);
+		expect(phone.of('api-cache').size).toBe(0);
 		expect(localStorage.getItem('refresh_token')).toBeNull();
 	});
 
@@ -233,5 +246,142 @@ describe('the end of a login', () => {
 		anHourLater();
 		await page.auth.me();
 		expect(atob((localStorage.getItem('access_token') ?? '').split('.')[1] ?? '')).toContain('ann');
+	});
+});
+
+describe('a request of the person before, refused after somebody else came', () => {
+	const now = () => page.ownerOf(localStorage.getItem('access_token') ?? undefined);
+	const benIsHere = async (): Promise<void> => {
+		expect(goneTo).not.toHaveBeenCalled();
+		expect(now()).toBe('ben');
+		expect(await page.personHere()).toBe('ben');
+		expect((await page.auth.me()).status).toBe(200);
+	};
+
+	it.each([
+		['a password', () => page.startSession('ben', 'x')],
+		['a card', () => page.startCardSession('ben')]
+	])(
+		'does not end the login with %s, and is not sent again as the new person',
+		async (_, login) => {
+			anHourLater();
+			const late = page.auth.me();
+			const [answer] = await Promise.allSettled([late, login()]);
+			expect(answer.status).toBe('rejected');
+			await benIsHere();
+		}
+	);
+
+	it('does not end it when the refresh is refused, or answered, after the login', async () => {
+		for (const refuse of [true, false]) {
+			await page.startSession('ann', 'x');
+			anHourLater();
+			if (refuse) unused.clear();
+			meanwhile = async () => {
+				meanwhile = null;
+				await page.startSession('ben', 'x');
+			};
+			await expect(page.auth.me(), String(refuse)).rejects.toThrow();
+			await benIsHere();
+		}
+	});
+
+	it.each(['with the old token', 'without a token'])(
+		'does not end it when it is refused while the card is read, %s',
+		async (how) => {
+			address = 'http://test/auth/card';
+			anHourLater();
+			unused.clear();
+			if (how === 'without a token') await page.loseSession();
+			const late = page.auth.me();
+			if (how === 'with the old token') meanwhile = () => page.loseSession();
+			await expect(late).rejects.toThrow();
+			expect(goneTo).not.toHaveBeenCalled();
+			meanwhile = null;
+			await page.startCardSession('ben');
+			await benIsHere();
+		}
+	);
+
+	it('still opens the login page when the person has logged out in another page', async () => {
+		anHourLater();
+		meanwhile = () => page.clearSession();
+		await expect(page.auth.me()).rejects.toThrow();
+		expect(goneTo).toHaveBeenCalled();
+	});
+});
+
+describe('what a person keeps on the phone', () => {
+	/** What a person can open: in the page, and through the service worker */
+	async function opens(): Promise<(string | undefined)[]> {
+		const seen = [await (await page.openKept(KEPT))?.text()];
+		await inTheWorker(async (worker) => seen.push(await (await worker.openKept(KEPT))?.text()));
+		return seen;
+	}
+	const open = ['a private note', 'a private note'];
+	const closed = [undefined, undefined];
+	const here = (): boolean => phone.of(page.KEPT_CACHE).size > 0;
+	async function lose(): Promise<void> {
+		anHourLater();
+		unused.clear();
+		await expect(page.auth.me()).rejects.toThrow();
+	}
+
+	it('opens without a network, also when the login expired long ago', async () => {
+		anHourLater();
+		unused.clear();
+		network = false;
+		await expect(page.auth.me()).rejects.toThrow();
+		expect(await opens()).toEqual(open);
+		expect(await page.keptWaits()).toBe(false);
+	});
+
+	it.each(['a password', 'a card'])(
+		'is locked when the login is lost, and opens when they come back with %s',
+		async (way) => {
+			await lose();
+			expect(await opens()).toEqual(closed);
+			expect(await page.keptWaits()).toBe(true);
+			await (way === 'a card' ? page.startCardSession('ann') : page.startSession('ann', 'x'));
+			expect(await opens()).toEqual(open);
+			expect(await page.keptWaits()).toBe(false);
+		}
+	);
+
+	it.each([
+		['with a password, after a lost login', true, () => page.startSession('ben', 'x')],
+		['with a card, after a lost login', true, () => page.startCardSession('ben')],
+		['while the first one is still logged in', false, () => page.startSession('ben', 'x')]
+	])('is erased when somebody else logs in %s', async (_, lost, login) => {
+		if (lost) await lose();
+		await login();
+		expect(await opens()).toEqual(closed);
+		expect(here()).toBe(false);
+		expect(phone.of('api-cache').size).toBe(0);
+	});
+
+	it('is erased when the login is lost on a phone that several people use', async () => {
+		localStorage.setItem('papadam:shared-phone', '1');
+		await lose();
+		expect(here()).toBe(false);
+	});
+
+	it('is erased at log out', async () => {
+		await page.clearSession();
+		expect(here()).toBe(false);
+	});
+
+	it('is erased when the phone cannot forget who was logged in', async () => {
+		vi.spyOn(IDBObjectStore.prototype, 'delete').mockImplementation(() => {
+			throw new Error('broken storage');
+		});
+		await lose();
+		vi.restoreAllMocks();
+		expect(here()).toBe(false);
+	});
+
+	it('stays locked when nothing says whose it is', async () => {
+		phone.of(page.KEPT_CACHE).delete('/kept/owner');
+		expect(await opens()).toEqual(closed);
 	});
 });

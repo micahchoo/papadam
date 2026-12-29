@@ -43,10 +43,11 @@ jobs:
           python-version: "3.12"  # the one in api/Dockerfile
           cache: pip
           cache-dependency-path: api/requirements/dev.lock
-      # The package server sometimes answers nothing for ever
+      # The package server sometimes stops answering: give up on it soon, and ask again
       - run: |
-          get() { sudo timeout 120 sh -c "apt-get update -qq && apt-get install -qq -y ffmpeg"; }
-          get || get
+          get() { sudo apt-get -qq -o Acquire::http::Timeout=10 -o Acquire::Retries=5 "$@"; }
+          get update && get install -y ffmpeg
+        timeout-minutes: 5
       - run: pip install -q --require-hashes -r requirements/dev.lock
       - run: ruff check papadapi --output-format github
       - run: mypy papadapi
@@ -55,6 +56,23 @@ jobs:
         env:
           TEST_DATABASE_URL: postgres://test:test@localhost:5432/test
           REDIS_URL: redis://localhost:6379/0
+
+  live:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    defaults:
+      run:
+        working-directory: crdt
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: crdt/package-lock.json
+      - run: npm ci --quiet
+      - run: npm run build
+      - run: npm test
 
   app:
     runs-on: ubuntu-latest

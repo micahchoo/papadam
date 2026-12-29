@@ -8,7 +8,7 @@
 	import NoteChangeAnswer from '#lib/components/NoteChangeAnswer.svelte';
 	import { plainWords } from '#lib/plain-words.ts';
 	import { kindName } from '#lib/note-kinds.ts';
-	import { waiting } from '#lib/news.ts';
+	import { counted } from '#lib/news.ts';
 	import { dateLocale } from '#lib/stores.ts';
 	import * as m from '#lib/i18n/messages.js';
 
@@ -40,8 +40,8 @@
 			asked = requests.data;
 			changes = proposed.data.waiting;
 			decided = proposed.data.decided;
-			waiting.set(toAnswer);
-			if (list.new) void news.seen(list.at).catch(() => waiting.set(toAnswer + (list?.new ?? 0)));
+			counted(toAnswer);
+			if (list.new) void news.seen(list.at).catch(() => counted(toAnswer + (list?.new ?? 0)));
 		} catch {
 			failed = true;
 		}
@@ -51,7 +51,7 @@
 	function answered(uuid: string): void {
 		asked = asked.filter((a) => a.uuid !== uuid);
 		changes = changes.filter((c) => c.uuid !== uuid);
-		waiting.set(toAnswer);
+		counted(toAnswer);
 	}
 
 	const day = (at: string): string =>
@@ -86,7 +86,7 @@
 				{request}
 				ondone={() => {
 					wanting = wanting.filter((w) => w.id !== request.id);
-					waiting.set(toAnswer);
+					counted(toAnswer);
 				}}
 			/>
 		{/each}

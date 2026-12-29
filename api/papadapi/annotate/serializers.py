@@ -5,6 +5,7 @@ from typing import Any
 from rest_framework import serializers
 
 from papadapi.annotate.models import Annotation
+from papadapi.annotate.permissions import to_uuid
 from papadapi.archive.models import MediaStore
 from papadapi.common.serializers import TagsSerializer
 from papadapi.users.serializers import UserSerializer
@@ -134,12 +135,13 @@ class AnnotationSerializer(serializers.ModelSerializer):
         reply_to = attrs.get("reply_to")
         media_ref_id = attrs.get("media_reference_id")
         if reply_to and media_ref_id:
-            try:
-                target_media = MediaStore.objects.get(uuid=media_ref_id)
-            except MediaStore.DoesNotExist:
+            # The answer holds what its parent holds; that can be a full address
+            uuid = to_uuid(media_ref_id)
+            target_media = uuid and MediaStore.objects.filter(uuid=uuid).first()
+            if not target_media:
                 raise serializers.ValidationError(
                     {"media_reference_id": "Target media does not exist."}
-                ) from None
+                )
             if reply_to.group_id != target_media.group_id:
                 raise serializers.ValidationError(
                     {"reply_to": "Reply must be to an annotation in the same group."}

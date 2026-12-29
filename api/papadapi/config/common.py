@@ -84,6 +84,11 @@ class Common(Configuration):
     SECRET_KEY = env.str("DJANGO_SECRET_KEY")
     WSGI_APPLICATION = "papadapi.wsgi.application"
 
+    # Static shared secret for CRDT server → Django persistence API calls.
+    # Must match CRDT_SERVER_TOKEN in deploy/service_config.env.
+    # Not a JWT — never expires. Generate with: python -c "import secrets; print(secrets.token_hex(32))"
+    CRDT_SERVER_TOKEN = env.str("CRDT_SERVER_TOKEN", "")
+
     # Email
     EMAIL_HOST = env.str("EMAIL_HOST", None)
     if not EMAIL_HOST:
@@ -311,6 +316,9 @@ class Common(Configuration):
     # A file link works for one to two times this long. Longer than a recording,
     # or playback stops when the listener jumps to another place.
     FILE_LINK_SECONDS = env.int("FILE_LINK_SECONDS", 2 * 60 * 60)
+    # The door may fetch the files of the storage itself, after Django has checked the
+    # link. Only for deploy/Caddyfile: another proxy would give people empty files.
+    FILES_THROUGH_PROXY = env.bool("FILES_THROUGH_PROXY", False)
     AWS_DEFAULT_ACL = None  # the bucket is private; see common/files.py
     AWS_S3_FILE_OVERWRITE = False
     AWS_STORAGE_BUCKET_NAME = env.str("PAPAD_STORAGE_BUCKET_NAME")

@@ -60,6 +60,7 @@ STORAGES = {
     },
 }
 FILE_LINK_SECONDS = 3600
+FILES_THROUGH_PROXY = False
 BACKUP_DIR = ""
 PUBLIC_APP_URL = "http://localhost:5173"
 SITE_NAME = "papadam"

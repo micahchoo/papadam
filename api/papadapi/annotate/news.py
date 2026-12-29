@@ -24,7 +24,7 @@ from papadapi.common.disk import LEAST_FREE, free_share
 from papadapi.common.models import Membership
 from papadapi.common.permissions import managed_groups, visible_items
 
-from .changes import changes_to_decide
+from .changes import changes_to_decide, recordings_of
 from .models import Annotation
 
 if TYPE_CHECKING:
@@ -64,27 +64,33 @@ class NewsView(APIView):
         me = cast("User", request.user)
         mine = MediaStore.objects.filter(created_by=me, is_delete=False)
         on_mine = [str(uuid) for uuid in mine.values_list("uuid", flat=True)]
-        to_me = (
-            Annotation.objects.filter(visible_items(me), is_delete=False)
-            .filter(Q(media_reference_id__in=on_mine) | Q(reply_to__created_by=me))
-            .exclude(created_by=me)
+        # As a list: a join to the parent note makes Postgres read every note
+        my_notes = list(
+            Annotation.objects.filter(created_by=me).values_list("pk", flat=True)
         )
-        latest = to_me.select_related("created_by", "reply_to").order_by("-created_at")
-        notes = list(latest[:SHOWN])
+        readable = Annotation.objects.filter(visible_items(me), is_delete=False)
+        # Only the time of each note; the whole of it for the few that are shown
+        to_me = list(
+            readable.filter(
+                Q(media_reference_id__in=on_mine) | Q(reply_to__in=my_notes)
+            )
+            .exclude(created_by=me)
+            .order_by("-created_at", "-pk")
+            .values_list("pk", "created_at")
+        )
+        latest = [pk for pk, _ in to_me[:SHOWN]]
+        whole = readable.select_related("created_by", "reply_to").in_bulk(latest)
+        # A note can be deleted between the two reads
+        notes = [whole[pk] for pk in latest if pk in whole]
         questions = list(open_questions(me)[:SHOWN])
-        uuids = {n.media_reference_id for n in [*notes, *questions]}
-        names = {
-            str(uuid): name
-            for uuid, name in MediaStore.objects.filter(
-                uuid__in=uuids, is_delete=False
-            ).values_list("uuid", "name")
-        }
+        recordings = recordings_of([*notes, *questions])
 
         def describe(n: Annotation) -> dict[str, Any]:
+            recording, name = recordings[n.media_reference_id]
             return {
                 "uuid": str(n.uuid),
-                "recording": n.media_reference_id,
-                "recording_name": names[n.media_reference_id],
+                "recording": recording,
+                "recording_name": name,
                 "group": n.group_id,
                 "who": n.created_by.username if n.created_by else "",
                 "kind": n.annotation_type,
@@ -95,14 +101,14 @@ class NewsView(APIView):
             }
 
         def shown(found: list[Annotation]) -> list[dict[str, Any]]:
-            return [describe(n) for n in found if n.media_reference_id in names]
+            return [describe(n) for n in found if n.media_reference_id in recordings]
 
         free = free_share() if me.is_superuser else 1
         waiting = TakeBack.objects.filter(decision="", group__in=managed_groups(me))
         return Response(
             {
                 "at": at,
-                "new": to_me.filter(created_at__gt=me.news_seen_at).count(),
+                "new": sum(created > me.news_seen_at for _, created in to_me),
                 "take_back": waiting.count(),
                 "asks": waiting_requests(me).count(),
                 "guests": [
