@@ -8,6 +8,7 @@
 import { describe, it, expect, beforeEach, test } from 'vitest';
 import { get } from 'svelte/store';
 import {
+	addToGroupMedia,
 	canAdd,
 	canChange,
 	currentUser,
@@ -154,6 +155,13 @@ describe('group stores', () => {
 
 	it('groupMediaList starts empty', () => {
 		expect(get(groupMediaList)).toEqual([]);
+	});
+
+	it('holds a recording once, also when its upload was sent twice', () => {
+		const other = { ...MOCK_MEDIA, uuid: 'another' };
+		groupMediaList.set([MOCK_MEDIA, other]);
+		addToGroupMedia({ ...MOCK_MEDIA, name: 'Sent again' });
+		expect(get(groupMediaList).map((r) => r.name)).toEqual([other.name, 'Sent again']);
 	});
 
 	it('selectedGroupMedia is alias for groupMediaList', () => {

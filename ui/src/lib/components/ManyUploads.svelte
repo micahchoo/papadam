@@ -5,7 +5,7 @@
 	import * as m from '#lib/i18n/messages.js';
 	import { WaitsInOutbox } from '#lib/outbox.ts';
 	import { sendRecording } from '#lib/send-recording.ts';
-	import { groupMediaList } from '#lib/stores.ts';
+	import { addToGroupMedia } from '#lib/stores.ts';
 
 	interface Props {
 		files: File[];
@@ -73,7 +73,7 @@
 					row.state = p.wifi ? 'wifi' : p.waiting ? 'offline' : 'sending';
 				});
 				row.state = 'here';
-				groupMediaList.update((list) => [...list, made]);
+				addToGroupMedia(made);
 			} catch (err) {
 				if (stopper.signal.aborted) return;
 				row.state = err instanceof WaitsInOutbox ? 'kept' : 'failed';

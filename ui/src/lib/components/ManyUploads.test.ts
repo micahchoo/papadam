@@ -4,9 +4,7 @@ import { fireEvent, render, screen } from '@testing-library/svelte';
 const mocks = vi.hoisted(() => ({ sendRecording: vi.fn(), allRecordings: vi.fn() }));
 vi.mock('#lib/send-recording.ts', () => ({ sendRecording: mocks.sendRecording }));
 vi.mock('#lib/keep.ts', () => ({ allRecordings: mocks.allRecordings }));
-vi.mock('#lib/stores.ts', async () => ({
-	groupMediaList: (await import('svelte/store')).writable([])
-}));
+vi.mock('#lib/stores.ts', () => ({ addToGroupMedia: vi.fn() }));
 
 import * as m from '#lib/i18n/messages.js';
 import { WaitsInOutbox } from '#lib/outbox.ts';

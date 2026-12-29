@@ -60,6 +60,11 @@ export const selectedGroupDetails = selectedGroup;
  */
 export const groupMediaList = writable<MediaStore[]>([]);
 
+/** An upload that is sent twice gives the recording that is there already, and a list
+ * that holds one twice cannot be shown. */
+export const addToGroupMedia = (made: MediaStore): void =>
+	groupMediaList.update((list) => [...list.filter((r) => r.uuid !== made.uuid), made]);
+
 /**
  * Alias used by existing components.
  * Naming kept from the original stores.js for backward compatibility.

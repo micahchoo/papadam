@@ -20,7 +20,7 @@ vi.mock('#lib/stores.ts', async () => {
 	const { writable } = await import('svelte/store');
 	return {
 		selectedGroupDetails: writable(null),
-		groupMediaList: writable([])
+		addToGroupMedia: vi.fn()
 	};
 });
 
