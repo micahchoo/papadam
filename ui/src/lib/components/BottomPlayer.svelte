@@ -15,18 +15,30 @@
 	let handle: HlsHandle | null = null;
 	let release = (): void => undefined;
 	let latest = 0;
+	const nothing = (): void => undefined;
+	/** What to do when the address that plays now does not work */
+	let onFailure = nothing;
 
 	const track = $derived($queue?.tracks[$queue.at]);
 
 	function letGo(): void {
+		onFailure = nothing;
 		handle?.destroy();
 		handle = null;
 		release();
 		release = () => undefined;
 	}
 
-	/** The address of a file expires, so it is asked for when its turn comes */
-	async function load(next: Track, from: number, player: HTMLAudioElement): Promise<void> {
+	/**
+	 * The address of a file expires, so it is asked for when its turn comes. Only what the
+	 * page before gave is tried first, and new addresses are asked for when it fails.
+	 */
+	async function load(
+		next: Track,
+		from: number,
+		player: HTMLAudioElement,
+		given: Track['file'] | null = next.file
+	): Promise<void> {
 		latest += 1;
 		const mark = latest;
 		letGo();
@@ -34,20 +46,29 @@
 		const kept = canKeep() ? await keptFile(next.uuid).catch(() => null) : null;
 		if (kept) release = () => URL.revokeObjectURL(kept);
 		try {
-			const found = kept ? null : (await archive.get(next.uuid)).data;
+			const found = kept ? null : (given ?? (await archive.get(next.uuid)).data);
 			if (mark !== latest) return;
 			const original = found?.upload ?? '';
 			const start = (address: string): void => {
 				handle?.destroy();
-				handle = attachHls(player, address, 0, () => {
-					if (address === original || !original) failed = true;
+				onFailure = () => {
+					// The stream and the element can both tell of one failure
+					onFailure = nothing;
+					if (given && !kept) void load(next, player.currentTime || from, player, null);
+					else if (address === original || !original) failed = true;
 					else start(original);
-				});
+				};
+				handle = attachHls(player, address, 0, () => onFailure());
 
 				if (from)
-					player.addEventListener('loadedmetadata', () => (player.currentTime = from), {
-						once: true
-					});
+					player.addEventListener(
+						'loadedmetadata',
+						() => {
+							// Not for the address that came after this one
+							if (mark === latest) player.currentTime = from;
+						},
+						{ once: true }
+					);
 
 				// Refused without a touch: the person can press play
 				void Promise.resolve(player.play()).catch(() => undefined);
@@ -105,7 +126,13 @@
 				<button class="btn" aria-label={m.queue_next()} onclick={() => step(1)}> ⏭ </button>
 			{/if}
 			<button class="btn" aria-label={m.queue_close()} onclick={closeQueue}> ✕ </button>
-			<audio bind:this={el} controls class="h-10 w-full" onended={() => step(1)}></audio>
+			<audio
+				bind:this={el}
+				controls
+				class="h-10 w-full"
+				onended={() => step(1)}
+				onerror={() => onFailure()}
+			></audio>
 			{#if failed}<p role="alert" class="w-full text-red-700">{m.queue_failed()}</p>{/if}
 		</div>
 	</section>
