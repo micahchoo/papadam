@@ -42,11 +42,18 @@ KEEP_DAYS = 30
 _CHECK = "backup_check"
 _CHUNK = 1024 * 1024
 
+# People work while a first backup runs for hours. A new try fetches only what is new
+_TRIES = 3
+
 Files = dict[str, list[Any]]
 
 
 class BackupError(Exception):
     """The backup would not bring everything back."""
+
+
+class _PeopleWorkError(BackupError):
+    """A person replaced or erased a file after the dump."""
 
 
 # ── Database ──────────────────────────────────────────────────────────────────
@@ -133,7 +140,10 @@ def _fetch(name: str, path: Path) -> list[Any]:
 
 
 def _copy_files(folder: Path, names: set[str], known: Files, today: date) -> Files:
-    """Fetch what is new. Read a thirtieth of the old ones again: disks decay."""
+    """Fetch what is new. Read a thirtieth of the old ones again: disks decay.
+
+    What it fetches also goes into *known*, so that a new try does not fetch it again.
+    """
     files: Files = {}
     missing = []
     for name in sorted(names):
@@ -146,14 +156,17 @@ def _copy_files(folder: Path, names: set[str], known: Files, today: date) -> Fil
             files[name] = known[name]
             continue
         try:
-            files[name] = _fetch(name, path)
+            files[name] = known[name] = _fetch(name, path)
         except BackupError:
             raise
         except Exception as exc:  # noqa: BLE001 — each storage has its own errors; collect them all
             log.error("backup_file_missing", name=name, error=str(exc))
             missing.append(name)
     if missing:
-        raise BackupError(f"{len(missing)} files are not in the storage: {missing[:5]}")
+        lost = file_names().issuperset(missing)
+        raise (BackupError if lost else _PeopleWorkError)(
+            f"{len(missing)} files are not in the storage: {missing[:5]}"
+        )
     return files
 
 
@@ -183,17 +196,13 @@ def _forget_old(folder: Path, today: date) -> None:
             path.unlink()
 
 
-def _back_up(folder: Path, today: date) -> dict[str, Any]:
-    work = folder / "unfinished"
-    shutil.rmtree(work, ignore_errors=True)
-    work.mkdir(parents=True)
+def _copy_all(
+    folder: Path, work: Path, known: Files, today: date
+) -> tuple[dict[str, int], Files]:
+    """The database first: a file that comes later is only not named by it."""
     before = _counts("default")
     dump(work / "database.dump")
     after = _counts("default")
-    earlier = nights(folder)
-    known: Files = (
-        json.loads((earlier[-1] / "files.json").read_text()) if earlier else {}
-    )
     with restored(work / "database.dump") as copy:
         counts = _counts(copy)
         for kind, count in counts.items():
@@ -201,7 +210,25 @@ def _back_up(folder: Path, today: date) -> dict[str, Any]:
             low, high = sorted((before[kind], after[kind]))
             if not low <= count <= high:
                 raise BackupError(f"{kind}: {count} came back, not {before[kind]}")
-        files = _copy_files(folder, file_names(copy), known, today)
+        return counts, _copy_files(folder, file_names(copy), known, today)
+
+
+def _back_up(folder: Path, today: date) -> dict[str, Any]:
+    work = folder / "unfinished"
+    shutil.rmtree(work, ignore_errors=True)
+    work.mkdir(parents=True)
+    earlier = nights(folder)
+    known: Files = (
+        json.loads((earlier[-1] / "files.json").read_text()) if earlier else {}
+    )
+    for tries_left in reversed(range(_TRIES)):
+        try:
+            counts, files = _copy_all(folder, work, known, today)
+            break
+        except _PeopleWorkError:
+            # Without a new dump, the backup would name a file that it does not have
+            if not tries_left:
+                raise
     (work / "files.json").write_text(json.dumps(files))
     night = folder / today.isoformat()
     shutil.rmtree(night, ignore_errors=True)
