@@ -27,6 +27,7 @@ import {
 import { canKeep, eraseKept, eraseKeptOfOthers, OWNERLESS_CACHE } from '#lib/kept-lock.ts';
 import type { ArchiveNumbers } from '#lib/numbers.ts';
 import type { AskNewTokens, Waiting } from '#lib/outbox.ts';
+import { withNext } from '#lib/next.ts';
 import { isShared } from '#lib/this-phone.ts';
 
 // ── Types ─────────────────────────────────────────────────────────────────────
@@ -604,6 +605,23 @@ const askNewTokens: AskNewTokens = async (refresh) => {
 	}
 };
 
+/** Pages that people open from a link, often without an account */
+const LINKED =
+	/^((receipt|guest|take-back|join|numbers)\/|(groups\/\d+(\/media\/[^/]+)?|exhibits\/[^/]+)\/?$)/;
+/** Then the page still asks things without the login, and a refusal must not lead elsewhere */
+let opensAgain = false;
+
+/** Shows a linked page as a visitor sees it; when a visitor may not, the next refusal comes here too */
+function leaveWithoutLogin(hadLogin: boolean): void {
+	const { pathname, search } = window.location;
+	if (hadLogin && LINKED.test(pathname.slice(resolve('').length))) {
+		opensAgain = true;
+		window.location.reload();
+	} else {
+		window.location.href = withNext(resolve('auth/login'), pathname + search);
+	}
+}
+
 /** The first token may be one that the service worker got long ago, and that ended too */
 const NEW_TOKENS_TO_TRY = 2;
 
@@ -648,9 +666,9 @@ http.interceptors.response.use(
 		const now = localStorage.getItem('access_token');
 		// On a page for logging in, no login means that the next one is about to begin
 		const between = now === null && window.location.href.includes(resolve('auth/'));
-		if (between || ofAnother(now)) return Promise.reject(rawErr);
+		if (between || opensAgain || ofAnother(now)) return Promise.reject(rawErr);
 		await loseSession();
-		window.location.href = resolve('auth/login');
+		if (!opensAgain) leaveWithoutLogin(refused !== '');
 		return Promise.reject(rawErr);
 	}
 );

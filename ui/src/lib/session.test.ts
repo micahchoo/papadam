@@ -7,6 +7,8 @@ vi.stubGlobal('location', {
 	set href(to: string) {
 		goneTo(to);
 	},
+	pathname: '/',
+	search: '',
 	origin: 'http://test'
 });
 

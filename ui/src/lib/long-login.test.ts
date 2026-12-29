@@ -5,6 +5,7 @@ import { fakeCaches } from '../../tests/mocks/caches';
 import type { AxiosResponse, InternalAxiosRequestConfig } from 'axios';
 
 const goneTo = vi.fn();
+const reload = vi.fn();
 let address = 'http://test/';
 vi.stubGlobal('location', {
 	set href(to: string) {
@@ -13,7 +14,14 @@ vi.stubGlobal('location', {
 	get href() {
 		return address;
 	},
-	origin: 'http://test'
+	get pathname() {
+		return new URL(address).pathname;
+	},
+	get search() {
+		return new URL(address).search;
+	},
+	origin: 'http://test',
+	reload
 });
 const phone = fakeCaches();
 vi.stubGlobal('caches', phone);
@@ -54,6 +62,8 @@ async function serve(url: string, bearer: string, sent: unknown): Promise<[numbe
 		await meanwhile?.();
 		return [taken ? 200 : 401, answer];
 	}
+	// A bad token is refused also where a visitor may look
+	if (!bearer && path.startsWith('/api/v1/receipt/')) return [200, { name: 'The flood' }];
 	return good.has(bearer.replace('Bearer ', '')) ? [200, { username: 'ann' }] : [401, {}];
 }
 
@@ -138,6 +148,7 @@ beforeEach(async () => {
 	await (await page.keptOfPerson()).put(KEPT, new Response('a private note'));
 	phone.of('api-cache').set('/auth/users/me/', new Response('ann'));
 	goneTo.mockClear();
+	reload.mockClear();
 });
 
 const stillLoggedIn = (): void => {
@@ -246,6 +257,76 @@ describe('the end of a login', () => {
 		anHourLater();
 		await page.auth.me();
 		expect(atob((localStorage.getItem('access_token') ?? '').split('.')[1] ?? '')).toContain('ann');
+	});
+});
+
+describe('a link that a person opens after their login ended', () => {
+	const toLogin = (next: string) => `/auth/login?next=${encodeURIComponent(next)}`;
+	const open = (path: string): void => {
+		address = `http://test${path}`;
+		anHourLater();
+		unused.clear();
+	};
+
+	it.each([
+		'/receipt/k',
+		'/guest/k',
+		'/take-back/k',
+		'/join/k',
+		'/numbers/k',
+		'/groups/1',
+		'/groups/1/media/r1?part=notes',
+		'/exhibits/e1'
+	])('opens %s again, as a visitor sees it', async (path) => {
+		open(path);
+		await Promise.allSettled([page.auth.me(), page.receipts.get('k')]);
+		await expect(page.auth.me()).rejects.toThrow(); // still from the old page
+		expect(reload).toHaveBeenCalledOnce();
+		expect(goneTo).not.toHaveBeenCalled();
+		expect(await page.personHere()).toBeNull();
+		expect(phone.of('api-cache').size).toBe(0);
+
+		page = await openPage();
+		expect((await page.receipts.get('k')).data).toEqual({ name: 'The flood' });
+		expect(goneTo).not.toHaveBeenCalled();
+	});
+
+	it('goes to the login page, and back afterwards, when a visitor may not see it', async () => {
+		open('/groups/1/media/r1?part=notes');
+		await expect(page.archive.get('r1')).rejects.toThrow();
+		page = await openPage(); // it opened again
+		await expect(page.archive.get('r1')).rejects.toThrow();
+		expect(reload).toHaveBeenCalledOnce();
+		expect(goneTo).toHaveBeenCalledWith(toLogin('/groups/1/media/r1?part=notes'));
+	});
+
+	it.each(['/', '/me/files', '/groups/1/choose', '/exhibits/e1/edit'])(
+		'goes to the login page from %s, which is no such link',
+		async (path) => {
+			open(path);
+			await expect(page.auth.me()).rejects.toThrow();
+			expect(goneTo).toHaveBeenCalledWith(toLogin(path));
+			expect(reload).not.toHaveBeenCalled();
+		}
+	);
+
+	it('stays with the login of somebody who came meanwhile', async () => {
+		open('/receipt/k');
+		meanwhile = async () => {
+			meanwhile = null;
+			await page.startSession('ben', 'x');
+		};
+		await expect(page.receipts.get('k')).rejects.toThrow();
+		expect(reload).not.toHaveBeenCalled();
+		expect(await page.personHere()).toBe('ben');
+	});
+
+	it('stays logged in when there is no network', async () => {
+		open('/receipt/k');
+		network = false;
+		await expect(page.receipts.get('k')).rejects.toThrow();
+		expect(reload).not.toHaveBeenCalled();
+		expect(await page.personHere()).toBe('ann');
 	});
 });
 
