@@ -76,6 +76,8 @@ The user asked to find everything that costs money or time, to have each idea at
 11. "A to Z" and the filter by kind see only the recordings that are loaded.
 12. The menu can count a proposed correction whose recording is gone; the page does not show it (read, not tried).
 13. Django wants two old differences in a migration (number of the id, choices of the status). Harmless; take only your own change out of `makemigrations`.
+14. Only read, not tried: "Unblock selected media" in `/nimda/` on a recording in the bin leaves its notes in the bin, where they are erased later. Replies to a deleted note are invisible until it is erased. A new collection does not check `delete_wait_for`.
+15. Old statements stand in the documents 13, 15, 18 and 20 of `docs/architecture/workflows/` and in its README.
 
 **Not proven:** a real interview video with the smaller video size, real old phones, Safari and Firefox, a real server with https, ARM, a film of 3 GB from start to end, `update.sh` with real Docker, texts in Hindi, Kannada and Tamil read by a speaker.
 
