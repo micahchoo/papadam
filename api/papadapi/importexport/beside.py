@@ -20,6 +20,7 @@ if TYPE_CHECKING:
     from papadapi.archive.models import MediaStore
     from papadapi.common.models import Group
     from papadapi.importexport.bundle import BundleReader, BundleWriter
+    from papadapi.importexport.stored import Stored
     from papadapi.users.models import User
 
 Row = dict[str, Any]
@@ -94,9 +95,10 @@ class Beside:
         group: Group,
         person: User,
         here: Callable[[object], MediaStore | None],
+        stored: Stored,
     ) -> None:
         self._bundle, self._group, self._person = bundle, group, person
-        self._here = here
+        self._here, self._stored = here, stored
 
     def bring(
         self, things: Mapping[UUID, Row], to_do: Mapping[UUID, Row]
@@ -123,28 +125,32 @@ class Beside:
 
     def _thing(self, key: UUID, row: Row) -> Thing:
         kind = str(row.get("kind"))
-        thing = Thing.objects.create(
-            origin=key,
-            group=self._group,
-            created_by=self._person,
-            kind=kind if kind in Thing.Kind.values else Thing.Kind.OBJECT,
-            name=_text(row, "name", 200) or "?",
-            text=_text(row, "text", 5000),
-            is_public=row.get("is_public") is True,
-            picture=self._photo(row.get("picture")),
-            voice=self._voice(row.get("voice")),
+        thing = self._stored.save(
+            Thing(
+                origin=key,
+                group=self._group,
+                created_by=self._person,
+                kind=kind if kind in Thing.Kind.values else Thing.Kind.OBJECT,
+                name=_text(row, "name", 200) or "?",
+                text=_text(row, "text", 5000),
+                is_public=row.get("is_public") is True,
+                picture=self._photo(row.get("picture")),
+                voice=self._voice(row.get("voice")),
+            )
         )
         found = [self._here(name) for name in _list(row, "recordings")]
         for recording in dict.fromkeys(media for media in found if media):
             ThingRecording.objects.create(thing=thing, recording=recording)
         steps = [step for step in _list(row, "steps") if isinstance(step, dict)]
         for order, step in enumerate(steps[:_MOST_STEPS]):
-            ThingStep.objects.create(
-                thing=thing,
-                order=order,
-                text=_text(step, "text", 2000),
-                picture=self._photo(step.get("picture")),
-                voice=self._voice(step.get("voice")),
+            self._stored.save(
+                ThingStep(
+                    thing=thing,
+                    order=order,
+                    text=_text(step, "text", 2000),
+                    picture=self._photo(step.get("picture")),
+                    voice=self._voice(step.get("voice")),
+                )
             )
         return thing
 
@@ -152,23 +158,25 @@ class Beside:
         kind, at = str(row.get("kind")), row.get("at")
         second = float(at) if isinstance(at, (int, float)) else -1
         done_at = _read(parse_datetime, row.get("done_at"))
-        return ToDo.objects.create(
-            origin=key,
-            group=self._group,
-            created_by=self._person,
-            kind=kind if kind in ToDo.Kind.values else ToDo.Kind.PROBLEM,
-            text=_text(row, "text", 500),
-            who=_text(row, "who", 200),
-            due=_read(parse_date, row.get("due")),
-            place=_text(row, "place", 120),
-            is_public=row.get("is_public") is True,
-            recording=self._here(row.get("recording")),
-            at=second if 0 <= second < 10**7 else None,
-            done_at=done_at if done_at and is_aware(done_at) else None,
-            done_text=_text(row, "done_text", 500),
-            picture=self._photo(row.get("picture")),
-            voice=self._voice(row.get("voice")),
-            done_picture=self._photo(row.get("done_picture")),
+        return self._stored.save(
+            ToDo(
+                origin=key,
+                group=self._group,
+                created_by=self._person,
+                kind=kind if kind in ToDo.Kind.values else ToDo.Kind.PROBLEM,
+                text=_text(row, "text", 500),
+                who=_text(row, "who", 200),
+                due=_read(parse_date, row.get("due")),
+                place=_text(row, "place", 120),
+                is_public=row.get("is_public") is True,
+                recording=self._here(row.get("recording")),
+                at=second if 0 <= second < 10**7 else None,
+                done_at=done_at if done_at and is_aware(done_at) else None,
+                done_text=_text(row, "done_text", 500),
+                picture=self._photo(row.get("picture")),
+                voice=self._voice(row.get("voice")),
+                done_picture=self._photo(row.get("done_picture")),
+            )
         )
 
 

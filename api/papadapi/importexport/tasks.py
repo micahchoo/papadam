@@ -56,8 +56,7 @@ def _finish(request_id: int, work: Callable[[IERequest], None]) -> bool:
     if request.is_complete:  # the queue may run a job twice
         return True
     try:
-        with transaction.atomic():
-            work(request)
+        work(request)
         request.is_authorized, request.detail = True, DONE
     except _StopError as stop:
         request.detail = str(stop)
@@ -161,8 +160,10 @@ def _import_sync(request_id: int) -> bool:
 
 def _import(request: IERequest) -> None:
     scope, person = request.ie_metadata, request.requested_by
-    with request.requested_file.open("rb") as file:
-        importer = Importer(BundleReader(file), person)
+    with (
+        request.requested_file.open("rb") as file,
+        Importer.all_or_nothing(BundleReader(file), person) as importer,
+    ):
         if scope["type"] == "group":
             importer.new_collection(scope)
         elif scope["type"] == "auto":
@@ -179,6 +180,7 @@ def _import(request: IERequest) -> None:
             if not user_can_access_group(person, media.group, is_safe_method=False):
                 raise _StopError(NOT_ALLOWED)
             importer.notes_onto(media)
+        transaction.on_commit(lambda: convert(importer))
     request.ie_metadata = {
         **scope,
         "new": len(importer.recordings),
@@ -186,7 +188,6 @@ def _import(request: IERequest) -> None:
         "new_beside": len(importer.beside),
         "known": importer.known,
     }
-    transaction.on_commit(lambda: convert(importer))
 
 
 def convert(importer: Importer) -> None:
