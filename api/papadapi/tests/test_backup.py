@@ -9,11 +9,14 @@ from unittest.mock import patch
 import pytest
 from django.core.files.base import ContentFile
 from django.core.files.storage import default_storage
+from django.core.management import call_command
+from django.core.management.base import CommandError
 from django.utils import timezone
 
 from papadapi.annotate.models import Annotation
 from papadapi.archive.models import MediaStore
 from papadapi.common import backup
+from papadapi.common.management.commands.backup import LOST_FILES
 from papadapi.common.stored_files import file_names
 from papadapi.conftest import AnnotationFactory, MediaStoreFactory
 
@@ -91,6 +94,57 @@ def test_a_lost_file_is_named_and_everything_else_is_kept(tmp_path, media):
     # The database, and each file that is there
     assert (backup.nights(tmp_path)[-1] / "database.dump").exists()
     assert in_newest(tmp_path) == saved(tmp_path) == file_names() - {lost}
+
+
+def ending(folder):
+    """What scripts/update.sh gets from the command."""
+    with pytest.raises(CommandError) as failed:
+        call_command("backup", str(folder))
+    return failed.value.returncode
+
+
+@pytest.fixture
+def lost(media):
+    name = media.upload.name
+    default_storage.delete(name)
+    return name
+
+
+def test_only_lost_files_have_an_ending_of_their_own(tmp_path, lost):
+    assert ending(tmp_path) == LOST_FILES
+    assert LOST_FILES not in (0, 1, 2)  # those of Python and of Django
+
+
+def test_a_disk_that_is_full_does_not_look_like_a_lost_file(tmp_path, media):
+    real = backup._fetch
+
+    def full(name, path):
+        if name == media.upload.name:
+            raise OSError("No space left on device")
+        return real(name, path)
+
+    with patch.object(backup, "_fetch", full):
+        assert ending(tmp_path) == 1
+
+
+def test_a_storage_that_goes_away_does_not_look_like_lost_files(tmp_path, lost):
+    with patch.object(default_storage, "exists", side_effect=OSError("away")):
+        assert ending(tmp_path) == 1
+
+
+def test_an_empty_storage_does_not_look_like_lost_files(tmp_path, media):
+    backup.back_up(tmp_path, NOW - timedelta(days=1))
+    new = "archive/new.mp3"  # so that this backup misses something
+    MediaStore.objects.filter(pk=media.pk).update(transcript_name=new)
+    for name in saved(tmp_path):  # a disk that is not mounted, or a new empty one
+        default_storage.delete(name)
+    assert ending(tmp_path) == 1
+    assert last(tmp_path)["missing"] == [new]
+
+
+def test_a_failed_dump_does_not_look_like_lost_files(tmp_path, lost):
+    with patch.object(backup, "dump", side_effect=backup.BackupError("pg_dump")):
+        assert ending(tmp_path) == 1
 
 
 def test_a_file_that_comes_back_makes_the_next_backup_whole(tmp_path, media):

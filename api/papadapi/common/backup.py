@@ -53,6 +53,10 @@ class BackupError(Exception):
     """The backup would not bring everything back."""
 
 
+class FilesLostError(BackupError):
+    """Everything is saved, apart from files that the storage does not have any more."""
+
+
 # ── Database ──────────────────────────────────────────────────────────────────
 
 
@@ -187,6 +191,20 @@ def _copy_files(
     return files, missing
 
 
+def _are_lost(missing: list[str], saved: Files) -> bool:
+    """The storage itself says that they are not there, and it is not empty.
+
+    A storage that is away for a moment, or whose disk is not mounted, has lost
+    nothing. A disk that is full leaves the file in the storage.
+    """
+    there = default_storage.exists
+    try:
+        return any(map(there, saved)) and not any(map(there, missing))
+    except Exception as exc:  # noqa: BLE001 — whatever is wrong with it, it does not know
+        log.warning("storage_away", error=str(exc))
+        return False
+
+
 # ── One night ─────────────────────────────────────────────────────────────────
 
 
@@ -256,6 +274,7 @@ def _back_up(folder: Path, today: date) -> dict[str, Any]:
         "files": len(files),
         "bytes": size,
         "missing": missing,
+        "lost": bool(missing) and _are_lost(missing, files),
     }
 
 
@@ -270,7 +289,7 @@ def back_up(folder: Path, now: datetime | None = None) -> dict[str, Any]:
     try:
         last |= _back_up(folder, now.date())
         if missing := last["missing"]:
-            raise BackupError(
+            raise (FilesLostError if last["lost"] else BackupError)(
                 f"Not complete. {len(missing)} files could not be saved: {missing[:5]}"
             )
         last["ok"] = True

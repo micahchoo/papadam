@@ -88,7 +88,8 @@ cd deploy && docker compose exec api python manage-prod.py sendtestemail you@exa
 ```
 
 It makes a backup first, then gets the new version and starts it. When the backup fails, it
-changes nothing. When the new version does not start, it goes back to the old one, unless
+changes nothing. Only files that the storage has lost do not stop it: everything else is
+saved, and **Settings → Is everything working?** tells about them. When the new version does not start, it goes back to the old one, unless
 the database was changed already; then it stops and says so. Your settings and data stay.
 
 **With a button on the site**: run `./scripts/update.sh --button` once. It adds one line to
