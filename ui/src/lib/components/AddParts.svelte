@@ -13,7 +13,7 @@
 	}: {
 		groupId: number;
 		busy: boolean;
-		onadd: (what: { media: string } | { note: string }) => void;
+		onadd: (what: { recording: MediaStore } | { note: Annotation }) => void;
 	} = $props();
 
 	let search = $state('');
@@ -84,7 +84,7 @@
 					disabled={busy}
 					class={button}
 					aria-label="{m.exedit_put()}: {r.name}"
-					onclick={() => onadd({ media: r.uuid })}
+					onclick={() => onadd({ recording: r })}
 				>
 					+ {m.exedit_put()}
 				</button>
@@ -107,12 +107,7 @@
 									note.annotation_type as string
 								] ?? ''}{plainText(note.annotation_text)}
 							</span>
-							<button
-								type="button"
-								disabled={busy}
-								class={button}
-								onclick={() => onadd({ note: note.uuid })}
-							>
+							<button type="button" disabled={busy} class={button} onclick={() => onadd({ note })}>
 								+ {m.exedit_put()}
 							</button>
 						</div>

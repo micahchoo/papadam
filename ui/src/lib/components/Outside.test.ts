@@ -166,13 +166,16 @@ describe('EventScreen', () => {
 describe('AddParts', () => {
 	it('puts in a recording, or one of its notes', async () => {
 		api.list.mockResolvedValue({ data: { results: [recording('a')], next: null } });
-		api.notes.mockResolvedValue({
-			data: [{ uuid: 'n1', annotation_text: '<p>Her <b>voice</b></p>', annotation_type: 'text' }]
-		});
+		const note = {
+			uuid: 'n1',
+			annotation_text: '<p>Her <b>voice</b></p>',
+			annotation_type: 'text'
+		};
+		api.notes.mockResolvedValue({ data: [note] });
 		const onadd = vi.fn();
 		render(AddParts, { groupId: 1, busy: false, onadd });
 		await fireEvent.click(await screen.findByLabelText(`${m.exedit_put()}: Song a`));
-		expect(onadd).toHaveBeenLastCalledWith({ media: 'a' });
+		expect(onadd).toHaveBeenLastCalledWith({ recording: recording('a') });
 		const details = screen.getByText(m.exedit_notes()).closest('details');
 		if (details) details.open = true;
 		if (details) await fireEvent(details, new Event('toggle'));
@@ -181,7 +184,7 @@ describe('AddParts', () => {
 				'button'
 			) as HTMLButtonElement
 		);
-		expect(onadd).toHaveBeenLastCalledWith({ note: 'n1' });
+		expect(onadd).toHaveBeenLastCalledWith({ note });
 	});
 });
 
