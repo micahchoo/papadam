@@ -1,81 +1,89 @@
 # 03 — Groups (collections + membership)
 
-Group is the multi-tenant boundary of papadam. Media, annotations, UIConfig, exhibits, and stats all scope to a Group. This workflow covers listing, creating, editing, deleting groups; managing members; and group-level extra-questions used for onboarding.
+A group is what the screens call a collection. Recordings, notes, exhibits and statistics belong to one. This workflow covers finding, making, changing and closing a collection, its members, and the questions that it asks about each recording.
 
 ## Frontend
 
 | Surface | File | Role |
 |---|---|---|
-| Route | `ui/src/routes/groups/+page.svelte` | Paginated group browser (`groups.list()`) |
-| Route | `ui/src/routes/groups/[id]/+page.svelte` | Single-group landing: group meta + first page of media (`archive.list(searchFrom='selected_collections')`) |
-| Route | `ui/src/routes/settings/+page.svelte` | Admin: create/edit/delete groups; manage own group members |
-| API client | `ui/src/lib/api.ts` `groups` (lines 358–370) | `list`, `get`, `create`, `update`, `delete` only. Management methods (`addUser`, `removeUser`, `addQuestion`, `updateQuestion`, `removeQuestion`) are **not wired** — the backend custom actions have no frontend caller. |
-| Store | `ui/src/lib/stores.ts` `selectedGroup`, `selectedGroupDetails` | Currently-loaded group |
+| Route | `ui/src/routes/groups/+page.svelte` | "My Collections" and "Discover"; join a collection; `NewCollection` |
+| Route | `ui/src/routes/groups/[id]/+page.svelte` | One collection: its recordings, things and to-dos. "Look after" (`?part=care`) opens the tools |
+| Component | `MembersPanel.svelte` | Members, roles, search and add, invitation, guest link, leave |
+| Component | `CollectionPanel.svelte` | Name and rules, questions (`QuestionsPanel`), close and open again |
+| Component | `AskToJoin.svelte` | A person asks to come into a private collection |
+| API client | `ui/src/lib/api.ts` `groups`, `users.search`, `invites`, `asks` | One method for each endpoint below |
+| Store | `ui/src/lib/stores.ts` `selectedGroup`, `canAdd`, `canChange` | The collection on the screen, and what the person may do there |
 
 ## Backend
 
-| Endpoint | Viewset / View | Notes |
+| Endpoint | View | Notes |
 |---|---|---|
-| `GET /api/v1/group/` | `GroupViewSet.list` | Paginated; respects visibility; light: no members, tags or questions |
-| `POST /api/v1/group/` | `GroupViewSet.create` | Authenticated user → admin of new group |
-| `GET /api/v1/group/<id>/` | `GroupViewSet.retrieve` | Includes `media_count`, `users_count`; the tags come from the tag graph |
-| `PATCH /api/v1/group/<id>/` | `GroupManagementViewSet.update` | Group-admin only |
-| `POST /api/v1/group/<id>/add_user/` | `GroupManagementViewSet.add_user` | Custom action |
-| `POST /api/v1/group/<id>/remove_user/` | `GroupManagementViewSet.remove_user` | Custom action |
-| `POST /api/v1/group/<id>/add_question/` | `GroupManagementViewSet.add_question` | Extra-question onboarding |
-| `PATCH /api/v1/group/<id>/update_question/` | `GroupManagementViewSet.update_question` | — |
-| `DELETE /api/v1/group/<id>/remove_question/` | `GroupManagementViewSet.remove_question` | — |
-| `GET /api/v1/grouptaggraph/<id>/` | `GroupTagGraphView` | Returns merged media + annotation tag counts for visualisation |
-| Models | `papadapi.common.models.Group`, `Question`, `Tags` | Group has `extra_group_questions`, `extra_group_response` (on Media) |
+| `GET /api/v1/group/` | `GroupViewSet.list` | `?membership=joined`: the own ones. Default: the public ones that the person can join. No members, tags or questions |
+| `POST /api/v1/group/` | `GroupViewSet.create` | Any person with an account; becomes its keeper |
+| `POST /api/v1/group/<id>/join/` | `GroupViewSet.join` | Public collections only; as contributor |
+| `GET /api/v1/group/<id>/` | `GroupManagementViewSet.retrieve` | With members, questions, `media_count`, `users_count` and `tag_pictures` |
+| `PATCH /api/v1/group/<id>/` | `GroupManagementViewSet.update` | Name, description, `is_public`, `is_active`, `delete_wait_for` (0 to 365) |
+| `DELETE /api/v1/group/<id>/` | `GroupManagementViewSet.destroy` | Closes it and sets `delete_at`; see below |
+| `PUT /api/v1/group/add_user/<id>/` | `add_user` | As contributor |
+| `PUT /api/v1/group/remove_user/<id>/` | `remove_user` | Also how a person leaves |
+| `PUT /api/v1/group/set_role/<id>/` | `set_role` | `listener`, `contributor` or `keeper` |
+| `PUT /api/v1/group/{add,update,remove}_question/<id>/` | `add_question`, `update_question`, `remove_question` | Can also change the answers that are there |
+| `GET /api/v1/group/taggraph/<id>/` | `GroupTagGraphView` | The tags of recordings and notes, and which meet on the same item |
+| `GET /api/v1/users/search/?search=` | `SearchUserView` | Part of a name, or the complete email address. Nothing for an empty search |
+| Models | `papadapi.common.models` `Group`, `Membership`, `Question` | `Membership` holds the role |
 
-`GroupSerializer` enriches with `media_count` and `users_count`. The list uses `GroupInListSerializer`; the view counts for it with subqueries.
+**Roles** (`common/permissions.py`). A listener reads. A contributor adds, and changes what they made. A keeper changes everything and manages the collection. An administrator manages a collection only when it has no keeper.
 
-## Flow — landing on a group
+**Who may read.** Everyone reads a collection that is public and open, except its private recordings. Members read all of theirs.
 
-| User sees / does | Wire / server |
-|---|---|
-| User navigates to `/groups/[id]` | SvelteKit route `ui/src/routes/groups/[id]/+page.svelte` mounts |
-| Loading state renders | `Promise.all` dispatched: `groups.get(groupId)` and `archive.list({ searchFrom: 'selected_collections', searchCollections: String(groupId) })` |
-| (HTTP) | `GET /api/v1/group/<id>/` → `GroupViewSet.retrieve` |
-| (HTTP) | `GET /api/v1/archive/?searchFrom=selected_collections&searchCollections=<id>` |
-| Group meta + first page of media renders | `selectedGroup.set(data)`; `groupMediaList.set(media)` |
-| User sees `NavBar`, `SearchSort`, media grid | Components hydrate from stores |
-
-## Flow — create group (admin)
+## Flow — landing on a collection
 
 | User sees / does | Wire / server |
 |---|---|
-| User opens `/settings`, sees `"Collections"` heading | `ui/src/routes/settings/+page.svelte` line 638 |
-| User clicks `"Create collection"` button | `showCreateForm` toggles (line 643) |
-| `"New Collection"` form appears with `Name`, `Description`, `Public` fields | Bound to `newGroupName`, `newGroupDescription`, `newGroupPublic` (lines 649–665) |
-| User fills fields, clicks `"Create"` (label flips to `"Creating..."`) | `createGroup()` invoked (line 243) |
-| (HTTP) | `groups.create({ name, description, is_public })` → `POST /api/v1/group/` → `GroupViewSet.create` |
-| On success: form clears, new group appears in list | `collectionList` re-set from response (lines 251–259) |
-| On failure: red banner with server `detail` or fallback `"Failed to create collection."` | `createGroupError` set (lines 263–266) |
+| Opens `/groups/[id]`; sees "Loading…" | `GET /api/v1/group/<id>/` and the first page of `GET /api/v1/archive/?searchFrom=selected_collections&searchCollections=<id>&order=newest`, at the same time |
+| Sees the name, the description and the newest recordings | `selectedGroup`, `groupMediaList` |
+| Private, and the person is no member: can ask to come in | 403; `AskToJoin` |
+| Else, on a failure: "The collection did not load." | — |
 
-## Flow — add user to group
-
-**Status:** partial — backend exists, frontend does not.
+## Flow — make a collection
 
 | User sees / does | Wire / server |
 |---|---|
-| User opens `/settings`, navigates to a group row | `ui/src/routes/settings/+page.svelte` renders `{g.users?.length ?? 0} members` (line 747) as **read-only text** |
-| User looks for an "Add member" or "Invite user" control | **No control exists.** No input, no picker, no modal, no button is rendered. |
-| User wants to type a username and pick from suggestions | Not wired. `ui/src/lib/api.ts` `groups` (lines 358–370) exposes no `addUser` method; no file in `ui/src/` references `users/search`, `addUser`, or `add_user`. |
-| (would-be HTTP, if wired) | `GET /api/v1/users/search/?search=<term>` → `SearchUserView` (`api/papadapi/users/views.py:14`) filters `User` by `username/email/first_name/last_name __icontains` (lines 22–27); requires `IsAuthenticated`; no debouncing or pagination shaping on the server — returns the default queryset for empty `search`, filtered queryset otherwise. |
-| (would-be HTTP, if wired) | `POST /api/v1/group/add_user/<id>/` → `GroupManagementViewSet.add_user` (`api/papadapi/common/views.py:185`); payload takes user **UUIDs**, not usernames. |
-| Empty-state copy when no users match | **N/A — no UI exists to render it.** |
+| On `/groups`, opens the form for a new collection; writes a name and a description, and chooses if it is public | `NewCollection.svelte` |
+| Saves | `POST /api/v1/group/` |
+| Comes to the page of the new collection | `auth.me()` first, for the new role |
 
-Gap summary: the backend `SearchUserView` is a typeahead-shaped endpoint with no consumer; `groups.add_user`/`remove_user` custom actions have no client method. To wire this surface, the picker, the `api.ts` methods, and the empty/error/loading states must all be authored from scratch.
+## Flow — add a person
+
+| User sees / does | Wire / server |
+|---|---|
+| As keeper, opens "Look after" → "Members" → "Add a person" | — |
+| Types a name; below two letters: "Type at least two letters." | After 300 ms: `GET /api/v1/users/search/?search=` |
+| Nobody: "Nobody found. The person needs an account first." | — |
+| Clicks "Add"; a member shows "Already a member" | `PUT /api/v1/group/add_user/<id>/` with the UUID of the person |
+| On a failure: "That did not work. Please try again." | — |
+
+Other ways in: "Invite with a link" (`common/invites.py`), a question to the keeper (`common/asks.py`), and "Join" for a public collection.
+
+## Flow — close a collection
+
+| User sees / does | Wire / server |
+|---|---|
+| As keeper, opens "Name and rules of this collection" → "Delete", and confirms | `DELETE /api/v1/group/<id>/` sets `is_active=False` and `delete_at` |
+| Sees "Will be erased on {date}. Open it again to keep it." Visitors do not see the collection any more | — |
+| "Open again" | `PATCH` with `is_active: true` clears `delete_at` |
+| After that date the collection is gone, with all it holds | `erase_closed_collections` (`common/tasks.py`), each night |
+
+`delete_wait_for` is the number of days to wait, but never fewer than 7 (`erase_time` in `common/bin.py`). It counts for deleted recordings and notes too; see [22](22-admin-soft-delete.md).
 
 ## Gotchas
 
-- **`GroupViewSet` and `GroupManagementViewSet` are both registered on `group`** — DRF DefaultRouter merges them; the URL surface looks like one resource but the code is split across two classes.
-- **`add_user` / `remove_user` payloads** take user IDs (UUID strings), not usernames.
-- **`Group` here = papadam Group, not `django.contrib.auth.Group`** — Django's Group model is also imported in legacy code paths; check what's being referenced.
-- **`extra_group_response` is JSON on MediaStore**, not on Group — the user's onboarding answers travel with the media item they upload, not their profile.
-- **Frontend client surface is narrower than the backend exposes.** `ui/src/lib/api.ts` `groups` (lines 358–370) implements only CRUD. The backend custom actions `add_user`, `remove_user`, `add_question`, `update_question`, `remove_question` and the `/api/v1/users/search/` typeahead have **zero callers** in `ui/src/` (confirmed via grep for `addUser`, `add_user`, `users/search`). Any change to those endpoint shapes today affects only tests and Bruno fixtures, not the running UI.
-- **i18n drift in the Collections section.** All user-visible strings in `ui/src/routes/settings/+page.svelte` are hardcoded English literals — none route through paraglide `m.*()`. Representative offenders: `"Collections"` (line 638), `"Create collection"` (line 643), `"New Collection"` (line 649), `"Create"` / `"Creating..."` (line 672), `"No collections yet."` (line 682), `"Confirm delete"` / `"Deleting..."` (line 730), `"Public"` / `"Private"` (line 744). When the add-user picker is built, its empty-state, button labels, and error copy must use `m.*()` from the start to avoid widening this drift.
+- **`GroupViewSet` and `GroupManagementViewSet` share the address `group`.** The first lists, makes and joins; the second does the rest.
+- **The last keeper cannot leave**, and cannot take another role: 403.
+- **The search for people shows only its first page.**
+- **`extra_group_response` is on the recording**, not on the collection or the person: it holds the answers about that recording.
+- **This is not `django.contrib.auth.models.Group`.**
+- **i18n:** every text comes from `m.*()`.
 
 ---
-_Doc-vs-code audit: 2026-05-15 — add-user picker UX documented; Flow migrated; i18n row added._
+_Doc-vs-code audit: 2026-12-28_
