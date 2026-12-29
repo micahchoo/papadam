@@ -22,6 +22,7 @@
 	let choices = $state<MediaStore[]>([]);
 	let searched = $state(false);
 	let failed = $state(false);
+	let asked = 0;
 	const good = (list: MediaStore[]): MediaStore[] => list.filter((r) => r.uuid !== like && fits(r));
 
 	$effect(() => {
@@ -39,11 +40,15 @@
 		e.preventDefault();
 		if (!word.trim()) return;
 		failed = false;
+		const turn = ++asked;
 		try {
-			choices = good((await archive.list({ search: word.trim() })).data.results);
+			const { data } = await archive.list({ search: word.trim() });
+			// A slow answer to an earlier search must not replace a newer one
+			if (turn !== asked) return;
+			choices = good(data.results);
 			searched = true;
 		} catch {
-			failed = true;
+			if (turn === asked) failed = true;
 		}
 	}
 </script>

@@ -22,22 +22,28 @@
 	let loadingMore = $state(false);
 	let loadMoreError = $state<string | null>(null);
 	let joining = $state<number | null>(null);
+	let asked = 0;
 	let joinFailed = $state<number | null>(null);
 
 	async function load(membership: View): Promise<void> {
+		const turn = ++asked;
 		loading = true;
+		loadingMore = false;
 		error = '';
 		currentPage = 1;
 		loadMoreError = null;
 		try {
 			const { data } = await groups.list({ membership });
+			// A slow answer for the other tab must not replace this one
+			if (turn !== asked) return;
 			collections = data.results;
 			hasMore = data.next !== null;
 		} catch {
+			if (turn !== asked) return;
 			collections = [];
 			error = m.collections_load_error();
 		} finally {
-			loading = false;
+			if (turn === asked) loading = false;
 		}
 	}
 
@@ -50,18 +56,21 @@
 	}
 
 	async function loadMore(): Promise<void> {
+		const turn = ++asked;
 		loadingMore = true;
 		loadMoreError = null;
 		try {
 			currentPage += 1;
 			const { data } = await groups.list({ page: currentPage, membership: view });
+			if (turn !== asked) return;
 			collections = [...collections, ...data.results];
 			hasMore = data.next !== null;
 		} catch {
+			if (turn !== asked) return;
 			currentPage -= 1;
 			loadMoreError = m.collections_load_more_error();
 		} finally {
-			loadingMore = false;
+			if (turn === asked) loadingMore = false;
 		}
 	}
 

@@ -4,7 +4,7 @@
 
 import * as m from '#lib/i18n/messages.js';
 import { vi, describe, it, expect } from 'vitest';
-import { fireEvent, render, screen } from '@testing-library/svelte';
+import { fireEvent, render, screen, waitFor } from '@testing-library/svelte';
 import type { Writable } from 'svelte/store';
 
 vi.mock('#lib/stores.ts', async () => {
@@ -12,6 +12,10 @@ vi.mock('#lib/stores.ts', async () => {
 	return { selectedGroupMedia: writable([]), dateLocale: writable('en') };
 });
 
+const { list } = vi.hoisted(() => ({ list: vi.fn() }));
+vi.mock('#lib/api.ts', () => ({ annotations: { list } }));
+
+import { answersByHand } from '../../../tests/mocks/answers';
 import { selectedGroupMedia } from '#lib/stores.ts';
 import SearchSort from './SearchSort.svelte';
 
@@ -89,5 +93,36 @@ describe('SearchSort', () => {
 			target: { value: 'a&b' }
 		});
 		expect(screen.getByRole('link')).toHaveAttribute('href', '/search?q=a%26b&in=4');
+	});
+
+	it('shows no notes of an earlier search when its answer is late', async () => {
+		const answers = answersByHand();
+		list.mockImplementation(answers.ask);
+		const note = (text: string) => ({
+			uuid: text,
+			annotation_text: text,
+			annotation_type: 'text',
+			tags: [],
+			created_at: '2026-01-01T00:00:00Z'
+		});
+		render(SearchSort);
+		await fireEvent.click(screen.getByRole('button', { name: m.list_notes() }));
+		const type = (value: string) =>
+			fireEvent.input(screen.getByPlaceholderText(m.list_search_notes()), { target: { value } });
+		await type('rai');
+		await waitFor(() => expect(list).toHaveBeenCalledTimes(1));
+		await type('rain');
+		await waitFor(() => expect(list).toHaveBeenCalledTimes(2));
+		await answers.give(1, { results: [note('about rain')] });
+		await answers.give(0, { results: [note('about rai')] });
+		expect(screen.getByText('about rain')).toBeInTheDocument();
+		expect(screen.queryByText('about rai')).toBeNull();
+
+		await type('river');
+		await waitFor(() => expect(list).toHaveBeenCalledTimes(3));
+		await type('');
+		await waitFor(() => expect(screen.queryByText(m.search_loading())).toBeNull());
+		await answers.give(2, { results: [note('about the river')] });
+		expect(screen.queryByText('about the river')).toBeNull();
 	});
 });
