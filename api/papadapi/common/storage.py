@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import asyncio
 import os
+from contextlib import closing
 from typing import TYPE_CHECKING
 from urllib.parse import quote, urlparse
 
@@ -51,6 +52,12 @@ class LinkedStorage(Storage):
                 left -= len(chunk)
                 yield chunk
 
+    def read_whole(self, name: str) -> bytes:
+        """A small file at once. For a large one use ``stream``."""
+        with self.open(name) as f:
+            data: bytes = f.read()
+        return data
+
 
 class PrivateS3Storage(LinkedStorage, S3Storage):
     """MinIO or S3 with a bucket that nobody can read directly."""
@@ -84,6 +91,17 @@ class PrivateS3Storage(LinkedStorage, S3Storage):
             yield from body.iter_chunks(_CHUNK)
         finally:
             body.close()
+
+    def read_whole(self, name: str) -> bytes:
+        # S3File.open asks two times about the file before it reads. The
+        # checksum turns a damaged answer into an error; with a Range there is none.
+        answer = self.connection.meta.client.get_object(
+            Bucket=self.bucket_name, Key=name
+        )
+        # Not "with": that gives the raw answer, which nobody checks
+        with closing(answer["Body"]) as body:
+            data: bytes = body.read()
+        return data
 
 
 def internal_url(field: FieldFile) -> str:
