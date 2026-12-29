@@ -1,4 +1,4 @@
-# Handoff, 2026-12-27
+# Handoff, 2026-12-28
 
 ## Direction from the user (decision inbox, 8 answers)
 
@@ -11,7 +11,7 @@ Open question, do not act on it: is a real community waiting?
 
 ## State
 
-All finished work is on `main` and pushed to GitHub (private repository).
+All finished work is on `main` and pushed to GitHub (public repository).
 A copy of the work as it was before that day is in `../papadam-backup-2026-12-27/`.
 The hook that published images to ghcr.io on every commit is off, with the user's approval. It is now `.git/hooks/post-commit.off`; run `deploy/build-push.sh` by hand to publish.
 The Pages workflow runs by hand only, so a push publishes nothing.
@@ -37,6 +37,49 @@ The map of the menu is `docs/architecture/places.md`. A new feature takes its pl
 - **Numbers for a helper** (192): `papadapi/numbers.py`, `/numbers/<token>`, `/me/helped`. The browser of the helper asks each archive itself.
 
 The production build was walked at `/` and in a subfolder: 38 pages, no wrong link, nothing too wide.
+
+## Cost and waiting (2026-12-28)
+
+The user asked to find everything that costs money or time, to have each idea attacked first, and to stop after two rounds without a find. Rounds 12 and 13 found no trips worth saving, so this is finished.
+
+| | Before | After |
+|---|---|---|
+| Trips to the database, 52 addresses | 4,938 | 153 |
+| Data of those answers | 2,412 kB | 781 kB |
+| List of 50 public recordings | 2,052 trips | 6 |
+| Search for a word | 823 trips | 7 |
+
+`tests/test_lean_recordings.py` and `tests/test_more_of_everything.py` fail when trips grow with the data.
+
+**Rules that came out of it**
+- An `$effect` that reads a prop of an object runs again for each new object: put a `$derived` between. Three components had this fault.
+- An answer to an earlier search can come last: count the turns (`AddParts.svelte`).
+- Long work of the worker runs in `common/long_work.py`, never in `sync_to_async`: that is one thread for all jobs.
+- Whoever changes or erases a file asks `common/bin.py` first, and changes every row that has the same file: a copy shares it.
+- A renewal gives the same new token until that one is used (`users/renewal.py`). A lost answer logs nobody out.
+- The storage server is Silo. MinIO cannot read what Silo wrote, so there is no way back except a backup.
+- SQLite checks no lengths and no number sizes. Try a new field on Postgres.
+
+**Refuted with numbers, do not try again:** an index on (created_at, id); ids first and then the rows; a trigram index for the search; removing the eight indexes that look unused; tag suggestions from the 50 most used tags (#94); a renewal before the first requests (with a wrong clock and a lost answer it logs people out); Caddy without keepalive.
+
+**Open, none is urgent**
+1. Log out and the removal of a login card do not end a token on the server.
+2. The exchange between archives does not carry things, to-dos, exhibits, play lists and tag pictures. A link that is changed or removed at the source stays in the other archive. One database error in one item stops the whole exchange.
+3. A copied voice note can lose its sound when the conversion ends within the same 0.1 s: `annotate/signals.py`, needs a transaction and a lock.
+4. One account can park about 2 TB of upload parts for a week.
+5. On a `proxy` installation a neighbour who opens the port directly can still invent an address. `deploy/nginx` believes the header too.
+6. A recording that an owner brought back before #52 although it was withheld is public: in `/nimda/`, filter "withheld: yes, deleted: no".
+7. An open link to a file works for 2 to 4 hours after the recording is withheld.
+8. The backup lies on the same disk by default. Exports have no end; 7 days would be right, but that deletes data, so the owner decides.
+9. `update.sh` never removes old images. A second cleaning of a sound leaves the first clean file.
+10. A play list that is open on two devices: the last order wins. The edit of a note: the last one wins.
+11. "A to Z" and the filter by kind see only the recordings that are loaded.
+12. The menu can count a proposed correction whose recording is gone; the page does not show it (read, not tried).
+13. Django wants two old differences in a migration (number of the id, choices of the status). Harmless; take only your own change out of `makemigrations`.
+
+**Not proven:** a real interview video with the smaller video size, real old phones, Safari and Firefox, a real server with https, ARM, a film of 3 GB from start to end, `update.sh` with real Docker, texts in Hindi, Kannada and Tamil read by a speaker.
+
+Unused on purpose, the owner wants to keep it: `Annotation.annotation_structure`, `MediaStoreUploadFileView`, `get_final_tags_count`, `crdt/`, `transcribe/`.
 
 ## Packages (modernized 2026-12-28)
 
@@ -103,7 +146,7 @@ Always pass those ports: Portainer uses 9000.
    After the update run `manage.py convert_missing` once: it queues every recording without a main playlist, also those that failed before.
    Erasing for ever also deletes the stored files that nothing else uses (`common/bin.py`, approved by the owner).
    The worker must restart after an update: its daily job has a new name (`erase_daily`).
-   Request limits (`common/throttling.py`): reads 6000 an hour, visitor writes (password attempts too) 100 an hour. Not fixed: `NUM_PROXIES` is not set, so a caller can escape the limit with a false X-Forwarded-For header. The right number depends on the proxies in front of the server.
+   Request limits (`common/throttling.py`): reads 6000 an hour, visitor writes (password attempts too) 100 an hour. Behind which proxy an address is believed: `TRUSTED_PROXIES`, see `deploy/README.md`.
 2. coverage 77% to 80%, 21 eslint warnings.
 3. The other approved tickets (`sd list`): the design of live editing, then the ideas with label `idea`, priority 2 first.
    After those: the ideas the user checks in the decision inbox (`answers/ideas`, https://claude.ai/artifact/Qtvp7uJgPqNQfy2rARzYAk).

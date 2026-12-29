@@ -8,8 +8,8 @@ _Ephemeral metrics snapshot. Updated after every session. For accumulated knowle
 |-------|--------|
 | `svelte-check` | **0 errors, 0 warnings** |
 | `eslint` | **0 errors**; some warnings |
-| `vitest run` | **715/715 tests** |
-| `pytest` | **1260/1260 on Postgres** (`api/test-postgres.sh`), about 50 s, no Redis needed. Coverage last measured 77%, below the 80% gate |
+| `vitest run` | **896/896 tests** |
+| `pytest` | **1773 passed, 7 skipped** (SQLite), about 30 to 60 s. `test_production_settings` needs a host named `redis`: it fails in a separate worktree and passes in CI. On Postgres: `api/test-postgres.sh`. Coverage last measured 77%, below the 80% gate |
 | `ruff` | **clean** |
 | `mypy` | **0 errors** (tests included). A new error is a fault, not a baseline |
 | `lint-imports` | **11 kept, 0 broken**. Tests and type-only imports do not count |
@@ -27,4 +27,4 @@ _Ephemeral metrics snapshot. Updated after every session. For accumulated knowle
 
 _Overwrite this section each session with: what changed, what was completed, any new gaps._
 
-2026-12-27, late: all 22 ideas of the second list are built, inside a new and smaller menu (`docs/architecture/places.md`). See the section "Second list" in `HANDOFF.md`. Gaps: things and to-dos travel in an export, on a stick and in plain folders, but not in the hourly exchange between archives; lists are in no export; Telegram and WhatsApp were tested against a stand-in only; no second archive ran on a real server.
+2026-12-28: thirteen rounds of looking for cost and waiting; pull requests #2 to #108. Over the same 52 addresses with the same made-up archive: 4,938 to 153 trips to the database, 2,412 to 781 kB. The last two rounds found no more trips to save. They did find faults in backup, exchange, uploads and login, which are cured. Numbers, what was refuted and what is open: section "Cost and waiting" in `HANDOFF.md`.
