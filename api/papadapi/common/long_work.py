@@ -1,4 +1,4 @@
-"""Long work of the worker: beside the short work, and in line with its own kind.
+"""Long work of the worker: beside the short work, in a thread of its own.
 
 Every job asks the database in one shared thread, that of ``sync_to_async``. Work of
 an hour in that thread would let all conversions wait for an hour.
@@ -6,6 +6,7 @@ an hour in that thread would let all conversions wait for an hour.
 
 from __future__ import annotations
 
+import asyncio
 from concurrent.futures import ThreadPoolExecutor
 from typing import TYPE_CHECKING
 
@@ -14,6 +15,28 @@ from django.db import connections
 
 if TYPE_CHECKING:
     from collections.abc import Callable
+
+
+def _closing[**P, R](
+    work: Callable[P, R], *args: P.args, **kwargs: P.kwargs
+) -> Callable[[], R]:
+    """Nobody else looks after the connections of such a thread: one that a restart of
+    the database has cut would make all later work in it fail."""
+
+    def whole() -> R:
+        try:
+            return work(*args, **kwargs)
+        finally:
+            connections.close_all()
+
+    return whole
+
+
+async def in_thread[**P, R](
+    work: Callable[P, R], *args: P.args, **kwargs: P.kwargs
+) -> R:
+    """At once, also beside other work of its kind."""
+    return await asyncio.to_thread(_closing(work, *args, **kwargs))
 
 
 class Line:
@@ -25,13 +48,7 @@ class Line:
     async def run[**P, R](
         self, work: Callable[P, R], *args: P.args, **kwargs: P.kwargs
     ) -> R:
-        def whole() -> R:
-            try:
-                return work(*args, **kwargs)
-            finally:
-                # Nobody else looks after the connections of this thread
-                connections.close_all()
-
+        whole = _closing(work, *args, **kwargs)
         alone = sync_to_async(whole, thread_sensitive=False, executor=self._thread)
         return await alone()
 
