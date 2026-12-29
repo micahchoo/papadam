@@ -20,7 +20,6 @@ from botocore.credentials import Credentials
 from django.conf import settings
 from django.core.files.storage import Storage
 from minio import Minio
-from minio.error import S3Error as _S3Error
 from storages.backends.s3 import S3Storage
 
 if TYPE_CHECKING:
@@ -167,25 +166,3 @@ async def upload_hls_folder(folder: str, remote_prefix: str) -> None:
         _log.info("hls_uploaded", prefix=remote_prefix, files=count)
 
     await asyncio.to_thread(_upload)
-
-
-def delete_minio_object(key: str) -> None:
-    """Delete a single object from the configured bucket.
-
-    Logs but swallows S3Error so a missing or already-deleted object does not
-    propagate as an exception — the caller's HLS files are already uploaded and
-    the field already updated; failing here should not roll back that success.
-    """
-    from django.conf import settings  # local to avoid circular at module load
-
-    client = minio_client(
-        extract_minio_domain(settings.AWS_S3_ENDPOINT_URL),
-        settings.AWS_ACCESS_KEY_ID,
-        settings.AWS_SECRET_ACCESS_KEY,
-    )
-    bucket: str = getattr(settings, "AWS_STORAGE_BUCKET_NAME", "")
-    try:
-        client.remove_object(bucket, key)
-        _log.info("minio_raw_deleted", key=key)
-    except _S3Error as exc:
-        _log.warning("minio_raw_delete_failed", key=key, error=str(exc))
