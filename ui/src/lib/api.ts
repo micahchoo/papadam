@@ -1295,6 +1295,8 @@ export interface News {
 }
 
 export const news = {
+	/** Only what waits; an older server sends the whole list, which has the same fields */
+	count: () => http.get<Omit<News, 'at' | 'questions' | 'items'>>('/api/v1/news/?count'),
 	get: () => http.get<News>('/api/v1/news/'),
 	seen: (at: string) => http.post<void>('/api/v1/news/', { seen: at })
 };

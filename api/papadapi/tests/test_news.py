@@ -4,8 +4,9 @@ import pytest
 from django.utils import timezone
 from rest_framework.test import APIClient
 
-from papadapi.annotate.models import Annotation
+from papadapi.annotate.models import Annotation, NoteChange
 from papadapi.annotate.news import SHOWN
+from papadapi.common.models import JoinRequest
 from papadapi.conftest import (
     AnnotationFactory,
     GroupFactory,
@@ -134,3 +135,51 @@ def test_a_keeper_sees_that_a_speaker_waits(client, me, group):
 
 def test_a_visitor_has_no_news():
     assert APIClient().get(URL).status_code in (401, 403)
+
+
+def test_the_menu_gets_the_numbers_of_the_page_and_nothing_to_read(
+    me, friend, group, monkeypatch
+):
+    """Asked with ``?count`` on every opened page, often on a slow network."""
+    monkeypatch.setattr("papadapi.annotate.news.free_share", lambda: 0.1)
+    admin = UserFactory(is_superuser=True)
+    group.memberships.filter(user=me).update(role="keeper")
+    outsider = UserFactory()
+    mine = MediaStoreFactory(group=group, created_by=me)
+    my_note = note(mine, me)
+    note(mine, friend)
+    seen_at = timezone.now()
+    for person in (me, friend):
+        person.news_seen_at = seen_at
+        person.save()
+    for _ in range(SHOWN + 5):
+        note(mine, friend)
+    # On my recording and an answer to me: one note
+    answer = note(mine, friend, reply_to=my_note)
+    note(mine, friend).put_in_bin()
+    note(mine, me, reply_to=answer)
+    note(mine, friend, is_question=True)
+    # Out of the sight of a person who left
+    closed = GroupFactory(is_public=False)
+    note(MediaStoreFactory(group=closed, created_by=me), friend)
+    APIClient().post(f"/api/v1/archive/{mine.uuid}/take-back/", {"who": "Asha"})
+    NoteChange.objects.create(note=my_note, proposed_by=friend, text="Better")
+    JoinRequest.objects.create(group=group, user=outsider)
+    for home in (group, GroupFactory()):
+        MediaStoreFactory(group=home, from_guest=True, is_public=False)
+
+    answers = {}
+    for person in (me, friend, admin, outsider):
+        client = APIClient()
+        client.force_authenticate(person)
+        page = client.get(URL).json()
+        for only_to_read in ("at", "questions", "items"):
+            del page[only_to_read]
+        answers[person] = client.get(f"{URL}?count").json()
+        assert answers[person] == page
+    # The case is real: each number is there for somebody
+    assert answers[me]["new"] == SHOWN + 7
+    assert answers[friend]["new"] == 1
+    assert [answers[me][k] for k in ("take_back", "asks", "changes")] == [1, 1, 1]
+    assert len(answers[me]["guests"]) == len(answers[admin]["guests"]) == 1
+    assert answers[admin]["disk_free"] == 10

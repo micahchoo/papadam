@@ -78,6 +78,24 @@ class NewsView(APIView):
             .order_by("-created_at", "-pk")
             .values_list("pk", "created_at")
         )
+        free = free_share() if me.is_superuser else 1
+        take_back = TakeBack.objects.filter(decision="", group__in=managed_groups(me))
+        waiting = {
+            "new": sum(created > me.news_seen_at for _, created in to_me),
+            "take_back": take_back.count(),
+            "asks": waiting_requests(me).count(),
+            "guests": [
+                {"uuid": m.uuid, "name": m.name, "who": m.speaker, "group": m.group_id}
+                for m in new_from_guests(me)[:SHOWN]
+            ],
+            "changes": changes_to_decide(me).count(),
+            # Percent, for an administrator, and only when it is too little
+            "disk_free": int(free * 100) if free < LEAST_FREE else None,
+        }
+        # The menu asks on every page, and shows only a number
+        if "count" in request.query_params:
+            return Response(waiting)
+
         latest = [pk for pk, _ in to_me[:SHOWN]]
         whole = readable.select_related("created_by", "reply_to").in_bulk(latest)
         # A note can be deleted between the two reads
@@ -103,26 +121,10 @@ class NewsView(APIView):
         def shown(found: list[Annotation]) -> list[dict[str, Any]]:
             return [describe(n) for n in found if n.media_reference_id in recordings]
 
-        free = free_share() if me.is_superuser else 1
-        waiting = TakeBack.objects.filter(decision="", group__in=managed_groups(me))
         return Response(
             {
                 "at": at,
-                "new": sum(created > me.news_seen_at for _, created in to_me),
-                "take_back": waiting.count(),
-                "asks": waiting_requests(me).count(),
-                "guests": [
-                    {
-                        "uuid": m.uuid,
-                        "name": m.name,
-                        "who": m.speaker,
-                        "group": m.group_id,
-                    }
-                    for m in new_from_guests(me)[:SHOWN]
-                ],
-                "changes": changes_to_decide(me).count(),
-                # Percent, for an administrator, and only when it is too little
-                "disk_free": int(free * 100) if free < LEAST_FREE else None,
+                **waiting,
                 "questions": shown(questions),
                 "items": shown(notes),
             }
