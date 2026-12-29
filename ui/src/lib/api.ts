@@ -1131,10 +1131,12 @@ export const archive = {
 
 	words: (uuid: string) => http.get<SpokenLine[]>(`/api/v1/archive/${uuid}/words/`),
 
-	/** A list or a file replaces everything that is there */
-	setWords: (uuid: string, words: SpokenLine[] | File) => {
-		if (!(words instanceof File))
-			return http.put<SpokenLine[]>(`/api/v1/archive/${uuid}/words/`, { lines: words });
+	/** Only this line, so that the lines that others corrected meanwhile stay */
+	changeLine: (uuid: string, was: SpokenLine | null, line: SpokenLine | null) =>
+		http.patch<SpokenLine[]>(`/api/v1/archive/${uuid}/words/`, { was, line }),
+
+	/** A file replaces everything that is there */
+	setWords: (uuid: string, words: File) => {
 		const form = new FormData();
 		form.append('file', words);
 		return http.put<SpokenLine[]>(`/api/v1/archive/${uuid}/words/`, form, {

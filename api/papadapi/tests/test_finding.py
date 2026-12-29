@@ -73,6 +73,13 @@ def found(word, person=None):
     return [(x["name"], [s["start"] for s in x["said"]]) for x in r.data["results"]]
 
 
+LINES = [
+    {"start": 0.1, "end": 2, "text": "We came"},
+    {"start": 3602.123, "end": 3604.5, "text": "The river rose"},
+    {"start": 9, "end": 11, "text": "we ran"},
+]
+
+
 # ── Words ─────────────────────────────────────────────────────────────────────
 
 
@@ -111,6 +118,42 @@ def test_what_a_person_types_comes_back_the_same_from_the_stored_file(flood, kee
     index_stored(flood)
     stored = client_for().get(f"{ARCHIVE}{flood.uuid}/words/").data
     assert stored == [typed[1], typed[0]]
+
+
+def change_line(media, person, was, line):
+    url = f"{ARCHIVE}{media.uuid}/words/"
+    return client_for(person).patch(url, {"was": was, "line": line}, format="json")
+
+
+def test_two_people_correct_different_lines_and_both_corrections_stay(flood, keeper):
+    came, ran, rose = words(flood, keeper, lines=LINES).data
+    change_line(flood, keeper, came, {**came, "text": "Asha came"})
+    # This page still shows the lines of before
+    change_line(flood, keeper, ran, None)
+    now = change_line(flood, keeper, None, {"start": 6, "end": 8, "text": "night"})
+    assert [n["text"] for n in now.data] == ["Asha came", "night", rose["text"]]
+    assert found("asha") == [("Flood", [0.1])]
+
+
+def test_a_line_that_somebody_else_changed_is_not_overwritten(flood, keeper):
+    came, *_ = words(flood, keeper, lines=LINES).data
+    first = change_line(flood, keeper, came, {**came, "text": "Asha came"}).data
+    late = {**came, "text": "Ravi came"}
+    for was, line in ((came, late), (came, None), (None, late)):
+        assert change_line(flood, keeper, was, line).status_code == 409
+    url = f"{ARCHIVE}{flood.uuid}/words/"
+    assert client_for().get(url).data == first
+    again = change_line(flood, keeper, first[0], late)
+    assert again.data == [late, *first[1:]]
+
+
+def test_only_a_whole_line_is_taken_and_only_from_who_may_change_it(flood, keeper):
+    came, *_ = words(flood, keeper, lines=LINES).data
+    for bad in ({"start": 3}, "words", {**came, "end": -1}, []):
+        assert change_line(flood, keeper, came, bad).status_code == 400
+        assert change_line(flood, keeper, bad, came).status_code == 400
+    assert change_line(flood, UserFactory(), came, None).status_code == 403
+    assert change_line(flood, None, came, None).status_code == 401
 
 
 def test_no_lines_take_the_words_away(flood, keeper):
